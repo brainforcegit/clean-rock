@@ -70,7 +70,7 @@ export function AuthHero() {
       {/* Integration Section - Hidden on mobile */}
       <div className="hidden lg:block space-y-3">
         <p className="text-xs font-light text-muted-foreground uppercase tracking-wide">
-          Easily integrate with your business technologies
+          KEEP TAPS ON YOUR SEARCH VISIBLITY ACROSS ALL POPULAR AI SEARCH ENGINES
         </p>
         <Marquee 
           speed={30}
