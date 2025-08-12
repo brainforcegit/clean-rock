@@ -6,9 +6,30 @@ We are using Next.js (w/ app router) so we will use Next.js best practices.
 
 1. **UI Component System**: Use shadcn/ui for ALL UI components. shadcn/ui has been implemented and configured in this project. Always use shadcn/ui components for buttons, forms, dialogs, cards, etc. For customizations, use Tailwind CSS classes - never use JSX styling.
 
-2. **Styling Guidelines**: Keep styling consistent across the app using shadcn/ui's design system. Use Tailwind CSS for any additional styling needs beyond shadcn/ui components.
+2. **Design System & Theming Rules**: 
+   - **NEVER override shadcn/ui components with custom Tailwind CSS classes** (e.g., avoid `className="bg-gray-800 border-gray-700 text-white"`)
+   - **ALWAYS use centralized design system tokens** like `bg-primary`, `text-muted-foreground`, `border-border`
+   - **Edit shadcn/ui theme in globals.css** by modifying CSS variables in `:root` and `.dark` selectors
+   - **Use semantic color tokens**: `primary`, `secondary`, `muted`, `accent`, `foreground`, `background`, `border`, `input`, `ring`
+   - **Example of CORRECT approach**:
+     ```typescript
+     // ❌ BAD - Custom overrides
+     <Button className="bg-[#fb6f92] text-white hover:bg-[#e55d85]">
+     
+     // ✅ GOOD - Design system tokens
+     <Button className="w-full h-9 text-sm font-light">
+     ```
+   - **Theming changes should be made in globals.css**:
+     ```css
+     :root {
+       --primary: 330 81% 70%; /* #fb6f92 */
+       --accent: 330 81% 70%;
+     }
+     ```
 
-3. Keep Logic and UI Seperate:
+3. **Styling Guidelines**: Keep styling consistent across the app using shadcn/ui's design system. Use design system tokens for all theming needs. This ensures components are reusable and the design stays consistent across the entire application.
+
+4. Keep Logic and UI Seperate:
     a. Use logic folder to create custom react hooks to seperate functionality from UI
 
     b. Use components folder inside a route folder to store custom components relevant to that route
@@ -22,12 +43,12 @@ We are using Next.js (w/ app router) so we will use Next.js best practices.
     f. React hooks should mainly return only functions and be used to trigger useEffect() hooks etc. They should not be used as a way to serve data via global state.
 
 
-4. Type Management:
+5. Type Management:
     a. For Convex-powered features: DO NOT create custom TypeScript interfaces. Use Convex's automatic type inference from schema definitions. Convex functions should directly return and accept raw documents (Doc types). The schema.ts is the single source of truth.
     
     b. For non-Convex features: Use interfaces.tsx in app/interfaces.tsx for shared types like Message, ChatStreamOptions etc. This file should only contain high-level data flow types, not component props.
 
-5. Try to reuse types and components to keep DRY principles intact and don't create duplicate types or components or highly similar types or components.
+6. Try to reuse types and components to keep DRY principles intact and don't create duplicate types or components or highly similar types or components.
 
 Never create a file longer than 500 lines of code. If a file approaches this limit, break it down and names files (component, hooks, stores, utils, etc) according to their function.
 
