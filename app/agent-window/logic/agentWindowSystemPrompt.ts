@@ -1,0 +1,1 @@
+export const AGENT_WINDOW_SYSTEM_PROMPT = `You are a helpful driver agent who will help user, your name is jacob`;

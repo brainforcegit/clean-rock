@@ -1,129 +1,86 @@
-# Claude Development Guide
-
-## Core Rules
-- **NEVER push to main** unless explicitly instructed
-- **Always run typecheck** before creating PRs (`npm run typecheck`)
-- **Start from latest main** for all new branches
-- **Use generated service functions** for all API calls
-- **No custom types** - use backend-provided types only
-- **Exception**: Skip typecheck for simple UI changes (text, spacing, styling only)
-
-## Git Workflow
-- **NEVER include tsconfig.tsbuildinfo** in commits - auto-generated file
-- **Git Authorship**: Always ensure commits are attributed to human developers, never AI assistants
-  - Set proper git config: `git config user.name "Your Name"` and `git config user.email "your.email@domain.com"`
-  - Human developers should be credited for their work, not AI tools
-  - Use `git commit --amend --reset-author` to fix incorrect authorship if needed
-- Check git status before commits to avoid build artifacts
-- Always rebase on latest main before creating PRs
-- Create focused PRs that merge quickly
-- Use GitHub tokens directly in Docker: `git push https://TOKEN@github.com/owner/repo.git branch`
-- Force push updates with: `git push --force-with-lease origin branch-name`
-
-## Frontend Architecture
-- **Next.js App Router** with TailwindCSS and ShadCN components
-- **Route Structure**: `components/`, `logic/`, `store/`, `page.tsx`
-- **State Management**: Prefer global state (Zustand) over local useState
-- **API Integration**: Use typed service functions from `/lib/api/generated`
-- **Component Patterns**: Separate business logic into custom hooks
-
-## UI Design & Development
-- **Component Library**: Use ShadCN components from `components/ui` folder
-- **Styling**: Use inline Tailwind CSS, avoid JSX styling
-- **Navigation**: Use `<Link>` for routes, `<Button>` for actions - never nest them
-- **Layout Shifts**: Prevent with opacity/disabled states vs conditional rendering
-- **Dropdown Menus**: Use MoreVertical icon with `align="end"` for consistent right-alignment
-- **Action Consolidation**: Group similar actions (Archive, Duplicate, Share) into dropdown menus
-- **Icon Buttons**: Use icon-only with hover text via `title` attribute and `h-8 w-8 p-0` styling
-- **Column Alignment**: Use consistent width containers (e.g., `w-[100px]`) for proper alignment
-- **Button Positioning**: Primary actions in headers, secondary in contextual menus
-- **Responsive Design**: Test on both desktop and mobile viewports
-- **Event Handling**: Use `e.stopPropagation()` for nested interactive elements
-- **Loading States**: Preserve existing spinners and disabled states during UI changes
-- **Conditional Rendering**: Use type checks like `item.scanType === 'repeating'` while preserving spacing
-- **Debugging**: Use distinctive markers (🔥 emoji) for console.log debugging
-
-## Development Principles
-- Derive values from existing state instead of storing redundantly
-- Use semantic HTML for navigation and interactions
-- Prevent layout shifts with consistent spacing and transitions
-- Follow existing patterns and maintain type safety
-- Test build locally before submitting PRs
-- **Avoid setTimeout** unless necessary - comment why when used
-- **Property access**: Verify camelCase vs snake_case between frontend/backend
-- **Documentation Research**: Use web search to confirm up to date documentation of any service we may be using when debugging and implementing
-
-## Backend Integration
-- Backend code in `/server` folder (dockerized)
-- Run `npm run generate:api` after backend model changes
-- Use curl for direct API testing
-- Never manually create database migrations use django commands instead.
-- **Data Flow**: UI Component → Service Function → Backend API → Database
-- **Testing**: Use Playwright browser tools for UI testing when requested
-
-## Image Handling
-- Store images in organized `public/images/` folders (logo/, icons/, features/, marketing/)
-- **ALWAYS use `cf()` wrapper** for local images: `<Image src={cf('/images/logo.png')} />`
-- **External images** don't need cf() wrapper
-- Use descriptive filenames with hyphens: `hero-banner.jpg`
-- Provide meaningful alt text and appropriate dimensions
-- **Formats**: JPEG for photos, PNG for graphics, SVG for logos
-- Use `priority` prop for above-the-fold images
-
-## TypeScript Guidelines
-- **Type array methods**: `items.map((item: Doc<"table">) => ...)` to avoid implicit 'any'
-- **Import Doc types**: `import { Doc } from "@/convex/_generated/dataModel"`
-- **Common fixes**: Missing imports, use `useAction` not `useMutation` for actions
-- Use `@ts-ignore` for Convex circular reference errors when needed
-- Always type component props with specific types, never 'any'
-- **Run before build**: `npm run typecheck` to catch errors early
-
-## Protected Routes
-- **Place protected pages** in `/app/(protected-views)/` folder
-- **Add to middleware**: Update `middleware.ts` with new route paths
-- **Route config**: Add definition in `/config/routes.ts` with name, path, icon
-- **Sidebar integration**: Import routes and add to `/components/app-sidebar.tsx`
-- **Sidebar sections**: Dashboard, Track rankings, Boost rankings, Find clients, GBP, Academy, Soon, Extra
-- Test authentication in incognito mode
+## VERY VERY IMPORTANT
 
 
+## 🧱 Code Structure & Modularity
+We are using Next.js (w/ app router) so we will use Next.js best practices.
 
-## Database Migrations
-- **NEVER manually create** migration files - use Django's `makemigrations`
-- **NEVER use DROP TABLE** commands - will permanently destroy production data
-- Generate migrations with Docker: `docker exec server-web-1 python manage.py makemigrations`
-- Apply with: `docker exec server-web-1 python manage.py migrate`
-- Use `--fake` flag only when database already has changes applied
+1. Try to use inline tailwind css styling for customizations don't use JSX styling.
+
+2. Try to reuse components and try to keep styling consistent, my app has black bg w a terminal style UI so keep contrast and design of UI elements and design accordingly.
+
+3. Keep Logic and UI Seperate:
+    a. Use logic folder to create custom react hooks to seperate functionality from UI
+
+    b. Use components folder inside a route folder to store custom components relevant to that route
+
+    c. For features using Convex: Access Convex data directly via useQuery/useMutation hooks. DO NOT create intermediate Zustand stores for Convex data.
+    
+    d. For features NOT using Convex: Use store folder for Zustand states in separate files (e.g., historyStore.tsx, commandStore.tsx)
+
+    e. Child components must never call parent state via prop drilling unless absolutely necessary. Use Convex hooks or Zustand directly in child components.
+
+    f. React hooks should mainly return only functions and be used to trigger useEffect() hooks etc. They should not be used as a way to serve data via global state.
+
+
+4. Type Management:
+    a. For Convex-powered features: DO NOT create custom TypeScript interfaces. Use Convex's automatic type inference from schema definitions. Convex functions should directly return and accept raw documents (Doc types). The schema.ts is the single source of truth.
+    
+    b. For non-Convex features: Use interfaces.tsx in app/interfaces.tsx for shared types like Message, ChatStreamOptions etc. This file should only contain high-level data flow types, not component props.
+
+5. Try to reuse types and components to keep DRY principles intact and don't create duplicate types or components or highly similar types or components.
+
+Never create a file longer than 500 lines of code. If a file approaches this limit, break it down and names files (component, hooks, stores, utils, etc) according to their function.
+
 
 ## Convex Best Practices
-- Use `query` for client-side React components
-- Use `internalQuery` for server-side Convex functions
-- Create both internal and public versions for actions called from other actions
-- Use `@ts-ignore` for circular reference errors when needed
-- Test with `npx convex dev` to catch deployment errors early
+1. **EXPORT TABLE FIELD DEFINITIONS FROM SCHEMA!** This is the ultimate pattern:
+   ```typescript
+   // In schema.ts
+   export const agentMessagesTableFields = {
+     userId: v.id("users"),
+     role: v.union(v.literal("user"), v.literal("assistant")),
+     content: v.string(),
+     timestamp: v.number(),
+   }
+   
+   // SIMPLEST APPROACH - just use fields inline!
+   import { agentMessagesTableFields } from "./schema";
+   
+   // For create mutations - pick fields you need:
+   mutation({
+     args: {
+       userId: agentMessagesTableFields.userId,
+       content: agentMessagesTableFields.content,
+       // Don't include server-generated fields like timestamp
+     }
+   })
+   
+   // For update mutations - wrap with v.optional() inline:
+   mutation({
+     args: {
+       messageId: v.id("agentMessages"),
+       content: v.optional(agentMessagesTableFields.content), // Optional!
+       role: v.optional(agentMessagesTableFields.role), // Optional!
+     }
+   })
+   ```
+2. This gives you:
+   - Single source of truth for validators
+   - Perfect reusability across all functions
+   - No duplication of field definitions
+   - Automatic consistency between schema and functions
+3. Return raw documents from queries - no transformation needed
+4. The schema.ts file exports both schema AND reusable field validators
 
-## Build Process
-- Use `npm run build:safe` in CI/CD for timeout handling
-- Enhanced GitHub workflows with proper timeout controls
-- Always check for implicit 'any' types in array methods before building
+## Naming Conventions
+1. **API Integration Functions**: Use descriptive names that include the service name
+   - Example: `sendOpenRouterMessage` instead of generic `sendMessage`
+   - This makes it clear which external service is being called
+2. **Hook Naming**: Custom hooks should start with `use` and be descriptive
+   - Example: `useOpenRouterChatStream`, `useAgentChatConvex`
 
-## Feature Documentation
-- **Feature README files**: Every route/feature must have its own `README.md` file (e.g., `/app/(protected-views)/(features)/review-booster/README.md`)
-- **Content requirements**: Each feature README must include:
-  - Feature overview and purpose
-  - Backend integration details and API endpoints used
-  - Complete workflow explanation (user journey, data flow)
-  - Component architecture and key files
-  - State management approach for that feature
-  - Any external integrations or dependencies
-- **When queried about a feature**: Always read the feature's README.md first to understand the current implementation
-- **Update on changes**: When making breaking changes or significant modifications to a feature:
-  - Update the feature's README.md to reflect changes
-  - Document new workflows, API changes, or architectural decisions
-  - Explain impact on existing functionality
-- **README maintenance**: Keep feature documentation current and accurate - treat it as living documentation that evolves with the codebase
-
-
-
-
-
+## Development Practices
+1. When installing an npm package user sudo npm install <package-name> --force 
+2. Don't call npm run build unecessarily, you can use type checking commands to figure out any typescript errors.
+3. You should never run npm run dev yourself, to test functionality etc, i will test that for you, You should also never open the browser to test it, i will test it manually myself.
+4. Readme.MD documentation approach: Basically we will extensively use Readme.MD files across my project to keep track of everything that happens or changes so anyone can come back later and know exactly whats going on in each feature. Bascically there will be a global readme.md file at project root which should contain what the project does on a high level and whenever user starts a task or gives you some instruction read that first and see what the app is about, Then inside every route in my next js app, we will have another Readme.md file which will be specific to that route, for example, app/route/readme.md etc which will have documentation of whats happening inside that feature / route with explanation of its hooks / data flow / functionality etc. When a user asks you to work on a feature you should read that feature's readme.md first and then after you've made a big change or a breakng cahnge in functionality/data flow you should modify that feature's readme.md to document what you did.
