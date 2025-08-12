@@ -1,0 +1,1764 @@
+"use client";
+
+const ITEMS_PER_PAGE = 20;
+
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/auth-context";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cf } from "@/lib/cf"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  MapPin, Calendar, Search, ArrowRight, Filter, Tag,
+  ArrowUpDown, BarChart3, List, ChevronLeft, ChevronRight,
+  Building, Share2, Download, MoreVertical,
+  Copy, Plus, Trash2, ArchiveRestore, Play, Pause, RefreshCw, Sparkles, Check, ChevronsUpDown, Eye, EyeOff
+} from "lucide-react";
+import Link from "next/link";
+import { ScanHistoryItem, KeywordResult } from "@/lib/api/scan-history";
+import { exportCsv } from "@/lib/utils/export-helpers";
+import { ApiService } from "@/lib/api/generated/services/ApiService";
+import type { ScanDetail } from "@/lib/api/generated/models/ScanDetail";
+import type { PaginatedScanListList } from "@/lib/api/generated/models/PaginatedScanListList";
+import type { ScanList } from "@/lib/api/generated/models/ScanList";
+import { Status60bEnum } from "@/lib/api/generated/models/Status60bEnum";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { retryScan } from "@/lib/server-actions/scans";
+import axios from "@/lib/axios";
+import { AxiosError } from "axios";
+import { useToast } from "@/components/hooks/use-toast";
+import { buildDuplicateUrl, truncateUrl } from "@/lib/utils/url-helpers";
+import { SubscriptionBanner } from "@/components/ui/subscription-banner";
+import { API_URL } from "@/config/constants";
+import { formatDate, formatTime, formatDateTime } from "@/lib/utils/date-helpers";
+import { PreviousScansDropdown } from "./components/PreviousScansDropdown";
+
+// Add avg_rank and archived to scan history item
+interface ScanWithAvgRank extends ScanHistoryItem {
+  avg_rank?: number;
+  archived?: boolean;
+  test_mode?: boolean;
+}
+
+// Define the backend response types
+interface BackendBusinessData {
+  name: string;
+  url: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface BackendResultData {
+  keyword: string;
+  position: number | null;
+  url: string | null;
+}
+
+interface BackendScanData {
+  uuid: string;
+  created_at: string;
+  updated_at: string;
+  status: string;
+  scanType: string;
+  radius: number;
+  pin_count: number;
+  business: BackendBusinessData;
+  keywords: string | string[];
+  results: BackendResultData[];
+  completed_at?: string | null;
+  keyword_results?: KeywordResult[];
+  avg_rank?: number; // The average rank field from API
+  next_scan_date?: string | null; // Next scan date for repeating scans
+  public_share_enabled?: boolean; // Whether public sharing is enabled
+  public_share_token?: string; // Token for public sharing
+  tags?: Array<{ name: string }>; // Tags for the scan
+  archived?: boolean; // Whether the scan is archived
+  test_mode?: boolean; // Whether the scan is in test mode
+}
+
+// Pagination state interface
+interface PaginationState {
+  currentPage: number;
+  totalCount: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  isLoading: boolean;
+  error: string | null;
+}
+
+// Interface for location clusters
+interface LocationCluster {
+  name: string;
+  count: number;
+  scans: ScanWithAvgRank[];
+}
+
+export default function HistoryPage() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [scanHistory, setScanHistory] = useState<ScanWithAvgRank[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [error, setError] = useState<Error | null>(null);
+  
+  // Pagination state
+  const [pagination, setPagination] = useState<PaginationState>({
+    currentPage: 1,
+    totalCount: 0,
+    hasNext: false,
+    hasPrevious: false,
+    isLoading: false,
+    error: null
+  });
+  
+  // Cache for paginated data - using ref to avoid dependency issues
+  const pageCache = useRef<Map<number, ScanWithAvgRank[]>>(new Map());
+  
+  // Background prefetch cache
+  const prefetchCache = useRef<Map<number, Promise<PaginatedScanListList>>>(new Map());
+  
+  // Current fetch abort controller
+  const abortController = useRef<AbortController | null>(null);
+  
+  // Request sequence tracking to prevent race conditions
+  const requestSequence = useRef<number>(0);
+  const currentRequestId = useRef<number>(0);
+  const targetPage = useRef<number>(1);
+  const [showBanner, setShowBanner] = useState(false);
+
+  // Add state for share notifications
+  const [shareNotification, setShareNotification] = useState<{
+    show: boolean;
+    url: string;
+  }>({ show: false, url: '' });
+
+  // Add state for public sharing
+  const [shareLoading, setShareLoading] = useState<Record<string, boolean>>({});
+  const [publicShareEnabled, setPublicShareEnabled] = useState<Record<string, boolean>>({});
+  const [publicShareTokens, setPublicShareTokens] = useState<Record<string, string>>({});
+
+  // Add state for confirmation dialog
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    scanId: string;
+    action: 'pause' | 'resume';
+    scanName: string;
+    nextScanDate: string | null;
+  }>({
+    isOpen: false,
+    scanId: '',
+    action: 'pause',
+    scanName: '',
+    nextScanDate: null
+  });
+
+  // Add state for retry confirmation dialog
+  const [retryDialog, setRetryDialog] = useState<{
+    isOpen: boolean;
+    scanId: string;
+    scanName: string;
+    createdAt: string | null;
+    isOldEnough: boolean;
+  }>({
+    isOpen: false,
+    scanId: '',
+    scanName: '',
+    createdAt: null,
+    isOldEnough: false
+  });
+
+  // State for retry loading
+  const [retryLoading, setRetryLoading] = useState<Record<string, boolean>>({});
+
+  // State for showing JSON data
+  const [showJsonData, setShowJsonData] = useState<Record<string, boolean>>({});
+
+  // State for timeline data
+  const [timelineData, setTimelineData] = useState<Record<string, ScanDetail | null>>({});
+  const [timelineLoading, setTimelineLoading] = useState<Record<string, boolean>>({});
+
+  // Initialize sharing state from scan data
+  useEffect(() => {
+    if (scanHistory.length > 0) {
+      const initialShareEnabled: Record<string, boolean> = {};
+      const initialShareTokens: Record<string, string> = {};
+
+      scanHistory.forEach(scan => {
+        // Initialize from scan data
+        initialShareEnabled[scan.uuid] = scan.public_share_enabled || false;
+        if (scan.public_share_token) {
+          initialShareTokens[scan.uuid] = scan.public_share_token;
+        }
+      });
+
+      setPublicShareEnabled(initialShareEnabled);
+      setPublicShareTokens(initialShareTokens);
+
+    }
+  }, [scanHistory]);
+
+  // Add effect to determine if banner should be shown
+  useEffect(() => {
+    // Check if user is premium
+    const isPremium = user?.is_premium ||
+      (user?.subscription?.plan && user.subscription.plan.toLowerCase() !== 'free');
+    setShowBanner(!isPremium);
+  }, [user]);
+
+  // State for filter parameters with initial values matching the default tab (one-time)
+  const [filters, setFilters] = useState({
+    keyword: '',
+    tab: 'all' as 'all' | 'one-time' | 'repeating' | 'archive',
+    sortBy: 'date',
+    archived: 'false', // Explicitly store archived status in state
+    scan_type: 'one-time', // Explicitly store scan_type in state to match tab
+    locationCluster: 'all' // New filter for location clustering
+  });
+
+  // Remove old pagination state - now using pagination state object
+
+  // Loading states for archive/unarchive and pause/unpause operations
+  const [archiveLoading, setArchiveLoading] = useState<Record<string, boolean>>({});
+  const [pauseLoading, setPauseLoading] = useState<Record<string, boolean>>({});
+
+  // State for smart groups search
+  const [smartGroupsSearch, setSmartGroupsSearch] = useState('');
+
+  // Function to calculate string similarity (Aggressive clustering algorithm)
+  const stringSimilarity = (str1: string, str2: string): number => {
+    // Normalize strings - convert to lowercase and remove common business suffixes
+    const normalize = (str: string) => {
+      return str.toLowerCase()
+        .replace(/\b(inc|llc|ltd|corp|corporation|company|co|restaurant|cafe|shop|store|center|centre|phase|dha|block|street|st|avenue|ave|road|rd|plaza|mall|market|square|tower|building|office|suite|unit|floor|level)\b/g, '')
+        .replace(/[^\w\s]/g, '') // Remove punctuation
+        .replace(/\s+/g, ' ') // Normalize whitespace
+        .trim();
+    };
+
+    const s1 = normalize(str1);
+    const s2 = normalize(str2);
+
+    if (s1 === s2) return 1;
+    if (s1.length === 0 || s2.length === 0) return 0;
+
+    // More aggressive token-based similarity
+    const tokens1 = s1.split(' ').filter(t => t.length > 1); // Reduced from 2 to 1 for more aggressive matching
+    const tokens2 = s2.split(' ').filter(t => t.length > 1);
+
+    if (tokens1.length === 0 || tokens2.length === 0) return 0;
+
+    let matchCount = 0;
+    const matchedTokens = new Set();
+
+    // Check for exact matches and partial matches
+    for (const token1 of tokens1) {
+      for (const token2 of tokens2) {
+        if (!matchedTokens.has(token2)) {
+          // More aggressive matching conditions
+          if (token1 === token2 ||  // Exact match
+            (token1.length >= 3 && token2.length >= 3 && (token1.includes(token2) || token2.includes(token1))) || // Substring match for longer tokens
+            (token1.length >= 4 && token2.length >= 4 && levenshteinDistance(token1, token2) <= 1) || // Allow 1 char difference for longer words
+            (token1.length >= 3 && token2.length >= 3 && token1.substring(0, 3) === token2.substring(0, 3))) { // Same first 3 characters
+            matchCount++;
+            matchedTokens.add(token2);
+            break;
+          }
+        }
+      }
+    }
+
+    // Calculate similarity based on the minimum number of tokens (more aggressive)
+    const minTokens = Math.min(tokens1.length, tokens2.length);
+    const maxTokens = Math.max(tokens1.length, tokens2.length);
+
+    // If we have at least one meaningful match and the businesses aren't too different in length
+    if (matchCount > 0 && maxTokens <= minTokens * 2) {
+      return Math.max(matchCount / minTokens, matchCount / maxTokens * 0.8);
+    }
+
+    return matchCount / maxTokens;
+  };
+
+  // Levenshtein distance function for fuzzy string matching
+  const levenshteinDistance = (str1: string, str2: string): number => {
+    const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+
+    for (let i = 0; i <= str1.length; i++) matrix[0][i] = i;
+    for (let j = 0; j <= str2.length; j++) matrix[j][0] = j;
+
+    for (let j = 1; j <= str2.length; j++) {
+      for (let i = 1; i <= str1.length; i++) {
+        const substitutionCost = str1[i - 1] === str2[j - 1] ? 0 : 1;
+        matrix[j][i] = Math.min(
+          matrix[j][i - 1] + 1, // deletion
+          matrix[j - 1][i] + 1, // insertion
+          matrix[j - 1][i - 1] + substitutionCost // substitution
+        );
+      }
+    }
+
+    return matrix[str2.length][str1.length];
+  };
+
+  // Function to cluster scans by business name similarity
+  const clusterScansByLocation = (scans: ScanWithAvgRank[]) => {
+    const clusters: { [key: string]: ScanWithAvgRank[] } = {};
+    const processed = new Set<string>();
+
+    for (const scan of scans) {
+      if (processed.has(scan.uuid)) continue;
+
+      const businessName = decodeBusinessName(scan.business_location?.name) || scan.url || '';
+      const clusterKey = businessName;
+
+      // Find similar businesses
+      const similarScans = [scan];
+      processed.add(scan.uuid);
+
+      for (const otherScan of scans) {
+        if (processed.has(otherScan.uuid)) continue;
+
+        const otherBusinessName = decodeBusinessName(otherScan.business_location?.name) || otherScan.url || '';
+        const similarity = stringSimilarity(businessName, otherBusinessName);
+
+        // If similarity is above threshold (40%), group them together
+        // More aggressive threshold to catch businesses with even a few common words
+        if (similarity >= 0.4) {
+          similarScans.push(otherScan);
+          processed.add(otherScan.uuid);
+        }
+      }
+
+      if (similarScans.length > 0) {
+        clusters[clusterKey] = similarScans;
+      }
+    }
+
+    return clusters;
+  };
+
+  // Memoized location clusters - now works with current page data
+  const locationClusters = useMemo(() => {
+    // For location clusters, we need to work with the current page data
+    // This is a limitation of server-side pagination - we can only cluster what's on the current page
+    // In a real-world scenario, clustering would ideally be done server-side
+    const clusters = clusterScansByLocation(scanHistory);
+
+    // Return cluster options with count
+    return Object.entries(clusters)
+      .map(([name, scans]): LocationCluster => ({
+        name,
+        count: scans.length,
+        scans
+      }))
+      .filter(cluster => cluster.count > 0) // Only show clusters with scans
+      .sort((a, b) => b.count - a.count); // Sort by count descending
+  }, [scanHistory]);
+
+  // Filter location clusters based on search
+  const filteredLocationClusters = useMemo(() => {
+    if (!smartGroupsSearch) return locationClusters;
+
+    const searchLower = smartGroupsSearch.toLowerCase();
+    return locationClusters.filter(cluster =>
+      cluster.name.toLowerCase().includes(searchLower)
+    );
+  }, [locationClusters, smartGroupsSearch]);
+
+  // Transform backend scan data to frontend format
+  const transformScanData = (item: ScanList): ScanWithAvgRank => {
+    // Use scanType from the API response
+    const scanType = item.scanType || 'one-time';
+
+    // Normalize status display - keep as enum values
+    let displayStatus = item.status || Status60bEnum.PENDING;
+    if (item.scanType === 'repeating' && item.completed_at && ![Status60bEnum.FAILED, Status60bEnum.PAUSED].includes(displayStatus)) {
+      displayStatus = Status60bEnum.COMPLETED;
+    } else if (![Status60bEnum.COMPLETED, Status60bEnum.FAILED, Status60bEnum.PAUSED].includes(displayStatus)) {
+      displayStatus = Status60bEnum.IN_PROGRESS;
+    }
+
+    const keywords = typeof item.keywords === 'string' ? item.keywords.split(',') : 
+                     Array.isArray(item.keywords) ? item.keywords : [];
+
+    // Create scan history item
+    const formattedScan: ScanWithAvgRank = {
+      uuid: item.uuid,
+      url: item.business?.url || '',
+      status: displayStatus,
+      created_at: item.created_at,
+      completed_at: item.completed_at || null,
+      scanType: scanType,
+      frequency: scanType === 'repeating' ? 'weekly' : null,
+      nextScanDate: item.nextScanDate || null,
+      radius: item.radius || 0,
+      keywords: keywords,
+      pinCount: item.pinCount || 0,
+      keyword_results: [],
+      archived: item.archived || false,
+      test_mode: item.test_mode || false,
+      business_location: item.business ? {
+        lat: item.business.latitude || 0,
+        lng: item.business.longitude || 0,
+        name: item.business.name || '',
+        url: item.business.url || ''
+      } : undefined
+    };
+
+    // Handle avg_rank conversion
+    if (item.avg_rank !== undefined) {
+      formattedScan.avg_rank = typeof item.avg_rank === 'string' ? parseFloat(item.avg_rank) : item.avg_rank;
+    }
+
+    return formattedScan;
+  };
+
+  // Background prefetch function - not wrapped in useCallback to avoid dependency issues
+  const prefetchPage = async (page: number, requestId?: number, signal?: AbortSignal) => {
+    if (prefetchCache.current.has(page)) {
+      return prefetchCache.current.get(page)!;
+    }
+
+    const promise = ApiService.apiScansList(
+      '-created_at', // Default ordering
+      page,
+      ITEMS_PER_PAGE
+    );
+
+    prefetchCache.current.set(page, promise);
+    
+    try {
+      const response = await promise;
+      
+      // Check if request was aborted
+      if (signal?.aborted) {
+        throw new Error('Request aborted');
+      }
+      
+      // Only cache if this request is still valid (for main requests)
+      if (!requestId || (currentRequestId.current === requestId && targetPage.current === page)) {
+        const transformedData = response.results.map(transformScanData);
+        pageCache.current.set(page, transformedData);
+      }
+      return response;
+    } catch (error) {
+      // Remove failed request from cache
+      prefetchCache.current.delete(page);
+      throw error;
+    }
+  };
+
+  // Main fetch function with caching and prefetching
+  const fetchPage = async (page: number, showLoading: boolean = true) => {
+    // Generate a unique request ID for this fetch
+    const requestId = ++requestSequence.current;
+    currentRequestId.current = requestId;
+    targetPage.current = page;
+    
+    console.log(`🔥 Starting request ${requestId} for page ${page}`);
+    
+    // Cancel any ongoing request
+    if (abortController.current) {
+      abortController.current.abort();
+    }
+    abortController.current = new AbortController();
+
+    if (showLoading) {
+      setIsLoading(true);
+    }
+    
+    // Only update pagination if the page is actually changing
+    setPagination(prev => {
+      if (prev.currentPage === page && !showLoading) {
+        return prev; // No change needed
+      }
+      return { ...prev, isLoading: true, error: null, currentPage: page };
+    });
+    setError(null);
+
+    try {
+      // Check if we have cached data
+      if (pageCache.current.has(page)) {
+        // Only update if this is still the current request and target page
+        if (currentRequestId.current === requestId && targetPage.current === page) {
+          const cachedData = pageCache.current.get(page)!;
+          setScanHistory(cachedData);
+          if (showLoading) {
+            setIsLoading(false);
+          }
+          setPagination(prev => ({ ...prev, isLoading: false, currentPage: targetPage.current }));
+          
+          // Still fetch fresh data in background but don't block UI
+          prefetchPage(page, requestId, abortController.current.signal).then(response => {
+            // Only update if this is still the current request and same page
+            if (currentRequestId.current === requestId && targetPage.current === page) {
+              const transformedData = response.results.map(transformScanData);
+              setScanHistory(transformedData);
+              setPagination(prev => ({
+                ...prev,
+                totalCount: response.count,
+                hasNext: !!response.next,
+                hasPrevious: !!response.previous,
+                // Explicitly preserve currentPage to prevent reset
+                currentPage: targetPage.current
+              }));
+            }
+          }).catch(console.error);
+        }
+        
+        return;
+      }
+
+      // Fetch the page
+      const response = await prefetchPage(page, requestId, abortController.current.signal);
+      
+      // Only update if this is still the current request and target page
+      if (currentRequestId.current === requestId && targetPage.current === page) {
+        const transformedData = response.results.map(transformScanData);
+        setScanHistory(transformedData);
+        
+        setPagination(prev => ({
+          ...prev,
+          totalCount: response.count,
+          hasNext: !!response.next,
+          hasPrevious: !!response.previous,
+          isLoading: false,
+          error: null,
+          // Explicitly preserve currentPage to prevent reset
+          currentPage: targetPage.current
+        }));
+        
+        // Background prefetch next page if it exists
+        if (response.next) {
+          const nextPage = page + 1;
+          setTimeout(() => {
+            if (!pageCache.current.has(nextPage)) {
+              prefetchPage(nextPage).catch(console.error);
+            }
+          }, 500); // Small delay to not interfere with current request
+        }
+      } else {
+        console.log(`🔥 SKIPPING fresh data update for request ${requestId}, page ${page} - current: ${currentRequestId.current}, target: ${targetPage.current}`);
+      }
+      
+    } catch (err) {
+      console.error('🔥 Error in fetchPage:', err);
+      // Only update error state if this is still the current request and target page
+      if (currentRequestId.current === requestId && targetPage.current === page) {
+        console.error('Error fetching scan history:', err);
+        const errorMessage = err instanceof Error ? err.message : 'Failed to fetch scan history';
+        setError(new Error(errorMessage));
+        setPagination(prev => ({ ...prev, isLoading: false, error: errorMessage, currentPage: targetPage.current }));
+      }
+    } finally {
+      // Always set loading to false to prevent stuck state
+      if (showLoading) {
+        setIsLoading(false);
+      }
+      // Also ensure pagination loading is false
+      if (currentRequestId.current === requestId && targetPage.current === page) {
+        setPagination(prev => ({ ...prev, isLoading: false }));
+      }
+    }
+  };
+
+  // Legacy fetch function for compatibility
+  const fetchScans = () => {
+    return fetchPage(1, true);
+  };
+
+  // Fetch data when component mounts - only once
+  const hasFetchedInitial = useRef(false);
+  useEffect(() => {
+    if (!hasFetchedInitial.current) {
+      hasFetchedInitial.current = true;
+      console.log('🔥 Initial mount - fetching page 1');
+      // Use setTimeout to ensure this runs after initial render
+      const timeoutId = setTimeout(() => {
+        fetchPage(1, true);
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+  }, []); // Empty dependency array - only run once on mount
+
+  // Cleanup abort controller on unmount
+  useEffect(() => {
+    return () => {
+      if (abortController.current) {
+        abortController.current.abort();
+      }
+    };
+  }, []);
+
+  // Handle filter changes
+  const updateFilters = (newParams: Partial<typeof filters>) => {
+    const updatedFilters = { ...filters, ...newParams };
+    setFilters(updatedFilters);
+    // Reset page cache when filters change
+    pageCache.current.clear();
+    prefetchCache.current.clear();
+    // Fetch first page with new filters
+    fetchPage(1, true);
+  };
+
+  // Server-side filtering will be handled by API parameters
+  const getFilteredScans = () => {
+    // Apply location cluster filter (client-side since it's a smart grouping feature)
+    if (filters.locationCluster !== 'all') {
+      const clusters = clusterScansByLocation(scanHistory);
+      const selectedClusterScans = clusters[filters.locationCluster] || [];
+      return selectedClusterScans;
+    }
+    return scanHistory;
+  };
+
+  const getPaginatedScans = () => {
+    // When using server-side pagination, just return the current page data
+    return filters.locationCluster === 'all' ? scanHistory : getFilteredScans();
+  };
+
+  const totalPages = Math.ceil(pagination.totalCount / ITEMS_PER_PAGE || 1);
+
+  // Group scans by business
+  const scansByBusiness = () => {
+    // Group scans by business name or URL
+    const groupedScans: Record<string, ScanWithAvgRank[]> = {};
+
+    getPaginatedScans().forEach(scan => {
+      const businessKey = decodeBusinessName(scan.business_location?.name) || scan.url;
+      if (!groupedScans[businessKey]) {
+        groupedScans[businessKey] = [];
+      }
+      groupedScans[businessKey].push(scan);
+    });
+
+    return groupedScans;
+  };
+
+  // Update filter parameters when user changes inputs
+  const handleFilterKeywordChange = (value: string) => {
+    updateFilters({ keyword: value });
+  };
+
+  const handleTabChange = (value: string) => {
+    const newTab = value as 'all' | 'one-time' | 'repeating' | 'archive';
+    
+    updateFilters({
+      tab: newTab,
+      archived: newTab === 'archive' ? 'true' : 'false'
+    });
+  };
+
+  const handleSortByChange = (value: string) => {
+    updateFilters({ sortBy: value });
+  };
+
+  const handleLocationClusterChange = (value: string) => {
+    updateFilters({ locationCluster: value });
+  };
+
+  // Function to decode URL-encoded business names
+  function decodeBusinessName(name: string | undefined): string {
+    if (!name) return '';
+
+    if (!name.includes('%')) return name;
+
+    try {
+      return decodeURIComponent(name);
+    } catch (error) {
+      console.error('Error decoding business name:', error);
+      return name;
+    }
+  }
+
+  // Function to truncate URL for display
+  const truncateShareUrl = (url: string) => {
+    if (url.length <= 50) return url;
+    return url.substring(0, 30) + '...' + url.substring(url.length - 20);
+  };
+
+  // Function to copy text to clipboard
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text)
+      .then(() => {
+        // Show the share notification
+        setShareNotification({
+          show: true,
+          url: text
+        });
+
+        // Hide notification after 5 seconds
+        setTimeout(() => {
+          setShareNotification({ show: false, url: '' });
+        }, 5000);
+      })
+      .catch((err) => {
+        console.error("Failed to copy link:", err);
+        toast({
+          title: "Copy failed",
+          description: "Could not copy link to clipboard",
+          variant: "destructive",
+        });
+      });
+  };
+
+  const handleExportAll = async () => {
+    const urlParams = new URLSearchParams();
+    if (filters.keyword) {
+      urlParams.append('keyword', filters.keyword);
+    }
+
+    // Add tab parameter instead of status
+    urlParams.append('tab', filters.tab);
+
+    await exportCsv(
+      `/api/scans/export-all/?${urlParams.toString()}`,
+      `all_scan_results.csv`,
+      toast,
+      setIsExporting
+    );
+  };
+
+  // Function to toggle public sharing
+  const togglePublicShare = async (scanId: string, enable: boolean) => {
+    try {
+      setShareLoading(prev => ({ ...prev, [scanId]: true }));
+
+      const resp = await axios.post(`/api/scans/${scanId}/enable_public_share/`, {
+        enable
+      });
+
+      if (enable && resp.data.public_share_token) {
+        const shareUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/share/${resp.data.public_share_token}`;
+
+        setPublicShareTokens(prev => ({
+          ...prev,
+          [scanId]: resp.data.public_share_token
+        }));
+        setPublicShareEnabled(prev => ({ ...prev, [scanId]: true }));
+
+        // Copy to clipboard and show notification
+        copyToClipboard(shareUrl);
+      } else if (!enable) {
+        setPublicShareEnabled(prev => ({ ...prev, [scanId]: false }));
+        setPublicShareTokens(prev => {
+          const newTokens = { ...prev };
+          delete newTokens[scanId];
+          return newTokens;
+        });
+      }
+
+      setShareLoading(prev => ({ ...prev, [scanId]: false }));
+    } catch (err) {
+      console.error("Failed toggling public share:", err);
+      setShareLoading(prev => ({ ...prev, [scanId]: false }));
+
+      toast({
+        title: "Error",
+        description: "Failed to toggle public sharing. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Render a grid item
+  // Archive a scan
+  const handleArchive = async (scan: ScanWithAvgRank) => {
+    try {
+      setArchiveLoading(prev => ({ ...prev, [scan.uuid]: true }));
+      await axios.post(`/api/scans/${scan.uuid}/toggle_archive/`);
+      toast({
+        title: "Scan archived",
+        description: "The scan has been moved to the archive.",
+      });
+      fetchPage(pagination.currentPage, true); // Refresh current page
+    } catch (error) {
+      console.error('Error archiving scan:', error);
+      toast({
+        title: "Error",
+        description: "Failed to archive scan. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setArchiveLoading(prev => ({ ...prev, [scan.uuid]: false }));
+    }
+  };
+
+  // Unarchive a scan
+  const handleUnarchive = async (scan: ScanWithAvgRank) => {
+    try {
+      setArchiveLoading(prev => ({ ...prev, [scan.uuid]: true }));
+      await axios.post(`/api/scans/${scan.uuid}/toggle_archive/`);
+      toast({
+        title: "Scan unarchived",
+        description: "The scan has been restored from the archive.",
+      });
+      fetchPage(pagination.currentPage, true); // Refresh current page
+    } catch (error) {
+      console.error('Error unarchiving scan:', error);
+      toast({
+        title: "Error",
+        description: "Failed to unarchive scan. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setArchiveLoading(prev => ({ ...prev, [scan.uuid]: false }));
+    }
+  };
+
+  // Pause or unpause a repeating scan
+  const handlePauseToggle = async (scan: ScanWithAvgRank) => {
+    try {
+      setPauseLoading(prev => ({ ...prev, [scan.uuid]: true }));
+      const endpoint = scan.status === 'paused'
+        ? `/api/scans/${scan.uuid}/resume/`
+        : `/api/scans/${scan.uuid}/pause/`;
+
+      await axios.post(endpoint);
+
+      toast({
+        title: scan.status === 'paused' ? "Scan resumed" : "Scan paused",
+        description: scan.status === 'paused'
+          ? "The repeating scan has been resumed."
+          : "The repeating scan has been paused.",
+      });
+
+      fetchPage(pagination.currentPage, true); // Refresh current page
+    } catch (error) {
+      console.error('Error toggling scan pause state:', error);
+      toast({
+        title: "Error",
+        description: `Failed to ${scan.status === 'paused' ? 'resume' : 'pause'} scan. Please try again.`,
+        variant: "destructive",
+      });
+    } finally {
+      setPauseLoading(prev => ({ ...prev, [scan.uuid]: false }));
+      // Close the confirmation dialog
+      setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+    }
+  };
+
+  // Function to open confirmation dialog
+  const openPauseConfirmation = (scan: ScanWithAvgRank) => {
+    setConfirmDialog({
+      isOpen: true,
+      scanId: scan.uuid,
+      action: scan.status === 'paused' ? 'resume' : 'pause',
+      scanName: decodeBusinessName(scan.business_location?.name) || scan.url,
+      nextScanDate: scan.nextScanDate
+    });
+  };
+
+  // Function to handle confirmation dialog close
+  const handleConfirmationClose = () => {
+    setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+  };
+
+  // Function to handle confirmation
+  const handleConfirmPauseToggle = () => {
+    const scan = scanHistory.find(s => s.uuid === confirmDialog.scanId);
+    if (scan) {
+      handlePauseToggle(scan);
+    }
+  };
+
+  // Function to check if a scan is older than one hour
+  const isScanOlderThanOneHour = (createdAt: string): boolean => {
+    const scanDate = new Date(createdAt);
+    const oneHourAgo = new Date();
+    oneHourAgo.setHours(oneHourAgo.getHours() - 1);
+    return scanDate < oneHourAgo;
+  };
+
+  // Function to open retry confirmation dialog
+  const openRetryConfirmation = (scan: ScanWithAvgRank) => {
+    const isOldEnough = isScanOlderThanOneHour(scan.created_at);
+    setRetryDialog({
+      isOpen: true,
+      scanId: scan.uuid,
+      scanName: decodeBusinessName(scan.business_location?.name) || scan.url,
+      createdAt: scan.created_at,
+      isOldEnough
+    });
+  };
+
+  // Function to handle retry dialog close
+  const handleRetryDialogClose = () => {
+    setRetryDialog(prev => ({ ...prev, isOpen: false }));
+  };
+
+  // Function to fetch timeline data
+  const fetchTimelineData = async (scanId: string) => {
+    if (timelineData[scanId] !== undefined && timelineData[scanId] !== null) {
+      return; // Already fetched or in progress
+    }
+
+    try {
+      setTimelineLoading(prev => ({ ...prev, [scanId]: true }));
+      const timeline = await ApiService.apiScansTimelineRetrieve(scanId);
+      setTimelineData(prev => ({ ...prev, [scanId]: timeline }));
+    } catch (error) {
+      console.error('Error fetching timeline data:', error);
+      setTimelineData(prev => ({ ...prev, [scanId]: null }));
+      toast({
+        title: "Error",
+        description: "Failed to fetch timeline data. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setTimelineLoading(prev => ({ ...prev, [scanId]: false }));
+    }
+  };
+
+  // Function to toggle JSON data display
+  const toggleJsonData = async (scanId: string) => {
+    const isCurrentlyShown = showJsonData[scanId];
+
+    setShowJsonData(prev => ({
+      ...prev,
+      [scanId]: !prev[scanId]
+    }));
+
+    // If we're showing JSON and don't have timeline data yet, fetch it
+    if (!isCurrentlyShown) {
+      await fetchTimelineData(scanId);
+    }
+  };
+
+  // Function to retry a scan
+  const handleRetryScan = async () => {
+    try {
+      const { scanId } = retryDialog;
+      setRetryLoading(prev => ({ ...prev, [scanId]: true }));
+
+      // Use the server action instead of direct axios call
+      await retryScan(scanId);
+
+      toast({
+        title: "Scan retry initiated",
+        description: "The scan is being retried. Check back soon for results.",
+      });
+
+      // Close the dialog and refresh the data
+      handleRetryDialogClose();
+      fetchPage(pagination.currentPage, true); // Refresh current page
+    } catch (error) {
+      console.error('Error retrying scan:', error);
+
+      // Extract the specific error message from the API response
+      let errorMessage = "Failed to retry scan. Please try again.";
+
+      if (error instanceof AxiosError) {
+        console.error('Axios error details:', error.response?.data);
+        console.error('Axios error status:', error.response?.status);
+
+        // Check if the error response contains a detail message
+        if (error.response?.data?.detail) {
+          errorMessage = error.response.data.detail;
+        }
+      }
+
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setRetryLoading(prev => ({ ...prev, [retryDialog.scanId]: false }));
+    }
+  };
+
+  const renderListItem = (scan: ScanWithAvgRank) => (
+    <div key={scan.uuid} className="mb-2 relative z-0">
+      <Card className="hover:shadow-md transition-shadow cursor-pointer relative z-0" onClick={() => router.push(`/history/${scan.uuid}`)}>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className={`w-3 h-3 rounded-full ${scan.status === 'completed' ? 'bg-green-500' :
+                scan.status === 'in_progress' || scan.status === 'in-progress' || scan.status === 'pending' ? 'bg-amber-400' :
+                  scan.status === 'failed' ? 'bg-red-500' :
+                    'bg-amber-500'
+                }`} />
+              <div className="flex-1">
+                <div className="flex flex-col-reverse justify-start items-start">
+                  <p className="font-medium text-lg w-48 md:w-64">{decodeBusinessName(scan.business_location?.name) || scan.url}</p>
+                </div>
+                <div className="flex flex-col justify-start items-start gap-y-1 text-sm text-gray-500 mt-2">
+
+
+                  <div className="flex flex-row justify-start items-center gap-x-1">
+                    <div className="flex items-center mr-2">
+                      <div className={`text-xs font-medium px-2 py-0.5 rounded-full ${scan.status === 'completed' ? 'bg-green-100 text-green-800' :
+                        scan.status === 'in_progress' || scan.status === 'in-progress' || scan.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          scan.status === 'failed' ? 'bg-red-100 text-red-800' :
+                            'bg-amber-100 text-amber-800'
+                        }`}>
+                        {scan.status === 'completed' ? 'Completed' :
+                          scan.status === 'in_progress' || scan.status === 'in-progress' || scan.status === 'pending' ? 'In Progress' :
+                            scan.status === 'failed' ? 'Failed' :
+                              scan.status === 'paused' ? 'Paused' :
+                                'In Progress'}
+                      </div>
+                    </div>
+
+                    {/* Recurring scan badge */}
+                    {scan.scanType === 'repeating' && (
+                      <div className="flex items-center mr-2">
+                        <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200 text-xs px-2 py-0.5 flex items-center gap-1">
+                          <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                          </svg>
+                          Recurring
+                        </Badge>
+                      </div>
+                    )}
+
+                    {/* Previous scans dropdown for recurring scans */}
+                    {scan.scanType === 'repeating' && (
+                      <div className="flex items-center mr-2">
+                        <PreviousScansDropdown
+                          scanId={scan.uuid}
+                          currentCompletedAt={scan.completed_at}
+                        />
+                      </div>
+                    )}
+
+                  </div>
+
+
+                  {scan.test_mode && (
+                    <div className="flex items-center mr-4">
+                      <Badge variant="outline" className="bg-orange-50 text-orange-600 border-orange-200 text-xs px-2 py-0.5">
+                        Test Mode
+                      </Badge>
+                    </div>
+                  )}
+
+                  {/* Date display logic - different for recurring vs one-time scans */}
+                  {scan.scanType === 'repeating' ? (
+                    /* For recurring scans, show next run date, last run date, and created date */
+                    <div className="flex flex-col mt-2 space-y-1">
+
+                      {scan.completed_at && (
+                        <div className="flex items-center text-xs text-gray-500">
+                          <svg className="h-3 w-3 mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                          </svg>
+                          <span className="text-green-600">Last run: {formatDateTime(scan.completed_at)}</span>
+                        </div>
+                      )}
+
+
+                      {scan.nextScanDate && (
+                        <div className="flex items-center text-xs text-gray-500">
+                          <Calendar className="h-3 w-3 mr-1 text-blue-500" />
+                          <span className="text-blue-600">Next run: {formatDateTime(scan.nextScanDate)}</span>
+                        </div>
+                      )}
+
+
+                      <div className="flex items-center text-xs text-gray-500">
+                        <Calendar className="h-3 w-3 mr-1" />
+                        <span>Created: {formatDate(scan.created_at)}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    /* For one-time scans, show creation date */
+                    <div className="flex items-center mr-4">
+                      <Calendar className="h-3 w-3 mr-1" />
+                      <span className="text-xs">{formatDate(scan.created_at)}</span>
+                      {/* Add Retry button for non-completed scans next to date */}
+                      {scan.status !== 'completed' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-blue-600 ml-2 px-2 py-1"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openRetryConfirmation(scan);
+                          }}
+                          title="Retry scan"
+                          disabled={retryLoading[scan.uuid]}
+                        >
+                          {retryLoading[scan.uuid] ? (
+                            <div className="size-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <>
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Retry
+                            </>
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute top-2 right-2 z-50">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      filters.tab === 'archive' ? handleUnarchive(scan) : handleArchive(scan);
+                    }}
+                    disabled={archiveLoading[scan.uuid]}
+                  >
+                    {archiveLoading[scan.uuid] ? (
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                    ) : filters.tab === 'archive' ? (
+                      <ArchiveRestore className="h-4 w-4 mr-2" />
+                    ) : (
+                      <Trash2 className="h-4 w-4 mr-2" />
+                    )}
+                    {filters.tab === 'archive' ? 'Unarchive' : 'Archive'}
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={buildDuplicateUrl({
+                        ...scan,
+                        business_location: scan.business_location ? {
+                          ...scan.business_location,
+                          url: scan.business_location.url || scan.url
+                        } : undefined
+                      })}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex items-center"
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Duplicate
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      togglePublicShare(scan.uuid, !publicShareEnabled[scan.uuid]);
+                    }}
+                    disabled={shareLoading[scan.uuid]}
+                  >
+                    {shareLoading[scan.uuid] ? (
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                    ) : (
+                      <Share2 className="h-4 w-4 mr-2" />
+                    )}
+                    {shareLoading[scan.uuid] ? 'Loading...' : !publicShareEnabled[scan.uuid] ? 'Share' : 'Unshare'}
+                  </DropdownMenuItem>
+
+                  {/* <DropdownMenuItem
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleJsonData(scan.uuid);
+                    }}
+                  >
+                    {showJsonData[scan.uuid] ? (
+                      <EyeOff className="h-4 w-4 mr-2" />
+                    ) : (
+                      <Eye className="h-4 w-4 mr-2" />
+                    )}
+                    {showJsonData[scan.uuid] ? 'Hide JSON' : 'Show JSON'}
+                  </DropdownMenuItem> */}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+
+            <div className="flex flex-wrap justify-end items-center gap-3">
+              <div className="w-[200px] text-right">
+                <p className="text-xs text-gray-500">Search Term</p>
+                <p className="text-sm font-medium">{scan.keywords.join(', ')}</p>
+              </div>
+
+              <div className="w-[80px] text-center ">
+                <p className="text-xs text-gray-500">Keywords</p>
+                <p className="text-sm font-medium">{scan.keywords.length}</p>
+              </div>
+
+
+              <div className="w-[80px] text-center">
+                <p className="text-xs text-gray-500">Avg Rank</p>
+                <p className="text-sm font-medium">
+                  {scan.status === 'completed' ?
+                    (scan.avg_rank !== undefined && scan.avg_rank !== null
+                      ? Number(scan.avg_rank).toFixed(1)
+                      : '-')
+                    : '-'}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3">
+                {scan.scanType === 'repeating' && (
+                  <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+                    <span className="text-sm text-gray-600">
+                      {pauseLoading[scan.uuid] ? (
+                        <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      ) : scan.status === 'paused' ? (
+                        'Paused'
+                      ) : (
+                        'Active'
+                      )}
+                    </span>
+                    <Switch
+                      checked={scan.status !== 'paused'}
+                      onCheckedChange={() => openPauseConfirmation(scan)}
+                      disabled={pauseLoading[scan.uuid]}
+                      aria-label={scan.status === 'paused' ? 'Resume scan' : 'Pause scan'}
+                    />
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* JSON Data Display */}
+      {showJsonData[scan.uuid] && (
+        <div className="mt-2 p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
+          {/* Scan Data Section */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-medium text-gray-700">Scan Data</h4>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(JSON.stringify(scan, null, 2));
+                  toast({
+                    title: "Copied to clipboard",
+                    description: "Scan data has been copied to your clipboard.",
+                  });
+                }}
+                className="text-xs"
+              >
+                <Copy className="h-3 w-3 mr-1" />
+                Copy Scan Data
+              </Button>
+            </div>
+            <div className="bg-white border border-gray-200 rounded p-3 max-h-96 overflow-auto">
+              <pre className="text-xs text-gray-800 whitespace-pre-wrap font-mono">
+                {JSON.stringify(scan, null, 2)}
+              </pre>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="flex items-center">
+            <div className="flex-grow border-t border-gray-300"></div>
+            <span className="flex-shrink mx-4 text-sm text-gray-500">Timeline Data</span>
+            <div className="flex-grow border-t border-gray-300"></div>
+          </div>
+
+          {/* Timeline Data Section */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-medium text-gray-700">Timeline Information</h4>
+              {!timelineLoading[scan.uuid] && timelineData[scan.uuid] && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(JSON.stringify(timelineData[scan.uuid], null, 2));
+                    toast({
+                      title: "Copied to clipboard",
+                      description: "Timeline data has been copied to your clipboard.",
+                    });
+                  }}
+                  className="text-xs"
+                >
+                  <Copy className="h-3 w-3 mr-1" />
+                  Copy Timeline Data
+                </Button>
+              )}
+            </div>
+
+            {timelineLoading[scan.uuid] ? (
+              <div className="flex items-center justify-center py-8 text-sm text-gray-600">
+                <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                Fetching timeline data...
+              </div>
+            ) : timelineData[scan.uuid] ? (
+              <div className="bg-white border border-gray-200 rounded p-3 max-h-96 overflow-auto">
+                <pre className="text-xs text-gray-800 whitespace-pre-wrap font-mono">
+                  {JSON.stringify(timelineData[scan.uuid], null, 2)}
+                </pre>
+              </div>
+            ) : (
+              <div className="bg-white border border-gray-200 rounded p-3 text-center text-sm text-gray-500">
+                Failed to load timeline data
+              </div>
+            )}
+          </div>
+
+          {/* Copy All Button */}
+          <div className="flex justify-center pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const allData = {
+                  scan_data: scan,
+                  timeline_data: timelineData[scan.uuid] || null
+                };
+                navigator.clipboard.writeText(JSON.stringify(allData, null, 2));
+                toast({
+                  title: "Copied to clipboard",
+                  description: "All data has been copied to your clipboard.",
+                });
+              }}
+              className="text-xs"
+              disabled={timelineLoading[scan.uuid]}
+            >
+              <Copy className="h-3 w-3 mr-1" />
+              Copy All Data
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {showBanner && <SubscriptionBanner message="Unlock more credits for real scans..Upgrade your plan." />}
+      {/* High Demand Banner */}
+      {/* <div className="w-full bg-yellow-400 text-black px-4 py-2 flex items-center justify-center text-center font-semibold text-sm mb-4 rounded shadow-md">
+        Due to unexpected high demand, scans and citations may take up to 2-3 hours.
+      </div> */}
+      <div className="container mx-auto py-6">
+        {/* Share Notification */}
+        {shareNotification.show && shareNotification.url && (
+          <div className="fixed top-4 right-4 z-50 w-auto max-w-md p-3 bg-white rounded-md shadow-md border border-gray-200 animate-in fade-in slide-in-from-top-5 duration-300">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0">
+                <div className="bg-green-100 p-2 rounded-full">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                </div>
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-sm">Link copied to clipboard!</p>
+                <a
+                  href={shareNotification.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-blue-600 hover:text-blue-800 hover:underline truncate block mt-1"
+                >
+                  {truncateShareUrl(shareNotification.url)}
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-2xl font-bold mb-2">Scan History</h1>
+              <p className="text-gray-600">View and analyze your past scans</p>
+            </div>
+            <div>
+              <Link href="/scan">
+                <Button className="flex items-center gap-2">
+                  <Plus className="h-4 w-4" />
+                  New Scan
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          {/* Filter and search controls */}
+          <div className="flex flex-wrap items-center gap-4 mb-6">
+            <div className="relative flex-grow">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4" />
+              <Input
+                placeholder="Search businesses, keywords..."
+                value={filters.keyword}
+                onChange={(e) => handleFilterKeywordChange(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+
+            {/* Smart Groups Filter */}
+            <div className="w-fit">
+              <Select value={filters.locationCluster} onValueChange={handleLocationClusterChange}>
+                <SelectTrigger className="bg-gradient-to-r from-indigo-50 to-purple-50 border-indigo-200 hover:from-indigo-100 hover:to-purple-100 focus:ring-2 focus:ring-indigo-400 focus:ring-opacity-30 transition-all duration-200 shadow-sm hover:shadow-md rounded-lg px-4 py-2.5 min-w-fit">
+                  <div className="flex items-center gap-3 w-full min-w-0">
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <Sparkles className="h-4 w-4 text-indigo-600" />
+                      <span className="text-indigo-700 font-medium whitespace-nowrap">Smart Groups</span>
+                    </div>
+                    <div className="text-gray-400 flex-shrink-0">:</div>
+                    <div className="flex-1 min-w-0 overflow-hidden">
+                      <SelectValue placeholder="Filter by business" className="text-indigo-600 block truncate" />
+                    </div>
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="bg-white border border-indigo-100 shadow-xl rounded-xl p-1 min-w-[240px] animate-in fade-in-0 zoom-in-95 duration-200">
+                  <div className="px-3 py-2 border-b border-indigo-100 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-t-lg mb-1">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-3 w-3 text-indigo-500" />
+                      <span className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">AI Smart Grouping</span>
+                    </div>
+                    <p className="text-xs text-indigo-600 mt-1">Groups your scans by business name similarity</p>
+                    <p className="text-xs text-indigo-500 mt-0.5 italic">AI may occasionally miss some matches</p>
+
+                    {/* Search input */}
+                    <div className="mt-2" onMouseDown={(e) => e.stopPropagation()}>
+                      <div className="relative">
+                        <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-indigo-400" />
+                        <Input
+                          placeholder="Search groups..."
+                          value={smartGroupsSearch}
+                          onChange={(e) => setSmartGroupsSearch(e.target.value)}
+                          className="h-7 pl-7 pr-2 text-xs bg-white border-indigo-200 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          autoFocus
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <SelectItem value="all" className="hover:bg-indigo-50 rounded-lg my-1 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-400 to-purple-400"></div>
+                      <span className="font-medium text-gray-900">All Locations</span>
+                    </div>
+                  </SelectItem>
+
+                  {filteredLocationClusters.length > 0 ? (
+                    filteredLocationClusters.map((cluster: LocationCluster, index) => (
+                      <SelectItem
+                        key={cluster.name}
+                        value={cluster.name}
+                        className="hover:bg-indigo-50 rounded-lg my-1 transition-colors cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between w-full">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-2 h-2 rounded-full ${index === 0 ? 'bg-gradient-to-r from-emerald-400 to-green-400' :
+                              index === 1 ? 'bg-gradient-to-r from-blue-400 to-cyan-400' :
+                                index === 2 ? 'bg-gradient-to-r from-purple-400 to-pink-400' :
+                                  'bg-gradient-to-r from-gray-400 to-gray-500'
+                              }`}></div>
+                            <div>
+                              <div className="font-medium text-gray-900 group-hover:text-indigo-700 transition-colors">
+                                {cluster.name}
+                              </div>
+                              <div className="text-xs text-gray-500 group-hover:text-indigo-500 text-left">
+                                {cluster.count} scan{cluster.count !== 1 ? 's' : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                            <ArrowRight className="h-3 w-3 text-indigo-400" />
+                          </div>
+                        </div>
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="no-clusters" disabled className="opacity-50 rounded-lg my-1">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                        <span className="text-gray-500">
+                          {smartGroupsSearch ? 'No groups match your search' : 'No clusters available'}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Status toggle */}
+            <div className="flex items-center bg-gray-100 rounded-full p-1">
+              <Button
+                variant={filters.tab === 'all' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => handleTabChange('all')}
+                className="rounded-full transition-all duration-200"
+              >
+                All
+              </Button>
+              <Button
+                variant={filters.tab === 'one-time' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => handleTabChange('one-time')}
+                className="rounded-full transition-all duration-200"
+              >
+                One-time
+              </Button>
+              <Button
+                variant={filters.tab === 'repeating' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => handleTabChange('repeating')}
+                className="rounded-full transition-all duration-200"
+              >
+                Repeating
+              </Button>
+              <Button
+                variant={filters.tab === 'archive' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => handleTabChange('archive')}
+                className="rounded-full transition-all duration-200"
+              >
+                Archive
+              </Button>
+            </div>
+
+
+
+            {/* Export and New Scan buttons */}
+            <div className="flex items-center gap-2">
+              {isExporting ? (
+                <Button disabled>
+                  <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                  Exporting...
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportAll}
+                  disabled={getFilteredScans().length === 0}
+                  title="Export All"
+                  className="h-8 w-8 p-0"
+                >
+                  <Download className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Loading state */}
+        {isLoading && (
+          <div className="flex justify-center items-center py-12">
+            <div className="flex flex-col items-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-3"></div>
+              <p className="text-gray-500">Loading scan history...</p>
+              {pagination.currentPage > 1 && (
+                <p className="text-sm text-gray-400 mt-2">Page {pagination.currentPage}</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Error state */}
+        {error && (
+          <div className="text-center py-12">
+            <p className="text-red-500">Error loading scan history. Please try again.</p>
+            <Button className="mt-4" onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {/* Confirmation Dialog */}
+        <Dialog open={confirmDialog.isOpen} onOpenChange={handleConfirmationClose}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {confirmDialog.action === 'pause' ? 'Pause Scan' : 'Resume Scan'}
+              </DialogTitle>
+              <DialogDescription className="space-y-2">
+                <p>
+                  Are you sure you want to {confirmDialog.action === 'pause' ? 'pause' : 'resume'} the scan for {confirmDialog.scanName}?
+                </p>
+                {confirmDialog.action === 'pause' && (
+                  <p className="text-sm text-muted-foreground">
+                    The scan will stop running and won't collect new data until resumed.
+                    {confirmDialog.nextScanDate && (
+                      <span className="block mt-1">
+                        Next scheduled scan: {formatDate(confirmDialog.nextScanDate)} at {formatTime(confirmDialog.nextScanDate)}
+                      </span>
+                    )}
+                  </p>
+                )}
+                {confirmDialog.action === 'resume' && confirmDialog.nextScanDate && (
+                  <p className="text-sm text-muted-foreground">
+                    When resumed, the next scan will run on: {formatDate(confirmDialog.nextScanDate)} at {formatTime(confirmDialog.nextScanDate)}
+                  </p>
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleConfirmationClose}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleConfirmPauseToggle}
+                variant={confirmDialog.action === 'pause' ? 'destructive' : 'default'}
+              >
+                {confirmDialog.action === 'pause' ? 'Pause Scan' : 'Resume Scan'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Retry Confirmation Dialog */}
+        <Dialog open={retryDialog.isOpen} onOpenChange={handleRetryDialogClose}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Retry Scan</DialogTitle>
+              <DialogDescription className="space-y-2">
+                <p>
+                  Are you sure you want to retry the scan for {retryDialog.scanName}?
+                </p>
+                {!retryDialog.isOldEnough && (
+                  <p className="text-sm text-red-500">
+                    This scan is less than one hour old. Please wait at least one hour before retrying.
+                  </p>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  This is typically used for failed scans. Retrying will attempt to run the scan again.
+                </p>
+                <p className="text-sm font-medium text-amber-600">
+                  Warning: Retrying this scan will deduct credits from your account.
+                </p>
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleRetryDialogClose}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleRetryScan}
+                disabled={!retryDialog.isOldEnough || retryLoading[retryDialog.scanId]}
+              >
+                {retryLoading[retryDialog.scanId] ? (
+                  <>
+                    <span className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                    Processing...
+                  </>
+                ) : (
+                  "Confirm & Retry Scan"
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Display scans */}
+        {!isLoading && !error && (
+          <>
+            {getPaginatedScans().length > 0 ? (
+              <div className="space-y-2">
+                {getPaginatedScans().map(scan => renderListItem(scan))}
+                {pagination.isLoading && (
+                  <div className="flex justify-center py-4">
+                    <div className="flex items-center gap-2 text-gray-500">
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      Loading more results...
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-4 px-4 bg-gray-50 rounded-lg">
+                <div className="max-w-sm mx-auto">
+                  <img
+                    src={cf("/images/no-scan-history.png")}
+                    alt="No scan history"
+                    className="mx-auto mb-4 w-32 h-32"
+                  />
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">No Scans</h3>
+                  <p className="text-gray-600 mb-8">You have no scans. Why not create one?</p>
+                  <div className="flex justify-center">
+                    <Link href="/scan">
+                      <Button className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 px-6">
+                        <Plus className="h-4 w-4" /> Create Scan
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {(pagination.totalCount > ITEMS_PER_PAGE || pagination.hasNext || pagination.hasPrevious) && (
+              <div className="flex flex-col items-center justify-center mt-6">
+                <div className="text-sm text-gray-500 mb-2">
+                  {pagination.isLoading ? (
+                    <div className="flex items-center gap-2">
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      Loading...
+                    </div>
+                  ) : (
+                    `Showing ${((pagination.currentPage - 1) * ITEMS_PER_PAGE) + 1} to ${Math.min(pagination.currentPage * ITEMS_PER_PAGE, pagination.totalCount)} of ${pagination.totalCount} scans`
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fetchPage(pagination.currentPage - 1, false)}
+                    disabled={!pagination.hasPrevious || pagination.isLoading}
+                  >
+                    {pagination.isLoading ? (
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                    ) : (
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                    )}
+                    Previous
+                  </Button>
+                  <div className="flex items-center px-3 py-1 text-sm font-medium bg-gray-100 rounded">
+                    {pagination.currentPage} of {totalPages}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fetchPage(pagination.currentPage + 1, false)}
+                    disabled={!pagination.hasNext || pagination.isLoading}
+                  >
+                    Next
+                    {pagination.isLoading ? (
+                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin ml-2" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

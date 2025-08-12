@@ -1,0 +1,148 @@
+{
+  "citations": {
+    "Growth - Starter": [
+      "1 Location : Create 350+ citations for only one location"
+    ],
+    "Growth - Professional": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 RankTracker credits",
+      "5,000 lead credits on signup",
+      "Unlimited Local Boosts for $50 (50% off, normally $100)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "Growth - Enterprise": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 lead credits on signup",
+      "Unlimited Local Boosts (literally unlimited boosts for all your businesses)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "Citations - Local Plan": [
+      "1 Location : Create 350+ citations for only one location"
+    ],
+    "Citations - Unlimited Plan": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 RankTracker credits",
+      "5,000 lead credits on signup",
+      "Unlimited Local Boosts for $50 (50% off, normally $100)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "Citations - Enterprise Plan": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 lead credits on signup",
+      "Unlimited Local Boosts (literally unlimited boosts for all your businesses)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "LocalGrowth - STARTER": [
+      "1 Location : Create 350+ citations for only one location",
+      "10,000 RankTracker credits (monthly reset)"
+    ],
+    "LocalGrowth - PROFESSIONAL": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 RankTracker credits",
+      "5,000 lead credits on signup",
+      "Unlimited Local Boosts for $50 (50% off, normally $100)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "LocalGrowth - PRO": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "50,000 RankTracker credits",
+      "5,000 lead credits on signup",
+      "LocalBoosts available on demand (pay‑as‑you‑go) - 50% off",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "LocalGrowth - SCALE": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "200,000 RankTracker credits",
+      "50,000 lead credits on signup",
+      "5 FREE LocalBoosts",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "Citations remain active even after cancellation",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "LocalGrowth - ENTERPRISE": [
+      "Unlimited Locations : Create 350+ citations for unlimited locations",
+      "300,000 RankTracker credits",
+      "50,000 lead credits on signup",
+      "UNLIMITED Local Boosts (literally unlimited boosts for all your businesses)",
+      "Google Business Profile (GBP) AI Autopilot",
+      "Review Booster - Farm 5 star reviews on autopilot",
+      "Citations remain active even after cancellation",
+      "VIP Support",
+      "1H Private Onboarding"
+    ]
+  },
+  "ranktracker": {
+    "Starter (RANK TRACKER)": [
+      "10,000 Monthly Credits (No rollover)",
+      "Unlimited Keyword Tracking"
+    ],
+    "Business (RANK TRACKER)": [
+      "50,000 (Unused credits rollover monthly)", 
+      "Unlimited Keyword Tracking",
+      "Unlimited Map Scans (within credit limits)",
+      "Scheduled Automated Scans",
+      "Interactive Dynamic Share URLs",
+      "VIP Support",
+      "1H Private Onboarding"
+    ],
+    "Baller (RANK TRACKER)": [
+      "150,000 (Unused credits rollover monthly)",
+      "Unlimited Keyword Tracking", 
+      "Unlimited Map Scans (within credit limits)",
+      "Scheduled Automated Scans",
+      "White Label Reporting",
+      "Bulk Keyword Search",
+      "Service Area Business Scans",
+      "VIP Support",
+      "1H Private Onboarding"
+    ]
+  },
+  "leads": {
+    "LocalLeads - Professional": [
+      "2,500 leads per month (12,500 credits)",
+      "Basic lead search & filtering",
+      "Export leads to CSV",
+      "Email support"
+    ],
+    "LocalLeads - Scale": [
+      "8,500 leads per month (42,500 credits)",
+      "Advanced lead search & filtering",
+      "Bulk export to CSV",
+      "API access",
+      "Priority support"
+    ],
+    "LocalLeads - Enterprise": [
+      "20,000 leads per month (100,000 credits)",
+      "All Scale features plus:",
+      "Custom integrations",
+      "White-label options",
+      "Dedicated account manager",
+      "Custom SLA"
+    ]
+  },
+  "default": [
+    "Citation management",
+    "Directory submissions",
+    "Dashboard access"
+  ]
+}

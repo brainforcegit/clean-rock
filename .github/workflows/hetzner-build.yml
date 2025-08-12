@@ -1,0 +1,24 @@
+name: hetzner-build
+on:
+  push:            # auto-runs on every push to main
+    branches: [main]
+  workflow_dispatch:  # lets you fire it manually or from code
+
+jobs:
+  build:
+    runs-on: [self-hosted, hetzner]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Run build with timeout
+        run: |
+          timeout 600 npm run build --if-present || exit_code=$?
+          if [ ${exit_code:-0} -eq 124 ]; then
+            echo "Build timed out after 10 minutes"
+            exit 1
+          elif [ ${exit_code:-0} -ne 0 ]; then
+            echo "Build failed with exit code $exit_code"
+            exit $exit_code
+          fi
+          echo "Build completed successfully"
