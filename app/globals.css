@@ -2,150 +2,25 @@
 
 @layer base {
   :root {
-    /* Default Amber Phosphor theme as fallback */
-    --theme-bg: #0a0400;
-    --theme-bg-secondary: #150800;
-    --theme-border: #ffaa00;
-    --theme-border-secondary: #cc8800;
-    --theme-text: #ffaa00;
-    --theme-text-secondary: #ff9900;
-    --theme-text-muted: #cc7700;
-    --theme-accent: #ffcc00;
-    --theme-accent-hover: #ffdd44;
-    --theme-prompt: #ffaa00;
-    --theme-error: #ff3333;
-    --theme-warning: #ff9900;
-    --theme-success: #ffaa00;
-    --theme-link: #ffcc44;
+    --foreground: #171717;
+    --background: #fafafa;
   }
-  
-  * {
-    font-family: var(--font-geist-mono), 'Courier New', monospace !important;
-  }
-  
-  html, body {
-    overflow: hidden;
-    height: 100%;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-  }
-  
-  body {
-    background-color: var(--theme-bg);
-    font-family: var(--font-geist-mono), 'Courier New', monospace !important;
-  }
-  
-  .font-mono {
-    font-family: var(--font-geist-mono), 'Courier New', monospace !important;
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --foreground: #ededed;
+      --background: #171717;
+    }
   }
 }
 
 @layer utilities {
-  /* Custom scrollbar styling for terminal-like appearance */
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
+  .text-balance {
+    text-wrap: balance;
   }
+}
 
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: #111827; /* gray-900 */
-    border-radius: 9999px;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #374151; /* gray-700 */
-    border-radius: 9999px;
-    border: 2px solid #111827; /* gray-900 */
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: #4b5563; /* gray-600 */
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-corner {
-    background: #111827; /* gray-900 */
-  }
-
-  /* Terminal-specific scrollbar styling - 90s style */
-  .terminal-scrollbar::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
-    background: transparent;
-  }
-
-  .terminal-scrollbar::-webkit-scrollbar-track {
-    background: var(--theme-bg-secondary);
-    border: 1px solid var(--theme-border);
-    opacity: 0.3;
-  }
-
-  .terminal-scrollbar::-webkit-scrollbar-thumb {
-    background: var(--theme-accent);
-    border: 1px solid var(--theme-border);
-    opacity: 0.8;
-    border-radius: 2px;
-  }
-
-  .terminal-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: var(--theme-accent-hover);
-    opacity: 0.9;
-  }
-
-  .terminal-scrollbar::-webkit-scrollbar-thumb:active {
-    background: var(--theme-accent);
-    opacity: 1;
-  }
-
-  /* Tailwind scrollbar utilities with theme colors */
-  .scrollbar-thumb-accent::-webkit-scrollbar-thumb {
-    background-color: var(--theme-accent);
-  }
-
-  .scrollbar-track-bg-secondary::-webkit-scrollbar-track {
-    background-color: var(--theme-bg-secondary);
-  }
-
-  /* Tabs bar scrollbar styling - hidden */
-  .tabs-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  
-  /* Hide scrollbar for Firefox */
-  .tabs-scrollbar {
-    scrollbar-width: none;
-  }
-  
-  /* Hide scrollbar for IE and Edge */
-  .tabs-scrollbar {
-    -ms-overflow-style: none;
-  }
-
-  /* Firefox scrollbar styling */
-  .terminal-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: var(--theme-accent) var(--theme-bg-secondary);
-  }
-  
-  /* Clean terminal scrolling */
-  html {
-    scroll-behavior: smooth;
-  }
-  
-  /* Animation for palette popup */
-  @keyframes slideUp {
-    from {
-      transform: translateY(20px);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-  
-  .animate-slideUp {
-    animation: slideUp 0.2s ease-out;
-  }
-
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: 'Geist', Arial, Helvetica, sans-serif;
 }

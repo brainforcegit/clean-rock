@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Footer from "./components/Footer";
-import ThemeProvider from "./components/ThemeProvider";
-import LoadingScreen from "./components/LoadingScreen";
 import { ConvexClientProvider } from "./providers/ConvexClientProvider";
 
 const geistSans = Geist({
@@ -17,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "crude.space",
-  description: "AI-powered productivity terminal suite for focus and efficiency",
+  title: "airank.so",
+  description: "AI Search Engine ranking tracker for SEO agencies",
   icons: {
     icon: '/icon.svg',
   },
@@ -30,18 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={geistMono.variable}>
-      <body
-        className={`${geistMono.className} antialiased overflow-hidden`}
-        suppressHydrationWarning
-        style={{ fontFamily: 'var(--font-geist-mono), monospace' }}
-      >
-        <ThemeProvider>
-          <ConvexClientProvider>
-            <LoadingScreen />
-            {children}
-          </ConvexClientProvider>
-        </ThemeProvider>
+    <html lang="en">
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <ConvexClientProvider>
+          {children}
+        </ConvexClientProvider>
       </body>
     </html>
   );

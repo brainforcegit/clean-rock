@@ -21,17 +21,19 @@ export const sendOtp = action({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: 'crude.space <noreply@crude.space>',
+          from: 'airank.so <noreply@airank.so>',
           to: [args.email],
-          subject: 'crude.space - OTP Access Code',
+          subject: 'airank.so - OTP Access Code',
           html: `
-            <div style="font-family: 'Courier New', monospace; background: #0a0400; color: #ffaa00; padding: 20px;">
-              <h2>$ one time access code for <span style="color: #ffaa00">crude-space</span></h2>
-              <code style="background: #150800; padding: 10px; display: block; font-size: 18px; border: 1px solid #ffaa00;">
-                ${args.otpCode}
-              </code>
+            <div style="font-family: Arial, sans-serif; background: #f9f9f9; color: #333; padding: 20px;">
+              <h2>One-time access code for airank.so</h2>
+              <div style="background: #fff; padding: 15px; border: 1px solid #ddd; border-radius: 5px; margin: 20px 0;">
+                <code style="font-size: 18px; font-weight: bold; color: #0066cc;">
+                  ${args.otpCode}
+                </code>
+              </div>
               <p>This code expires in 10 minutes.</p>
-              <p> enter "the bloomberg terminal" for deep work</p>
+              <p>Track your AI search rankings with airank.so</p>
             </div>
           `,
         }),

@@ -13,7 +13,6 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import type * as agentMessages from "../agentMessages.js";
 import type * as auth from "../auth.js";
 import type * as users from "../users.js";
 
@@ -26,7 +25,6 @@ import type * as users from "../users.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
-  agentMessages: typeof agentMessages;
   auth: typeof auth;
   users: typeof users;
 }>;
