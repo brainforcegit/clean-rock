@@ -73,7 +73,7 @@ body {
   --secondary-foreground: 0 0% 90%;
   --muted: 0 0% 15%;
   --muted-foreground: 0 0% 60%;
-  --accent: 332 81% 37%;
+  --accent: #be185d;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 63% 31%;
   --border: 0 0% 20%;

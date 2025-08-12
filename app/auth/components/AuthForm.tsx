@@ -47,7 +47,7 @@ export function AuthForm() {
 
   return (
     <div className="flex flex-col justify-center min-h-screen p-2 sm:p-6 lg:p-12">
-      <Card className="w-full max-w-md mx-auto border-dashed border-opacity-30">
+      <Card className="w-full max-w-md mx-auto border-[1px] border-dashed border-pink-500/50">
         <CardHeader className="space-y-1 pb-4">
           <CardTitle className="text-xl font-light">Start your 30 day trial</CardTitle>
           <CardDescription className="text-sm font-light">
@@ -116,7 +116,7 @@ export function AuthForm() {
               <SelectTrigger className="h-8 text-sm font-light">
                 <SelectValue placeholder="Select country" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-black border-none">
                 <SelectItem value="us" className="text-sm font-light">United States</SelectItem>
                 <SelectItem value="uk" className="text-sm font-light">United Kingdom</SelectItem>
                 <SelectItem value="ca" className="text-sm font-light">Canada</SelectItem>

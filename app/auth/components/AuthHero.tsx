@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { FaCheck } from "react-icons/fa6";
+import Marquee from "react-fast-marquee";
 
 export function AuthHero() {
   return (
@@ -71,33 +72,53 @@ export function AuthHero() {
         <p className="text-xs font-light text-muted-foreground uppercase tracking-wide">
           Easily integrate with your business technologies
         </p>
-        <div className="grid grid-cols-4 gap-2">
-          {/* Integration logos */}
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">DataForSEO</span>
+        <Marquee 
+          speed={30}
+          gradient={true}
+          gradientColor="#111111"
+          autoFill={true}
+          className="py-2 mt-5 overflow-y-hidden"
+
+        >
+          <div className="flex items-center space-x-6">
+            <div className="h-16 w-36 mx-4 flex items-center justify-center">
+              <Image 
+                src="/1.png" 
+                alt="Anthropic" 
+                width={500} 
+                height={48}
+                className="object-contain invert"
+              />
+            </div>
+            <div className="h-16 w-24 mx-4 flex items-center justify-center">
+              <Image 
+                src="/2.png" 
+                alt="Gemini" 
+                width={100} 
+                height={48}
+                className="object-contain -mt-3"
+              />
+            </div>
+            <div className="h-12 w-16 mx-4 flex items-center justify-center">
+              <Image 
+                src="/3.png" 
+                alt="Perplexity" 
+                width={36} 
+                height={48}
+                className="object-contain invert"
+              />
+            </div>
+            <div className="h-16 w-36 mx-4 flex items-center justify-center">
+              <Image 
+                src="/perplexity.png" 
+                alt="Claude" 
+                width={140} 
+                height={48}
+                className="object-contain invert"
+              />
+            </div>
           </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">OpenAI</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Perplexity</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Claude</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Gemini</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Zapier</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Slack</span>
-          </div>
-          <div className="h-8 bg-muted border border-border rounded flex items-center justify-center">
-            <span className="text-[10px] font-light text-muted-foreground">Discord</span>
-          </div>
-        </div>
+        </Marquee>
       </div>
     </div>
   );
