@@ -4,16 +4,25 @@ A Next.js application that helps SEO agencies track AI Search Engine rankings fo
 
 ## Overview
 
-airank.so integrates with DataForSEO to provide comprehensive AI search ranking data for brands across multiple AI-powered search engines including Perplexity, Gemini, ChatGPT, and other AI search platforms. This allows SEO agencies to monitor how their clients' brands rank for specific keywords in AI search results.
+airank.so integrates with DataForSEO's AI Optimization API to provide comprehensive AI search ranking data for brands across multiple AI-powered search engines. This allows SEO agencies to monitor how their clients' brands rank for specific keywords in AI search results, addressing the growing shift where 30-40% of all search activity is moving to AI-driven engines.
+
+### Market Opportunity
+
+The AI search landscape is rapidly evolving with significant business impact:
+- **ChatGPT referral traffic increased 123%** between September 2024 and February 2025
+- **30-40% of search activity** is shifting to AI-driven engines like ChatGPT, Perplexity, and Claude
+- **30,000+ unique domains** now receive referrals from ChatGPT alone
+- Traditional SEO agencies need new tools to track and optimize for AI search visibility
 
 ## Tech Stack
 
 - **Framework**: Next.js 15+ (App Router)
+- **UI Components**: shadcn/ui (fully implemented and configured)
 - **Styling**: Tailwind CSS
 - **State**: Zustand for client-side state management
 - **Backend**: Convex for authentication and data storage
 - **Language**: TypeScript
-- **External API**: DataForSEO for AI search ranking data
+- **External API**: DataForSEO AI Optimization API for ChatGPT, Claude, Gemini, Perplexity ranking data
 
 ## Architecture
 
@@ -40,10 +49,20 @@ Built with Next.js App Router following clean architecture principles:
 - **Historical Data**: Track ranking changes over time
 - **Reporting**: Generate comprehensive ranking reports for clients
 
-#### DataForSEO Integration
-- **Real-time Data**: Access up-to-date AI search ranking information
-- **Comprehensive Coverage**: Support for major AI search platforms
-- **Bulk Operations**: Process multiple keywords and brands efficiently
+#### DataForSEO AI Optimization API Integration
+- **✅ Confirmed AI Platform Support**: ChatGPT, Claude, Gemini, Perplexity
+- **LLM Responses API**: Real-time data collection from AI search engines
+- **Task Posting & Live Responses**: Automated ranking tracking with historical data
+- **Bulk Operations**: Process multiple keywords and brands efficiently across all AI platforms
+- **Pay-as-you-go Pricing**: Cost-effective scaling for agency clients
+
+### Competitive Landscape
+
+While specialized AI tracking tools exist (Peec AI, Waikay.io, Rankscale), they often have premium pricing or limited features. airank.so differentiates by:
+- **Direct DataForSEO Integration**: Leveraging proven API infrastructure
+- **Agency-focused Design**: Built specifically for SEO agencies managing multiple clients
+- **Clean, Scalable Architecture**: Next.js + Convex for rapid feature development
+- **Transparent Implementation**: Open approach vs. black-box monitoring tools
 
 ## Development
 

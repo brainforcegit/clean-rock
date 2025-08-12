@@ -4,9 +4,9 @@
 ## 🧱 Code Structure & Modularity
 We are using Next.js (w/ app router) so we will use Next.js best practices.
 
-1. Try to use inline tailwind css styling for customizations don't use JSX styling.
+1. **UI Component System**: Use shadcn/ui for ALL UI components. shadcn/ui has been implemented and configured in this project. Always use shadcn/ui components for buttons, forms, dialogs, cards, etc. For customizations, use Tailwind CSS classes - never use JSX styling.
 
-2. Try to reuse components and try to keep styling consistent, my app has black bg w a terminal style UI so keep contrast and design of UI elements and design accordingly.
+2. **Styling Guidelines**: Keep styling consistent across the app using shadcn/ui's design system. Use Tailwind CSS for any additional styling needs beyond shadcn/ui components.
 
 3. Keep Logic and UI Seperate:
     a. Use logic folder to create custom react hooks to seperate functionality from UI
