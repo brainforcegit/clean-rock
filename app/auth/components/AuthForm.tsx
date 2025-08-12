@@ -38,11 +38,15 @@ export function AuthForm() {
   const handleStartTrial = async () => {
     setIsLoading(true);
     // TODO: Implement form submission logic
-    setTimeout(() => setIsLoading(false), 2000);
+    setTimeout(() => {
+      setIsLoading(false);
+      window.location.href = '/dashboard';
+    }, 2000);
   };
 
   const handleGoogleSignIn = async () => {
     // TODO: Implement Google sign-in logic
+    window.location.href = '/dashboard';
   };
 
   return (
@@ -184,7 +188,7 @@ export function AuthForm() {
           <Button 
             onClick={handleGoogleSignIn}
             variant="white"
-            className="w-full h-9 text-sm font-light"
+            className="w-full h-9 text-sm font-normal"
           >
             <FaGoogle className="w-3 h-3 mr-2" />
             Continue with Google
