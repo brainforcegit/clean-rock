@@ -3,80 +3,95 @@ import { v } from "convex/values";
 
 // Reusable field definitions for consistent schema structure
 export const commonFields = {
-    // Shared identifiers
-    status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed")),
+    status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed")), // Operation state: pending/running/completed/failed
 }
 
 
 
-// Table field definitions using reusable common fields
+// User account management - stores user profiles and billing information
 export const usersTableFields = {
-    email: v.string()
+    djangoUserId: v.string(), // Reference to Django backend user ID for auth
+    email: v.string(), // User email cached from Django for quick access
+    currentCycleCreditsAvailable: v.number(), // Remaining credits for current billing period
+    currentCycleCreditsConsumed: v.number(), // Credits used this billing period
+    lifetimeCreditsUsed: v.optional(v.number()), // Total credits used across all time
+    subscriptionTier: v.optional(v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise"))), // User's plan: free/pro/enterprise
+    subscriptionStatus: v.optional(v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired"))), // Subscription state
+    createdAt: v.number(), // Account creation timestamp
+    updatedAt: v.number(), // Last modification timestamp
 }
 
+// Project configuration - represents user's products/companies to track
 export const projectsTableFields = {
-    userId: v.id("users"),
-    name: v.string(),
-    website: v.optional(v.string()),
-    logo: v.optional(v.string()),
-    description: v.string(),
-    keywords: v.array(v.string()),
-    createdAt: v.number(),
-    updatedAt: v.number(),
+    userId: v.id("users"), // Owner of this project
+    name: v.string(), // Project/company name
+    website: v.optional(v.string()), // Company website URL
+    logo: v.optional(v.string()), // Logo image URL for UI
+    description: v.string(), // Business description for LLM context
+    keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
+    createdAt: v.number(), // Project creation timestamp
+    updatedAt: v.number(), // Last modification timestamp
 }
 
+// Scan configuration - defines how and when to monitor a project's keywords
 export const projectScanTableFields = {
-    userId: v.id('users'),
-    projectId: v.id('projects'),
-    status: commonFields.status,
-    keywords:v.array(v.string()),
-    runs: v.optional(v.array(v.id('projectScanRuns'))),
-    type: v.union(v.literal("one-time"), v.literal("recurring")),
-    recurringInterval: v.optional(v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly"))),
-    createdAt: v.number(),
-    lastRunCompletedAt: v.optional(v.number()),
-    nextRunAt: v.optional(v.number()),
+    userId: v.id('users'), // Scan owner
+    projectId: v.id('projects'), // Project being scanned
+    status: commonFields.status, // Scan configuration state
+    keywords: v.array(v.string()), // Keywords to search across LLM platforms
+    runs: v.optional(v.array(v.id('projectScanRuns'))), // Historical scan executions
+    type: v.union(v.literal("one-time"), v.literal("recurring")), // One-time or recurring scan
+    recurringInterval: v.optional(v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly"))), // Frequency for recurring scans
+    createdAt: v.number(), // Scan configuration creation timestamp
+    lastRunCompletedAt: v.optional(v.number()), // Most recent successful run timestamp
+    nextRunAt: v.optional(v.number()), // Next scheduled run timestamp
 }
 
+// Individual scan execution - represents one instance of running a project scan
 export const projectScanRunsTableFields = {
-    userId: v.id('users'),
-    projectId: v.id('projects'),
-    projectScanId: v.id('projectScans'), // Links to the recurring scan configuration
-    runNumber: v.number(),
-    progress: v.optional(v.number()), // Sequential run number (1, 2, 3, etc.)
-    status: commonFields.status,
-    startedAt: v.number(),
-    completedAt: v.optional(v.number()),
-    keywordScanResults: v.optional(v.array(v.id('keywordScans'))), // Results from this specific run
-    errorMessage: v.optional(v.string()), // If the run failed
+    userId: v.id('users'), // Run owner
+    projectId: v.id('projects'), // Project being scanned
+    projectScanId: v.id('projectScans'), // Parent scan configuration
+    runNumber: v.number(), // Sequential run number (1, 2, 3, etc.)
+    progress: v.optional(v.number()), // Completion percentage (0-100)
+    status: commonFields.status, // Run execution state
+    startedAt: v.number(), // Run start timestamp
+    completedAt: v.optional(v.number()), // Run completion timestamp
+    keywordScanResults: v.optional(v.array(v.id('keywordScans'))), // Keyword-specific results from this run
+    errorMessage: v.optional(v.string()), // Error description if run failed
 }
 
+// Keyword-specific scan results - stores ranking data for one keyword across all LLM platforms
 export const keywordScansTableField = v.object({
-    projectId:v.id('projects'),
-    projectScanId: v.id('projectScans'),
-    scanRunId: v.optional(v.id('scanRuns')), // Links to the specific run
-    keyword: v.string(),
-    status:commonFields.status,
+    userId: v.id('users'), // Keyword scan owner
+    projectId: v.id('projects'), // Project this keyword belongs to
+    projectScanId: v.id('projectScans'), // Parent scan configuration
+    scanRunId: v.optional(v.id('scanRuns')), // Run instance that generated this data
+    keyword: v.string(), // The searched keyword
+    status: commonFields.status, // Keyword scan execution state
     companiesRankingForKeyword: v.object({
-        chatgpt: v.optional(v.array(v.string())),
-        gemini: v.optional(v.array(v.string())),
-        claude: v.optional(v.array(v.string())),
-        perplexity: v.optional(v.array(v.string())),
+        chatgpt: v.optional(v.array(v.string())), // Ordered company names from ChatGPT
+        gemini: v.optional(v.array(v.string())), // Ordered company names from Gemini
+        claude: v.optional(v.array(v.string())), // Ordered company names from Claude
+        perplexity: v.optional(v.array(v.string())), // Ordered company names from Perplexity
     }),
     projectRankForKeyword: v.object({
-        chatgpt: v.optional(v.number()),
-        gemini: v.optional(v.number()),
-        claude: v.optional(v.number()),
-        perplexity: v.optional(v.number()),
+        chatgpt: v.optional(v.number()), // Project position in ChatGPT results (1-based, null if not mentioned)
+        gemini: v.optional(v.number()), // Project position in Gemini results
+        claude: v.optional(v.number()), // Project position in Claude results
+        perplexity: v.optional(v.number()), // Project position in Perplexity results
     }),
-    createdAt: v.number(),
-    completedAt: v.optional(v.number()),
+    createdAt: v.number(), // Keyword scan start timestamp
+    completedAt: v.optional(v.number()), // Keyword scan completion timestamp
+    error:v.string()//error if a specific keyword scan fails
 })
 
 
 
 export default defineSchema({
-    users: defineTable(usersTableFields).index("by_email", ["email"]),
+    users: defineTable(usersTableFields)
+        .index("by_email", ["email"])
+        .index("by_django_user_id", ["djangoUserId"]),
     projects: defineTable(projectsTableFields).index("by_user", ["userId"]),
     projectScans: defineTable(projectScanTableFields).index("by_user", ["userId"]).index("by_project", ["projectId"]),
     projectScanRuns: defineTable(projectScanRunsTableFields)
