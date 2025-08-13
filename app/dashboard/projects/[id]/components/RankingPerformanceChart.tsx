@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { BarChart3, TrendingUp } from "lucide-react";
 
 interface RankingPerformanceChartProps {
   timeFilter: string;
@@ -42,6 +45,7 @@ export default function RankingPerformanceChart({
   setTimeFilter, 
   rankingTrendData 
 }: RankingPerformanceChartProps) {
+  const [chartType, setChartType] = useState<"bar" | "line">("bar");
   return (
     <Card>
       <CardHeader>
@@ -49,107 +53,195 @@ export default function RankingPerformanceChart({
           <div>
             <CardTitle className="text-xl font-light">Search Engine Rankings Over Time</CardTitle>
             <p className="text-sm text-muted-foreground font-light">
-              Track your brand's ranking performance across different AI search engines (higher bars = better rankings)
+              Track your brand's ranking performance across different AI search engines (higher {chartType === "bar" ? "bars" : "points"} = better rankings)
             </p>
           </div>
-          <Select value={timeFilter} onValueChange={setTimeFilter}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7d">Last 7 days</SelectItem>
-              <SelectItem value="30d">Last 30 days</SelectItem>
-              <SelectItem value="90d">Last 90 days</SelectItem>
-              <SelectItem value="1y">Last year</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-3">
+            {/* Chart Type Toggle */}
+            <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
+              <Button
+                variant={chartType === "bar" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setChartType("bar")}
+                className="h-8 px-3"
+              >
+                <BarChart3 className="h-4 w-4" />
+              </Button>
+              <Button
+                variant={chartType === "line" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setChartType("line")}
+                className="h-8 px-3"
+              >
+                <TrendingUp className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7d">Last 7 days</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 90 days</SelectItem>
+                <SelectItem value="1y">Last year</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="pl-0">
         <ChartContainer config={chartConfig} className="h-[300px] aspect-auto">
-          <BarChart 
-            data={rankingTrendData} 
-            margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
-          >
-            <defs>
-              {/* Subtle diagonal pattern for texture */}
-              <pattern id="diagonalHatch" patternUnits="userSpaceOnUse" width="4" height="4">
-                <path d="M-1,1 l2,-2 M0,4 l4,-4 M3,5 l2,-2" stroke="currentColor" strokeWidth="0.3" opacity="0.1"/>
-              </pattern>
-              
-              <linearGradient id="gradientChatGPT" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(210 40% 75%)" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="hsl(210 40% 75%)" stopOpacity={0.3} />
-              </linearGradient>
-              <linearGradient id="gradientPerplexity" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(270 30% 65%)" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="hsl(270 30% 65%)" stopOpacity={0.3} />
-              </linearGradient>
-              <linearGradient id="gradientClaude" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(45 50% 70%)" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="hsl(45 50% 70%)" stopOpacity={0.3} />
-              </linearGradient>
-              <linearGradient id="gradientGemini" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(340 35% 65%)" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="hsl(340 35% 65%)" stopOpacity={0.3} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} />
-            <XAxis 
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              fontSize={12}
-            />
-            <YAxis 
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              fontSize={12}
-              domain={[0, 5]}
-              tickFormatter={(value) => {
-                const ranking = 6 - Math.round(value);
-                return ranking >= 1 && ranking <= 5 ? `#${ranking}` : '';
-              }}
-              ticks={[1, 2, 3, 4, 5]}
-            />
-            <ChartTooltip 
-              cursor={false}
-              content={
-                <ChartTooltipContent 
-                  formatter={(value, name) => [
-                    `#${(6 - Number(value)).toFixed(1)}`, 
-                    chartConfig[name as keyof typeof chartConfig]?.label || name
-                  ]}
-                />
-              } 
-            />
-            <Bar 
-              dataKey="ChatGPT" 
-              fill="url(#gradientChatGPT)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <Bar 
-              dataKey="Perplexity" 
-              fill="url(#gradientPerplexity)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <Bar 
-              dataKey="Claude" 
-              fill="url(#gradientClaude)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-            <Bar 
-              dataKey="Gemini" 
-              fill="url(#gradientGemini)"
-              radius={[3, 3, 0, 0]}
-              maxBarSize={18}
-            />
-          </BarChart>
+          {chartType === "bar" ? (
+            <BarChart 
+              data={rankingTrendData} 
+              margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
+            >
+              <defs>
+                {/* Subtle diagonal pattern for texture */}
+                <pattern id="diagonalHatch" patternUnits="userSpaceOnUse" width="4" height="4">
+                  <path d="M-1,1 l2,-2 M0,4 l4,-4 M3,5 l2,-2" stroke="currentColor" strokeWidth="0.3" opacity="0.1"/>
+                </pattern>
+                
+                <linearGradient id="gradientChatGPT" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(210 40% 75%)" stopOpacity={0.9} />
+                  <stop offset="100%" stopColor="hsl(210 40% 75%)" stopOpacity={0.3} />
+                </linearGradient>
+                <linearGradient id="gradientPerplexity" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(270 30% 65%)" stopOpacity={0.9} />
+                  <stop offset="100%" stopColor="hsl(270 30% 65%)" stopOpacity={0.3} />
+                </linearGradient>
+                <linearGradient id="gradientClaude" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(45 50% 70%)" stopOpacity={0.9} />
+                  <stop offset="100%" stopColor="hsl(45 50% 70%)" stopOpacity={0.3} />
+                </linearGradient>
+                <linearGradient id="gradientGemini" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(340 35% 65%)" stopOpacity={0.9} />
+                  <stop offset="100%" stopColor="hsl(340 35% 65%)" stopOpacity={0.3} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} />
+              <XAxis 
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+              />
+              <YAxis 
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+                domain={[0, 5]}
+                tickFormatter={(value) => {
+                  const ranking = 6 - Math.round(value);
+                  return ranking >= 1 && ranking <= 5 ? `#${ranking}` : '';
+                }}
+                ticks={[1, 2, 3, 4, 5]}
+              />
+              <ChartTooltip 
+                cursor={false}
+                content={
+                  <ChartTooltipContent 
+                    formatter={(value, name) => [
+                      `#${(6 - Number(value)).toFixed(1)}`, 
+                      chartConfig[name as keyof typeof chartConfig]?.label || name
+                    ]}
+                  />
+                } 
+              />
+              <Bar 
+                dataKey="ChatGPT" 
+                fill="url(#gradientChatGPT)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+              <Bar 
+                dataKey="Perplexity" 
+                fill="url(#gradientPerplexity)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+              <Bar 
+                dataKey="Claude" 
+                fill="url(#gradientClaude)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+              <Bar 
+                dataKey="Gemini" 
+                fill="url(#gradientGemini)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={18}
+              />
+            </BarChart>
+          ) : (
+            <LineChart 
+              data={rankingTrendData} 
+              margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.3} />
+              <XAxis 
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+              />
+              <YAxis 
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+                domain={[0, 5]}
+                tickFormatter={(value) => {
+                  const ranking = 6 - Math.round(value);
+                  return ranking >= 1 && ranking <= 5 ? `#${ranking}` : '';
+                }}
+                ticks={[1, 2, 3, 4, 5]}
+              />
+              <ChartTooltip 
+                content={
+                  <ChartTooltipContent 
+                    formatter={(value, name) => [
+                      `#${(6 - Number(value)).toFixed(1)}`, 
+                      chartConfig[name as keyof typeof chartConfig]?.label || name
+                    ]}
+                  />
+                } 
+              />
+              <Line 
+                dataKey="ChatGPT" 
+                stroke="hsl(210 40% 75%)"
+                strokeWidth={3}
+                dot={{ fill: "hsl(210 40% 75%)", strokeWidth: 0, r: 4 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+              />
+              <Line 
+                dataKey="Perplexity" 
+                stroke="hsl(270 30% 65%)"
+                strokeWidth={3}
+                dot={{ fill: "hsl(270 30% 65%)", strokeWidth: 0, r: 4 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+              />
+              <Line 
+                dataKey="Claude" 
+                stroke="hsl(45 50% 70%)"
+                strokeWidth={3}
+                dot={{ fill: "hsl(45 50% 70%)", strokeWidth: 0, r: 4 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+              />
+              <Line 
+                dataKey="Gemini" 
+                stroke="hsl(340 35% 65%)"
+                strokeWidth={3}
+                dot={{ fill: "hsl(340 35% 65%)", strokeWidth: 0, r: 4 }}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+              />
+            </LineChart>
+          )}
         </ChartContainer>
         
         {/* Custom Legend */}
