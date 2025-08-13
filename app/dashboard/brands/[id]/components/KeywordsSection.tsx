@@ -139,12 +139,12 @@ export default function KeywordsSection({ keywords, timeFilter, setTimeFilter }:
         <CardHeader>
           <CardTitle className="text-base font-light">Top Performing Keywords</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-1.5">
           {keywords
             .sort((a, b) => a.currentRanking - b.currentRanking)
             .slice(0, 5)
             .map((keyword, index) => (
-              <div key={keyword.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+              <div key={keyword.id} className="flex items-center justify-between p-2.5 bg-muted/20 rounded-lg">
                 <div className="flex items-center gap-3">
                   <Badge 
                     variant="outline" 

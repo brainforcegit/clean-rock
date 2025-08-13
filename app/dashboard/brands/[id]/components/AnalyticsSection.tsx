@@ -27,14 +27,14 @@ interface AnalyticsSectionProps {
 const distributionChartConfig = {
   count: {
     label: "Keywords",
-    color: "hsl(var(--chart-1))",
+    color: "hsl(var(--accent))",
   },
 }
 
 const growthChartConfig = {
   keywords: {
     label: "Keywords",
-    color: "hsl(var(--chart-2))",
+    color: "hsl(var(--primary))",
   },
 }
 
@@ -71,6 +71,12 @@ export default function AnalyticsSection({
         <CardContent>
           <ChartContainer config={distributionChartConfig} className="h-[250px] aspect-auto">
             <BarChart data={rankingDistributionData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <defs>
+                <linearGradient id="gradientDistribution" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={0.8} />
+                  <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity={0.2} />
+                </linearGradient>
+              </defs>
               <CartesianGrid vertical={false} />
               <XAxis 
                 dataKey="position"
@@ -98,7 +104,7 @@ export default function AnalyticsSection({
               />
               <Bar 
                 dataKey="count" 
-                fill="var(--color-count)"
+                fill="url(#gradientDistribution)"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>
@@ -131,6 +137,12 @@ export default function AnalyticsSection({
         <CardContent>
           <ChartContainer config={growthChartConfig} className="h-[250px] aspect-auto">
             <LineChart data={rankingTrendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <defs>
+                <linearGradient id="gradientGrowth" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
+                  <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.1} />
+                </linearGradient>
+              </defs>
               <CartesianGrid vertical={false} />
               <XAxis 
                 dataKey="date"
@@ -153,10 +165,11 @@ export default function AnalyticsSection({
               <Line
                 type="monotone"
                 dataKey="keywords"
-                stroke="var(--color-keywords)"
-                strokeWidth={3}
-                dot={{ fill: 'var(--color-keywords)', strokeWidth: 2, r: 4 }}
-                activeDot={{ r: 6, stroke: 'var(--color-keywords)', strokeWidth: 2, fill: 'var(--color-keywords)' }}
+                stroke="hsl(var(--primary))"
+                strokeWidth={2.5}
+                fill="url(#gradientGrowth)"
+                dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 3 }}
+                activeDot={{ r: 5, stroke: 'hsl(var(--primary))', strokeWidth: 2, fill: 'hsl(var(--primary))' }}
               />
             </LineChart>
           </ChartContainer>

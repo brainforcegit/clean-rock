@@ -73,20 +73,20 @@ export default function RankingPerformanceChart({
           >
             <defs>
               <linearGradient id="gradientChatGPT" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(0 0% 95%)" stopOpacity={1} />
-                <stop offset="100%" stopColor="hsl(0 0% 95%)" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="hsl(0 0% 95%)" stopOpacity={0.8} />
+                <stop offset="100%" stopColor="hsl(0 0% 95%)" stopOpacity={0.2} />
               </linearGradient>
               <linearGradient id="gradientPerplexity" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(250 84% 54%)" stopOpacity={1} />
-                <stop offset="100%" stopColor="hsl(250 84% 54%)" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="hsl(250 84% 54%)" stopOpacity={0.8} />
+                <stop offset="100%" stopColor="hsl(250 84% 54%)" stopOpacity={0.2} />
               </linearGradient>
               <linearGradient id="gradientClaude" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(45 93% 58%)" stopOpacity={1} />
-                <stop offset="100%" stopColor="hsl(45 93% 58%)" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="hsl(45 93% 58%)" stopOpacity={0.8} />
+                <stop offset="100%" stopColor="hsl(45 93% 58%)" stopOpacity={0.2} />
               </linearGradient>
               <linearGradient id="gradientGemini" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={1} />
-                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity={0.7} />
+                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={0.8} />
+                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity={0.2} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
