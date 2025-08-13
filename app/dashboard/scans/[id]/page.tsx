@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -165,7 +165,9 @@ const dummyResults: KeywordResult[] = [
   }
 ];
 
-export default function ScanDetailPage({ params }: { params: { id: string } }) {
+export default function ScanDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const router = useRouter();
   const [scan] = useState(dummyScan);
   const [results] = useState(dummyResults);
@@ -592,7 +594,7 @@ export default function ScanDetailPage({ params }: { params: { id: string } }) {
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <span className="text-xs text-muted-foreground font-light">Avg Ranking vs {scan.brand.name}</span>
+                      <span className="text-xs text-muted-foreground font-light">Avg Ranking vs {scan.brand?.name}</span>
                       <Badge 
                         variant="outline" 
                         className={`text-xs font-light ${
@@ -601,7 +603,7 @@ export default function ScanDetailPage({ params }: { params: { id: string } }) {
                           'bg-green-500/10 text-green-600 border-green-500/20'
                         }`}
                       >
-                        #{(scan.brand.avgRanking + (index * 0.7) + 0.3).toFixed(1)}
+                        #{(scan.brand?.avgRanking ? scan.brand.avgRanking + (index * 0.7) + 0.3 : index * 0.7 + 0.3).toFixed(1)}
                       </Badge>
                     </div>
                     <div className="flex justify-between items-center">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useParams } from "next/navigation";
 import BrandHeader from "./components/BrandHeader";
 import NavigationTabs from "./components/NavigationTabs";
 import StatsOverview from "./components/StatsOverview";
@@ -9,6 +10,7 @@ import KeywordsSection from "./components/KeywordsSection";
 import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
 import { BrandDetails, Keyword, Scan } from "./components/types";
+
 
 
 const dummyBrand: BrandDetails = {
@@ -125,7 +127,9 @@ const rankingDistributionData = [
   { position: '7-10', count: 4, percentage: 9, color: '#ef4444' },
 ];
 
-export default function BrandDetailPage({ params }: { params: { id: string } }) {
+export default function BrandDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const [brand] = useState(dummyBrand);
   const [keywords] = useState(dummyKeywords);
   const [scans] = useState(dummyScans);

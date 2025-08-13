@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -98,7 +98,9 @@ const dummyBrandRankings: BrandRanking[] = [
   }
 ];
 
-export default function KeywordDetailPage({ params }: { params: { id: string } }) {
+export default function KeywordDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const router = useRouter();
   const [keyword] = useState(dummyKeyword);
   const [brandRankings] = useState(dummyBrandRankings);
