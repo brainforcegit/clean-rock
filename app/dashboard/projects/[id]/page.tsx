@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProjectHeader from "./components/ProjectHeader";
-import NavigationTabs from "./components/NavigationTabs";
 import StatsOverview from "./components/StatsOverview";
 import RankingPerformanceChart from "./components/RankingPerformanceChart";
 import KeywordsSection from "./components/KeywordsSection";
 import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
+import KeywordDrawer from "./components/KeywordDrawer";
 import { ProjectDetails, Keyword, Scan } from "./components/types";
 
 
@@ -135,58 +136,69 @@ export default function ProjectDetailPage() {
   const [scans] = useState(dummyScans);
   const [timeFilter, setTimeFilter] = useState("30d");
 
-  const keywordsRef = useRef<HTMLDivElement>(null);
-  const scansRef = useRef<HTMLDivElement>(null);
-  const analyticsRef = useRef<HTMLDivElement>(null);
-
-  const scrollToSection = (ref: React.RefObject<HTMLDivElement | null>) => {
-    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   return (
     <div className="p-6 space-y-6">
       <ProjectHeader project={project} />
       
-      <NavigationTabs 
-        project={project}
-        keywordsRef={keywordsRef}
-        scansRef={scansRef}
-        analyticsRef={analyticsRef}
-        scrollToSection={scrollToSection}
-      />
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="keywords">Keywords</TabsTrigger>
+          <TabsTrigger value="scans">Scans</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="overview" className="space-y-6 mt-6">
+          <StatsOverview project={project} />
+          
+          <RankingPerformanceChart 
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            rankingTrendData={rankingTrendData}
+          />
+          
+          <KeywordsSection 
+            keywords={keywords}
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            isOverviewMode={true}
+          />
+          
+          <AnalyticsSection 
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            rankingDistributionData={rankingDistributionData}
+            rankingTrendData={rankingTrendData}
+          />
+          
+          <ScansHistorySection 
+            scans={scans}
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            isOverviewMode={true}
+          />
+        </TabsContent>
+        
+        <TabsContent value="keywords" className="space-y-6 mt-6">
+          <KeywordsSection 
+            keywords={keywords}
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            isOverviewMode={false}
+          />
+        </TabsContent>
+        
+        <TabsContent value="scans" className="space-y-6 mt-6">
+          <ScansHistorySection 
+            scans={scans}
+            timeFilter={timeFilter}
+            setTimeFilter={setTimeFilter}
+            isOverviewMode={false}
+          />
+        </TabsContent>
+      </Tabs>
       
-      <StatsOverview project={project} />
-      
-      <RankingPerformanceChart 
-        timeFilter={timeFilter}
-        setTimeFilter={setTimeFilter}
-        rankingTrendData={rankingTrendData}
-      />
-      
-      <div ref={keywordsRef}>
-        <KeywordsSection 
-          keywords={keywords}
-          timeFilter={timeFilter}
-          setTimeFilter={setTimeFilter}
-        />
-      </div>
-      
-      <div ref={analyticsRef}>
-        <AnalyticsSection 
-          timeFilter={timeFilter}
-          setTimeFilter={setTimeFilter}
-          rankingDistributionData={rankingDistributionData}
-          rankingTrendData={rankingTrendData}
-        />
-      </div>
-      
-      <div ref={scansRef}>
-        <ScansHistorySection 
-          scans={scans}
-          timeFilter={timeFilter}
-          setTimeFilter={setTimeFilter}
-        />
-      </div>
+      {/* Global Keyword Drawer */}
+      <KeywordDrawer />
     </div>
   );
 }

@@ -12,17 +12,34 @@ brands/
 ├── new/
 │   └── page.tsx         # Brand creation form
 ├── [id]/
-│   ├── page.tsx         # Brand detail page (main component orchestrator)
+│   ├── page.tsx         # Brand detail page with tabbed interface
 │   └── components/      # Modular UI components for brand detail
 │       ├── types.ts                    # Shared TypeScript interfaces
-│       ├── BrandHeader.tsx            # Brand info, logo, and action buttons
-│       ├── NavigationTabs.tsx         # Section navigation and metadata
+│       ├── ProjectHeader.tsx           # Brand info, logo, and action buttons
 │       ├── StatsOverview.tsx          # Key metrics cards
 │       ├── RankingPerformanceChart.tsx # Main rankings chart
-│       ├── KeywordsSection.tsx        # Keywords table and top performers
+│       ├── KeywordsSection.tsx        # Keywords management with editing and CSV upload
 │       ├── AnalyticsSection.tsx       # Distribution and growth charts
-│       └── ScansHistorySection.tsx    # Scan history table
+│       ├── ScansHistorySection.tsx    # Scan management with filtering
+│       ├── ScanCard.tsx              # Standardized reusable scan card component
+│       ├── KeywordDrawer.tsx         # Global keyword competitor drawer component
+│       └── KeywordsTable.tsx         # Unified keywords table component
 └── README.md            # This documentation
+```
+
+## File Structure Update
+```
+app/
+├── store/
+│   └── keywordDrawerStore.ts         # Global Zustand store for keyword drawer state
+└── dashboard/projects/[id]/
+    ├── page.tsx                      # Main page with KeywordDrawer included
+    ├── scans/[scanId]/
+    │   └── page.tsx                  # Scan detail page with KeywordDrawer
+    └── components/
+        ├── KeywordDrawer.tsx         # Global standardized drawer component
+        ├── KeywordsSection.tsx       # Updated to use global state
+        └── ScanCard.tsx              # Updated with clickable keywords
 ```
 
 ## Features Implemented
@@ -44,10 +61,12 @@ brands/
 - **Helpful Tips**: Step-by-step guidance for brand setup
 
 #### Brand Detail Page (`[id]/page.tsx`)
-- **Single-Page Layout**: Replaced tabs with smooth-scrolling sections
-- **Modular Architecture**: Broken down into 7 focused components for maintainability
+- **Tabbed Interface**: Three-tab layout with Overview, Keywords, and Scans tabs
+- **Modular Architecture**: Broken down into focused components for maintainability
 - **Component Orchestration**: Main page acts as state container and component coordinator
-- **Navigation Bar**: Quick jump buttons to Keywords, Scans, and Analytics sections
+- **Overview Tab**: Default view showing all key metrics, charts, and summarized data
+- **Keywords Tab**: Dedicated tab for keyword management with editing and CSV upload capabilities
+- **Scans Tab**: Full scan management with advanced filtering options
 - **Enhanced Tables**: Sticky headers, alternating row colors, separate columns per search engine
 - **Visual Ranking System**: Color-coded badges with semantic meanings:
   - 🥇 **Position 1**: Yellow (Excellent)
@@ -55,6 +74,80 @@ brands/
   - 🥉 **Positions 4-5**: Blue (Good)
   - 📊 **Positions 6-10**: Orange (Needs Improvement)
   - 📉 **Positions 11+**: Red (Poor)
+
+### 📑 Tabbed Interface Implementation (January 2025)
+
+#### Tab Structure
+The brand detail page now uses a three-tab layout for better organization:
+
+1. **Overview Tab** (Default)
+   - All key metrics and charts in a single view
+   - Summarized keywords table (top 10 keywords)
+   - Recent scans preview (top 3 scans)
+   - Performance charts and analytics overview
+
+2. **Keywords Tab**
+   - Full keywords table with all keywords
+   - Manual keyword editing via comma-separated input
+   - CSV file upload functionality
+   - Advanced keyword filtering and management
+
+3. **Scans Tab**
+   - Complete scan history with full details
+   - Advanced filtering by type (recurring/one-time), status, and time
+   - Standardized scan result cards with ranking previews
+   - Full scan management capabilities
+
+### 🎨 Standardized Scan Card Component (January 2025)
+
+#### ScanCard.tsx Features
+- **Reusable Component**: Extracted scan card logic into a standardized component
+- **Status Indicators**: Color-coded badges for scan status (completed, running, failed, etc.)
+- **Type Indicators**: Visual distinction between recurring and one-time scans
+- **Action Buttons**: Context-sensitive action buttons (pause for running scans, retry for completed/failed)
+- **Progress Tracking**: Progress bars for running scans with percentage completion
+- **Ranking Preview**: Embedded table showing top 3 keywords with ranking badges
+- **Gradient Effect**: Visual polish with gradient blur overlay for card depth
+- **Click Navigation**: Cards navigate to detailed scan results page
+- **Action Handling**: Callback props for handling pause/retry actions
+- **Clickable Keywords**: Keywords in scan cards now open the global keyword drawer
+
+### 🌐 Global Keyword Drawer System (January 2025)
+
+#### Global State Management
+- **Zustand Store**: Centralized state management for keyword drawer using `keywordDrawerStore.ts`
+- **Global Availability**: Single drawer instance available across all pages and components
+- **Consistent Experience**: Unified keyword competitor viewing experience
+
+#### KeywordDrawer.tsx Features
+- **Standardized Component**: Extracted from individual page implementations
+- **Global State Integration**: Uses Zustand store for open/close state and selected keyword
+- **Competitor Data**: Displays ranking data for companies competing for the same keyword
+- **Responsive Design**: Full-width drawer with proper mobile support
+- **Color-coded Rankings**: Consistent ranking badge styling across all search engines
+
+#### Implementation Coverage
+- **Keywords Tab**: Main keyword table with clickable keyword names
+- **Scan Cards**: Keywords in scan result previews are clickable
+- **Scan Detail Pages**: Individual scan result keywords open the global drawer
+- **Cross-page Consistency**: Same drawer experience regardless of entry point
+
+### 📊 Unified Keywords Table System (January 2025)
+
+#### KeywordsTable.tsx Component
+- **Flexible Data Support**: Handles both standard `Keyword` objects and scan `ScanResult` data structures
+- **Configurable Columns**: Optional average ranking column, change indicators, and position changes
+- **Dual Mode Operation**: 
+  - **Keywords Mode**: Shows average rankings, position changes, and trend indicators
+  - **Scan Results Mode**: Shows individual rankings with previous position comparisons
+- **Global Integration**: Uses global keyword drawer store for competitor viewing
+- **Responsive Design**: Sticky keyword column with horizontal scrolling for search engine data
+
+#### Implementation Coverage
+- **Keywords Tab**: Main keyword management interface
+- **Overview Tab**: Summary keyword display with row limits
+- **Scan Detail Pages**: Detailed scan results with position change tracking
+- **Consistent Styling**: Unified ranking badges and color coding across all usage
 
 ### 🧩 Component Architecture (January 2025)
 
