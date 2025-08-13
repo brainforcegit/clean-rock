@@ -87,8 +87,9 @@ export default function NewBrandPage() {
         </div>
       </div>
 
-      <div className="max-w-2xl">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <form onSubmit={handleSubmit} className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg font-light">Brand Information</CardTitle>
@@ -247,8 +248,68 @@ export default function NewBrandPage() {
             >
               {isLoading ? "Creating Brand..." : "Create Brand"}
             </Button>
-          </div>
-        </form>
+            </div>
+          </form>
+        </div>
+
+        {/* Preview/Help Section */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg font-light">Quick Tips</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3 text-sm font-light">
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs font-medium text-primary">1</span>
+                  </div>
+                  <div>
+                    <p className="font-medium">Brand Information</p>
+                    <p className="text-muted-foreground">Enter your brand name and website. We'll automatically fetch the logo and basic information.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs font-medium text-primary">2</span>
+                  </div>
+                  <div>
+                    <p className="font-medium">Add Keywords</p>
+                    <p className="text-muted-foreground">Start with 5-10 relevant keywords. You can always add more later or upload a CSV file.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs font-medium text-primary">3</span>
+                  </div>
+                  <div>
+                    <p className="font-medium">Start Tracking</p>
+                    <p className="text-muted-foreground">Once created, you can immediately run scans to see your AI search rankings.</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {form.name && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-light">What's Next?</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <p className="text-sm font-light text-muted-foreground">After creating this brand:</p>
+                  <ul className="text-sm font-light space-y-1 text-muted-foreground">
+                    <li>• Run your first scan to establish baseline rankings</li>
+                    <li>• Set up recurring scans for continuous monitoring</li>
+                    <li>• Upload additional keywords via CSV</li>
+                    <li>• Track competitor performance</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );

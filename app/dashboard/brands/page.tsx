@@ -17,6 +17,7 @@ import {
   ScanLine,
   Hash
 } from "lucide-react";
+import { getRankingColor } from "@/lib/ranking-utils";
 
 interface Brand {
   id: string;
@@ -171,15 +172,15 @@ export default function BrandsPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
-                    <Hash className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-muted-foreground font-light">Keywords:</span>
+                    <Hash className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                    <span className="text-muted-foreground font-light whitespace-nowrap">Keywords:</span>
                     <span className="font-light">{brand.keywordsCount}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <ScanLine className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-muted-foreground font-light">Last scan:</span>
+                    <ScanLine className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                    <span className="text-muted-foreground font-light whitespace-nowrap">Last scan:</span>
                     <span className="font-light">{brand.lastScan}</span>
                   </div>
                 </div>

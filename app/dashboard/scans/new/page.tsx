@@ -102,8 +102,9 @@ export default function NewScanPage() {
         </div>
       </div>
 
-      <div className="max-w-2xl">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <form onSubmit={handleSubmit} className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg font-light">Scan Configuration</CardTitle>
@@ -312,8 +313,90 @@ export default function NewScanPage() {
               <Play className="h-4 w-4 mr-2" />
               {isLoading ? "Creating Scan..." : "Start Scan"}
             </Button>
-          </div>
-        </form>
+            </div>
+          </form>
+        </div>
+
+        {/* Information Panel */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg font-light">Scan Types</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3 text-sm font-light">
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    <p className="font-medium">Brand Scan</p>
+                  </div>
+                  <p className="text-muted-foreground text-xs">Scans all keywords associated with a specific brand across all AI search engines.</p>
+                </div>
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Hash className="h-4 w-4 text-primary" />
+                    <p className="font-medium">Keyword Group Scan</p>
+                  </div>
+                  <p className="text-muted-foreground text-xs">Scans a specific group of keywords to see which brands rank for them.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg font-light">AI Search Engines</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-2 text-sm font-light">
+                <div className="flex items-center justify-between">
+                  <span className="text-green-600">ChatGPT</span>
+                  <span className="text-muted-foreground">OpenAI</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-blue-600">Perplexity</span>
+                  <span className="text-muted-foreground">AI Search</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-orange-600">Claude</span>
+                  <span className="text-muted-foreground">Anthropic</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-purple-600">Gemini</span>
+                  <span className="text-muted-foreground">Google</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {selectedTarget && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-light">Scan Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Target:</span>
+                    <span className="font-light">{selectedTarget.name}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Keywords:</span>
+                    <span className="font-light">{selectedTarget.count}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Engines:</span>
+                    <span className="font-light">{Object.values(searchEngines).filter(Boolean).length}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Type:</span>
+                    <span className="font-light">{isRecurring ? 'Recurring' : 'One-time'}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -16,7 +16,9 @@ import {
   HelpCircle,
   ChevronDown,
   ChevronRight,
-  Plus
+  Plus,
+  User,
+  CreditCard
 } from "lucide-react";
 
 interface SidebarItem {
@@ -147,8 +149,15 @@ export function Sidebar() {
   return (
     <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
       <div className="p-4 border-b">
-        <h1 className="text-lg font-light">airank.so</h1>
-        <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+            <span className="text-primary-foreground text-sm font-bold">A</span>
+          </div>
+          <div>
+            <h1 className="text-lg font-light">airank.so</h1>
+            <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
+          </div>
+        </div>
       </div>
       
       <div className="flex-1 p-3 space-y-1">
@@ -173,6 +182,27 @@ export function Sidebar() {
             {item.title}
           </Link>
         ))}
+      </div>
+
+      {/* User Profile Section */}
+      <div className="p-3 border-t">
+        <Link
+          href="/dashboard/profile"
+          className={cn(
+            "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
+            pathname === "/dashboard/profile"
+              ? "bg-accent/50 text-foreground"
+              : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
+          )}
+        >
+          <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+            <span className="text-xs font-light">JD</span>
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-light">John Doe</p>
+            <p className="text-xs text-muted-foreground font-light">Pro Plan</p>
+          </div>
+        </Link>
       </div>
     </Card>
   );

@@ -4,6 +4,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Building2, Hash, ScanLine, TrendingUp, AlertCircle } from "lucide-react";
+import { 
+  AreaChart, 
+  Area, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  BarChart,
+  Bar
+} from 'recharts';
+
+// Sample data for charts
+const performanceData = [
+  { date: 'Jan 1', avgRanking: 3.2, scans: 8 },
+  { date: 'Jan 8', avgRanking: 2.8, scans: 12 },
+  { date: 'Jan 15', avgRanking: 2.5, scans: 15 },
+  { date: 'Jan 22', avgRanking: 2.3, scans: 18 },
+  { date: 'Jan 29', avgRanking: 2.1, scans: 22 },
+  { date: 'Feb 5', avgRanking: 2.3, scans: 24 },
+];
 
 export default function DashboardPage() {
   return (
@@ -83,113 +104,105 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Recent Activity */}
+      {/* Performance Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-light">Recent Scans</CardTitle>
+            <CardTitle className="text-lg font-light">Ranking Performance Trend</CardTitle>
+            <p className="text-sm text-muted-foreground font-light">
+              Average ranking across all brands (lower is better)
+            </p>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              {
-                brand: "TechCorp",
-                keywords: 45,
-                status: "completed",
-                time: "2 hours ago",
-                change: "+2"
-              },
-              {
-                brand: "StartupAI",
-                keywords: 23,
-                status: "running",
-                time: "Currently running",
-                change: "-1"
-              },
-              {
-                brand: "DataFlow",
-                keywords: 67,
-                status: "completed",
-                time: "5 hours ago",
-                change: "+5"
-              }
-            ].map((scan, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-light">{scan.brand}</p>
-                    <p className="text-xs text-muted-foreground font-light">
-                      {scan.keywords} keywords
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <Badge 
-                    variant={scan.status === "completed" ? "secondary" : "default"}
-                    className="text-xs font-light"
-                  >
-                    {scan.status}
-                  </Badge>
-                  <p className="text-xs text-muted-foreground font-light mt-1">
-                    {scan.time}
-                  </p>
-                </div>
-              </div>
-            ))}
+          <CardContent>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={performanceData}>
+                  <defs>
+                    <linearGradient id="performanceGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
+                  <XAxis 
+                    dataKey="date" 
+                    stroke="#9ca3af"
+                    fontSize={12}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis 
+                    stroke="#9ca3af"
+                    fontSize={12}
+                    axisLine={false}
+                    tickLine={false}
+                    domain={[1.5, 3.5]}
+                    tickFormatter={(value) => `#${value}`}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: '#1f2937',
+                      border: '1px solid #374151',
+                      borderRadius: '8px',
+                      fontSize: '12px'
+                    }}
+                    formatter={(value: any) => [`#${value}`, 'Avg Ranking']}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="avgRanking"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    fill="url(#performanceGradient)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-light">Top Performing Keywords</CardTitle>
+            <CardTitle className="text-lg font-light">Scan Activity</CardTitle>
+            <p className="text-sm text-muted-foreground font-light">
+              Number of scans completed over time
+            </p>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              {
-                keyword: "AI automation tools",
-                brand: "TechCorp",
-                ranking: 1,
-                change: "up"
-              },
-              {
-                keyword: "machine learning platform",
-                brand: "StartupAI",
-                ranking: 2,
-                change: "up"
-              },
-              {
-                keyword: "data analytics software",
-                brand: "DataFlow",
-                ranking: 3,
-                change: "down"
-              },
-              {
-                keyword: "business intelligence",
-                brand: "TechCorp",
-                ranking: 4,
-                change: "same"
-              }
-            ].map((item, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
-                <div>
-                  <p className="text-sm font-light">{item.keyword}</p>
-                  <p className="text-xs text-muted-foreground font-light">
-                    {item.brand}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs font-light">
-                    #{item.ranking}
-                  </Badge>
-                  {item.change === "up" && (
-                    <TrendingUp className="h-3 w-3 text-green-600" />
-                  )}
-                  {item.change === "down" && (
-                    <AlertCircle className="h-3 w-3 text-red-600" />
-                  )}
-                </div>
-              </div>
-            ))}
+          <CardContent>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={performanceData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
+                  <XAxis 
+                    dataKey="date" 
+                    stroke="#9ca3af"
+                    fontSize={12}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis 
+                    stroke="#9ca3af"
+                    fontSize={12}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: '#1f2937',
+                      border: '1px solid #374151',
+                      borderRadius: '8px',
+                      fontSize: '12px'
+                    }}
+                    formatter={(value: any) => [`${value}`, 'Scans']}
+                  />
+                  <Bar 
+                    dataKey="scans" 
+                    fill="#3b82f6"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       </div>
