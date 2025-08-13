@@ -1,0 +1,115 @@
+name: Auto Bugbot Comment
+
+on:
+  # Use only pull_request_target so comments work on forks, and keep it minimal.
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Optional manual re-run when a human types "bugbot run" on a PR
+  issue_comment:
+    types: [created]
+
+# Minimum required perms for commenting
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+
+jobs:
+  bugbot-comment:
+    # Run on PR events; for issue_comment run only when a human types "bugbot run"
+    # and skip our own auto-comment by detecting the hidden marker.
+    if: >
+      (github.event_name == 'pull_request_target') ||
+      (github.event_name == 'issue_comment' &&
+       startsWith(github.event.comment.body, 'bugbot run') &&
+       !contains(github.event.comment.body, 'bugbot:commit='))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve PR number and target commit SHA
+        id: resolve
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.MIRROR_TOKEN }}
+          script: |
+            let prNumber, commitSha;
+
+            if (context.eventName === 'pull_request_target') {
+              // Use the SHA from the event payload (stable per event)
+              prNumber = context.payload.pull_request.number;
+              commitSha = context.payload.pull_request.head.sha;
+            } else {
+              // issue_comment: ensure it's on a PR and get current head SHA
+              const issueNumber = context.payload.issue.number;
+              const issue = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+              });
+              if (!issue.data.pull_request) {
+                core.info('Comment is not on a PR, skipping.');
+                return;
+              }
+              prNumber = issueNumber;
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: prNumber,
+              });
+              commitSha = pr.head.sha;
+            }
+
+            core.setOutput('pr', String(prNumber));
+            core.setOutput('sha', commitSha);
+
+      - name: Skip if a bugbot comment already exists for this commit
+        id: dedupe
+        if: steps.resolve.outputs.pr
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.MIRROR_TOKEN }}
+          script: |
+            const prNumber = Number('${{ steps.resolve.outputs.pr }}');
+            const sha = '${{ steps.resolve.outputs.sha }}';
+            const marker = `<!-- bugbot:commit=${sha} -->`;
+
+            // Paginate all comments to be safe beyond 100
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                per_page: 100,
+              }
+            );
+
+            const exists = comments.some(c =>
+              typeof c.body === 'string' &&
+              c.body.includes('bugbot run') &&
+              c.body.includes(marker)
+            );
+
+            core.setOutput('exists', exists ? 'true' : 'false');
+
+      - name: Post bugbot command for this commit
+        if: steps.resolve.outputs.pr && steps.dedupe.outputs.exists != 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.MIRROR_TOKEN }}
+          script: |
+            const prNumber = Number('${{ steps.resolve.outputs.pr }}');
+            const sha = '${{ steps.resolve.outputs.sha }}';
+            const body = [
+              'bugbot run verbose=true',
+              `<!-- bugbot:commit=${sha} -->`
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body
+            });
+
+            core.info(`Posted bugbot command for commit ${sha} on PR #${prNumber}`);
