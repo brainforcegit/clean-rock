@@ -1,0 +1,167 @@
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from 'recharts';
+
+interface AnalyticsSectionProps {
+  timeFilter: string;
+  setTimeFilter: (value: string) => void;
+  rankingDistributionData: Array<{
+    position: string;
+    count: number;
+    percentage: number;
+    color: string;
+  }>;
+  rankingTrendData: Array<{
+    date: string;
+    ChatGPT: number;
+    Perplexity: number;
+    Claude: number;
+    Gemini: number;
+    keywords: number;
+  }>;
+}
+
+const distributionChartConfig = {
+  count: {
+    label: "Keywords",
+    color: "hsl(var(--chart-1))",
+  },
+}
+
+const growthChartConfig = {
+  keywords: {
+    label: "Keywords",
+    color: "hsl(var(--chart-2))",
+  },
+}
+
+export default function AnalyticsSection({ 
+  timeFilter, 
+  setTimeFilter, 
+  rankingDistributionData, 
+  rankingTrendData 
+}: AnalyticsSectionProps) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-light">Ranking Distribution</CardTitle>
+              <p className="text-sm text-muted-foreground font-light">
+                Distribution of keyword rankings
+              </p>
+            </div>
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7d">Last 7 days</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 90 days</SelectItem>
+                <SelectItem value="1y">Last year</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={distributionChartConfig} className="h-[250px] aspect-auto">
+            <BarChart data={rankingDistributionData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis 
+                dataKey="position"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+              />
+              <YAxis 
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+              />
+              <ChartTooltip 
+                cursor={false}
+                content={
+                  <ChartTooltipContent 
+                    formatter={(value, name) => [
+                      name === 'count' ? `${value} keywords` : `${value}%`,
+                      name === 'count' ? 'Keywords' : 'Percentage'
+                    ]}
+                  />
+                }
+              />
+              <Bar 
+                dataKey="count" 
+                fill="var(--color-count)"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-light">Keywords Growth</CardTitle>
+              <p className="text-sm text-muted-foreground font-light">
+                Number of tracked keywords over time
+              </p>
+            </div>
+            <Select value={timeFilter} onValueChange={setTimeFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7d">Last 7 days</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 90 days</SelectItem>
+                <SelectItem value="1y">Last year</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={growthChartConfig} className="h-[250px] aspect-auto">
+            <LineChart data={rankingTrendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis 
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+              />
+              <YAxis 
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                fontSize={12}
+                domain={[40, 46]}
+              />
+              <ChartTooltip 
+                cursor={false}
+                content={<ChartTooltipContent formatter={(value) => [`${value}`, 'Keywords']} />}
+              />
+              <Line
+                type="monotone"
+                dataKey="keywords"
+                stroke="var(--color-keywords)"
+                strokeWidth={3}
+                dot={{ fill: 'var(--color-keywords)', strokeWidth: 2, r: 4 }}
+                activeDot={{ r: 6, stroke: 'var(--color-keywords)', strokeWidth: 2, fill: 'var(--color-keywords)' }}
+              />
+            </LineChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

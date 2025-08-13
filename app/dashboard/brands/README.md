@@ -12,7 +12,16 @@ brands/
 ├── new/
 │   └── page.tsx         # Brand creation form
 ├── [id]/
-│   └── page.tsx         # Brand detail page (single-page layout)
+│   ├── page.tsx         # Brand detail page (main component orchestrator)
+│   └── components/      # Modular UI components for brand detail
+│       ├── types.ts                    # Shared TypeScript interfaces
+│       ├── BrandHeader.tsx            # Brand info, logo, and action buttons
+│       ├── NavigationTabs.tsx         # Section navigation and metadata
+│       ├── StatsOverview.tsx          # Key metrics cards
+│       ├── RankingPerformanceChart.tsx # Main rankings chart
+│       ├── KeywordsSection.tsx        # Keywords table and top performers
+│       ├── AnalyticsSection.tsx       # Distribution and growth charts
+│       └── ScansHistorySection.tsx    # Scan history table
 └── README.md            # This documentation
 ```
 
@@ -36,6 +45,8 @@ brands/
 
 #### Brand Detail Page (`[id]/page.tsx`)
 - **Single-Page Layout**: Replaced tabs with smooth-scrolling sections
+- **Modular Architecture**: Broken down into 7 focused components for maintainability
+- **Component Orchestration**: Main page acts as state container and component coordinator
 - **Navigation Bar**: Quick jump buttons to Keywords, Scans, and Analytics sections
 - **Enhanced Tables**: Sticky headers, alternating row colors, separate columns per search engine
 - **Visual Ranking System**: Color-coded badges with semantic meanings:
@@ -44,6 +55,50 @@ brands/
   - 🥉 **Positions 4-5**: Blue (Good)
   - 📊 **Positions 6-10**: Orange (Needs Improvement)
   - 📉 **Positions 11+**: Red (Poor)
+
+### 🧩 Component Architecture (January 2025)
+
+#### Component Breakdown
+Each section of the brand detail page has been extracted into focused, reusable components:
+
+1. **BrandHeader.tsx**: Brand information display and primary actions
+   - Brand logo, name, and website link
+   - Back navigation button
+   - Schedule scan and run scan action buttons
+
+2. **NavigationTabs.tsx**: Page navigation and metadata
+   - Smooth-scroll navigation to page sections
+   - Brand creation date and last scan timestamp
+
+3. **StatsOverview.tsx**: Key performance metrics
+   - Keywords count, average ranking, last scan, status
+   - Color-coded status indicators and trend arrows
+
+4. **RankingPerformanceChart.tsx**: Main analytics visualization
+   - Bar chart showing rankings across AI search engines over time
+   - Time period filtering (7d, 30d, 90d, 1y)
+   - Custom legend with search engine colors
+
+5. **KeywordsSection.tsx**: Keyword management and rankings
+   - Comprehensive keywords table with search engine columns
+   - Top performing keywords highlight section
+   - Filter and add keywords actions
+
+6. **AnalyticsSection.tsx**: Advanced analytics charts
+   - Ranking distribution chart
+   - Keywords growth over time
+   - Responsive two-column layout
+
+7. **ScansHistorySection.tsx**: Scan history and management
+   - Scan history table with status, type, and performance data
+   - Time filtering and scan detail navigation
+
+#### Benefits of Component Architecture
+- **Maintainability**: Each component has single responsibility
+- **Reusability**: Components can be reused in other brand-related pages
+- **Type Safety**: Shared types file ensures consistency across components
+- **Performance**: Smaller components enable better React optimization
+- **Testability**: Individual components can be unit tested in isolation
 
 ### 📊 Data Structure
 
@@ -108,9 +163,11 @@ interface Keyword {
 3. **Status Updates**: Live updates of scan status and rankings
 
 ### Brand Detail
-1. **Load Brand Data**: Fetch brand details, keywords, and scan history
-2. **Section Navigation**: Smooth scrolling between page sections
-3. **Real-time Updates**: Live scan progress and ranking changes
+1. **Load Brand Data**: Main page fetches brand details, keywords, and scan history
+2. **Component Props**: Data is passed down to individual components via props
+3. **State Management**: Time filter state is managed at page level and shared across components
+4. **Section Navigation**: Smooth scrolling between page sections via ref forwarding
+5. **Real-time Updates**: Live scan progress and ranking changes propagate through prop updates
 
 ### Brand Creation
 1. **Form Validation**: Real-time validation of required fields

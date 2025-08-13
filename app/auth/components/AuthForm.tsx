@@ -51,7 +51,7 @@ export function AuthForm() {
 
   return (
     <div className="flex flex-col justify-center min-h-screen p-2 sm:p-6 lg:p-12">
-      <Card className="w-full max-w-md mx-auto border-[1px] border-dashed border-accent/50">
+      <Card className="w-full max-w-md mx-auto border-[1px] border-dashed border-accent/50 py-6">
         <CardHeader className="space-y-1 pb-4">
           <CardTitle className="text-xl font-light">Start your 30 day trial</CardTitle>
           <CardDescription className="text-sm font-light">

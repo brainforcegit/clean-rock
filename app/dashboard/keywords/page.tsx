@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { 
   Search, 
   Upload, 
@@ -17,7 +19,8 @@ import {
   Building2,
   Calendar,
   BarChart3,
-  Filter
+  Filter,
+  Plus
 } from "lucide-react";
 import { getRankingColor, getSearchEngineColor } from "@/lib/ranking-utils";
 
@@ -104,12 +107,19 @@ const dummyKeywords: Keyword[] = [
 
 export default function KeywordsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [groups] = useState(dummyGroups);
+  const [groupSearchQuery, setGroupSearchQuery] = useState("");
+  const [groups, setGroups] = useState(dummyGroups);
   const [keywords] = useState(dummyKeywords);
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
 
   const filteredKeywords = keywords.filter(keyword =>
     keyword.keyword.toLowerCase().includes(searchQuery.toLowerCase()) ||
     keyword.group.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredGroups = groups.filter(group =>
+    group.name.toLowerCase().includes(groupSearchQuery.toLowerCase())
   );
 
   const getRankingTrend = (current: number, previous?: number) => {
@@ -117,6 +127,21 @@ export default function KeywordsPage() {
     if (current < previous) return "up";
     if (current > previous) return "down";
     return "same";
+  };
+
+  const handleCreateGroup = () => {
+    if (newGroupName.trim()) {
+      const newGroup: KeywordGroup = {
+        id: String(groups.length + 1),
+        name: newGroupName.trim(),
+        keywordsCount: 0,
+        createdAt: new Date().toISOString().split('T')[0],
+        avgRanking: 0
+      };
+      setGroups([...groups, newGroup]);
+      setNewGroupName("");
+      setIsCreateGroupOpen(false);
+    }
   };
 
 
@@ -129,12 +154,23 @@ export default function KeywordsPage() {
             Manage and analyze keyword performance across AI search engines
           </p>
         </div>
-        <Button asChild variant="accent" className="h-9 text-sm font-light">
-          <Link href="/dashboard/keywords/upload">
-            <Upload className="h-4 w-4 mr-2" />
-            Upload CSV
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm" className="h-8 text-xs font-light">
+            <Link href="/dashboard/keywords/upload">
+              <Upload className="h-3 w-3 mr-1" />
+              Upload CSV
+            </Link>
+          </Button>
+          <Button 
+            variant="accent" 
+            size="sm" 
+            onClick={() => setIsCreateGroupOpen(true)}
+            className="h-8 text-xs font-light"
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            New Group
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -291,9 +327,71 @@ export default function KeywordsPage() {
         </TabsContent>
 
         <TabsContent value="groups">
+          <Card className="mb-4">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-light">Keyword Groups</CardTitle>
+                <Dialog open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="accent" size="sm" className="h-8 text-xs font-light">
+                      <Plus className="h-3 w-3 mr-1" />
+                      New Group
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle className="text-lg font-light">Create New Keyword Group</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="groupName" className="text-sm font-light">Group Name</Label>
+                        <Input
+                          id="groupName"
+                          placeholder="Enter group name..."
+                          value={newGroupName}
+                          onChange={(e) => setNewGroupName(e.target.value)}
+                          className="h-9 text-sm font-light"
+                          onKeyPress={(e) => e.key === 'Enter' && handleCreateGroup()}
+                        />
+                      </div>
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => setIsCreateGroupOpen(false)}
+                          className="h-8 text-xs font-light"
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          variant="accent" 
+                          size="sm" 
+                          onClick={handleCreateGroup}
+                          disabled={!newGroupName.trim()}
+                          className="h-8 text-xs font-light"
+                        >
+                          Create Group
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+              <div className="relative mt-4">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search groups..."
+                  value={groupSearchQuery}
+                  onChange={(e) => setGroupSearchQuery(e.target.value)}
+                  className="pl-10 h-9 text-sm font-light"
+                />
+              </div>
+            </CardHeader>
+          </Card>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {groups.map((group) => (
-              <Card key={group.id} className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5">
+            {filteredGroups.map((group) => (
+              <Link key={group.id} href={`/dashboard/keywords/groups/${group.id}`}>
+                <Card className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base font-light">{group.name}</CardTitle>
@@ -319,21 +417,63 @@ export default function KeywordsPage() {
                     <TrendingUp className="h-4 w-4 text-green-600" />
                   </div>
                 </CardContent>
-              </Card>
+                </Card>
+              </Link>
             ))}
             
             {/* Add New Group Card */}
-            <Card className="border-dashed border-2 cursor-pointer transition-all hover:border-primary/50 hover:bg-accent/5">
-              <CardContent className="flex flex-col items-center justify-center h-full p-6 text-center">
-                <div className="rounded-full bg-muted/50 p-3 mb-3">
-                  <Hash className="h-6 w-6 text-muted-foreground" />
+            <Dialog>
+              <DialogTrigger asChild>
+                <Card className="border-dashed border-2 cursor-pointer transition-all hover:border-primary/50 hover:bg-accent/5">
+                  <CardContent className="flex flex-col items-center justify-center h-full p-6 text-center">
+                    <div className="rounded-full bg-muted/50 p-3 mb-3">
+                      <Hash className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-sm font-light text-muted-foreground">Create New Group</h3>
+                    <p className="text-xs text-muted-foreground font-light mt-1">
+                      Upload CSV or create manually
+                    </p>
+                  </CardContent>
+                </Card>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-light">Create New Keyword Group</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="groupName2" className="text-sm font-light">Group Name</Label>
+                    <Input
+                      id="groupName2"
+                      placeholder="Enter group name..."
+                      value={newGroupName}
+                      onChange={(e) => setNewGroupName(e.target.value)}
+                      className="h-9 text-sm font-light"
+                      onKeyPress={(e) => e.key === 'Enter' && handleCreateGroup()}
+                    />
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setNewGroupName("")}
+                      className="h-8 text-xs font-light"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      variant="accent" 
+                      size="sm" 
+                      onClick={handleCreateGroup}
+                      disabled={!newGroupName.trim()}
+                      className="h-8 text-xs font-light"
+                    >
+                      Create Group
+                    </Button>
+                  </div>
                 </div>
-                <h3 className="text-sm font-light text-muted-foreground">Create New Group</h3>
-                <p className="text-xs text-muted-foreground font-light mt-1">
-                  Upload CSV or create manually
-                </p>
-              </CardContent>
-            </Card>
+              </DialogContent>
+            </Dialog>
           </div>
         </TabsContent>
       </Tabs>

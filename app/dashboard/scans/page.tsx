@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import {
   RotateCcw,
   Filter
 } from "lucide-react";
+import { getRankingColor } from "@/lib/ranking-utils";
 
 interface Scan {
   id: string;
@@ -40,6 +42,14 @@ interface Scan {
   completedAt?: string;
   duration?: string;
   nextRun?: string;
+  topKeywords?: {
+    keyword: string;
+    chatgpt: number;
+    perplexity: number;
+    claude: number;
+    gemini: number;
+    avg: number;
+  }[];
 }
 
 const dummyScans: Scan[] = [
@@ -63,7 +73,13 @@ const dummyScans: Scan[] = [
     startedAt: "2024-01-20 08:00",
     completedAt: "2024-01-20 08:15",
     duration: "15 min",
-    nextRun: "2024-01-21 08:00"
+    nextRun: "2024-01-21 08:00",
+    topKeywords: [
+      { keyword: "AI automation tools", chatgpt: 1, perplexity: 2, claude: 1, gemini: 1, avg: 1.3 },
+      { keyword: "enterprise software", chatgpt: 3, perplexity: 4, claude: 2, gemini: 3, avg: 3.0 },
+      { keyword: "business automation", chatgpt: 2, perplexity: 1, claude: 3, gemini: 2, avg: 2.0 },
+      { keyword: "ML platform", chatgpt: 5, perplexity: 3, claude: 4, gemini: 4, avg: 4.0 }
+    ]
   },
   {
     id: "3",
@@ -75,7 +91,10 @@ const dummyScans: Scan[] = [
     previousRanking: 2.1,
     startedAt: "2024-01-20 07:30",
     completedAt: "2024-01-20 07:35",
-    duration: "5 min"
+    duration: "5 min",
+    topKeywords: [
+      { keyword: "AI automation tools", chatgpt: 1, perplexity: 2, claude: 1, gemini: 1, avg: 1.3 }
+    ]
   },
   {
     id: "4",
@@ -106,6 +125,7 @@ const dummyScans: Scan[] = [
 ];
 
 export default function ScansPage() {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [scans] = useState(dummyScans);
   const [activeTab, setActiveTab] = useState("all");
@@ -255,124 +275,184 @@ export default function ScansPage() {
         </TabsList>
 
         <TabsContent value={activeTab}>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-light">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-light">
                 {activeTab === "all" && "All Scans"}
                 {activeTab === "running" && "Active Scans"}
                 {activeTab === "completed" && "Completed Scans"}
                 {activeTab === "failed" && "Scans with Issues"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="font-light">Type</TableHead>
-                    <TableHead className="font-light">Target</TableHead>
-                    <TableHead className="font-light">Status</TableHead>
-                    <TableHead className="font-light">Keywords</TableHead>
-                    <TableHead className="font-light">Results</TableHead>
-                    <TableHead className="font-light">Duration</TableHead>
-                    <TableHead className="font-light">Next Run</TableHead>
-                    <TableHead className="font-light">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredScans.map((scan) => (
-                    <TableRow key={scan.id}>
-                      <TableCell>
-                        <Badge 
-                          variant="outline" 
-                          className={`text-xs font-light ${getTypeColor(scan.type)}`}
-                        >
-                          <span className="flex items-center gap-1">
-                            {getTypeIcon(scan.type)}
-                            {scan.type.replace('-', ' ')}
-                          </span>
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {scan.brand ? (
-                          <div className="flex items-center gap-2">
-                            <Avatar className="h-6 w-6">
-                              <AvatarImage src={scan.brand.logo} alt={scan.brand.name} />
-                              <AvatarFallback className="text-xs font-light bg-primary/10 text-primary">
-                                {scan.brand.name.slice(0, 2).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <Link 
-                              href={`/dashboard/brands/${scan.brand.id}`}
-                              className="text-sm font-light hover:text-primary"
+              </h2>
+              <p className="text-sm text-muted-foreground font-light">
+                {filteredScans.length} {filteredScans.length === 1 ? 'scan' : 'scans'}
+              </p>
+            </div>
+            
+            <div className="space-y-4 max-w-4xl">
+              {filteredScans.map((scan) => (
+                <Card 
+                  key={scan.id} 
+                  className="cursor-pointer hover:shadow-md transition-shadow duration-200 relative overflow-hidden"
+                  onClick={() => router.push(`/dashboard/scans/${scan.id}`)}
+                >
+                  <CardContent className="p-0 relative">
+                    <div className="p-4">
+                      <div className="flex items-start justify-between">
+                        {/* Left section - Main info */}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs font-light ${getStatusColor(scan.status)}`}
                             >
-                              {scan.brand.name}
-                            </Link>
+                              {scan.status}
+                            </Badge>
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs font-light ${getTypeColor(scan.type)}`}
+                            >
+                              {getTypeIcon(scan.type)}
+                            </Badge>
                           </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <Hash className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm font-light">{scan.keyword}</span>
+                          
+                          {/* Simple description */}
+                          <div className="mb-3">
+                            <p className="text-sm text-muted-foreground font-light">
+                              {scan.brand ? `Scan executed for brand` : `Scan executed for keyword`}
+                            </p>
+                            <h3 className="font-medium text-lg mb-1">
+                              {scan.brand ? scan.brand.name : scan.keyword}
+                            </h3>
+                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                              <span>{scan.keywordsCount} keywords</span>
+                              {scan.avgRanking && <span>Avg rank #{scan.avgRanking}</span>}
+                              <span>{scan.duration || scan.startedAt}</span>
+                            </div>
                           </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant="outline" 
-                          className={`text-xs font-light ${getStatusColor(scan.status)}`}
-                        >
-                          {scan.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-light">{scan.keywordsCount}</TableCell>
-                      <TableCell>
-                        {scan.avgRanking ? (
-                          <div className="flex items-center gap-1">
-                            <span className="text-sm font-light">#{scan.avgRanking}</span>
-                            {scan.previousRanking && (
-                              <span className={`text-xs font-light ${
-                                scan.avgRanking < scan.previousRanking ? 'text-green-600' : 
-                                scan.avgRanking > scan.previousRanking ? 'text-red-600' : 
-                                'text-muted-foreground'
-                              }`}>
-                                (#{scan.previousRanking})
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground font-light">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground font-light">
-                        {scan.duration || "—"}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground font-light">
-                        {scan.nextRun || "—"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
+                        </div>
+
+                        {/* Right section - Action button */}
+                        <div className="ml-4">
                           {scan.status === "running" && (
-                            <Button variant="outline" size="sm" className="h-6 w-6 p-0">
-                              <Pause className="h-3 w-3" />
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-8 w-8 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                              }}
+                            >
+                              <Pause className="h-4 w-4" />
                             </Button>
                           )}
                           {scan.status === "paused" && (
-                            <Button variant="outline" size="sm" className="h-6 w-6 p-0">
-                              <Play className="h-3 w-3" />
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-8 w-8 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                              }}
+                            >
+                              <Play className="h-4 w-4" />
                             </Button>
                           )}
                           {(scan.status === "completed" || scan.status === "failed") && (
-                            <Button variant="outline" size="sm" className="h-6 w-6 p-0">
-                              <RotateCcw className="h-3 w-3" />
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="h-8 w-8 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                              }}
+                            >
+                              <RotateCcw className="h-4 w-4" />
                             </Button>
                           )}
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                      </div>
+                    </div>
+
+                    {/* Table preview */}
+                    {scan.topKeywords && scan.topKeywords.length > 0 && (
+                      <div className="border-t border-border">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/30">
+                              <TableHead className="h-8 text-xs font-medium">Keyword</TableHead>
+                              <TableHead className="h-8 text-xs font-medium text-center w-20">ChatGPT</TableHead>
+                              <TableHead className="h-8 text-xs font-medium text-center w-20">Perplexity</TableHead>
+                              <TableHead className="h-8 text-xs font-medium text-center w-20">Claude</TableHead>
+                              <TableHead className="h-8 text-xs font-medium text-center w-20">Gemini</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {scan.topKeywords.slice(0, 3).map((keyword, index) => (
+                              <TableRow key={index} className="border-b border-border/50">
+                                <TableCell className="py-2 text-xs font-medium">
+                                  <span className="truncate block max-w-[250px]">
+                                    {keyword.keyword}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="py-2 text-center">
+                                  <Badge 
+                                    variant="outline" 
+                                    className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.chatgpt)}`}
+                                  >
+                                    {keyword.chatgpt}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="py-2 text-center">
+                                  <Badge 
+                                    variant="outline" 
+                                    className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.perplexity)}`}
+                                  >
+                                    {keyword.perplexity}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="py-2 text-center">
+                                  <Badge 
+                                    variant="outline" 
+                                    className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.claude)}`}
+                                  >
+                                    {keyword.claude}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="py-2 text-center">
+                                  <Badge 
+                                    variant="outline" 
+                                    className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.gemini)}`}
+                                  >
+                                    {keyword.gemini}
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+
+                    {/* Next run info for scheduled scans */}
+                    {scan.nextRun && (
+                      <div className="px-4 py-2 border-t border-border bg-muted/20">
+                        <p className="text-xs text-muted-foreground">
+                          Next run: <span className="font-medium">{scan.nextRun}</span>
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Gradient blur effect across entire card */}
+                    {scan.topKeywords && scan.topKeywords.length > 3 && (
+                      <div className="absolute inset-0 pointer-events-none">
+                        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-background/95 via-background/60 via-background/30 to-transparent" />
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
 
