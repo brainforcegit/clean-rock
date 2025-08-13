@@ -23,7 +23,12 @@ import {
   TrendingDown,
   CheckCircle2,
   AlertCircle,
-  Timer
+  Timer,
+  Globe,
+  ExternalLink,
+  Users,
+  Briefcase,
+  Target
 } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 
@@ -36,6 +41,14 @@ interface ScanDetails {
     name: string;
     logo?: string;
     website: string;
+    description: string;
+    keywordsCount: number;
+    avgRanking: number;
+    status: "active" | "paused" | "scanning";
+    createdAt: string;
+    competitors?: string[];
+    industry?: string;
+    targetAudience?: string;
   };
   keyword?: string;
   keywordsScanned: number;
@@ -69,7 +82,15 @@ const dummyScan: ScanDetails = {
   brand: {
     id: "1",
     name: "TechCorp",
-    website: "techcorp.com"
+    website: "techcorp.com",
+    description: "Leading technology company specializing in AI automation tools and enterprise software solutions.",
+    keywordsCount: 45,
+    avgRanking: 1.4,
+    status: "active",
+    createdAt: "2024-01-15",
+    competitors: ["AutomateCorp", "SmartSoft", "TechFlow", "AIVentures"],
+    industry: "Enterprise Software & AI",
+    targetAudience: "B2B Enterprise & SMB"
   },
   keywordsScanned: 45,
   totalKeywords: 45,
@@ -334,32 +355,118 @@ export default function ScanDetailPage({ params }: { params: { id: string } }) {
       {scan.brand && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-light">Scan Target</CardTitle>
+            <CardTitle className="text-lg font-light">Scan Target Details</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-4">
-              <Avatar className="h-12 w-12">
+          <CardContent className="space-y-6">
+            {/* Brand Header */}
+            <div className="flex items-start gap-4">
+              <Avatar className="h-16 w-16">
                 <AvatarImage src={scan.brand.logo} alt={scan.brand.name} />
-                <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
+                <AvatarFallback className="text-lg font-light bg-primary/10 text-primary">
                   {scan.brand.name.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div>
+              <div className="flex-1">
                 <Link 
                   href={`/dashboard/brands/${scan.brand.id}`}
-                  className="text-lg font-light hover:text-primary"
+                  className="text-xl font-light hover:text-primary"
                 >
                   {scan.brand.name}
                 </Link>
-                <p className="text-sm text-muted-foreground font-light">{scan.brand.website}</p>
+                <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground font-light">
+                  <Globe className="h-4 w-4" />
+                  <a href={`https://${scan.brand.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+                    {scan.brand.website}
+                  </a>
+                  <ExternalLink className="h-3 w-3" />
+                </div>
+                <p className="text-sm text-muted-foreground font-light mt-2 max-w-2xl">
+                  {scan.brand.description}
+                </p>
               </div>
-              <div className="ml-auto">
+              <div className="flex gap-2">
                 <Button asChild variant="outline" className="h-9 text-sm font-light">
                   <Link href={`/dashboard/brands/${scan.brand.id}`}>
                     View Brand Details
                   </Link>
                 </Button>
               </div>
+            </div>
+
+            {/* Brand Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                <Hash className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Keywords</p>
+                  <p className="text-lg font-light">{scan.brand.keywordsCount}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                <TrendingUp className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Avg Ranking</p>
+                  <p className="text-lg font-light">{scan.brand.avgRanking}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                <Building2 className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Status</p>
+                  <Badge variant="outline" className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20">
+                    {scan.brand.status}
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                <Calendar className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Created</p>
+                  <p className="text-sm font-light">{scan.brand.createdAt}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Additional Brand Info */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {scan.brand.industry && (
+                <div className="flex items-start gap-3 p-4 rounded-lg border">
+                  <Briefcase className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium mb-1">Industry</p>
+                    <p className="text-sm text-muted-foreground font-light">{scan.brand.industry}</p>
+                  </div>
+                </div>
+              )}
+              {scan.brand.targetAudience && (
+                <div className="flex items-start gap-3 p-4 rounded-lg border">
+                  <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium mb-1">Target Audience</p>
+                    <p className="text-sm text-muted-foreground font-light">{scan.brand.targetAudience}</p>
+                  </div>
+                </div>
+              )}
+              {scan.brand.competitors && scan.brand.competitors.length > 0 && (
+                <div className="flex items-start gap-3 p-4 rounded-lg border">
+                  <Target className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium mb-2">Top Competitors</p>
+                    <div className="flex flex-wrap gap-1">
+                      {scan.brand.competitors.slice(0, 3).map((competitor, index) => (
+                        <Badge key={index} variant="secondary" className="text-xs font-light">
+                          {competitor}
+                        </Badge>
+                      ))}
+                      {scan.brand.competitors.length > 3 && (
+                        <Badge variant="outline" className="text-xs font-light">
+                          +{scan.brand.competitors.length - 3} more
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -458,6 +565,71 @@ export default function ScanDetailPage({ params }: { params: { id: string } }) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Competitor Analysis */}
+      {scan.brand?.competitors && scan.brand.competitors.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-light">Competitor Analysis</CardTitle>
+            <p className="text-sm text-muted-foreground font-light">
+              How {scan.brand.name} ranks against top competitors in the same space
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {scan.brand.competitors.map((competitor, index) => (
+                <div key={competitor} className="p-4 rounded-lg border bg-muted/20">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="text-xs font-light bg-secondary/50 text-secondary-foreground">
+                        {competitor.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{competitor}</p>
+                      <p className="text-xs text-muted-foreground font-light">Competitor #{index + 1}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-muted-foreground font-light">Avg Ranking vs {scan.brand.name}</span>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs font-light ${
+                          index === 0 ? 'bg-red-500/10 text-red-600 border-red-500/20' :
+                          index === 1 ? 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20' :
+                          'bg-green-500/10 text-green-600 border-green-500/20'
+                        }`}
+                      >
+                        #{(scan.brand.avgRanking + (index * 0.7) + 0.3).toFixed(1)}
+                      </Badge>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-muted-foreground font-light">Market Position</span>
+                      <span className="text-xs font-light">
+                        {index === 0 ? 'Strong' : index === 1 ? 'Moderate' : 'Weak'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 p-4 rounded-lg bg-accent/10 border border-accent/20">
+              <div className="flex items-start gap-3">
+                <Target className="h-5 w-5 text-accent mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-accent mb-1">Competitive Analysis Summary</p>
+                  <p className="text-sm text-muted-foreground font-light">
+                    {scan.brand.name} currently ranks at position {scan.brand.avgRanking} on average. 
+                    Analysis shows {scan.brand.competitors[0]} as the strongest competitor, 
+                    while there are opportunities to improve rankings against {scan.brand.competitors[scan.brand.competitors.length - 1]}.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
