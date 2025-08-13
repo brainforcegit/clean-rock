@@ -68,9 +68,9 @@ export default function AnalyticsSection({
             </Select>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pl-0 pr-10">
           <ChartContainer config={distributionChartConfig} className="h-[250px] aspect-auto">
-            <BarChart data={rankingDistributionData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <BarChart data={rankingDistributionData} margin={{ top: 20, right: 10, left: 10, bottom: 20 }}>
               <defs>
                 <linearGradient id="gradientDistribution" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={0.8} />
@@ -134,9 +134,9 @@ export default function AnalyticsSection({
             </Select>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pr-16 pl-0">
           <ChartContainer config={growthChartConfig} className="h-[250px] aspect-auto">
-            <LineChart data={rankingTrendData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+            <LineChart data={rankingTrendData} margin={{ top: 20, right: 0, left: 0, bottom: 20 }}>
               <defs>
                 <linearGradient id="gradientGrowth" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />

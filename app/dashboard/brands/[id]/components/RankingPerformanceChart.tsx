@@ -33,7 +33,7 @@ const chartConfig = {
   },
   Gemini: {
     label: "Gemini",
-    color: "hsl(var(--accent))", // Accent color
+    color: "hsl(330 81% 40%)", // Accent color
   },
 }
 
@@ -65,11 +65,11 @@ export default function RankingPerformanceChart({
           </Select>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pl-0">
         <ChartContainer config={chartConfig} className="h-[300px] aspect-auto">
           <BarChart 
             data={rankingTrendData} 
-            margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+            margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
           >
             <defs>
               <linearGradient id="gradientChatGPT" x1="0" y1="0" x2="0" y2="1">
@@ -85,8 +85,8 @@ export default function RankingPerformanceChart({
                 <stop offset="100%" stopColor="hsl(45 93% 58%)" stopOpacity={0.2} />
               </linearGradient>
               <linearGradient id="gradientGemini" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="hsl(330 81% 40%)" stopOpacity={0.8} />
+                <stop offset="100%" stopColor="hsl(330 81% 40%)" stopOpacity={0.2} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
@@ -120,7 +120,6 @@ export default function RankingPerformanceChart({
                 />
               } 
             />
-            <ChartLegend content={<ChartLegendContent />} />
             <Bar 
               dataKey="ChatGPT" 
               fill="url(#gradientChatGPT)"
@@ -147,6 +146,26 @@ export default function RankingPerformanceChart({
             />
           </BarChart>
         </ChartContainer>
+        
+        {/* Custom Legend */}
+        <div className="flex items-center justify-center gap-6 pt-4">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(0 0% 95%)" }}></div>
+            <span className="text-sm text-muted-foreground">ChatGPT</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(250 84% 54%)" }}></div>
+            <span className="text-sm text-muted-foreground">Perplexity</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 93% 58%)" }}></div>
+            <span className="text-sm text-muted-foreground">Claude</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(330 81% 40%)" }}></div>
+            <span className="text-sm text-muted-foreground">Gemini</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
