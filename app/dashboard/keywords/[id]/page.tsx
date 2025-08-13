@@ -314,67 +314,6 @@ export default function KeywordDetailPage({ params }: { params: { id: string } }
         </CardContent>
       </Card>
 
-      {/* Search Engine Performance */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-light">Search Engine Performance</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {Object.entries({
-              chatgpt: { avg: 2.2, topBrand: "TechCorp" },
-              perplexity: { avg: 3.2, topBrand: "StartupAI" },
-              claude: { avg: 2.8, topBrand: "DataFlow Solutions" },
-              gemini: { avg: 2.6, topBrand: "TechCorp" }
-            }).map(([engine, data]) => (
-              <div key={engine} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Badge 
-                    variant="outline" 
-                    className={`text-xs font-light capitalize ${getSearchEngineColor(engine)}`}
-                  >
-                    {engine}
-                  </Badge>
-                  <span className="text-sm font-light">Avg: #{data.avg}</span>
-                </div>
-                <Progress value={(10 - data.avg) * 10} className="h-2" />
-                <p className="text-xs text-muted-foreground font-light">
-                  Top: {data.topBrand}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg font-light">Ranking Distribution</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-light">Position 1-3</span>
-                <span className="font-light">60% (3 brands)</span>
-              </div>
-              <Progress value={60} className="h-2" />
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-light">Position 4-6</span>
-                <span className="font-light">40% (2 brands)</span>
-              </div>
-              <Progress value={40} className="h-2" />
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-light">Position 7+</span>
-                <span className="font-light">0% (0 brands)</span>
-              </div>
-              <Progress value={0} className="h-2" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }

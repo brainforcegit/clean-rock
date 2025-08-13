@@ -112,27 +112,26 @@ body {
   
   /* Custom Scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 4px;
+    height: 4px;
   }
   
   ::-webkit-scrollbar-track {
-    background: hsl(var(--muted));
-    border-radius: 4px;
+    background: transparent;
   }
   
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--accent));
-    border-radius: 4px;
+    background: #000000;
+    border-radius: 2px;
   }
   
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--accent) / 0.8);
+    background: #1a1a1a;
   }
   
   /* Firefox scrollbar */
   html {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--accent)) hsl(var(--muted));
+    scrollbar-color: #000000 transparent;
   }
 }

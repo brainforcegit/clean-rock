@@ -20,6 +20,7 @@ import {
   User,
   CreditCard
 } from "lucide-react";
+import Image from "next/image";
 
 interface SidebarItem {
   title: string;
@@ -150,8 +151,8 @@ export function Sidebar() {
     <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
       <div className="p-4 border-b">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
-            <span className="text-primary-foreground text-sm font-bold">A</span>
+          <div className="w-8 h-8 flex items-center justify-center">
+            <Image src="/icon.svg" alt="airank.so" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
             <h1 className="text-lg font-light">airank.so</h1>
@@ -164,28 +165,29 @@ export function Sidebar() {
         {sidebarItems.map((item) => (
           <SidebarItemComponent key={item.href} item={item} />
         ))}
-      </div>
-
-      <div className="p-3 border-t space-y-1">
-        {bottomItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
-              pathname === item.href
-                ? "bg-accent/50 text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-            )}
-          >
-            <item.icon className="h-4 w-4" />
-            {item.title}
-          </Link>
-        ))}
+        
+        {/* Settings and Help items with reduced spacing */}
+        <div className="pt-2 mt-2 border-t space-y-1">
+          {bottomItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
+                pathname === item.href
+                  ? "bg-accent/50 text-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.title}
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* User Profile Section */}
-      <div className="p-3 border-t">
+      <div className="px-3 py-2 border-t">
         <Link
           href="/dashboard/profile"
           className={cn(
