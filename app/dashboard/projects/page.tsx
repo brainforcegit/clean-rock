@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 
-interface Brand {
+interface Project {
   id: string;
   name: string;
   website: string;
@@ -31,7 +31,7 @@ interface Brand {
   status: "active" | "paused" | "scanning";
 }
 
-const dummyBrands: Brand[] = [
+const dummyProjects: Project[] = [
   {
     id: "1",
     name: "TechCorp",
@@ -95,16 +95,16 @@ const dummyBrands: Brand[] = [
   }
 ];
 
-export default function BrandsPage() {
+export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [brands] = useState(dummyBrands);
+  const [projects] = useState(dummyProjects);
 
-  const filteredBrands = brands.filter(brand =>
-    brand.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    brand.website.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredProjects = projects.filter(project =>
+    project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    project.website.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const getStatusColor = (status: Brand["status"]) => {
+  const getStatusColor = (status: Project["status"]) => {
     switch (status) {
       case "active": return "bg-green-500/10 text-green-600 border-green-500/20";
       case "scanning": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
@@ -117,15 +117,15 @@ export default function BrandsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-light">Brands</h1>
+          <h1 className="text-2xl font-light">Projects</h1>
           <p className="text-sm text-muted-foreground font-light">
-            Manage and track your client brands
+            Manage and track your client projects
           </p>
         </div>
         <Button asChild variant="accent" className="h-9 text-sm font-light">
-          <Link href="/dashboard/brands/new">
+          <Link href="/dashboard/projects/new">
             <Plus className="h-4 w-4 mr-2" />
-            Add Brand
+            Add Project
           </Link>
         </Button>
       </div>
@@ -134,40 +134,40 @@ export default function BrandsPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search brands..."
+          placeholder="Search projects..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 h-9 text-sm font-light"
         />
       </div>
 
-      {/* Brands Grid */}
+      {/* Projects Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredBrands.map((brand) => (
-          <Link key={brand.id} href={`/dashboard/brands/${brand.id}`}>
+        {filteredProjects.map((project) => (
+          <Link key={project.id} href={`/dashboard/projects/${project.id}`}>
             <Card className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={brand.logo} alt={brand.name} />
+                      <AvatarImage src={project.logo} alt={project.name} />
                       <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-                        {brand.name.slice(0, 2).toUpperCase()}
+                        {project.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <CardTitle className="text-base font-light">{brand.name}</CardTitle>
+                      <CardTitle className="text-base font-light">{project.name}</CardTitle>
                       <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
                         <Globe className="h-3 w-3" />
-                        {brand.website}
+                        {project.website}
                       </div>
                     </div>
                   </div>
                   <Badge 
                     variant="outline" 
-                    className={`text-xs font-light ${getStatusColor(brand.status)}`}
+                    className={`text-xs font-light ${getStatusColor(project.status)}`}
                   >
-                    {brand.status}
+                    {project.status}
                   </Badge>
                 </div>
               </CardHeader>
@@ -176,32 +176,32 @@ export default function BrandsPage() {
                   <div className="flex items-center gap-2">
                     <Hash className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     <span className="text-muted-foreground font-light whitespace-nowrap">Keywords:</span>
-                    <span className="font-light">{brand.keywordsCount}</span>
+                    <span className="font-light">{project.keywordsCount}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <ScanLine className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     <span className="text-muted-foreground font-light whitespace-nowrap">Last scan:</span>
-                    <span className="font-light">{brand.lastScan}</span>
+                    <span className="font-light">{project.lastScan}</span>
                   </div>
                 </div>
                 
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
                   <div>
                     <p className="text-xs text-muted-foreground font-light">Avg. Ranking</p>
-                    <p className="text-lg font-light">{brand.avgRanking}</p>
+                    <p className="text-lg font-light">{project.avgRanking}</p>
                   </div>
                   <div className="flex items-center gap-1">
-                    {brand.rankingChange > 0 ? (
+                    {project.rankingChange > 0 ? (
                       <TrendingUp className="h-4 w-4 text-green-600" />
-                    ) : brand.rankingChange < 0 ? (
+                    ) : project.rankingChange < 0 ? (
                       <TrendingDown className="h-4 w-4 text-red-600" />
                     ) : null}
                     <span className={`text-sm font-light ${
-                      brand.rankingChange > 0 ? 'text-green-600' : 
-                      brand.rankingChange < 0 ? 'text-red-600' : 
+                      project.rankingChange > 0 ? 'text-green-600' : 
+                      project.rankingChange < 0 ? 'text-red-600' : 
                       'text-muted-foreground'
                     }`}>
-                      {brand.rankingChange > 0 ? '+' : ''}{brand.rankingChange}
+                      {project.rankingChange > 0 ? '+' : ''}{project.rankingChange}
                     </span>
                   </div>
                 </div>
@@ -211,17 +211,17 @@ export default function BrandsPage() {
         ))}
       </div>
 
-      {filteredBrands.length === 0 && (
+      {filteredProjects.length === 0 && (
         <div className="text-center py-12">
           <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-light text-muted-foreground">No brands found</h3>
+          <h3 className="text-lg font-light text-muted-foreground">No projects found</h3>
           <p className="text-sm text-muted-foreground font-light mb-4">
-            {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first brand'}
+            {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first project'}
           </p>
           <Button asChild variant="accent" className="h-9 text-sm font-light">
-            <Link href="/dashboard/brands/new">
+            <Link href="/dashboard/projects/new">
               <Plus className="h-4 w-4 mr-2" />
-              Add Brand
+              Add Project
             </Link>
           </Button>
         </div>

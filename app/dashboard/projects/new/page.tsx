@@ -11,25 +11,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Globe, Building2, Plus, X } from "lucide-react";
 
-interface NewBrandForm {
+interface NewProjectForm {
   name: string;
   website: string;
   description: string;
   keywords: string[];
 }
 
-export default function NewBrandPage() {
+export default function NewProjectPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [keywordInput, setKeywordInput] = useState("");
-  const [form, setForm] = useState<NewBrandForm>({
+  const [form, setForm] = useState<NewProjectForm>({
     name: "",
     website: "",
     description: "",
     keywords: []
   });
 
-  const handleInputChange = (field: keyof NewBrandForm, value: string) => {
+  const handleInputChange = (field: keyof NewProjectForm, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
@@ -64,7 +64,7 @@ export default function NewBrandPage() {
     // Simulate API call
     setTimeout(() => {
       setIsLoading(false);
-      router.push('/dashboard/brands');
+      router.push('/dashboard/projects');
     }, 2000);
   };
 
@@ -80,9 +80,9 @@ export default function NewBrandPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-light">Add New Brand</h1>
+          <h1 className="text-2xl font-light">Add New Project</h1>
           <p className="text-sm text-muted-foreground font-light">
-            Add a brand to start tracking its AI search rankings
+            Add a project to start tracking its AI search rankings
           </p>
         </div>
       </div>
@@ -92,12 +92,12 @@ export default function NewBrandPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-light">Brand Information</CardTitle>
+              <CardTitle className="text-lg font-light">Project Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
-                  Brand Name <span className="text-primary">*</span>
+                  Project Name <span className="text-primary">*</span>
                 </Label>
                 <Input
                   id="name"
@@ -125,7 +125,7 @@ export default function NewBrandPage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground font-light">
-                  Brand logo and information will be automatically fetched from the website
+                  Project logo and information will be automatically fetched from the website
                 </p>
               </div>
 
@@ -135,7 +135,7 @@ export default function NewBrandPage() {
                 </Label>
                 <Textarea
                   id="description"
-                  placeholder="Brief description of the brand..."
+                  placeholder="Brief description of the project..."
                   value={form.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
                   className="text-sm font-light resize-none"
@@ -246,7 +246,7 @@ export default function NewBrandPage() {
               disabled={isLoading || !form.name || !form.website}
               className="h-9 text-sm font-light"
             >
-              {isLoading ? "Creating Brand..." : "Create Brand"}
+              {isLoading ? "Creating Project..." : "Create Project"}
             </Button>
             </div>
           </form>
@@ -265,8 +265,8 @@ export default function NewBrandPage() {
                     <span className="text-xs font-medium text-primary">1</span>
                   </div>
                   <div>
-                    <p className="font-medium">Brand Information</p>
-                    <p className="text-muted-foreground">Enter your brand name and website. We'll automatically fetch the logo and basic information.</p>
+                    <p className="font-medium">Project Information</p>
+                    <p className="text-muted-foreground">Enter your project name and website. We'll automatically fetch the logo and basic information.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -298,7 +298,7 @@ export default function NewBrandPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-2">
-                  <p className="text-sm font-light text-muted-foreground">After creating this brand:</p>
+                  <p className="text-sm font-light text-muted-foreground">After creating this project:</p>
                   <ul className="text-sm font-light space-y-1 text-muted-foreground">
                     <li>• Run your first scan to establish baseline rankings</li>
                     <li>• Set up recurring scans for continuous monitoring</li>

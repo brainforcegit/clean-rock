@@ -3,10 +3,10 @@
 import { Hash, ScanLine, BarChart3 } from "lucide-react";
 import { formatDate } from "@/lib/ranking-utils";
 
-import { BrandDetails } from "./types";
+import { ProjectDetails } from "./types";
 
 interface NavigationTabsProps {
-  brand: BrandDetails;
+  project: ProjectDetails;
   keywordsRef: React.RefObject<HTMLDivElement | null>;
   scansRef: React.RefObject<HTMLDivElement | null>;
   analyticsRef: React.RefObject<HTMLDivElement | null>;
@@ -14,7 +14,7 @@ interface NavigationTabsProps {
 }
 
 export default function NavigationTabs({ 
-  brand, 
+  project, 
   keywordsRef, 
   scansRef, 
   analyticsRef, 
@@ -46,7 +46,7 @@ export default function NavigationTabs({
         </button>
       </div>
       <div className="text-sm text-muted-foreground font-light px-4">
-        Created {formatDate(brand.createdAt)} • Last scan {formatDate(brand.lastScan)}
+        Created {formatDate(project.createdAt)} • Last scan {formatDate(project.lastScan)}
       </div>
     </div>
   );

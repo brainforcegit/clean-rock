@@ -21,19 +21,19 @@ interface RankingPerformanceChartProps {
 const chartConfig = {
   ChatGPT: {
     label: "ChatGPT",
-    color: "hsl(0 0% 95%)", // Off-white for OpenAI (better visibility on dark)
+    color: "hsl(210 40% 75%)", // Soft blue-gray
   },
   Perplexity: {
     label: "Perplexity", 
-    color: "hsl(250 84% 54%)", // Purple for Perplexity
+    color: "hsl(270 30% 65%)", // Muted purple
   },
   Claude: {
     label: "Claude",
-    color: "hsl(45 93% 58%)", // Amber
+    color: "hsl(45 50% 70%)", // Soft amber
   },
   Gemini: {
     label: "Gemini",
-    color: "hsl(330 81% 40%)", // Accent color
+    color: "hsl(340 35% 65%)", // Muted pink
   },
 }
 
@@ -72,21 +72,26 @@ export default function RankingPerformanceChart({
             margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
           >
             <defs>
+              {/* Subtle diagonal pattern for texture */}
+              <pattern id="diagonalHatch" patternUnits="userSpaceOnUse" width="4" height="4">
+                <path d="M-1,1 l2,-2 M0,4 l4,-4 M3,5 l2,-2" stroke="currentColor" strokeWidth="0.3" opacity="0.1"/>
+              </pattern>
+              
               <linearGradient id="gradientChatGPT" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(0 0% 95%)" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="hsl(0 0% 95%)" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="hsl(210 40% 75%)" stopOpacity={0.9} />
+                <stop offset="100%" stopColor="hsl(210 40% 75%)" stopOpacity={0.3} />
               </linearGradient>
               <linearGradient id="gradientPerplexity" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(250 84% 54%)" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="hsl(250 84% 54%)" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="hsl(270 30% 65%)" stopOpacity={0.9} />
+                <stop offset="100%" stopColor="hsl(270 30% 65%)" stopOpacity={0.3} />
               </linearGradient>
               <linearGradient id="gradientClaude" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(45 93% 58%)" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="hsl(45 93% 58%)" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="hsl(45 50% 70%)" stopOpacity={0.9} />
+                <stop offset="100%" stopColor="hsl(45 50% 70%)" stopOpacity={0.3} />
               </linearGradient>
               <linearGradient id="gradientGemini" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(330 81% 40%)" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="hsl(330 81% 40%)" stopOpacity={0.2} />
+                <stop offset="0%" stopColor="hsl(340 35% 65%)" stopOpacity={0.9} />
+                <stop offset="100%" stopColor="hsl(340 35% 65%)" stopOpacity={0.3} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
@@ -123,26 +128,26 @@ export default function RankingPerformanceChart({
             <Bar 
               dataKey="ChatGPT" 
               fill="url(#gradientChatGPT)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={25}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
             <Bar 
               dataKey="Perplexity" 
               fill="url(#gradientPerplexity)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={25}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
             <Bar 
               dataKey="Claude" 
               fill="url(#gradientClaude)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={25}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
             <Bar 
               dataKey="Gemini" 
               fill="url(#gradientGemini)"
-              radius={[2, 2, 0, 0]}
-              maxBarSize={25}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={18}
             />
           </BarChart>
         </ChartContainer>
@@ -150,19 +155,19 @@ export default function RankingPerformanceChart({
         {/* Custom Legend */}
         <div className="flex items-center justify-center gap-6 pt-4">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(0 0% 95%)" }}></div>
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(210 40% 75%)" }}></div>
             <span className="text-sm text-muted-foreground">ChatGPT</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(250 84% 54%)" }}></div>
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(270 30% 65%)" }}></div>
             <span className="text-sm text-muted-foreground">Perplexity</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 93% 58%)" }}></div>
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 50% 70%)" }}></div>
             <span className="text-sm text-muted-foreground">Claude</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(330 81% 40%)" }}></div>
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(340 35% 65%)" }}></div>
             <span className="text-sm text-muted-foreground">Gemini</span>
           </div>
         </div>

@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, Globe, ExternalLink, ScanLine, Play } from "lucide-react";
 
-import { BrandDetails } from "./types";
+import { ProjectDetails } from "./types";
 
-interface BrandHeaderProps {
-  brand: BrandDetails;
+interface ProjectHeaderProps {
+  project: ProjectDetails;
 }
 
-export default function BrandHeader({ brand }: BrandHeaderProps) {
+export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const router = useRouter();
 
   return (
@@ -27,17 +27,17 @@ export default function BrandHeader({ brand }: BrandHeaderProps) {
       <div className="flex-1">
         <div className="flex items-center gap-4">
           <Avatar className="h-12 w-12">
-            <AvatarImage src={brand.logo} alt={brand.name} />
+            <AvatarImage src={project.logo} alt={project.name} />
             <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-              {brand.name.slice(0, 2).toUpperCase()}
+              {project.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           <div>
-            <h1 className="text-2xl font-light">{brand.name}</h1>
+            <h1 className="text-2xl font-light">{project.name}</h1>
             <div className="flex items-center gap-2 text-sm text-muted-foreground font-light">
               <Globe className="h-4 w-4" />
-              <a href={`https://${brand.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-                {brand.website}
+              <a href={`https://${project.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+                {project.website}
               </a>
               <ExternalLink className="h-3 w-3" />
             </div>

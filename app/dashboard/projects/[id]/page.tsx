@@ -2,18 +2,18 @@
 
 import { useState, useRef } from "react";
 import { useParams } from "next/navigation";
-import BrandHeader from "./components/BrandHeader";
+import ProjectHeader from "./components/ProjectHeader";
 import NavigationTabs from "./components/NavigationTabs";
 import StatsOverview from "./components/StatsOverview";
 import RankingPerformanceChart from "./components/RankingPerformanceChart";
 import KeywordsSection from "./components/KeywordsSection";
 import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
-import { BrandDetails, Keyword, Scan } from "./components/types";
+import { ProjectDetails, Keyword, Scan } from "./components/types";
 
 
 
-const dummyBrand: BrandDetails = {
+const dummyProject: ProjectDetails = {
   id: "1",
   name: "TechCorp",
   website: "techcorp.com",
@@ -127,10 +127,10 @@ const rankingDistributionData = [
   { position: '7-10', count: 4, percentage: 9, color: '#ef4444' },
 ];
 
-export default function BrandDetailPage() {
+export default function ProjectDetailPage() {
   const params = useParams();
   const id = params.id as string;
-  const [brand] = useState(dummyBrand);
+  const [project] = useState(dummyProject);
   const [keywords] = useState(dummyKeywords);
   const [scans] = useState(dummyScans);
   const [timeFilter, setTimeFilter] = useState("30d");
@@ -145,17 +145,17 @@ export default function BrandDetailPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <BrandHeader brand={brand} />
+      <ProjectHeader project={project} />
       
       <NavigationTabs 
-        brand={brand}
+        project={project}
         keywordsRef={keywordsRef}
         scansRef={scansRef}
         analyticsRef={analyticsRef}
         scrollToSection={scrollToSection}
       />
       
-      <StatsOverview brand={brand} />
+      <StatsOverview project={project} />
       
       <RankingPerformanceChart 
         timeFilter={timeFilter}

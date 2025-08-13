@@ -1,4 +1,4 @@
-export interface BrandDetails {
+export interface ProjectDetails {
   id: string;
   name: string;
   website: string;
