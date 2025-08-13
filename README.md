@@ -1,72 +1,96 @@
 # airank.so
 
-A Next.js application that helps SEO agencies track AI Search Engine rankings for their client's brands across major AI search platforms.
+A comprehensive AI Search Engine ranking tracker designed for SEO agencies to monitor client brand visibility across major AI-powered search platforms.
 
-## Overview
+## 🎯 Purpose & Vision
 
-airank.so integrates with DataForSEO's AI Optimization API to provide comprehensive AI search ranking data for brands across multiple AI-powered search engines. This allows SEO agencies to monitor how their clients' brands rank for specific keywords in AI search results, addressing the growing shift where 30-40% of all search activity is moving to AI-driven engines.
+airank.so addresses the critical shift in search behavior where 30-40% of search activity is moving to AI-driven engines. This platform enables SEO agencies to:
+
+- **Track AI Rankings**: Monitor how client brands rank across ChatGPT, Perplexity, Claude, and Gemini
+- **Manage Multiple Clients**: Centralized dashboard for agency workflow management
+- **Generate Reports**: Comprehensive ranking reports for client presentations
+- **Optimize Strategy**: Data-driven insights for AI search optimization
 
 ### Market Opportunity
 
-The AI search landscape is rapidly evolving with significant business impact:
+The AI search landscape represents a massive opportunity:
 - **ChatGPT referral traffic increased 123%** between September 2024 and February 2025
-- **30-40% of search activity** is shifting to AI-driven engines like ChatGPT, Perplexity, and Claude
+- **30-40% of search activity** is shifting to AI-driven engines
 - **30,000+ unique domains** now receive referrals from ChatGPT alone
-- Traditional SEO agencies need new tools to track and optimize for AI search visibility
+- Traditional SEO tools lack AI search tracking capabilities
 
-## Tech Stack
+## 🏗️ Technical Architecture
 
-- **Framework**: Next.js 15+ (App Router)
-- **UI Components**: shadcn/ui (fully implemented and configured)
-- **Styling**: Tailwind CSS
-- **State**: Zustand for client-side state management
-- **Backend**: Convex for authentication and data storage
-- **Language**: TypeScript
-- **External API**: DataForSEO AI Optimization API for ChatGPT, Claude, Gemini, Perplexity ranking data
+### Core Stack
+- **Framework**: Next.js 15+ (App Router) - Modern React framework with server-side rendering
+- **UI System**: shadcn/ui - Consistent, accessible component library
+- **Styling**: Tailwind CSS - Utility-first styling with design tokens
+- **Backend**: Convex - Real-time database with built-in authentication
+- **State Management**: Zustand for client-side state, Convex hooks for server state
+- **Language**: TypeScript - Type-safe development across the entire stack
+- **External API**: DataForSEO AI Optimization API - Real-time AI search ranking data
 
-## Architecture
+### Architectural Principles
+1. **Clean Separation**: Logic hooks separate from UI components
+2. **Type Safety**: Comprehensive TypeScript coverage with centralized interfaces
+3. **Component Modularity**: Reusable components following single responsibility principle
+4. **Real-time Updates**: Live data synchronization via Convex
+5. **Responsive Design**: Mobile-first approach with progressive enhancement
 
-Built with Next.js App Router following clean architecture principles:
-- **Components**: Reusable UI components
-- **Logic**: Custom React hooks for business logic separation  
-- **Store**: Zustand global state management
-- **Interfaces**: Centralized TypeScript type definitions
-- **Providers**: Convex client provider for backend integration
+## 🚀 Features Overview
 
-## Current Features
+### ✅ Core Features (Implemented)
 
-### Authentication System
-- **Email-based Access**: Users enter their email to receive a one-time access code
-- **Secure Login**: OTP verification sent via email using Resend
-- **User Persistence**: User sessions stored and managed via Convex
+#### 🔐 Authentication System
+- **Email-based Access**: Streamlined OTP authentication via Resend
+- **Secure Sessions**: User persistence managed through Convex
+- **Agency-friendly**: Designed for team access and client management
 
-### Planned Features
+#### 📊 Dashboard Interface
+- **Comprehensive Overview**: Real-time stats for brands, keywords, and scans
+- **Modern UI**: Clean, responsive design using shadcn/ui components
+- **Navigation**: Intuitive sidebar with expandable sections and quick actions
 
-#### AI Search Ranking Tracking
-- **Multi-platform Support**: Track rankings across Perplexity, Gemini, ChatGPT, and other AI search engines
-- **Keyword Monitoring**: Monitor brand performance for specific keywords
-- **Client Management**: Manage multiple client brands and campaigns
+#### 🏢 Brand Management
+- **Multi-client Support**: Manage multiple client brands from one interface
+- **Brand Profiles**: Complete brand information with logos, websites, and metadata
+- **Performance Tracking**: Visual ranking indicators and trend analysis
+- **Detailed Analytics**: Individual brand pages with comprehensive data breakdowns
+
+#### 🎯 Keywords System
+- **Keyword Groups**: Organize keywords by categories and campaigns
+- **CSV Upload**: Bulk keyword import with intelligent parsing and validation
+- **Cross-platform Tracking**: Monitor rankings across all AI search engines
+- **Performance Analysis**: Keyword-level insights and competition analysis
+
+#### 🔍 Scan Management
+- **Automated Scanning**: Scheduled and on-demand ranking scans
+- **Progress Tracking**: Real-time scan progress with detailed status updates
+- **Comprehensive Results**: Keyword-by-keyword breakdowns with position changes
 - **Historical Data**: Track ranking changes over time
-- **Reporting**: Generate comprehensive ranking reports for clients
 
-#### DataForSEO AI Optimization API Integration
-- **✅ Confirmed AI Platform Support**: ChatGPT, Claude, Gemini, Perplexity
-- **LLM Responses API**: Real-time data collection from AI search engines
-- **Task Posting & Live Responses**: Automated ranking tracking with historical data
-- **Bulk Operations**: Process multiple keywords and brands efficiently across all AI platforms
-- **Pay-as-you-go Pricing**: Cost-effective scaling for agency clients
+### 🚧 Planned Features
 
-### Competitive Landscape
+#### DataForSEO API Integration
+- **✅ Confirmed Platform Support**: ChatGPT, Claude, Gemini, Perplexity
+- **Real-time Data Collection**: Live ranking data from AI search engines
+- **Bulk Processing**: Efficient handling of large keyword sets
+- **Historical Tracking**: Automated ranking change detection
 
-While specialized AI tracking tools exist (Peec AI, Waikay.io, Rankscale), they often have premium pricing or limited features. airank.so differentiates by:
-- **Direct DataForSEO Integration**: Leveraging proven API infrastructure
-- **Agency-focused Design**: Built specifically for SEO agencies managing multiple clients
-- **Clean, Scalable Architecture**: Next.js + Convex for rapid feature development
-- **Transparent Implementation**: Open approach vs. black-box monitoring tools
+#### Advanced Analytics
+- **Client Reporting**: Automated report generation for agency presentations
+- **Competitor Analysis**: Track competitor brand performance
+- **Trend Analysis**: Long-term ranking pattern identification
+- **Performance Optimization**: AI search optimization recommendations
 
-## Development
+### 🎯 Competitive Advantages
 
-This is a clean Next.js application with Convex backend integration. Each feature will be documented in route-specific README.md files following modular development practices.
+airank.so differentiates from existing AI tracking tools through:
+- **Agency-centric Design**: Built specifically for SEO agencies managing multiple clients
+- **Direct API Integration**: Leveraging DataForSEO's proven infrastructure for reliable data
+- **Transparent Architecture**: Open, modular codebase vs. black-box solutions
+- **Cost-effective Scaling**: Pay-as-you-go pricing model for agency growth
+- **Modern Tech Stack**: Future-proof architecture with real-time capabilities
 
 ## 🎨 UI/UX Implementation Status
 
@@ -119,21 +143,137 @@ A comprehensive dashboard has been implemented with the following features:
 - **Type-safe interfaces** for all data structures
 - **Modular component organization** with reusable UI elements
 
-## Project Structure
+## 📁 Project Structure & Architecture
 
+### Application Structure
 ```
 app/
-├── components/          # Shared UI components
-├── logic/              # Custom React hooks  
-├── store/              # Global state stores
-├── providers/          # Convex client provider
-├── utils/              # Utility functions
-├── interfaces.tsx      # Type definitions
-└── README.md           # Route documentation
-
-convex/
-├── auth.ts             # Authentication functions
-├── users.ts            # User-related queries
-├── schema.ts           # Database schema
-└── README.md           # Convex documentation
+├── auth/                    # Authentication pages and components
+│   ├── components/          # AuthForm, AuthHero components
+│   └── page.tsx            # Login/registration page
+├── dashboard/               # Main application dashboard
+│   ├── brands/             # Brand management feature
+│   │   ├── [id]/           # Individual brand details
+│   │   │   └── components/ # Modular brand detail components
+│   │   ├── new/            # Brand creation
+│   │   └── page.tsx        # Brands listing
+│   ├── keywords/           # Keywords tracking feature
+│   │   ├── [id]/           # Individual keyword analysis
+│   │   ├── groups/         # Keyword groups management
+│   │   ├── upload/         # CSV upload system
+│   │   └── page.tsx        # Keywords overview
+│   ├── scans/              # Scan management feature
+│   │   ├── [id]/           # Scan details and results
+│   │   ├── new/            # Scan creation and scheduling
+│   │   └── page.tsx        # Scans overview
+│   ├── components/         # Shared dashboard components
+│   └── layout.tsx          # Dashboard layout with sidebar
+├── components/ui/          # shadcn/ui component library
+├── hooks/                  # Custom React hooks
+├── lib/                   # Utility functions and helpers
+├── providers/             # React context providers
+└── interfaces.tsx         # Centralized TypeScript definitions
 ```
+
+### Backend Structure
+```
+convex/
+├── schema.ts              # Database schema with exported field validators
+├── auth.ts               # Authentication functions (OTP, user creation)
+├── users.ts              # User management queries and mutations
+└── _generated/           # Auto-generated Convex types (DO NOT EDIT)
+```
+
+### Key Architectural Patterns
+
+#### 🔗 Component Relationships
+- **Page Components**: Route handlers that orchestrate data and layout
+- **Feature Components**: Reusable components specific to features (brands, keywords, scans)
+- **UI Components**: shadcn/ui components for consistent design system
+- **Logic Hooks**: Custom hooks that separate business logic from presentation
+
+#### 📊 Data Flow Architecture
+1. **Frontend**: Next.js App Router with TypeScript
+2. **State Management**: 
+   - Convex hooks for server state (real-time data)
+   - Zustand stores for client-side state (UI interactions)
+3. **Backend**: Convex functions with exported field validators pattern
+4. **External APIs**: DataForSEO integration for AI search ranking data
+
+#### 🎨 Design System
+- **shadcn/ui**: Base component library with consistent theming
+- **Tailwind CSS**: Utility-first styling with design tokens
+- **Color System**: Semantic color coding for rankings and status indicators
+- **Typography**: Light font weights for modern, clean appearance
+
+## 🔄 Feature Relationships & Data Flow
+
+### Cross-Feature Integration
+
+#### Brand ↔ Keywords Relationship
+- **Brands contain Keywords**: Each brand tracks multiple keywords for ranking analysis
+- **Keywords span Brands**: Individual keywords can be tracked across multiple client brands
+- **Shared Analytics**: Keyword performance data aggregates at both brand and keyword levels
+
+#### Scans ↔ Brands/Keywords Integration
+- **Brand Scans**: Execute ranking checks for all keywords associated with a specific brand
+- **Keyword Group Scans**: Run competitive analysis across all brands for specific keyword sets
+- **Results Storage**: Scan results update both brand performance metrics and keyword rankings
+
+#### Dashboard Data Aggregation
+- **Brand Stats**: Total brands, average rankings, recent activity from brand system
+- **Keyword Metrics**: Total keywords, groups, performance trends from keywords system
+- **Scan Overview**: Active scans, completion rates, recent results from scans system
+
+### Data Synchronization
+1. **Real-time Updates**: Convex provides live data sync across all dashboard components
+2. **State Consistency**: Zustand stores maintain UI state while Convex handles server state
+3. **Cross-feature Navigation**: Seamless linking between related data (brand → keywords → scans)
+4. **Shared Components**: Reusable UI elements (ranking badges, status indicators) across features
+
+## 🔍 AI Search Engine Integration
+
+### Supported Platforms
+- **ChatGPT** (OpenAI): Leading AI search platform with growing commercial traffic
+- **Perplexity**: AI-powered search engine with real-time information
+- **Claude** (Anthropic): Advanced reasoning capabilities for complex queries  
+- **Gemini** (Google): Integrated with Google's search infrastructure
+
+### Ranking Data Structure
+Each keyword tracks positions across all platforms:
+```typescript
+searchEngines: {
+  chatgpt: number;    // Position in ChatGPT results
+  perplexity: number; // Position in Perplexity results  
+  claude: number;     // Position in Claude results
+  gemini: number;     // Position in Gemini results
+}
+```
+
+### Visual Ranking System
+- **🥇 Position 1**: Yellow badges (Excellent performance)
+- **🟢 Positions 2-3**: Green badges (Very good performance)
+- **🔵 Positions 4-5**: Blue badges (Good performance)
+- **🟠 Positions 6-10**: Orange badges (Needs improvement)
+- **🔴 Positions 11+**: Red badges (Poor performance)
+
+## 🚀 Development Guidelines
+
+### Code Organization
+- **Feature-first Structure**: Each major feature (brands, keywords, scans) has its own directory
+- **Component Modularity**: Large pages broken into focused, reusable components
+- **Separation of Concerns**: Logic hooks separate from UI presentation
+- **Type Safety**: Comprehensive TypeScript with centralized interfaces
+
+### Documentation Strategy
+- **Root README**: Overall project architecture and feature relationships (this file)
+- **Feature READMEs**: Detailed documentation in each feature directory
+- **Component Documentation**: Inline JSDoc for complex components
+- **API Documentation**: Function documentation in Convex files
+
+### Future Expansion
+The modular architecture supports planned features:
+- **Client Management**: Multi-tenant agency capabilities
+- **Advanced Analytics**: Deeper insights and trend analysis  
+- **Reporting System**: Automated client report generation
+- **API Integrations**: Additional AI search platforms and data sources
