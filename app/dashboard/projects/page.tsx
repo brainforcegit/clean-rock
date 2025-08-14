@@ -22,10 +22,15 @@ import { getRankingColor } from "@/lib/ranking-utils";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { formatDistanceToNow } from "date-fns";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const projects = useQuery(api.projects.getUserProjects);
+  const user = useCurrentConvexUser();
+  const projects = useQuery(
+    api.projects.getUserProjects,
+    user?._id ? { userId: user._id } : "skip"
+  );
 
   const filteredProjects = projects?.filter(project =>
     project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||

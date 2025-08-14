@@ -2,27 +2,15 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { projectsTableFields } from "./schema";
 
-// Get all projects for the current user
+// Get all projects for a specific user
 export const getUserProjects = query({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
-    }
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", identity.subject))
-      .first();
-
-    if (!user) {
-      throw new Error("User not found");
-    }
-
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
     const projects = await ctx.db
       .query("projects")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
       .collect();
 
     return projects;
@@ -33,33 +21,14 @@ export const getUserProjects = query({
 export const getProject = query({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
-    }
-
-    const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    // Verify ownership
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", identity.subject))
-      .first();
-
-    if (!user || project.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
-
-    return project;
+    return await ctx.db.get(args.projectId);
   },
 });
 
 // Create a new project
 export const createProject = mutation({
   args: {
+    userId: v.id("users"),
     name: projectsTableFields.name,
     website: v.optional(projectsTableFields.website),
     logo: v.optional(projectsTableFields.logo),
@@ -67,22 +36,8 @@ export const createProject = mutation({
     keywords: projectsTableFields.keywords,
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
-    }
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", identity.subject))
-      .first();
-
-    if (!user) {
-      throw new Error("User not found");
-    }
-
     const projectId = await ctx.db.insert("projects", {
-      userId: user._id,
+      userId: args.userId,
       name: args.name,
       website: args.website,
       logo: args.logo,
@@ -107,26 +62,6 @@ export const updateProject = mutation({
     keywords: v.optional(projectsTableFields.keywords),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
-    }
-
-    const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    // Verify ownership
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", identity.subject))
-      .first();
-
-    if (!user || project.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
-
     const { projectId, ...updateFields } = args;
     
     await ctx.db.patch(args.projectId, {
@@ -142,25 +77,6 @@ export const updateProject = mutation({
 export const deleteProject = mutation({
   args: { projectId: v.id("projects") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
-    }
-
-    const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new Error("Project not found");
-    }
-
-    // Verify ownership
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", identity.subject))
-      .first();
-
-    if (!user || project.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
 
     // Delete associated scans and runs
     const scans = await ctx.db

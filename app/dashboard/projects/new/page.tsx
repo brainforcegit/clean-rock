@@ -13,6 +13,7 @@ import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw } from "lucide
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 interface NewProjectForm {
   name: string;
@@ -24,6 +25,7 @@ interface NewProjectForm {
 
 export default function NewProjectPage() {
   const router = useRouter();
+  const user = useCurrentConvexUser();
   const createProject = useMutation(api.projects.createProject);
   
   const [isLoading, setIsLoading] = useState(false);
@@ -113,10 +115,17 @@ export default function NewProjectPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!user?._id) {
+      toast.error('Please log in to create a project');
+      return;
+    }
+    
     setIsLoading(true);
     
     try {
       const projectId = await createProject({
+        userId: user._id,
         name: form.name,
         website: form.website || undefined,
         logo: form.logo || undefined,
