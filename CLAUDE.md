@@ -1,5 +1,12 @@
 ## VERY VERY IMPORTANT
 
+### 🚫 NEVER MODIFY CONVEX SCHEMA
+**UNDER NO CIRCUMSTANCES should you ever modify the convex/schema.ts file**. The schema is the immutable foundation of the application. If you encounter limitations or need functionality that seems to require schema changes:
+1. First, work with the existing data structure - mould the application to fit the schema
+2. Find creative workarounds using the current schema
+3. If absolutely no workaround exists, inform the user about the limitation but DO NOT modify the schema yourself
+4. The schema is sacred - all functionality must be built around it, not the other way around
+
 
 ## 🧱 Code Structure & Modularity
 We are using Next.js (w/ app router) so we will use Next.js best practices.
