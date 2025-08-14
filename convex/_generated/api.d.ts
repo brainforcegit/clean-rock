@@ -13,6 +13,10 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as crons from "../crons.js";
+import type * as keywordScans from "../keywordScans.js";
+import type * as projectScanRuns from "../projectScanRuns.js";
+import type * as projectScans from "../projectScans.js";
 import type * as projects from "../projects.js";
 import type * as users from "../users.js";
 
@@ -25,6 +29,10 @@ import type * as users from "../users.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
+  keywordScans: typeof keywordScans;
+  projectScanRuns: typeof projectScanRuns;
+  projectScans: typeof projectScans;
   projects: typeof projects;
   users: typeof users;
 }>;

@@ -62,7 +62,7 @@ export const projectScanRunsTableFields = {
 }
 
 // Keyword-specific scan results - stores ranking data for one keyword across all LLM platforms
-export const keywordScansTableField = v.object({
+export const keywordScansTableField = {
     userId: v.id('users'), // Keyword scan owner
     projectId: v.id('projects'), // Project this keyword belongs to
     projectScanId: v.id('projectScans'), // Parent scan configuration
@@ -84,7 +84,7 @@ export const keywordScansTableField = v.object({
     createdAt: v.number(), // Keyword scan start timestamp
     completedAt: v.optional(v.number()), // Keyword scan completion timestamp
     error:v.string()//error if a specific keyword scan fails
-})
+}
 
 
 

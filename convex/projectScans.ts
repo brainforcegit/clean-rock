@@ -1,0 +1,314 @@
+import { v } from "convex/values";
+import { mutation, query, action, internalMutation, internalQuery, internalAction } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { projectScanTableFields } from "./schema";
+import type { Doc, Id } from "./_generated/dataModel";
+
+// Create a new project scan configuration
+export const createProjectScan = mutation({
+  args: {
+    userId: projectScanTableFields.userId,
+    projectId: projectScanTableFields.projectId,
+    keywords: projectScanTableFields.keywords,
+    type: projectScanTableFields.type,
+    recurringInterval: projectScanTableFields.recurringInterval,
+  },
+  handler: async (ctx, args): Promise<Id<"projectScans">> => {
+    const currentTime = Date.now();
+    
+    // Calculate next run time for recurring scans
+    const nextRunAt = args.type === "recurring" && args.recurringInterval
+      ? calculateNextRunTime(args.recurringInterval, currentTime)
+      : undefined;
+
+    const scanId = await ctx.db.insert("projectScans", {
+      userId: args.userId,
+      projectId: args.projectId,
+      status: "pending",
+      keywords: args.keywords,
+      type: args.type,
+      recurringInterval: args.recurringInterval,
+      createdAt: currentTime,
+      nextRunAt,
+    });
+
+    return scanId;
+  },
+});
+
+// Get project scans for a specific project
+export const getProjectScans = query({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { projectId, userId }): Promise<Doc<"projectScans">[]> => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    return await ctx.db
+      .query("projectScans")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .order("desc")
+      .collect();
+  },
+});
+
+// Get a single project scan by ID
+export const getProjectScan = query({
+  args: { 
+    scanId: v.id("projectScans"),
+    userId: v.id("users") 
+  },
+  handler: async (ctx, { scanId, userId }): Promise<Doc<"projectScans"> | null> => {
+    const scan = await ctx.db.get(scanId);
+    
+    if (!scan || scan.userId !== userId) {
+      return null;
+    }
+    
+    return scan;
+  },
+});
+
+// Internal function for system use (no auth check)
+export const getProjectScanInternal = internalQuery({
+  args: { 
+    scanId: v.id("projectScans"),
+  },
+  handler: async (ctx, { scanId }): Promise<Doc<"projectScans"> | null> => {
+    return await ctx.db.get(scanId);
+  },
+});
+
+// Update scan status
+export const updateScanStatus = mutation({
+  args: {
+    scanId: v.id("projectScans"),
+    status: projectScanTableFields.status,
+    lastRunCompletedAt: v.optional(v.number()),
+    nextRunAt: v.optional(v.number()),
+  },
+  handler: async (ctx, { scanId, status, lastRunCompletedAt, nextRunAt }) => {
+    await ctx.db.patch(scanId, {
+      status,
+      ...(lastRunCompletedAt !== undefined && { lastRunCompletedAt }),
+      ...(nextRunAt !== undefined && { nextRunAt }),
+    });
+  },
+});
+
+// Internal version for system use
+export const updateScanStatusInternal = internalMutation({
+  args: {
+    scanId: v.id("projectScans"),
+    status: projectScanTableFields.status,
+    lastRunCompletedAt: v.optional(v.number()),
+    nextRunAt: v.optional(v.number()),
+  },
+  handler: async (ctx, { scanId, status, lastRunCompletedAt, nextRunAt }) => {
+    await ctx.db.patch(scanId, {
+      status,
+      ...(lastRunCompletedAt !== undefined && { lastRunCompletedAt }),
+      ...(nextRunAt !== undefined && { nextRunAt }),
+    });
+  },
+});
+
+// Trigger a scan run (main entry point for logic hooks)
+export const triggerScanRun = action({
+  args: {
+    scanId: v.id("projectScans"),
+  },
+  handler: async (ctx, { scanId }): Promise<{ success: boolean; scanRunId?: Id<"projectScanRuns"> }> => {
+    try {
+      // Get scan details first to get userId
+      const scan: Doc<"projectScans"> | null = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+        scanId,
+      });
+      
+      if (!scan) {
+        throw new Error("Scan not found");
+      }
+
+      // Update scan to running status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "running",
+      });
+
+      // Create a new scan run
+      const scanRunId: Id<"projectScanRuns"> = await ctx.runMutation(internal.projectScanRuns.createScanRunInternal, {
+        userId: scan.userId,
+        projectId: scan.projectId,
+        projectScanId: scanId,
+        keywords: scan.keywords,
+      });
+
+      // Schedule the actual scan processing
+      await ctx.scheduler.runAfter(0, internal.projectScanRuns.processScanRun, {
+        scanRunId,
+      });
+
+      return { success: true, scanRunId };
+    } catch (error) {
+      // Update scan to failed status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "failed",
+      });
+
+      throw error;
+    }
+  },
+});
+
+// Internal version for system use
+export const triggerScanRunInternal = internalAction({
+  args: {
+    scanId: v.id("projectScans"),
+  },
+  handler: async (ctx, { scanId }): Promise<{ success: boolean; scanRunId?: Id<"projectScanRuns"> }> => {
+    try {
+      // Get scan details first to get userId
+      const scan: Doc<"projectScans"> | null = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+        scanId,
+      });
+      
+      if (!scan) {
+        throw new Error("Scan not found");
+      }
+
+      // Update scan to running status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "running",
+      });
+
+      // Create a new scan run
+      const scanRunId: Id<"projectScanRuns"> = await ctx.runMutation(internal.projectScanRuns.createScanRunInternal, {
+        userId: scan.userId,
+        projectId: scan.projectId,
+        projectScanId: scanId,
+        keywords: scan.keywords,
+      });
+
+      // Schedule the actual scan processing
+      await ctx.scheduler.runAfter(0, internal.projectScanRuns.processScanRun, {
+        scanRunId,
+      });
+
+      return { success: true, scanRunId };
+    } catch (error) {
+      // Update scan to failed status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "failed",
+      });
+
+      throw error;
+    }
+  },
+});
+
+// Get scans due for execution (used by cron jobs)
+export const getDueRecurringScans = query({
+  args: { currentTime: v.number() },
+  handler: async (ctx, { currentTime }): Promise<Doc<"projectScans">[]> => {
+    return await ctx.db
+      .query("projectScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("type"), "recurring"),
+          q.eq(q.field("status"), "pending"),
+          q.or(
+            // First run (no nextRunAt set)
+            q.eq(q.field("nextRunAt"), undefined),
+            // Scheduled time has passed
+            q.lte(q.field("nextRunAt"), currentTime)
+          )
+        )
+      )
+      .collect();
+  },
+});
+
+// Internal version for cron jobs
+export const getDueRecurringScansInternal = internalQuery({
+  args: { currentTime: v.number() },
+  handler: async (ctx, { currentTime }): Promise<Doc<"projectScans">[]> => {
+    return await ctx.db
+      .query("projectScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("type"), "recurring"),
+          q.eq(q.field("status"), "pending"),
+          q.or(
+            // First run (no nextRunAt set)
+            q.eq(q.field("nextRunAt"), undefined),
+            // Scheduled time has passed
+            q.lte(q.field("nextRunAt"), currentTime)
+          )
+        )
+      )
+      .collect();
+  },
+});
+
+// Delete a project scan
+export const deleteProjectScan = mutation({
+  args: { 
+    scanId: v.id("projectScans"),
+    userId: v.id("users") 
+  },
+  handler: async (ctx, { scanId, userId }) => {
+    // Verify ownership
+    const scan = await ctx.db.get(scanId);
+    if (!scan || scan.userId !== userId) {
+      throw new Error("Scan not found or access denied");
+    }
+
+    // Delete associated scan runs and keyword results
+    const scanRuns = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project_scan", (q) => q.eq("projectScanId", scanId))
+      .collect();
+
+    for (const run of scanRuns) {
+      // Delete keyword scans for this run
+      const keywordScans = await ctx.db
+        .query("keywordScans")
+        .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", run._id))
+        .collect();
+
+      for (const keywordScan of keywordScans) {
+        await ctx.db.delete(keywordScan._id);
+      }
+
+      // Delete the run
+      await ctx.db.delete(run._id);
+    }
+
+    // Delete the scan
+    await ctx.db.delete(scanId);
+
+    return { success: true };
+  },
+});
+
+// Helper function to calculate next run time
+const calculateNextRunTime = (
+  interval: "daily" | "weekly" | "monthly",
+  baseTime: number
+): number => {
+  const intervals = {
+    daily: 24 * 60 * 60 * 1000,     // 24 hours
+    weekly: 7 * 24 * 60 * 60 * 1000,  // 7 days
+    monthly: 30 * 24 * 60 * 60 * 1000, // 30 days
+  } as const;
+
+  return baseTime + intervals[interval];
+};
