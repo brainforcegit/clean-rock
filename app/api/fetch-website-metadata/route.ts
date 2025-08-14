@@ -154,31 +154,79 @@ export async function POST(request: NextRequest) {
       // If metascraper doesn't get everything, use cheerio as fallback
       const $ = cheerio.load(html);
       
-      // Extract additional metadata with cheerio
-      let name = metadata.title || metadata.publisher || '';
-      let description = metadata.description || '';
+      // Extract additional metadata with cheerio - prioritize og tags and structured data
+      let name = '';
+      let description = '';
       let logo = metadata.logo || metadata.image || '';
       
-      // Fallback extraction with cheerio if needed
-      if (!name) {
-        name = $('meta[property="og:title"]').attr('content') ||
-               $('meta[name="twitter:title"]').attr('content') ||
-               $('title').text() ||
-               '';
+      // Enhanced title extraction - try multiple sources in order of preference
+      const titleSources = [
+        () => $('meta[property="og:site_name"]').attr('content'),
+        () => $('meta[property="og:title"]').attr('content'),
+        () => $('meta[name="twitter:title"]').attr('content'),
+        () => $('meta[name="application-name"]').attr('content'),
+        () => $('meta[itemprop="name"]').attr('content'),
+        () => metadata.title,
+        () => metadata.publisher,
+        () => $('title').text(),
+        () => $('h1').first().text(),
+      ];
+      
+      for (const getTitle of titleSources) {
+        const titleValue = getTitle();
+        if (titleValue && titleValue.trim()) {
+          name = titleValue.trim();
+          break;
+        }
       }
       
-      if (!description) {
-        description = $('meta[property="og:description"]').attr('content') ||
-                     $('meta[name="twitter:description"]').attr('content') ||
-                     $('meta[name="description"]').attr('content') ||
-                     '';
-        
-        // Try to get from first paragraph if still empty
-        if (!description) {
-          const firstParagraph = $('p').first().text();
-          if (firstParagraph && firstParagraph.length > 50) {
-            description = firstParagraph.substring(0, 160);
+      // Enhanced description extraction - try multiple sources
+      const descriptionSources = [
+        () => $('meta[property="og:description"]').attr('content'),
+        () => $('meta[name="description"]').attr('content'),
+        () => $('meta[name="twitter:description"]').attr('content'),
+        () => $('meta[itemprop="description"]').attr('content'),
+        () => metadata.description,
+        () => {
+          // Try JSON-LD structured data
+          const jsonLd = $('script[type="application/ld+json"]').html();
+          if (jsonLd) {
+            try {
+              const data = JSON.parse(jsonLd);
+              return data.description || data.about || '';
+            } catch {
+              return '';
+            }
           }
+          return '';
+        },
+        () => {
+          // Try to find descriptive content in specific semantic HTML
+          const aboutText = $('.about, .description, .intro, .summary').first().text();
+          if (aboutText && aboutText.length > 30) {
+            return aboutText;
+          }
+          return '';
+        },
+        () => {
+          // Get from first meaningful paragraph (skip short ones)
+          let meaningfulParagraph = '';
+          $('p').each((i, elem) => {
+            const text = $(elem).text().trim();
+            if (text.length > 50 && !text.includes('cookie') && !text.includes('Cookie')) {
+              meaningfulParagraph = text;
+              return false; // break the loop
+            }
+          });
+          return meaningfulParagraph;
+        }
+      ];
+      
+      for (const getDescription of descriptionSources) {
+        const descValue = getDescription();
+        if (descValue && descValue.trim() && descValue.trim().length > 20) {
+          description = descValue.trim();
+          break;
         }
       }
       
@@ -204,32 +252,123 @@ export async function POST(request: NextRequest) {
         }
       }
       
-      // Clean up the name
+      // Clean up the name - remove common suffixes and clean HTML entities
       if (name) {
+        // Decode HTML entities
         name = name
-          .replace(/\s*[-–|•]\s*(Home|Homepage|Official\s*Site|Welcome).*$/i, '')
-          .replace(/\s*[-–|•]\s*$/, '')
-          .trim();
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&nbsp;/g, ' ');
+        
+        // Remove common page suffixes
+        const suffixPatterns = [
+          /\s*[-–—|•:]\s*(Home|Homepage|Official\s*Site|Welcome|Main\s*Page|Front\s*Page).*$/i,
+          /\s*\|\s*.*$/,  // Remove everything after pipe
+          /\s*[-–—]\s*$/,  // Remove trailing dashes
+          /^\s*(Home|Homepage|Welcome|Main)\s*[-–—|•:]\s*/i,  // Remove prefixes
+        ];
+        
+        for (const pattern of suffixPatterns) {
+          name = name.replace(pattern, '');
+        }
+        
+        name = name.trim();
       }
       
-      // If name is still empty or generic, use domain
+      // If name is still empty, too generic, or too long, try alternatives
       const urlObj = new URL(finalUrl);
-      if (!name || name.toLowerCase() === 'home' || name.toLowerCase() === 'homepage') {
-        name = urlObj.hostname
-          .replace('www.', '')
-          .split('.')[0]
-          .replace(/-/g, ' ')
-          .replace(/\b\w/g, l => l.toUpperCase());
+      const genericNames = ['home', 'homepage', 'welcome', 'main', 'index', 'untitled'];
+      
+      if (!name || genericNames.includes(name.toLowerCase()) || name.length > 50) {
+        // Try to extract a better name from the domain
+        const domainParts = urlObj.hostname.replace('www.', '').split('.');
+        let domainName = domainParts[0];
+        
+        // Handle special cases for known domains
+        const knownDomains: { [key: string]: string } = {
+          'upwork': 'Upwork',
+          'linkedin': 'LinkedIn',
+          'github': 'GitHub',
+          'stackoverflow': 'Stack Overflow',
+          'facebook': 'Facebook',
+          'twitter': 'Twitter',
+          'x': 'X (Twitter)',
+          'youtube': 'YouTube',
+          'amazon': 'Amazon',
+          'google': 'Google',
+          'microsoft': 'Microsoft',
+          'apple': 'Apple',
+        };
+        
+        if (knownDomains[domainName.toLowerCase()]) {
+          name = knownDomains[domainName.toLowerCase()];
+        } else {
+          // Capitalize properly
+          name = domainName
+            .replace(/-/g, ' ')
+            .replace(/_/g, ' ')
+            .split(' ')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join(' ');
+        }
+      }
+      
+      // Clean up description - decode HTML entities and remove unwanted content
+      if (description) {
+        // Decode HTML entities
+        description = description
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&nbsp;/g, ' ')
+          .replace(/\s+/g, ' ')  // Normalize whitespace
+          .trim();
+        
+        // Remove cookie notices and other common junk
+        const junkPatterns = [
+          /This\s+site\s+uses\s+cookies.*/i,
+          /We\s+use\s+cookies.*/i,
+          /Cookie\s+Policy.*/i,
+          /Accept\s+cookies.*/i,
+          /JavaScript\s+is\s+disabled.*/i,
+          /Please\s+enable\s+JavaScript.*/i,
+        ];
+        
+        for (const pattern of junkPatterns) {
+          description = description.replace(pattern, '').trim();
+        }
       }
       
       // Ensure we have a description
-      if (!description) {
-        description = `${name} - AI search ranking tracking`;
+      if (!description || description.length < 20) {
+        // Create a meaningful description based on the site name
+        const businessType = urlObj.hostname.includes('.org') ? 'organization' : 
+                           urlObj.hostname.includes('.edu') ? 'educational institution' :
+                           urlObj.hostname.includes('.gov') ? 'government website' : 
+                           'platform';
+        
+        description = `${name} is a ${businessType} providing services and information to users worldwide.`;
       }
       
-      // Limit description length
+      // Limit description length properly
       if (description.length > 160) {
-        description = description.substring(0, 157) + '...';
+        // Try to cut at a sentence or word boundary
+        let cutDescription = description.substring(0, 157);
+        const lastPeriod = cutDescription.lastIndexOf('.');
+        const lastSpace = cutDescription.lastIndexOf(' ');
+        
+        if (lastPeriod > 100) {
+          description = cutDescription.substring(0, lastPeriod + 1);
+        } else if (lastSpace > 100) {
+          description = cutDescription.substring(0, lastSpace) + '...';
+        } else {
+          description = cutDescription + '...';
+        }
       }
       
       return NextResponse.json({
