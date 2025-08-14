@@ -25,10 +25,19 @@ The AI search landscape represents a massive opportunity:
 - **Framework**: Next.js 15+ (App Router) - Modern React framework with server-side rendering
 - **UI System**: shadcn/ui - Consistent, accessible component library
 - **Styling**: Tailwind CSS - Utility-first styling with design tokens
-- **Backend**: Convex - Real-time database with built-in authentication
+- **Backend**: Hybrid Django + Convex architecture
+  - **Django**: User authentication, billing, subscription management
+  - **Convex**: Real-time data, LLM tracking, scan operations
+- **Authentication**: JWT tokens from Django, validated by Convex
 - **State Management**: Zustand for client-side state, Convex hooks for server state
 - **Language**: TypeScript - Type-safe development across the entire stack
 - **External API**: DataForSEO AI Optimization API - Real-time AI search ranking data
+
+### Authentication Architecture
+- **Hybrid Approach**: Django handles auth/billing, Convex handles features
+- **JWT Integration**: Django generates tokens, Convex validates them
+- **User Sync**: Convex stores `djangoUserId` reference for data linking
+- **Development**: Mock auth server (`/mock-auth-server`) emulates Django for development
 
 ### Architectural Principles
 1. **Clean Separation**: Logic hooks separate from UI components
@@ -179,9 +188,15 @@ app/
 ```
 convex/
 ├── schema.ts              # Database schema with exported field validators
-├── auth.ts               # Authentication functions (OTP, user creation)
+├── auth.ts               # JWT validation and user sync with Django
 ├── users.ts              # User management queries and mutations
 └── _generated/           # Auto-generated Convex types (DO NOT EDIT)
+
+mock-auth-server/          # Development authentication server
+├── server.js             # Express server with JWT auth endpoints
+├── database.js           # SQLite user management
+├── package.json          # Dependencies and scripts
+└── README.md             # Setup and usage documentation
 ```
 
 ### Key Architectural Patterns
@@ -271,9 +286,74 @@ searchEngines: {
 - **Component Documentation**: Inline JSDoc for complex components
 - **API Documentation**: Function documentation in Convex files
 
+## 🔐 Authentication System Evolution
+
+### Current Implementation (January 2025)
+
+#### Mock Development Server
+A complete authentication server has been implemented for development:
+- **Location**: `/mock-auth-server/` - Standalone Express server
+- **Database**: SQLite with user management and credit tracking
+- **JWT Integration**: Tokens containing `djangoUserId` for Convex linking
+- **Test Users**: Pre-seeded users with different subscription tiers
+- **Full API**: Registration, login, profile management, token validation
+
+#### Development Benefits
+- **Parallel Development**: Frontend and backend teams can work independently
+- **Complete Testing**: Full user flows without Django dependency
+- **Realistic Data**: Credit tracking, subscriptions, user relationships
+- **Easy Integration**: Same JWT structure as production Django
+
+### Future Production Integration
+
+#### Django Integration Plan
+When Django backend is ready:
+1. **Seamless Swap**: Change authentication endpoint from mock server to Django
+2. **Zero Convex Changes**: Same JWT structure, same `djangoUserId` references  
+3. **Database Migration**: User data can be exported from mock SQLite to Django
+4. **Feature Continuity**: All user-project-scan relationships remain intact
+
+#### Shared System Vision
+The hybrid architecture provides:
+- **Django Strengths**: Mature auth, billing, user management, admin interface
+- **Convex Strengths**: Real-time updates, complex data relationships, reactive UI
+- **Clear Boundaries**: Authentication vs. feature data separation
+- **Scalability**: Each system handles what it does best
+
+### Technical Integration Details
+
+#### JWT Token Structure
+```json
+{
+  "djangoUserId": "123",
+  "email": "user@example.com",
+  "subscription_tier": "pro",
+  "subscription_status": "active",
+  "exp": 1706123456
+}
+```
+
+#### Convex User Linking
+```typescript
+// Convex stores Django reference
+usersTableFields: {
+  djangoUserId: v.string(), // Links to Django user ID
+  email: v.string(),        // Cached for performance
+  // ... credit and subscription data
+}
+```
+
+#### Data Flow
+1. **User Login**: Django (or mock) validates credentials, returns JWT
+2. **Convex Auth**: Validates JWT, creates/updates Convex user record
+3. **Feature Access**: All LLM tracking features use Convex user ID
+4. **Credit Updates**: Convex can call Django API for billing operations
+
 ### Future Expansion
 The modular architecture supports planned features:
 - **Client Management**: Multi-tenant agency capabilities
 - **Advanced Analytics**: Deeper insights and trend analysis  
 - **Reporting System**: Automated client report generation
 - **API Integrations**: Additional AI search platforms and data sources
+- **Django Admin**: Full user management interface for support team
+- **Billing Integration**: Stripe/payment processing through Django
