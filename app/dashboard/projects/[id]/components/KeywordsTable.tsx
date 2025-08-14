@@ -123,9 +123,9 @@ export default function KeywordsTable({
                       {isKeyword && (
                         <Badge 
                           variant="outline" 
-                          className={`text-xs font-light ${getRankingColor((item as Keyword).currentRanking)}`}
+                          className="text-xs font-light text-muted-foreground"
                         >
-                          #{(item as Keyword).currentRanking}
+                          -
                         </Badge>
                       )}
                     </TableCell>
@@ -146,9 +146,9 @@ export default function KeywordsTable({
                     <div className="flex flex-col items-center gap-1">
                       <Badge 
                         variant="outline" 
-                        className={`text-xs font-light ${getRankingColor(keyword.searchEngines.chatgpt)}`}
+                        className={`text-xs font-light ${keyword.searchEngines.chatgpt === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.chatgpt)}`}
                       >
-                        #{keyword.searchEngines.chatgpt}
+                        {keyword.searchEngines.chatgpt === 999 ? '-' : `#${keyword.searchEngines.chatgpt}`}
                       </Badge>
                       {!isKeyword && (item as ScanKeywordResult).previousPositions?.chatgpt && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.chatgpt, (item as ScanKeywordResult).previousPositions!.chatgpt)).color}`}>
@@ -162,9 +162,9 @@ export default function KeywordsTable({
                     <div className="flex flex-col items-center gap-1">
                       <Badge 
                         variant="outline" 
-                        className={`text-xs font-light ${getRankingColor(keyword.searchEngines.perplexity)}`}
+                        className={`text-xs font-light ${keyword.searchEngines.perplexity === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.perplexity)}`}
                       >
-                        #{keyword.searchEngines.perplexity}
+                        {keyword.searchEngines.perplexity === 999 ? '-' : `#${keyword.searchEngines.perplexity}`}
                       </Badge>
                       {!isKeyword && (item as ScanKeywordResult).previousPositions?.perplexity && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.perplexity, (item as ScanKeywordResult).previousPositions!.perplexity)).color}`}>
@@ -178,9 +178,9 @@ export default function KeywordsTable({
                     <div className="flex flex-col items-center gap-1">
                       <Badge 
                         variant="outline" 
-                        className={`text-xs font-light ${getRankingColor(keyword.searchEngines.claude)}`}
+                        className={`text-xs font-light ${keyword.searchEngines.claude === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.claude)}`}
                       >
-                        #{keyword.searchEngines.claude}
+                        {keyword.searchEngines.claude === 999 ? '-' : `#${keyword.searchEngines.claude}`}
                       </Badge>
                       {!isKeyword && (item as ScanKeywordResult).previousPositions?.claude && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.claude, (item as ScanKeywordResult).previousPositions!.claude)).color}`}>
@@ -194,9 +194,9 @@ export default function KeywordsTable({
                     <div className="flex flex-col items-center gap-1">
                       <Badge 
                         variant="outline" 
-                        className={`text-xs font-light ${getRankingColor(keyword.searchEngines.gemini)}`}
+                        className={`text-xs font-light ${keyword.searchEngines.gemini === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.gemini)}`}
                       >
-                        #{keyword.searchEngines.gemini}
+                        {keyword.searchEngines.gemini === 999 ? '-' : `#${keyword.searchEngines.gemini}`}
                       </Badge>
                       {!isKeyword && (item as ScanKeywordResult).previousPositions?.gemini && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.gemini, (item as ScanKeywordResult).previousPositions!.gemini)).color}`}>

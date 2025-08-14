@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, Globe, ExternalLink, ScanLine, Play } from "lucide-react";
 
-import { ProjectDetails } from "./types";
+import { Doc } from "../../../../../convex/_generated/dataModel";
 
 interface ProjectHeaderProps {
-  project: ProjectDetails;
+  project: Doc<"projects">;
 }
 
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
@@ -34,13 +34,25 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           </Avatar>
           <div>
             <h1 className="text-2xl font-light">{project.name}</h1>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground font-light">
-              <Globe className="h-4 w-4" />
-              <a href={`https://${project.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
-                {project.website}
-              </a>
-              <ExternalLink className="h-3 w-3" />
-            </div>
+            {project.website && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground font-light">
+                <Globe className="h-4 w-4" />
+                <a 
+                  href={project.website.startsWith('http') ? project.website : `https://${project.website}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="hover:text-foreground"
+                >
+                  {project.website.replace(/^https?:\/\//, '')}
+                </a>
+                <ExternalLink className="h-3 w-3" />
+              </div>
+            )}
+            {project.description && (
+              <p className="text-sm text-muted-foreground font-light mt-1 max-w-md">
+                {project.description}
+              </p>
+            )}
           </div>
         </div>
       </div>

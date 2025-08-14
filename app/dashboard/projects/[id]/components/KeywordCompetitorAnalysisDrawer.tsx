@@ -36,7 +36,7 @@ const mockKeywordCompetitors = {
   ],
 };
 
-export default function KeywordDrawer() {
+export default function KeywordCompetitorAnalysisDrawer() {
   const { isOpen, selectedKeyword, competitors, closeDrawer } = useKeywordDrawerStore();
 
   // Use provided competitors or fall back to mock data

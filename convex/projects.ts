@@ -115,3 +115,209 @@ export const deleteProject = mutation({
     return { success: true };
   },
 });
+
+// Get keywords for a project with latest ranking data
+export const getProjectKeywords = query({
+  args: { 
+    projectId: v.id("projects"),
+    userId: v.id("users") 
+  },
+  handler: async (ctx, args) => {
+    // Get the project to access its keywords
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get the latest scan run for this project
+    const latestScanRun = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("desc")
+      .first();
+
+    if (!latestScanRun) {
+      // Return keywords without ranking data if no scans exist
+      return project.keywords.map(keyword => ({
+        keyword,
+        hasRankingData: false,
+        searchEngines: {
+          chatgpt: null,
+          perplexity: null,
+          claude: null,
+          gemini: null
+        }
+      }));
+    }
+
+    // Get keyword scan results for the latest run
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestScanRun._id))
+      .collect();
+
+    // Map keywords with their ranking data
+    const keywordsWithRankings = project.keywords.map(keyword => {
+      const scanResult = keywordScans.find(scan => scan.keyword === keyword);
+      
+      if (scanResult && scanResult.status === "completed") {
+        return {
+          keyword,
+          hasRankingData: true,
+          searchEngines: scanResult.projectRankForKeyword,
+          companiesRanking: scanResult.companiesRankingForKeyword,
+          lastScanned: scanResult.completedAt || scanResult.createdAt
+        };
+      }
+      
+      return {
+        keyword,
+        hasRankingData: false,
+        searchEngines: {
+          chatgpt: null,
+          perplexity: null,
+          claude: null,
+          gemini: null
+        }
+      };
+    });
+
+    return keywordsWithRankings;
+  },
+});
+
+// Get keyword scan history for trend analysis
+export const getKeywordHistory = query({
+  args: { 
+    projectId: v.id("projects"),
+    keyword: v.string(),
+    userId: v.id("users"),
+    limit: v.optional(v.number())
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get keyword scan results for this keyword, ordered by creation date
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("projectId"), args.projectId),
+          q.eq(q.field("keyword"), args.keyword),
+          q.eq(q.field("status"), "completed")
+        )
+      )
+      .order("desc")
+      .take(args.limit || 30);
+
+    return keywordScans.map(scan => ({
+      scanDate: scan.completedAt || scan.createdAt,
+      rankings: scan.projectRankForKeyword,
+      companiesRanking: scan.companiesRankingForKeyword
+    }));
+  },
+});
+
+// Add keywords to a project
+export const addKeywordsToProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+    keywords: v.array(v.string()),
+    userId: v.id("users")
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get unique keywords (avoid duplicates)
+    const existingKeywords = new Set(project.keywords);
+    const newKeywords = args.keywords.filter(keyword => 
+      keyword.trim() && !existingKeywords.has(keyword.trim())
+    );
+
+    if (newKeywords.length === 0) {
+      return { addedCount: 0, keywords: project.keywords };
+    }
+
+    // Update project with new keywords
+    const updatedKeywords = [...project.keywords, ...newKeywords];
+    await ctx.db.patch(args.projectId, {
+      keywords: updatedKeywords,
+      updatedAt: Date.now()
+    });
+
+    return { addedCount: newKeywords.length, keywords: updatedKeywords };
+  },
+});
+
+// Remove keywords from a project
+export const removeKeywordsFromProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+    keywords: v.array(v.string()),
+    userId: v.id("users")
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Remove specified keywords
+    const keywordsToRemove = new Set(args.keywords);
+    const updatedKeywords = project.keywords.filter(keyword => 
+      !keywordsToRemove.has(keyword)
+    );
+
+    // Update project
+    await ctx.db.patch(args.projectId, {
+      keywords: updatedKeywords,
+      updatedAt: Date.now()
+    });
+
+    return { 
+      removedCount: project.keywords.length - updatedKeywords.length, 
+      keywords: updatedKeywords 
+    };
+  },
+});
+
+// Update/replace all keywords for a project
+export const updateProjectKeywords = mutation({
+  args: {
+    projectId: v.id("projects"),
+    keywords: v.array(v.string()),
+    userId: v.id("users")
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Filter out empty keywords and remove duplicates
+    const cleanKeywords = [...new Set(
+      args.keywords
+        .map(k => k.trim())
+        .filter(k => k.length > 0)
+    )];
+
+    // Update project
+    await ctx.db.patch(args.projectId, {
+      keywords: cleanKeywords,
+      updatedAt: Date.now()
+    });
+
+    return { keywords: cleanKeywords };
+  },
+});

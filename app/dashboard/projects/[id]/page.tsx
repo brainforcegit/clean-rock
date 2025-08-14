@@ -2,30 +2,23 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import { useQuery } from "convex/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ProjectHeader from "./components/ProjectHeader";
 import StatsOverview from "./components/StatsOverview";
 import RankingPerformanceChart from "./components/RankingPerformanceChart";
-import KeywordsSection from "./components/KeywordsSection";
+import KeywordTab from "./components/KeywordTab";
 import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
-import KeywordDrawer from "./components/KeywordDrawer";
-import { ProjectDetails, Keyword, Scan } from "./components/types";
+import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
+import { api } from "../../../../convex/_generated/api";
+import { Id } from "../../../../convex/_generated/dataModel";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { Keyword, Scan } from "./components/types";
 
 
 
-const dummyProject: ProjectDetails = {
-  id: "1",
-  name: "TechCorp",
-  website: "techcorp.com",
-  description: "Leading technology company specializing in AI automation tools and enterprise software solutions.",
-  keywordsCount: 45,
-  avgRanking: 1.4,
-  lastScan: "2 hours ago",
-  rankingChange: -0.8,
-  status: "active",
-  createdAt: "2024-01-15"
-};
 
 const dummyKeywords: Keyword[] = [
   {
@@ -130,11 +123,54 @@ const rankingDistributionData = [
 
 export default function ProjectDetailPage() {
   const params = useParams();
-  const id = params.id as string;
-  const [project] = useState(dummyProject);
+  const projectId = params.id as Id<"projects">;
+  const user = useCurrentConvexUser();
   const [keywords] = useState(dummyKeywords);
   const [scans] = useState(dummyScans);
   const [timeFilter, setTimeFilter] = useState("30d");
+
+  // Fetch real project data from Convex
+  const project = useQuery(
+    api.projects.getProject,
+    user?._id ? { projectId } : "skip"
+  );
+
+  // Loading state
+  if (project === undefined) {
+    return (
+      <div className="p-6 space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Loading project...</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="animate-pulse space-y-2">
+              <div className="h-4 bg-muted rounded w-3/4"></div>
+              <div className="h-4 bg-muted rounded w-1/2"></div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Error state  
+  if (!project) {
+    return (
+      <div className="p-6 space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Project not found</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              The project you're looking for doesn't exist or you don't have access to it.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -156,8 +192,7 @@ export default function ProjectDetailPage() {
             rankingTrendData={rankingTrendData}
           />
           
-          <KeywordsSection 
-            keywords={keywords}
+          <KeywordTab 
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             isOverviewMode={true}
@@ -179,8 +214,7 @@ export default function ProjectDetailPage() {
         </TabsContent>
         
         <TabsContent value="keywords" className="space-y-6 mt-6">
-          <KeywordsSection 
-            keywords={keywords}
+          <KeywordTab 
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             isOverviewMode={false}
@@ -197,8 +231,8 @@ export default function ProjectDetailPage() {
         </TabsContent>
       </Tabs>
       
-      {/* Global Keyword Drawer */}
-      <KeywordDrawer />
+      {/* Global Keyword Competitor Analysis Drawer */}
+      <KeywordCompetitorAnalysisDrawer />
     </div>
   );
 }

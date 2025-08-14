@@ -14,8 +14,10 @@ The Projects feature is the core of airank.so, allowing SEO agencies to manage a
 - ✅ **Project Creation with Auto-fetch**: Automatically fetches website metadata (name, logo, description)
 - ✅ **Project Listing**: Grid view of all projects with key metrics
 - ✅ **Convex Integration**: Real-time data synchronization
-- ✅ **Keyword Management**: Add/remove keywords for each project
+- ✅ **Advanced Keyword Management**: Full CRUD operations with CSV import/export
+- ✅ **Live Project Details**: Real-time project header with live data from Convex
 - ✅ **User Isolation**: Each user sees only their projects
+- ✅ **Enhanced UI**: Improved keyword editing modal with CSV upload support
 
 ### Architecture
 
@@ -41,9 +43,21 @@ projects/
 │   └── page.tsx         # Create new project with auto-fetch
 ├── [id]/
 │   ├── page.tsx         # Individual project details
-│   └── components/      # Project-specific components
+│   ├── components/
+│   │   ├── KeywordTab.tsx                    # Keywords management tab (renamed from KeywordsSection)
+│   │   ├── KeywordCompetitorAnalysisDrawer.tsx # Competitor analysis (renamed from KeywordDrawer)
+│   │   ├── KeywordsTable.tsx                 # Reusable keywords table component
+│   │   ├── ProjectHeader.tsx                 # Live project header with Convex data
+│   │   └── StatsOverview.tsx                 # Live project stats
+│   └── hooks/
+│       └── useProjectKeywords.ts             # Custom hook for keyword management
 └── README.md            # This documentation
 ```
+
+#### Component Naming Improvements (January 2025)
+- **`KeywordTab.tsx`** (formerly `KeywordsSection.tsx`): More accurate name for the tab content
+- **`KeywordCompetitorAnalysisDrawer.tsx`** (formerly `KeywordDrawer.tsx`): Clearer about its purpose
+- **Better Descriptive Names**: All component names now clearly indicate their functionality
 
 ## Key Features
 
@@ -85,10 +99,23 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - **Help Panel**: Quick tips and next steps guidance
 
 ### Project Detail Page (`/dashboard/projects/[id]`)
-- **Overview**: Project stats and performance metrics
-- **Keywords**: Manage and track keywords
+- **Live Project Header**: Real-time project name, logo, website, and description from Convex
+- **Overview**: Project stats and performance metrics with live keyword count
+- **Keywords Tab**: Advanced keyword management with full CRUD operations
 - **Scans**: View scan history and results
 - **Settings**: Edit project details
+
+#### Enhanced Keywords Tab Features
+- **Live Data Integration**: Keywords connected to real Convex data
+- **Advanced Edit Modal**: Large, intuitive interface for keyword management
+- **CSV Import/Export**: 
+  - Upload CSV files to add keywords in bulk
+  - Download demo CSV to see expected format
+  - Support for both newline and comma-separated formats
+- **Real-time Preview**: See keyword count and review before saving
+- **Smart Parsing**: Automatic duplicate removal and validation
+- **Empty States**: Helpful guidance when no keywords exist
+- **One-line Format**: Each keyword on its own line for clarity
 
 ## API Integration
 
@@ -98,6 +125,11 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - `createProject`: Create new project with validation
 - `updateProject`: Update project details
 - `deleteProject`: Delete project and all associated data
+- `getProjectKeywords`: Get keywords with latest ranking data
+- `addKeywordsToProject`: Add new keywords to existing project
+- `removeKeywordsFromProject`: Remove specific keywords
+- `updateProjectKeywords`: Replace all keywords for a project
+- `getKeywordHistory`: Get historical ranking data for trend analysis
 
 ### Website Metadata API (`/api/fetch-website-metadata`)
 Fetches website information using server-side rendering to avoid CORS issues:

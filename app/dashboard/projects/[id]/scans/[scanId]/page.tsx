@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Clock, Target, Hash } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import KeywordDrawer from "../../components/KeywordDrawer";
+import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
 import KeywordsTable from "../../components/KeywordsTable";
 
 interface ScanDetail {
@@ -161,8 +161,8 @@ export default function ScanDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Global Keyword Drawer */}
-      <KeywordDrawer />
+      {/* Global Keyword Competitor Analysis Drawer */}
+      <KeywordCompetitorAnalysisDrawer />
     </div>
   );
 }

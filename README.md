@@ -61,17 +61,20 @@ The AI search landscape represents a massive opportunity:
 - **Modern UI**: Clean, responsive design using shadcn/ui components
 - **Navigation**: Intuitive sidebar with expandable sections and quick actions
 
-#### 🏢 Brand Management
+#### 🏢 Brand Management  
 - **Multi-client Support**: Manage multiple client brands from one interface
-- **Brand Profiles**: Complete brand information with logos, websites, and metadata
+- **Live Brand Profiles**: Real-time brand information with logos, websites, and metadata from Convex
+- **Auto-fetch Metadata**: Automatic website information retrieval during project creation
 - **Performance Tracking**: Visual ranking indicators and trend analysis
-- **Detailed Analytics**: Individual brand pages with comprehensive data breakdowns
+- **Real-time Updates**: Live project headers with current data synchronization
 
 #### 🎯 Keywords System
-- **Keyword Groups**: Organize keywords by categories and campaigns
-- **CSV Upload**: Bulk keyword import with intelligent parsing and validation
+- **Advanced Keyword Management**: Full CRUD operations with intuitive interface
+- **CSV Import/Export**: Bulk keyword management with demo files and smart parsing
+- **Live Data Integration**: Real-time keyword data connected to Convex backend
 - **Cross-platform Tracking**: Monitor rankings across all AI search engines
-- **Performance Analysis**: Keyword-level insights and competition analysis
+- **Enhanced UI**: Large, user-friendly editing modal with real-time preview
+- **Smart Features**: Automatic duplicate removal, newline formatting, keyword counting
 
 #### 🔍 Scan Management
 - **Automated Scanning**: Scheduled and on-demand ranking scans
