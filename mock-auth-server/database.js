@@ -30,7 +30,8 @@ class Database {
       `);
 
       // Create some default test users
-      this.createDefaultUsers();
+      // Commented out to start with empty database
+      // this.createDefaultUsers();
     });
   }
 

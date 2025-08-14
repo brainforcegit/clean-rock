@@ -35,9 +35,10 @@ The AI search landscape represents a massive opportunity:
 
 ### Authentication Architecture
 - **Hybrid Approach**: Django handles auth/billing, Convex handles features
-- **JWT Integration**: Django generates tokens, Convex validates them
-- **User Sync**: Convex stores `djangoUserId` reference for data linking
-- **Development**: Mock auth server (`/mock-auth-server`) emulates Django for development
+- **JWT Integration**: Django generates tokens, frontend uses them for auth
+- **User Bridge**: `djangoUserId` links Django auth to Convex data
+- **Development**: Mock auth server (`/mock-auth-server`) emulates Django API
+- **📚 Full Documentation**: See [AUTHENTICATION_ARCHITECTURE.md](./AUTHENTICATION_ARCHITECTURE.md)
 
 ### Architectural Principles
 1. **Clean Separation**: Logic hooks separate from UI components
@@ -348,6 +349,51 @@ usersTableFields: {
 2. **Convex Auth**: Validates JWT, creates/updates Convex user record
 3. **Feature Access**: All LLM tracking features use Convex user ID
 4. **Credit Updates**: Convex can call Django API for billing operations
+
+### Authentication Implementation Details
+
+#### File Structure
+```
+app/
+├── auth/                      # Authentication pages
+├── contexts/
+│   └── AuthContext.tsx       # JWT validation & auth state
+├── store/
+│   └── djangoUserIdStore.ts  # Zustand store for djangoUserId only
+├── hooks/
+│   └── useCurrentConvexUser.ts # Real-time user data hook
+└── components/
+    ├── ProtectedRoute.tsx    # Route protection wrapper
+    ├── RedirectIfAuthenticated.tsx # Redirect logged-in users
+    └── UserVerification.tsx  # Verify Convex user exists
+```
+
+#### Key Architecture Decisions
+
+1. **Why Zustand for djangoUserId?**
+   - Minimal state (just an ID string)
+   - Persisted across sessions
+   - Available globally without prop drilling
+   - Works perfectly with Convex real-time queries
+
+2. **Why Hard Refresh on Auth Changes?**
+   - Ensures localStorage changes propagate
+   - Zustand rehydrates from persistence
+   - All components get fresh state
+   - Prevents stale authentication state
+
+3. **Real-time User Data Pattern**
+   ```typescript
+   // Any component can get live user data
+   const user = useCurrentConvexUser();
+   // Automatically updates when data changes in Convex
+   ```
+
+#### Security & Testing
+
+- **Security**: Passwords hashed with bcrypt, JWT tokens expire in 24 hours
+- **Testing**: Fresh database with `rm auth.db`, test full auth flow
+- **Troubleshooting**: See auth-specific README in `/app/auth/`
 
 ### Future Expansion
 The modular architecture supports planned features:

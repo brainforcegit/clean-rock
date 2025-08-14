@@ -66,7 +66,7 @@ export const keywordScansTableField = v.object({
     userId: v.id('users'), // Keyword scan owner
     projectId: v.id('projects'), // Project this keyword belongs to
     projectScanId: v.id('projectScans'), // Parent scan configuration
-    scanRunId: v.optional(v.id('scanRuns')), // Run instance that generated this data
+    projectScanRunId: v.optional(v.id('projectScanRuns')), // Run instance that generated this data
     keyword: v.string(), // The searched keyword
     status: commonFields.status, // Keyword scan execution state
     companiesRankingForKeyword: v.object({
@@ -99,5 +99,5 @@ export default defineSchema({
         .index("by_project", ["projectId"])
         .index("by_project_scan", ["projectScanId"])
         .index("by_run_number", ["projectScanId", "runNumber"]),
-    keywordScans:defineTable(keywordScansTableField).index("by_keyword", ["keyword"]).index("by_scan_run", ["scanRunId"]),
+    keywordScans:defineTable(keywordScansTableField).index("by_keyword", ["keyword"]).index("by_scan_run", ["projectScanRunId"]),
 });

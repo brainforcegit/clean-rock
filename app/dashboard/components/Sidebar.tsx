@@ -17,8 +17,11 @@ import {
   ChevronRight,
   Plus,
   User,
-  CreditCard
+  CreditCard,
+  LogOut
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import Image from "next/image";
 
 interface Project {
@@ -170,6 +173,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const { logout } = useAuth();
+  const convexUser = useCurrentConvexUser(); // Real-time user data from Convex
 
   const toggleExpanded = (href: string) => {
     setExpandedItems(prev => 
@@ -238,23 +243,37 @@ export function Sidebar() {
         ))}
         
         {/* User Profile */}
-        <Link
-          href="/dashboard/profile"
-          className={cn(
-            "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors mt-2",
-            pathname === "/dashboard/profile"
-              ? "bg-accent/50 text-foreground"
-              : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-          )}
-        >
-          <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-            <span className="text-xs font-light">JD</span>
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-light">John Doe</p>
-            <p className="text-xs text-muted-foreground font-light">Pro Plan</p>
-          </div>
-        </Link>
+        <div className="space-y-1">
+          <Link
+            href="/dashboard/profile"
+            className={cn(
+              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors mt-2",
+              pathname === "/dashboard/profile"
+                ? "bg-accent/50 text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
+            )}
+          >
+            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+              <span className="text-xs font-light">
+                {convexUser?.email ? convexUser.email.substring(0, 2).toUpperCase() : 'U'}
+              </span>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-light truncate">{convexUser?.email || 'User'}</p>
+              <p className="text-xs text-muted-foreground font-light capitalize">
+                {convexUser?.subscriptionTier || 'Free'} Plan
+              </p>
+            </div>
+          </Link>
+          
+          <button
+            onClick={logout}
+            className="flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors w-full text-left text-muted-foreground hover:text-foreground hover:bg-accent/30"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        </div>
       </div>
     </Card>
   );

@@ -190,7 +190,7 @@ app.get('/auth/profile', authenticateToken, async (req, res) => {
 });
 
 // Token validation endpoint (for Convex)
-app.post('/auth/validate-token', (req, res) => {
+app.post('/auth/validate-token', async (req, res) => {
   try {
     const { token } = req.body;
     
@@ -199,9 +199,27 @@ app.post('/auth/validate-token', (req, res) => {
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
+    
+    // Get fresh user data from database
+    const user = await db.findUserById(parseInt(decoded.djangoUserId));
+    
+    if (!user) {
+      return res.status(404).json({
+        valid: false,
+        error: 'User not found'
+      });
+    }
+    
     res.json({
       valid: true,
-      user: decoded
+      user: {
+        djangoUserId: user.id.toString(),
+        email: user.email,
+        subscription_tier: user.subscription_tier,
+        subscription_status: user.subscription_status,
+        credits_available: user.current_cycle_credits_available,
+        credits_consumed: user.current_cycle_credits_consumed
+      }
     });
   } catch (error) {
     res.status(401).json({
