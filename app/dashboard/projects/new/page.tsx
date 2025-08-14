@@ -32,6 +32,10 @@ export default function NewProjectPage() {
   const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
   const [keywordInput, setKeywordInput] = useState("");
   const [websiteInput, setWebsiteInput] = useState("");
+  const [manuallyEdited, setManuallyEdited] = useState({
+    name: false,
+    description: false
+  });
   const [form, setForm] = useState<NewProjectForm>({
     name: "",
     website: "",
@@ -44,6 +48,25 @@ export default function NewProjectPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (websiteInput && websiteInput !== form.website) {
+        // Reset manual edit flags when URL changes to a different domain
+        try {
+          const getDomain = (url: string) => {
+            if (!url) return '';
+            const normalized = url.includes('://') ? url : `https://${url}`;
+            return new URL(normalized).hostname;
+          };
+          
+          const currentDomain = getDomain(form.website);
+          const newDomain = getDomain(websiteInput);
+          
+          if (currentDomain !== newDomain) {
+            setManuallyEdited({ name: false, description: false });
+          }
+        } catch (e) {
+          // If URL parsing fails, reset anyway
+          setManuallyEdited({ name: false, description: false });
+        }
+        
         fetchWebsiteMetadata(websiteInput);
       }
     }, 1000); // Wait 1 second after user stops typing
@@ -65,10 +88,11 @@ export default function NewProjectPage() {
       if (response.ok) {
         setForm(prev => ({
           ...prev,
-          name: prev.name || data.name || '',
+          // Only update if user hasn't manually edited these fields
+          name: manuallyEdited.name ? prev.name : (data.name || ''),
           website: data.website || url,
           logo: data.logo || '',
-          description: prev.description || data.description || ''
+          description: manuallyEdited.description ? prev.description : (data.description || '')
         }));
         toast.success('Website information fetched successfully');
       } else {
@@ -97,6 +121,11 @@ export default function NewProjectPage() {
 
   const handleInputChange = (field: keyof NewProjectForm, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
+    
+    // Track if user manually edited name or description
+    if (field === 'name' || field === 'description') {
+      setManuallyEdited(prev => ({ ...prev, [field]: true }));
+    }
   };
 
   const addKeyword = () => {
