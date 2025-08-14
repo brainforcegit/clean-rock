@@ -299,6 +299,25 @@ export const deleteProjectScan = mutation({
   },
 });
 
+// Cleanup function to delete all project scans for a user
+export const deleteAllProjectScans = mutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { userId }) => {
+    const scans = await ctx.db
+      .query("projectScans")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const scan of scans) {
+      await ctx.db.delete(scan._id);
+    }
+
+    return { deleted: scans.length };
+  },
+});
+
 // Helper function to calculate next run time
 const calculateNextRunTime = (
   interval: "daily" | "weekly" | "monthly",

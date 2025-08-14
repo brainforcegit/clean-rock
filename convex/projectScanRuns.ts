@@ -39,7 +39,7 @@ const AI_ENGINE_CONFIGS = {
     model_name: "sonar-pro",
     temperature: 0.1,
     max_output_tokens: 1000,
-    web_search_country_iso_code: "US",
+    web_search: true,
   },
 } as const;
 
@@ -214,7 +214,7 @@ export const processScanRun = internalAction({
         throw new Error("Scan run not found");
       }
 
-      // Update status to running
+      // Initialize scan run as running with 0 progress
       await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
         runId: scanRunId,
         progress: 0,
@@ -238,66 +238,35 @@ export const processScanRun = internalAction({
       }
 
       const keywords = parentScan.keywords;
-      const totalOperations = keywords.length * 4; // 4 AI engines per keyword
-      let completedOperations = 0;
+      const totalOperations = keywords.length; // One keyword scan document per keyword (contains all 4 engines)
 
-      // Process each keyword across all AI engines
+      // Schedule all keyword processing tasks asynchronously
       for (let i = 0; i < keywords.length; i++) {
         const keyword = keywords[i];
         
-        // Process all AI engines for this keyword in parallel
-        const keywordPromises = (Object.keys(AI_ENGINE_CONFIGS) as AIEngine[]).map(engine =>
-          ctx.scheduler.runAfter(
-            RATE_LIMITS[engine].delayMs * Math.floor(i / 3), // Stagger requests
+        // Schedule all AI engines for this keyword with staggered delays
+        const schedulePromises = (Object.keys(AI_ENGINE_CONFIGS) as AIEngine[]).map(async (engine, engineIndex) => {
+          const delay = RATE_LIMITS[engine].delayMs * i + (engineIndex * 500); // Stagger by keyword and engine
+          await ctx.scheduler.runAfter(
+            delay,
             internal.projectScanRuns.processKeywordEngine,
             {
               scanRunId,
               keyword,
               engine,
               projectName: project.name,
-              projectDescription: project.description,
+              totalOperations: keywords.length, // Pass correct total operations count
             }
-          )
-        );
-
-        // Wait for all engines to complete for this keyword
-        await Promise.allSettled(keywordPromises);
-        
-        completedOperations += 4;
-        const progress = Math.round((completedOperations / totalOperations) * 100);
-        
-        // Update progress
-        await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
-          runId: scanRunId,
-          progress,
-          status: "running",
+          );
         });
+
+        // Await all scheduling operations for this keyword
+        await Promise.all(schedulePromises);
       }
 
-      // Mark scan run as completed
-      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
-        runId: scanRunId,
-        progress: 100,
-        status: "completed",
-        completedAt: Date.now(),
-      });
+      // Scan processing is now fully async - tasks will complete in background
 
-      // Update parent scan status
-      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-        scanId: scanRun.projectScanId,
-        status: "completed",
-        lastRunCompletedAt: Date.now(),
-      });
-
-      // If recurring, schedule next run
-      if (parentScan.type === "recurring" && parentScan.recurringInterval) {
-        const nextRunAt = Date.now() + getIntervalMs(parentScan.recurringInterval);
-        await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-          scanId: scanRun.projectScanId,
-          status: "pending",
-          nextRunAt,
-        });
-      }
+      // Scan processing is now fully async - completion handled by individual keyword processors
 
     } catch (error) {
       // Mark scan run as failed
@@ -332,15 +301,16 @@ export const processKeywordEngine = internalAction({
     keyword: v.string(),
     engine: v.string(),
     projectName: v.string(),
-    projectDescription: v.string(),
+    totalOperations: v.number(),
   },
-  handler: async (ctx, { scanRunId, keyword, engine, projectName, projectDescription }) => {
+  handler: async (ctx, { scanRunId, keyword, engine, projectName, totalOperations }) => {
     try {
       const aiEngine = engine as AIEngine;
       const config = AI_ENGINE_CONFIGS[aiEngine];
       
       // Build prompt for ranking analysis
-      const prompt = `What are the top 10 companies for "${keyword}" in 2025? Please provide a numbered list of companies, including "${projectName}" if relevant. For each company, briefly mention their key features, pricing (if available), and market position. Focus on current market leaders and emerging players.`;
+      const currentYear = new Date().getFullYear();
+      const prompt = `Do a search for the top 20 companies/websites/apps/tools/services for "${keyword}" in ${currentYear}? Please provide a numbered list of companies. Make the company names/websites bolded so they appear bold.`;
 
       // Call DataForSEO API
       const response = await callDataForSEOAPI(aiEngine, prompt, config);
@@ -360,7 +330,7 @@ export const processKeywordEngine = internalAction({
       }
 
       // Create keyword scan result
-      await ctx.runMutation(internal.keywordScans.createKeywordScanInternal, {
+      const keywordScanId = await ctx.runMutation(internal.keywordScans.createKeywordScanInternal, {
         userId: scanRunDetails.userId,
         projectId: scanRunDetails.projectId,
         projectScanId: scanRunDetails.projectScanId,
@@ -374,6 +344,15 @@ export const processKeywordEngine = internalAction({
         error: "",
       });
 
+      // Add keyword scan ID to the scan run's results array
+      await ctx.runMutation(internal.projectScanRuns.addKeywordScanToRunInternal, {
+        scanRunId,
+        keywordScanId,
+      });
+
+      // Update scan run progress synchronously
+      await updateScanProgressSynchronously(ctx, scanRunId, totalOperations);
+
     } catch (error) {
       // Get scan run details for the error case
       const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
@@ -381,7 +360,7 @@ export const processKeywordEngine = internalAction({
       });
       if (scanRunDetails) {
         // Create failed keyword scan result
-        await ctx.runMutation(internal.keywordScans.createKeywordScanInternal, {
+        const failedKeywordScanId = await ctx.runMutation(internal.keywordScans.createKeywordScanInternal, {
           userId: scanRunDetails.userId,
           projectId: scanRunDetails.projectId,
           projectScanId: scanRunDetails.projectScanId,
@@ -394,6 +373,15 @@ export const processKeywordEngine = internalAction({
           cost: 0,
           error: error instanceof Error ? error.message : "Unknown error",
         });
+
+        // Add failed keyword scan ID to the scan run's results array
+        await ctx.runMutation(internal.projectScanRuns.addKeywordScanToRunInternal, {
+          scanRunId,
+          keywordScanId: failedKeywordScanId,
+        });
+
+        // Update scan run progress even on error
+        await updateScanProgressSynchronously(ctx, scanRunId, totalOperations);
       }
     }
   },
@@ -405,11 +393,20 @@ const callDataForSEOAPI = async (
   prompt: string,
   config: typeof AI_ENGINE_CONFIGS[AIEngine]
 ) => {
-  const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${engine}/llm_responses/live`;
+  // Map our engine names to DataForSEO API paths
+  const enginePaths = {
+    chatgpt: "chat_gpt",
+    claude: "claude",
+    gemini: "gemini", 
+    perplexity: "perplexity"
+  } as const;
   
-  const credentials = Buffer.from(
+  const enginePath = enginePaths[engine];
+  const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${enginePath}/llm_responses/live`;
+  
+  const credentials = btoa(
     `${process.env.DATAFORSEO_USERNAME}:${process.env.DATAFORSEO_PASSWORD}`
-  ).toString('base64');
+  );
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -430,7 +427,7 @@ const callDataForSEOAPI = async (
   const data = await response.json();
   
   // Validate response structure
-  if (!data.tasks?.[0]?.result?.[0]?.items?.[0]?.sections?.[0]) {
+  if (!data.tasks?.[0]?.result?.[0]?.items?.[0]?.sections) {
     throw new Error("Invalid API response structure");
   }
 
@@ -439,8 +436,16 @@ const callDataForSEOAPI = async (
 
 // Parse company rankings from DataForSEO response
 const parseCompanyRankings = (apiResponse: any) => {
-  const responseText = apiResponse.tasks[0].result[0].items[0].sections[0].text;
-  const annotations = apiResponse.tasks[0].result[0].items[0].sections[0].annotations || [];
+  const sections = apiResponse.tasks[0].result[0].items[0].sections;
+  
+  // Combine all text sections for Claude's multi-section responses
+  const responseText = sections
+    .map((section: any) => section.text)
+    .join('');
+  
+  // Collect all annotations from all sections
+  const annotations = sections
+    .flatMap((section: any) => section.annotations || []);
   
   const rankings: string[] = [];
   
@@ -459,7 +464,7 @@ const parseCompanyRankings = (apiResponse: any) => {
       const rank = parseInt(matchArray[1], 10);
       const company = matchArray[2]?.trim();
       
-      if (rank && company && rank <= 10 && !rankings[rank - 1]) {
+      if (rank && company && rank <= 20 && !rankings[rank - 1]) {
         rankings[rank - 1] = cleanCompanyName(company);
       }
     }
@@ -499,6 +504,198 @@ const findProjectRank = (rankings: string[], projectName: string): number | null
   
   return null; // Not found in rankings
 };
+
+// Cleanup function to delete all scan runs for a user
+export const deleteAllScanRuns = mutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { userId }) => {
+    const scanRuns = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const scanRun of scanRuns) {
+      await ctx.db.delete(scanRun._id);
+    }
+
+    return { deleted: scanRuns.length };
+  },
+});
+
+// Helper function to update scan progress synchronously
+const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectScanRuns">, totalOperations: number) => {
+  try {
+    // Get current scan run state
+    const scanRun = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
+      runId: scanRunId,
+    });
+    
+    if (!scanRun) {
+      console.log(`Scan run ${scanRunId} not found`);
+      return;
+    }
+
+    // Count completed keyword scans for this run
+    const completedOperations = await ctx.runQuery(internal.projectScanRuns.countCompletedKeywordScansInternal, {
+      scanRunId,
+    });
+
+    const progress = Math.round((completedOperations / totalOperations) * 100);
+    console.log(`Scan ${scanRunId}: ${completedOperations}/${totalOperations} operations complete (${progress}%)`);
+
+    // Update progress
+    await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
+      runId: scanRunId,
+      progress,
+      status: "running",
+    });
+
+    // Check if scan is complete (only complete once, avoid race conditions)
+    if (completedOperations >= totalOperations) {
+      // Get fresh scan status to avoid race conditions
+      const freshScanRun = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
+        runId: scanRunId,
+      });
+      
+      if (freshScanRun?.status !== "completed") {
+        console.log(`Scan ${scanRunId} completed! Finalizing...`);
+        
+        // Mark scan run as completed (atomic operation)
+        await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
+          runId: scanRunId,
+          progress: 100,
+          status: "completed",
+          completedAt: Date.now(),
+        });
+
+        // Update parent scan status
+        await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+          scanId: scanRun.projectScanId,
+          status: "completed",
+          lastRunCompletedAt: Date.now(),
+        });
+
+        // Handle recurring scans
+        const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+          scanId: scanRun.projectScanId,
+        });
+        
+        if (parentScan?.type === "recurring" && parentScan.recurringInterval) {
+          const nextRunAt = Date.now() + getIntervalMs(parentScan.recurringInterval);
+          await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+            scanId: scanRun.projectScanId,
+            status: "pending",
+            nextRunAt,
+          });
+        }
+        
+        console.log(`Scan ${scanRunId} finalization complete`);
+      }
+    }
+  } catch (error) {
+    console.error(`Error updating scan progress for ${scanRunId}:`, error);
+    // Don't throw to avoid breaking the keyword scan
+  }
+};
+
+// Internal action to update progress and check completion
+export const updateProgressAndCheckCompletion = internalAction({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    totalOperations: v.number(),
+  },
+  handler: async (ctx, { scanRunId, totalOperations }) => {
+    // Get current scan run state
+    const scanRun = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
+      runId: scanRunId,
+    });
+    
+    if (!scanRun) return;
+
+    // Count completed keyword scans for this run
+    const completedOperations = await ctx.runQuery(internal.projectScanRuns.countCompletedKeywordScansInternal, {
+      scanRunId,
+    });
+    const progress = Math.round((completedOperations / totalOperations) * 100);
+
+    // Update progress
+    await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
+      runId: scanRunId,
+      progress,
+      status: "running",
+    });
+
+    // Check if scan is complete
+    if (completedOperations >= totalOperations) {
+      // Mark scan run as completed
+      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
+        runId: scanRunId,
+        progress: 100,
+        status: "completed",
+        completedAt: Date.now(),
+      });
+
+      // Update parent scan status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId: scanRun.projectScanId,
+        status: "completed",
+        lastRunCompletedAt: Date.now(),
+      });
+
+      // Handle recurring scans
+      const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+        scanId: scanRun.projectScanId,
+      });
+      
+      if (parentScan?.type === "recurring" && parentScan.recurringInterval) {
+        const nextRunAt = Date.now() + getIntervalMs(parentScan.recurringInterval);
+        await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+          scanId: scanRun.projectScanId,
+          status: "pending",
+          nextRunAt,
+        });
+      }
+    }
+  },
+});
+
+// Count completed keyword scans for a scan run (internal)
+export const countCompletedKeywordScansInternal = internalQuery({
+  args: { scanRunId: v.id("projectScanRuns") },
+  handler: async (ctx, { scanRunId }): Promise<number> => {
+    const allKeywordScans = await ctx.db
+      .query("keywordScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+    
+    return allKeywordScans.filter(scan => scan.status !== "pending").length;
+  },
+});
+
+// Add a keyword scan ID to the scan run's results array (internal)
+export const addKeywordScanToRunInternal = internalMutation({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    keywordScanId: v.id("keywordScans"),
+  },
+  handler: async (ctx, { scanRunId, keywordScanId }) => {
+    const scanRun = await ctx.db.get(scanRunId);
+    if (!scanRun) {
+      throw new Error(`Scan run ${scanRunId} not found`);
+    }
+
+    const currentResults = scanRun.keywordScanResults || [];
+    
+    // Only add if not already present (avoid duplicates)
+    if (!currentResults.includes(keywordScanId)) {
+      await ctx.db.patch(scanRunId, {
+        keywordScanResults: [...currentResults, keywordScanId],
+      });
+    }
+  },
+});
 
 // Helper function to get interval in milliseconds
 const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {

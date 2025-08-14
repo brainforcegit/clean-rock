@@ -443,3 +443,24 @@ export const deleteKeywordScansByRun = mutation({
     return { deletedCount: keywordScans.length };
   },
 });
+
+// Cleanup function to delete all keyword scans for a user
+export const deleteAllKeywordScans = mutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { userId }) => {
+    // Get all keyword scans for this user
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => q.eq(q.field("userId"), userId))
+      .collect();
+
+    // Delete all keyword scans
+    for (const keywordScan of keywordScans) {
+      await ctx.db.delete(keywordScan._id);
+    }
+
+    return { deleted: keywordScans.length };
+  },
+});

@@ -1,6 +1,6 @@
 import { useMutation, useAction, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import { api } from "../../../../../convex/_generated/api";
+import type { Id } from "../../../../../convex/_generated/dataModel";
 
 type ScanType = "one-time" | "recurring";
 type RecurringSchedule = "daily" | "weekly" | "monthly";
