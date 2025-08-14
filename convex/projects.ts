@@ -45,6 +45,7 @@ export const createProject = mutation({
       keywords: args.keywords,
       createdAt: Date.now(),
       updatedAt: Date.now(),
+
     });
 
     return projectId;
