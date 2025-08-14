@@ -60,26 +60,36 @@ export default function NewProjectPage() {
         body: JSON.stringify({ url })
       });
 
+      const data = await response.json();
+      
       if (response.ok) {
-        const metadata = await response.json();
         setForm(prev => ({
           ...prev,
-          name: prev.name || metadata.name || '',
-          website: metadata.website || url,
-          logo: metadata.logo || '',
-          description: prev.description || metadata.description || ''
+          name: prev.name || data.name || '',
+          website: data.website || url,
+          logo: data.logo || '',
+          description: prev.description || data.description || ''
         }));
         toast.success('Website information fetched successfully');
       } else {
-        const error = await response.json();
-        console.error('Failed to fetch metadata:', error);
+        console.error('Failed to fetch metadata:', data);
         // Still update the website field even if metadata fetch fails
         setForm(prev => ({ ...prev, website: url }));
+        
+        // Show user-friendly error message
+        if (data.error) {
+          toast.error(data.error, {
+            description: data.suggestion || 'You can still enter the details manually'
+          });
+        }
       }
     } catch (error) {
       console.error('Error fetching metadata:', error);
       // Still update the website field even if metadata fetch fails
       setForm(prev => ({ ...prev, website: url }));
+      toast.error('Unable to fetch website information', {
+        description: 'You can still enter the details manually'
+      });
     } finally {
       setIsFetchingMetadata(false);
     }
