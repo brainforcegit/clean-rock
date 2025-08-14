@@ -208,25 +208,12 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Error fetching website metadata:', error);
     
-    // Try to return basic info from URL alone
-    try {
-      const urlObj = new URL(normalizeUrl(url));
-      const domainName = urlObj.hostname.replace('www.', '').split('.')[0];
-      
-      return NextResponse.json({
-        name: domainName,
-        description: `Website for ${domainName}`,
-        logo: `${urlObj.protocol}//${urlObj.host}/favicon.ico`,
-        website: urlObj.href,
-      });
-    } catch {
-      return NextResponse.json(
-        { 
-          error: 'Failed to fetch website metadata',
-          suggestion: 'Please enter the details manually'
-        },
-        { status: 500 }
-      );
-    }
+    return NextResponse.json(
+      { 
+        error: 'Failed to fetch website metadata',
+        suggestion: 'Please enter the details manually'
+      },
+      { status: 500 }
+    );
   }
 }
