@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,25 +9,79 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Globe, Building2, Plus, X } from "lucide-react";
+import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw } from "lucide-react";
+import { useMutation } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { toast } from "sonner";
 
 interface NewProjectForm {
   name: string;
   website: string;
+  logo: string;
   description: string;
   keywords: string[];
 }
 
 export default function NewProjectPage() {
   const router = useRouter();
+  const createProject = useMutation(api.projects.createProject);
+  
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
   const [keywordInput, setKeywordInput] = useState("");
+  const [websiteInput, setWebsiteInput] = useState("");
   const [form, setForm] = useState<NewProjectForm>({
     name: "",
     website: "",
+    logo: "",
     description: "",
     keywords: []
   });
+
+  // Debounced website metadata fetching
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (websiteInput && websiteInput !== form.website) {
+        fetchWebsiteMetadata(websiteInput);
+      }
+    }, 1000); // Wait 1 second after user stops typing
+
+    return () => clearTimeout(timer);
+  }, [websiteInput]);
+
+  const fetchWebsiteMetadata = async (url: string) => {
+    setIsFetchingMetadata(true);
+    try {
+      const response = await fetch('/api/fetch-website-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+
+      if (response.ok) {
+        const metadata = await response.json();
+        setForm(prev => ({
+          ...prev,
+          name: prev.name || metadata.name || '',
+          website: metadata.website || url,
+          logo: metadata.logo || '',
+          description: prev.description || metadata.description || ''
+        }));
+        toast.success('Website information fetched successfully');
+      } else {
+        const error = await response.json();
+        console.error('Failed to fetch metadata:', error);
+        // Still update the website field even if metadata fetch fails
+        setForm(prev => ({ ...prev, website: url }));
+      }
+    } catch (error) {
+      console.error('Error fetching metadata:', error);
+      // Still update the website field even if metadata fetch fails
+      setForm(prev => ({ ...prev, website: url }));
+    } finally {
+      setIsFetchingMetadata(false);
+    }
+  };
 
   const handleInputChange = (field: keyof NewProjectForm, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -61,11 +115,28 @@ export default function NewProjectPage() {
     e.preventDefault();
     setIsLoading(true);
     
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      const projectId = await createProject({
+        name: form.name,
+        website: form.website || undefined,
+        logo: form.logo || undefined,
+        description: form.description || `AI search ranking tracking for ${form.name}`,
+        keywords: form.keywords
+      });
+
+      toast.success('Project created successfully!');
+      router.push(`/dashboard/projects/${projectId}`);
+    } catch (error) {
+      console.error('Error creating project:', error);
+      toast.error('Failed to create project. Please try again.');
       setIsLoading(false);
-      router.push('/dashboard/projects');
-    }, 2000);
+    }
+  };
+
+  const refetchMetadata = () => {
+    if (websiteInput) {
+      fetchWebsiteMetadata(websiteInput);
+    }
   };
 
   return (
@@ -96,6 +167,40 @@ export default function NewProjectPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
+                <Label htmlFor="website" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                  Website URL
+                </Label>
+                <div className="relative">
+                  <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="website"
+                    placeholder="e.g., techcorp.com or https://techcorp.com"
+                    value={websiteInput}
+                    onChange={(e) => setWebsiteInput(e.target.value)}
+                    className="pl-10 pr-10 h-9 text-sm font-light"
+                  />
+                  {isFetchingMetadata && (
+                    <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
+                  )}
+                  {!isFetchingMetadata && websiteInput && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={refetchMetadata}
+                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7 p-0"
+                      title="Refetch website information"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground font-light">
+                  Enter a website URL to automatically fetch project information
+                </p>
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="name" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
                   Project Name <span className="text-primary">*</span>
                 </Label>
@@ -107,25 +212,8 @@ export default function NewProjectPage() {
                   className="h-9 text-sm font-light"
                   required
                 />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="website" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
-                  Website <span className="text-primary">*</span>
-                </Label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="website"
-                    placeholder="e.g., techcorp.com"
-                    value={form.website}
-                    onChange={(e) => handleInputChange('website', e.target.value)}
-                    className="pl-10 h-9 text-sm font-light"
-                    required
-                  />
-                </div>
                 <p className="text-xs text-muted-foreground font-light">
-                  Project logo and information will be automatically fetched from the website
+                  {form.name ? 'You can customize the project name' : 'Auto-filled from website or enter manually'}
                 </p>
               </div>
 
@@ -141,28 +229,39 @@ export default function NewProjectPage() {
                   className="text-sm font-light resize-none"
                   rows={3}
                 />
+                <p className="text-xs text-muted-foreground font-light">
+                  {form.description && websiteInput ? 'Auto-filled from website meta description' : 'Helps AI engines understand your brand better'}
+                </p>
               </div>
 
               {/* Preview */}
-              {form.name && (
+              {(form.name || form.logo) && (
                 <div className="p-4 bg-muted/30 rounded-md">
                   <p className="text-xs text-muted-foreground font-light mb-2">Preview:</p>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
+                      {form.logo && (
+                        <AvatarImage src={form.logo} alt={form.name} />
+                      )}
                       <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-                        {form.name.slice(0, 2).toUpperCase()}
+                        {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm font-light">{form.name}</p>
+                      <p className="text-sm font-light">{form.name || 'Project Name'}</p>
                       {form.website && (
                         <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
                           <Globe className="h-3 w-3" />
-                          {form.website}
+                          {form.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                         </div>
                       )}
                     </div>
                   </div>
+                  {form.description && (
+                    <p className="text-xs text-muted-foreground font-light mt-2 line-clamp-2">
+                      {form.description}
+                    </p>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -243,10 +342,17 @@ export default function NewProjectPage() {
             <Button
               type="submit"
               variant="accent"
-              disabled={isLoading || !form.name || !form.website}
+              disabled={isLoading || !form.name || isFetchingMetadata}
               className="h-9 text-sm font-light"
             >
-              {isLoading ? "Creating Project..." : "Create Project"}
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Creating Project...
+                </>
+              ) : (
+                'Create Project'
+              )}
             </Button>
             </div>
           </form>
@@ -265,8 +371,8 @@ export default function NewProjectPage() {
                     <span className="text-xs font-medium text-primary">1</span>
                   </div>
                   <div>
-                    <p className="font-medium">Project Information</p>
-                    <p className="text-muted-foreground">Enter your project name and website. We'll automatically fetch the logo and basic information.</p>
+                    <p className="font-medium">Enter Website URL</p>
+                    <p className="text-muted-foreground">We'll automatically fetch the logo, name, and description from the website.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -274,8 +380,8 @@ export default function NewProjectPage() {
                     <span className="text-xs font-medium text-primary">2</span>
                   </div>
                   <div>
-                    <p className="font-medium">Add Keywords</p>
-                    <p className="text-muted-foreground">Start with 5-10 relevant keywords. You can always add more later or upload a CSV file.</p>
+                    <p className="font-medium">Customize Details</p>
+                    <p className="text-muted-foreground">Review and adjust the auto-filled information as needed.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -283,8 +389,8 @@ export default function NewProjectPage() {
                     <span className="text-xs font-medium text-primary">3</span>
                   </div>
                   <div>
-                    <p className="font-medium">Start Tracking</p>
-                    <p className="text-muted-foreground">Once created, you can immediately run scans to see your AI search rankings.</p>
+                    <p className="font-medium">Add Keywords</p>
+                    <p className="text-muted-foreground">Start with 5-10 relevant keywords. You can always add more later or upload a CSV file.</p>
                   </div>
                 </div>
               </div>
