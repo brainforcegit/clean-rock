@@ -20,6 +20,7 @@ interface RankingPerformanceChartProps {
     keywords: number;
   }>;
   availableEngines: string[];
+  yAxisRange: { min: number; max: number };
   isLoading?: boolean;
   hasData?: boolean;
 }
@@ -48,6 +49,7 @@ export default function RankingPerformanceChart({
   setTimeFilter, 
   rankingTrendData,
   availableEngines,
+  yAxisRange,
   isLoading = false,
   hasData = false
 }: RankingPerformanceChartProps) {
@@ -59,7 +61,7 @@ export default function RankingPerformanceChart({
           <div>
             <CardTitle className="text-xl font-light">Search Engine Rankings Over Time</CardTitle>
             <p className="text-sm text-muted-foreground font-light">
-              Track your brand's ranking performance across different AI search engines (higher {chartType === "bar" ? "bars" : "points"} = better rankings)
+              Track your brand's ranking performance across different AI search engines ({chartType === "bar" ? "higher bars = better rankings" : "lower points = better rankings"})
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -157,21 +159,27 @@ export default function RankingPerformanceChart({
                 axisLine={false}
                 tickMargin={8}
                 fontSize={12}
-                domain={[0, 5]}
+                domain={[0, yAxisRange.max]}
                 tickFormatter={(value) => {
-                  const ranking = 6 - Math.round(value);
-                  return ranking >= 1 && ranking <= 5 ? `#${ranking}` : '';
+                  if (value === 0) return '';
+                  // Convert inverted value back to ranking for display
+                  const ranking = 21 - value;
+                  return ranking > 0 ? `#${ranking}` : '';
                 }}
-                ticks={[1, 2, 3, 4, 5]}
               />
               <ChartTooltip 
                 cursor={false}
                 content={
                   <ChartTooltipContent 
-                    formatter={(value, name) => [
-                      `#${(6 - Number(value)).toFixed(1)}`, 
-                      chartConfig[name as keyof typeof chartConfig]?.label || name
-                    ]}
+                    formatter={(value, name, props) => {
+                      // Get the raw ranking value for display
+                      const rawKey = `${name}_raw` as keyof typeof props.payload;
+                      const rawValue = props.payload?.[rawKey];
+                      return [
+                        rawValue ? `#${Number(rawValue).toFixed(1)}` : 'No data', 
+                        `   ${chartConfig[name as keyof typeof chartConfig]?.label || name}`
+                      ];
+                    }}
                   />
                 } 
               />
@@ -226,26 +234,23 @@ export default function RankingPerformanceChart({
                 axisLine={false}
                 tickMargin={8}
                 fontSize={12}
-                domain={[0, 5]}
-                tickFormatter={(value) => {
-                  const ranking = 6 - Math.round(value);
-                  return ranking >= 1 && ranking <= 5 ? `#${ranking}` : '';
-                }}
-                ticks={[1, 2, 3, 4, 5]}
+                domain={[1, 20]}
+                tickFormatter={(value) => `#${Math.round(value)}`}
+                reversed={true}
               />
               <ChartTooltip 
                 content={
                   <ChartTooltipContent 
                     formatter={(value, name) => [
-                      `#${(6 - Number(value)).toFixed(1)}`, 
-                      chartConfig[name as keyof typeof chartConfig]?.label || name
+                      value ? `#${Number(value).toFixed(1)}` : 'No data', 
+                      `   ${chartConfig[name as keyof typeof chartConfig]?.label || name}`
                     ]}
                   />
                 } 
               />
               {availableEngines.includes("ChatGPT") && (
                 <Line 
-                  dataKey="ChatGPT" 
+                  dataKey="ChatGPT_raw" 
                   stroke="hsl(210 40% 75%)"
                   strokeWidth={3}
                   dot={{ fill: "hsl(210 40% 75%)", strokeWidth: 0, r: 4 }}
@@ -255,7 +260,7 @@ export default function RankingPerformanceChart({
               )}
               {availableEngines.includes("Perplexity") && (
                 <Line 
-                  dataKey="Perplexity" 
+                  dataKey="Perplexity_raw" 
                   stroke="hsl(270 30% 65%)"
                   strokeWidth={3}
                   dot={{ fill: "hsl(270 30% 65%)", strokeWidth: 0, r: 4 }}
@@ -265,7 +270,7 @@ export default function RankingPerformanceChart({
               )}
               {availableEngines.includes("Claude") && (
                 <Line 
-                  dataKey="Claude" 
+                  dataKey="Claude_raw" 
                   stroke="hsl(45 50% 70%)"
                   strokeWidth={3}
                   dot={{ fill: "hsl(45 50% 70%)", strokeWidth: 0, r: 4 }}
@@ -275,7 +280,7 @@ export default function RankingPerformanceChart({
               )}
               {availableEngines.includes("Gemini") && (
                 <Line 
-                  dataKey="Gemini" 
+                  dataKey="Gemini_raw" 
                   stroke="hsl(340 35% 65%)"
                   strokeWidth={3}
                   dot={{ fill: "hsl(340 35% 65%)", strokeWidth: 0, r: 4 }}

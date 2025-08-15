@@ -27,10 +27,11 @@ export default function ScanDetailPage() {
   const user = useCurrentConvexUser();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isTriggering, setIsTriggering] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
   
   const { deleteScan, triggerExistingScan } = useScanOperations();
   
-  // Get live scan data
+  // Get live scan data (skip if deleting or deleted)
   const {
     scan,
     scanRuns,
@@ -42,8 +43,25 @@ export default function ScanDetailPage() {
     progress,
     totalKeywords,
     completedKeywords
-  } = useLiveScanData(scanId, user?._id as Id<"users">);
+  } = useLiveScanData(
+    (isDeleting || isDeleted) ? undefined : scanId, 
+    (isDeleting || isDeleted || !user?._id) ? undefined : user._id as Id<"users">
+  );
   
+  // Handle deletion state (show immediate redirect message)
+  if (isDeleted) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="text-center">
+          <div className="animate-pulse">
+            <div className="h-8 bg-muted rounded w-1/3 mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Redirecting to scans...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Loading state
   if (isLoading || !scan || !user) {
     return (
@@ -66,8 +84,11 @@ export default function ScanDetailPage() {
     try {
       const result = await deleteScan(user._id, scanId);
       if (result.success) {
+        setIsDeleted(true); // Prevent further queries
         toast.success(result.message || "Scan deleted successfully!");
-        router.push(`/dashboard/projects/${projectId}?tab=scans`);
+        // Immediate redirect to prevent queries on deleted data
+        router.replace(`/dashboard/projects/${projectId}?tab=scans`);
+        return; // Exit early to prevent state updates
       } else {
         toast.error(result.error || "Failed to delete scan");
       }

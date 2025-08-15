@@ -100,9 +100,15 @@ const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectSca
       return;
     }
 
-    // Only update if parent scan status doesn't match the target
+    // Only update if parent scan status doesn't match the target AND status transition is valid
     if (parentScan.status === targetStatus) {
       console.log(`Parent scan ${scanId} already has correct status (${targetStatus})`);
+      return;
+    }
+    
+    // Prevent invalid status transitions (additional safety check)
+    if (parentScan.status === "completed" || parentScan.status === "scheduled") {
+      console.log(`Parent scan ${scanId} already finalized (${parentScan.status}), skipping update`);
       return;
     }
 
@@ -917,7 +923,8 @@ const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectS
         runId: scanRunId,
       });
       
-      if (freshScanRun?.status !== "completed") {
+      // Only proceed if scan is still running (prevent multiple completion calls)
+      if (freshScanRun?.status === "running") {
         console.log(`Scan ${scanRunId} completed! Finalizing...`);
         
         // Mark scan run as completed (atomic operation)
@@ -928,10 +935,12 @@ const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectS
           completedAt: Date.now(),
         });
 
-        // Update parent scan status (atomic operation with race condition prevention)
+        // Update parent scan status (single atomic operation)
         await updateParentScanStatusAtomically(ctx, scanRun.projectScanId);
         
         console.log(`Scan ${scanRunId} finalization complete`);
+      } else {
+        console.log(`Scan ${scanRunId} already finalized (status: ${freshScanRun?.status})`);
       }
     }
   } catch (error) {

@@ -26,23 +26,50 @@ export function useRankingTrends(projectId: Id<"projects">, timeFilter: string =
     user?._id ? { projectId, userId: user._id, days } : "skip"
   );
 
-  // Transform data for chart display (invert rankings so higher = better on chart)
+  // Transform data for chart display
   const chartData = useMemo(() => {
     if (!rankingTrends?.trends) return [];
 
+    const maxRank = 20; // Cap rankings at 20 for inversion calculation
+
     return rankingTrends.trends.map(dataPoint => ({
       date: dataPoint.date,
-      ChatGPT: dataPoint.ChatGPT ? 6 - dataPoint.ChatGPT : null,
-      Perplexity: dataPoint.Perplexity ? 6 - dataPoint.Perplexity : null,
-      Claude: dataPoint.Claude ? 6 - dataPoint.Claude : null,
-      Gemini: dataPoint.Gemini ? 6 - dataPoint.Gemini : null,
+      // Raw rankings for line charts and tooltips
+      ChatGPT_raw: dataPoint.ChatGPT,
+      Perplexity_raw: dataPoint.Perplexity,
+      Claude_raw: dataPoint.Claude,
+      Gemini_raw: dataPoint.Gemini,
+      // Inverted rankings for bar charts (lower rank = taller bar)
+      ChatGPT: dataPoint.ChatGPT ? (maxRank + 1 - dataPoint.ChatGPT) : null,
+      Perplexity: dataPoint.Perplexity ? (maxRank + 1 - dataPoint.Perplexity) : null,
+      Claude: dataPoint.Claude ? (maxRank + 1 - dataPoint.Claude) : null,
+      Gemini: dataPoint.Gemini ? (maxRank + 1 - dataPoint.Gemini) : null,
       keywords: dataPoint.keywords
     })).filter(dataPoint => {
       // Only include data points that have at least one ranking
-      return [dataPoint.ChatGPT, dataPoint.Perplexity, dataPoint.Claude, dataPoint.Gemini]
+      return [dataPoint.ChatGPT_raw, dataPoint.Perplexity_raw, dataPoint.Claude_raw, dataPoint.Gemini_raw]
         .some(value => value !== null);
     });
   }, [rankingTrends]);
+
+  // Calculate dynamic Y-axis range based on inverted data for bars
+  const yAxisRange = useMemo(() => {
+    if (!chartData.length) return { min: 0, max: 20 };
+
+    const allInvertedValues = chartData.flatMap(dataPoint => 
+      [dataPoint.ChatGPT, dataPoint.Perplexity, dataPoint.Claude, dataPoint.Gemini]
+        .filter((value): value is number => value !== null)
+    );
+
+    if (allInvertedValues.length === 0) return { min: 0, max: 20 };
+
+    const max = Math.ceil(Math.max(...allInvertedValues)) + 1; // +1 for some top padding
+    
+    return { 
+      min: 0, // Always start from 0 for bars
+      max: Math.max(20, max)   // Never go below 20 for minimum scale
+    };
+  }, [chartData]);
 
   // Calculate which engines have data for dynamic legend/chart rendering
   const availableEngines = useMemo(() => {
@@ -56,10 +83,10 @@ export function useRankingTrends(projectId: Id<"projects">, timeFilter: string =
     };
 
     chartData.forEach(dataPoint => {
-      if (dataPoint.ChatGPT !== null) engines.ChatGPT = true;
-      if (dataPoint.Perplexity !== null) engines.Perplexity = true;
-      if (dataPoint.Claude !== null) engines.Claude = true;
-      if (dataPoint.Gemini !== null) engines.Gemini = true;
+      if (dataPoint.ChatGPT_raw !== null) engines.ChatGPT = true;
+      if (dataPoint.Perplexity_raw !== null) engines.Perplexity = true;
+      if (dataPoint.Claude_raw !== null) engines.Claude = true;
+      if (dataPoint.Gemini_raw !== null) engines.Gemini = true;
     });
 
     return Object.entries(engines)
@@ -70,6 +97,7 @@ export function useRankingTrends(projectId: Id<"projects">, timeFilter: string =
   return {
     chartData,
     availableEngines,
+    yAxisRange,
     isLoading: rankingTrends === undefined,
     hasData: rankingTrends?.hasAnyData || false,
     totalDataPoints: rankingTrends?.totalDataPoints || 0

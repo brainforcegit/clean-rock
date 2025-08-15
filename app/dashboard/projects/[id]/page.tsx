@@ -120,7 +120,7 @@ export default function ProjectDetailPage() {
   );
 
   // Get live ranking trends data
-  const { chartData, availableEngines, isLoading: trendsLoading, hasData: trendsHasData } = useRankingTrends(projectId, timeFilter);
+  const { chartData, availableEngines, yAxisRange, isLoading: trendsLoading, hasData: trendsHasData } = useRankingTrends(projectId, timeFilter);
 
   // Loading state
   if (project === undefined) {
@@ -178,6 +178,7 @@ export default function ProjectDetailPage() {
             setTimeFilter={setTimeFilter}
             rankingTrendData={chartData}
             availableEngines={availableEngines}
+            yAxisRange={yAxisRange}
             isLoading={trendsLoading}
             hasData={trendsHasData}
           />
