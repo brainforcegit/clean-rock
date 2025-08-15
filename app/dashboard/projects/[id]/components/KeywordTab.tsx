@@ -14,6 +14,7 @@ import { Filter, TrendingUp, TrendingDown, Edit3, Upload, AlertCircle } from "lu
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getRankingColor } from "@/lib/ranking-utils";
 import KeywordsTable from "./KeywordsTable";
+import { transformKeywordToUnified } from "./keywordDataTransformers";
 import { useProjectKeywords } from "../hooks/useProjectKeywords";
 import { Id } from "../../../../../convex/_generated/dataModel";
 
@@ -332,7 +333,7 @@ digital transformation`}
             </div>
           ) : (
             <KeywordsTable 
-              keywords={displayedKeywords}
+              data={displayedKeywords.map(keyword => transformKeywordToUnified(keyword))}
               maxRows={isOverviewMode ? 10 : undefined}
             />
           )}

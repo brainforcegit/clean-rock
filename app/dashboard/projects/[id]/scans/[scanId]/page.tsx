@@ -5,75 +5,128 @@ import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Target, Hash } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ArrowLeft, Clock, Target, Hash, Trash2, Loader2, Play, RotateCcw } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
 import KeywordsTable from "../../components/KeywordsTable";
+import { transformConvexKeywordToUnified } from "../../components/keywordDataTransformers";
+import { useLiveScanData, useScanOperations } from "../../hooks/useScanOperations";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { Id } from "../../../../../../convex/_generated/dataModel";
+import { toast } from "sonner";
 
-interface ScanDetail {
-  id: string;
-  projectId: string;
-  projectName: string;
-  type: "one-time" | "recurring";
-  status: "completed" | "running" | "failed";
-  keywordsScanned: number;
-  startedAt: string;
-  completedAt?: string;
-  avgRanking: number;
-  results: {
-    keyword: string;
-    searchEngines: {
-      chatgpt: number;
-      perplexity: number;
-      claude: number;
-      gemini: number;
-    };
-    previousPositions?: {
-      chatgpt?: number;
-      perplexity?: number;
-      claude?: number;
-      gemini?: number;
-    };
-  }[];
-}
-
-const mockScanDetail: ScanDetail = {
-  id: "scan_1",
-  projectId: "1",
-  projectName: "TechCorp",
-  type: "recurring",
-  status: "completed",
-  keywordsScanned: 45,
-  startedAt: "2024-01-20 09:00",
-  completedAt: "2024-01-20 09:15",
-  avgRanking: 1.4,
-  results: [
-    {
-      keyword: "AI automation tools",
-      searchEngines: { chatgpt: 1, perplexity: 2, claude: 1, gemini: 1 },
-      previousPositions: { chatgpt: 3, perplexity: 4, claude: 2, gemini: 3 }
-    },
-    {
-      keyword: "enterprise software solutions",
-      searchEngines: { chatgpt: 1, perplexity: 3, claude: 2, gemini: 2 },
-      previousPositions: { chatgpt: 2, perplexity: 5, claude: 3, gemini: 4 }
-    },
-    {
-      keyword: "business process automation",
-      searchEngines: { chatgpt: 2, perplexity: 1, claude: 1, gemini: 1 },
-      previousPositions: { chatgpt: 5, perplexity: 3, claude: 4, gemini: 2 }
-    }
-  ]
-};
 
 export default function ScanDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const projectId = params.id as string;
-  const scanId = params.scanId as string;
-  const [scan] = useState(mockScanDetail);
+  const projectId = params.id as Id<"projects">;
+  const scanId = params.scanId as Id<"projectScans">;
   const { openDrawer } = useKeywordDrawerStore();
+  const user = useCurrentConvexUser();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isTriggering, setIsTriggering] = useState(false);
+  
+  const { deleteScan, triggerExistingScan } = useScanOperations();
+  
+  // Get live scan data
+  const {
+    scan,
+    scanRuns,
+    latestRun,
+    keywordResults,
+    isLoading,
+    isRunning,
+    isCompleted,
+    progress,
+    totalKeywords,
+    completedKeywords
+  } = useLiveScanData(scanId, user?._id as Id<"users">);
+  
+  // Loading state
+  if (isLoading || !scan || !user) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-1/3 mb-4"></div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-20 bg-muted rounded"></div>
+            ))}
+          </div>
+          <div className="h-64 bg-muted rounded"></div>
+        </div>
+      </div>
+    );
+  }
+  
+  const handleDeleteScan = async () => {
+    setIsDeleting(true);
+    try {
+      const result = await deleteScan(user._id, scanId);
+      if (result.success) {
+        toast.success(result.message || "Scan deleted successfully!");
+        router.push(`/dashboard/projects/${projectId}?tab=scans`);
+      } else {
+        toast.error(result.error || "Failed to delete scan");
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+  
+  const handleTriggerScan = async () => {
+    setIsTriggering(true);
+    try {
+      const result = await triggerExistingScan(scanId);
+      if (result.success) {
+        toast.success(result.message || "Scan triggered successfully!");
+      } else {
+        toast.error(result.error || "Failed to trigger scan");
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsTriggering(false);
+    }
+  };
+  
+  // Calculate duration
+  const duration = latestRun?.startedAt && latestRun?.completedAt 
+    ? Math.round((latestRun.completedAt - latestRun.startedAt) / 60000) 
+    : null;
+  
+  // Calculate average ranking from keyword results
+  const avgRanking = keywordResults.length > 0 
+    ? keywordResults.reduce((sum, kr) => {
+        const ranks = [
+          kr.projectRankForKeyword?.chatgpt,
+          kr.projectRankForKeyword?.perplexity, 
+          kr.projectRankForKeyword?.claude,
+          kr.projectRankForKeyword?.gemini
+        ].filter((rank): rank is number => rank !== undefined && rank > 0);
+        return sum + (ranks.length > 0 ? ranks.reduce((a, b) => a + b, 0) / ranks.length : 0);
+      }, 0) / keywordResults.length
+    : 0;
+  
+  // Convert keyword results to unified format for KeywordsTable
+  const unifiedKeywordData = keywordResults.map((kr, index) => 
+    transformConvexKeywordToUnified(kr, index)
+  );
+  
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "completed": return "bg-green-500/10 text-green-600 border-green-500/20";
+      case "running": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+      case "failed": return "bg-red-500/10 text-red-600 border-red-500/20";
+      case "scheduled": return "bg-yellow-500/10 text-yellow-600 border-yellow-500/20";
+      case "pending": return "bg-gray-500/10 text-gray-600 border-gray-500/20";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
 
   const getPositionChange = (current: number, previous?: number) => {
     if (!previous) return 0;
@@ -89,30 +142,116 @@ export default function ScanDetailPage() {
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={() => router.back()}
-          className="h-8 w-8 p-0"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-light">{scan.projectName} - Scan Results</h1>
-          <p className="text-sm text-muted-foreground font-light">
-            {scan.type} scan • {scan.status} • {formatDate(scan.startedAt)}
-          </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => router.back()}
+            className="h-8 w-8 p-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="text-2xl font-light">Scan Details</h1>
+              <Badge 
+                variant="outline" 
+                className={`text-xs font-light ${getStatusColor(latestRun?.status || scan.status)}`}
+              >
+                {latestRun?.status || scan.status}
+              </Badge>
+              <Badge variant="outline" className="text-xs font-light">
+                {scan.type}
+                {scan.recurringInterval && ` (${scan.recurringInterval})`}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground font-light">
+              Created {formatDate(new Date(scan._creationTime).toISOString())}
+              {latestRun?.startedAt && ` • Last run ${formatDate(new Date(latestRun.startedAt).toISOString())}`}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          {!isRunning && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleTriggerScan}
+              disabled={isTriggering}
+              className="h-8"
+            >
+              {isTriggering ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+              ) : (
+                <RotateCcw className="h-4 w-4 mr-1" />
+              )}
+              {isTriggering ? "Starting..." : "Run Again"}
+            </Button>
+          )}
+          
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-red-600 hover:text-red-700">
+                <Trash2 className="h-4 w-4 mr-1" />
+                Delete
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete Scan</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete this scan? This action cannot be undone and will remove all scan history and results.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDeleteScan}
+                  disabled={isDeleting}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    "Delete Scan"
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 
+      {/* Progress for running scans */}
+      {isRunning && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between text-sm mb-2">
+              <span>Scan Progress</span>
+              <span>{progress}% ({completedKeywords}/{totalKeywords} keywords)</span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2">
+              <div 
+                className="bg-primary h-2 rounded-full transition-all duration-300" 
+                style={{ width: `${progress}%` }}
+              ></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Keywords Scanned</p>
-              <p className="text-lg font-light mt-1">{scan.keywordsScanned}</p>
+              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Keywords</p>
+              <p className="text-lg font-light mt-1">{totalKeywords}</p>
             </div>
             <Hash className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -121,8 +260,20 @@ export default function ScanDetailPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
+              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Scan Runs</p>
+              <p className="text-lg font-light mt-1">{scanRuns.length}</p>
+            </div>
+            <Play className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
               <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Duration</p>
-              <p className="text-lg font-light mt-1">15 min</p>
+              <p className="text-lg font-light mt-1">
+                {duration ? `${duration} min` : latestRun?.status === "running" ? "Running..." : "--"}
+              </p>
             </div>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -132,12 +283,16 @@ export default function ScanDetailPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Avg Ranking</p>
-              <Badge 
-                variant="outline" 
-                className={`text-sm font-light mt-1 ${getRankingColor(scan.avgRanking)}`}
-              >
-                #{scan.avgRanking}
-              </Badge>
+              {avgRanking > 0 ? (
+                <Badge 
+                  variant="outline" 
+                  className={`text-sm font-light mt-1 ${getRankingColor(Math.round(avgRanking))}`}
+                >
+                  #{Math.round(avgRanking)}
+                </Badge>
+              ) : (
+                <p className="text-lg font-light mt-1 text-muted-foreground">--</p>
+              )}
             </div>
             <Target className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -149,15 +304,39 @@ export default function ScanDetailPage() {
         <CardHeader>
           <CardTitle className="text-lg font-light">Keyword Rankings</CardTitle>
           <p className="text-sm text-muted-foreground font-light">
-            Detailed results for each keyword across all AI search engines
+            {keywordResults.length > 0 
+              ? `Detailed results for ${keywordResults.length} keywords across all AI search engines`
+              : isRunning 
+                ? "Scan in progress - results will appear as keywords are processed"
+                : "No results available for this scan"
+            }
           </p>
         </CardHeader>
         <CardContent>
-          <KeywordsTable 
-            scanResults={scan.results}
-            showAvgColumn={false}
-            showChangeColumn={false}
-          />
+          {keywordResults.length > 0 ? (
+            <KeywordsTable 
+              data={unifiedKeywordData}
+              showAvgColumn={false}
+              showChangeColumn={false}
+            />
+          ) : isRunning ? (
+            <div className="text-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground">Processing keywords...</p>
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground mb-4">No keyword results available</p>
+              <Button variant="outline" size="sm" onClick={handleTriggerScan} disabled={isTriggering}>
+                {isTriggering ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                ) : (
+                  <Play className="h-4 w-4 mr-1" />
+                )}
+                {isTriggering ? "Starting..." : "Run Scan"}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 

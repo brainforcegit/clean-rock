@@ -4,7 +4,14 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus } from "lucide-react";
 import ScanCard from "./ScanCard";
+import CreateScanForm from "./CreateScanForm";
+import { useProjectScans } from "../hooks/useScanOperations";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { Id } from "../../../../../convex/_generated/dataModel";
 
 import { Scan } from "./types";
 
@@ -15,41 +22,24 @@ interface ScansHistorySectionProps {
   isOverviewMode?: boolean;
 }
 
-// Mock enhanced scan data with keyword results  
-const enhancedMockScans = [
-  {
-    id: "1",
-    type: "recurring" as const,
-    status: "completed" as const,
-    keywordsScanned: 45,
-    avgRanking: 1.4,
-    startedAt: "2024-01-20 09:00",
-    completedAt: "2024-01-20 09:15",
-    duration: "15 min",
-    topKeywords: [
-      { keyword: "AI automation tools", chatgpt: 1, perplexity: 2, claude: 1, gemini: 1 },
-      { keyword: "enterprise software solutions", chatgpt: 1, perplexity: 3, claude: 2, gemini: 2 },
-      { keyword: "business process automation", chatgpt: 2, perplexity: 1, claude: 1, gemini: 1 },
-    ]
-  },
-  {
-    id: "2",
-    type: "one-time" as const,
-    status: "running" as const,
-    keywordsScanned: 45,
-    startedAt: "2024-01-20 10:30",
-    duration: "Running for 12 min",
-    progress: 65
-  }
-];
+// Mock data removed - using only real Convex data
 
 export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, isOverviewMode = false }: ScansHistorySectionProps) {
   const params = useParams();
-  const projectId = params.id as string;
+  const projectId = params.id as Id<"projects">;
+  const user = useCurrentConvexUser();
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-  const filteredScans = enhancedMockScans.filter(scan => {
+  // Get real scan data from Convex
+  const { scans: realScans, isLoading, hasActiveScans } = useProjectScans(
+    projectId, 
+    user?._id as Id<"users">
+  );
+
+  // Only show real Convex scans - no fallback to mock data
+  const filteredScans = realScans.filter(scan => {
     if (typeFilter !== "all" && scan.type !== typeFilter) return false;
     if (statusFilter !== "all" && scan.status !== statusFilter) return false;
     return true;
@@ -73,6 +63,26 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
             </p>
           </div>
           <div className="flex gap-2">
+            {!isOverviewMode && (
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="h-8">
+                    <Plus className="h-4 w-4 mr-1" />
+                    New Scan
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Create New Scan</DialogTitle>
+                  </DialogHeader>
+                  <CreateScanForm 
+                    projectId={projectId}
+                    userId={user?._id as Id<"users">}
+                    onClose={() => setIsCreateDialogOpen(false)}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
             {!isOverviewMode && (
               <>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -116,14 +126,48 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {displayedScans.map((scan) => (
-            <ScanCard
-              key={scan.id}
-              scan={scan}
-              projectId={projectId}
-              onAction={handleScanAction}
-            />
-          ))}
+          {isLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="h-20 bg-muted rounded-lg"></div>
+                </div>
+              ))}
+            </div>
+          ) : displayedScans.length > 0 ? (
+            displayedScans.map((scan) => (
+              <ScanCard
+                key={scan._id}
+                scan={scan}
+                projectId={projectId}
+                onAction={handleScanAction}
+              />
+            ))
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground mb-4">No scans found</p>
+              {!isOverviewMode && user?._id && (
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Create Your First Scan
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Create New Scan</DialogTitle>
+                    </DialogHeader>
+                    <CreateScanForm 
+                      projectId={projectId}
+                      userId={user._id}
+                      onClose={() => setIsCreateDialogOpen(false)}
+                    />
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

@@ -6,28 +6,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-
-import { Keyword } from "./types";
-
-interface ScanKeywordResult {
-  keyword: string;
-  searchEngines: {
-    chatgpt: number;
-    perplexity: number;
-    claude: number;
-    gemini: number;
-  };
-  previousPositions?: {
-    chatgpt?: number;
-    perplexity?: number;
-    claude?: number;
-    gemini?: number;
-  };
-}
+import { UnifiedKeywordData } from "./keywordDataTransformers";
 
 interface KeywordsTableProps {
-  keywords?: Keyword[];
-  scanResults?: ScanKeywordResult[];
+  data: UnifiedKeywordData[];
   showChangeColumn?: boolean;
   showAvgColumn?: boolean;
   maxRows?: number;
@@ -35,8 +17,7 @@ interface KeywordsTableProps {
 }
 
 export default function KeywordsTable({ 
-  keywords, 
-  scanResults,
+  data,
   showChangeColumn = true, 
   showAvgColumn = true,
   maxRows,
@@ -55,17 +36,11 @@ export default function KeywordsTable({
     return previous - current; // Positive means improvement (went up)
   };
 
-  // Determine which data to use
-  const isUsingKeywords = keywords && keywords.length > 0;
-  const isUsingScanResults = scanResults && scanResults.length > 0;
-  
-  if (!isUsingKeywords && !isUsingScanResults) {
+  if (!data || data.length === 0) {
     return <div>No data available</div>;
   }
 
-  const displayedData = maxRows 
-    ? (isUsingKeywords ? keywords!.slice(0, maxRows) : scanResults!.slice(0, maxRows))
-    : (isUsingKeywords ? keywords! : scanResults!);
+  const displayedData = maxRows ? data.slice(0, maxRows) : data;
 
   return (
     <div className={`overflow-x-auto ${className}`}>
@@ -88,25 +63,18 @@ export default function KeywordsTable({
           </TableHeader>
           <TableBody>
             {displayedData.map((item, index) => {
-              const isKeyword = isUsingKeywords;
-              const keyword = isKeyword ? (item as Keyword) : (item as ScanKeywordResult);
-              const keywordName = isKeyword ? (item as Keyword).keyword : (item as ScanKeywordResult).keyword;
-              
-              // Calculate change for keywords or scan results
-              const change = isKeyword 
-                ? getChangeIndicator((item as Keyword).positionChange)
-                : null;
+              const change = item.positionChange ? getChangeIndicator(item.positionChange) : null;
               
               return (
-                <TableRow key={isKeyword ? (item as Keyword).id : index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
+                <TableRow key={item.id || index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
                   <TableCell className="font-medium sticky left-0 bg-background z-10">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
-                          onClick={() => openDrawer(keywordName)}
+                          onClick={() => openDrawer(item.keyword)}
                           className="text-left hover:text-primary transition-colors cursor-pointer"
                         >
-                          {keywordName}
+                          {item.keyword}
                         </button>
                       </TooltipTrigger>
                       <TooltipContent>
@@ -120,20 +88,19 @@ export default function KeywordsTable({
                   
                   {showAvgColumn && (
                     <TableCell className="text-center">
-                      {isKeyword && (
-                        <Badge 
-                          variant="outline" 
-                          className="text-xs font-light text-muted-foreground"
-                        >
-                          -
+                      {item.averageRanking ? (
+                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(Math.round(item.averageRanking))}`}>
+                          #{Math.round(item.averageRanking)}
                         </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </TableCell>
                   )}
                   
                   {showChangeColumn && (
                     <TableCell className="text-center">
-                      {isKeyword && change && (
+                      {change && (
                         <div className={`flex items-center justify-center gap-1 ${change.color}`}>
                           {change.icon}
                           <span className="text-xs font-light">{change.text}</span>
@@ -144,15 +111,16 @@ export default function KeywordsTable({
                   
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <Badge 
-                        variant="outline" 
-                        className={`text-xs font-light ${keyword.searchEngines.chatgpt === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.chatgpt)}`}
-                      >
-                        {keyword.searchEngines.chatgpt === 999 ? '-' : `#${keyword.searchEngines.chatgpt}`}
-                      </Badge>
-                      {!isKeyword && (item as ScanKeywordResult).previousPositions?.chatgpt && (
-                        <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.chatgpt, (item as ScanKeywordResult).previousPositions!.chatgpt)).color}`}>
-                          {getChangeIndicator(getPositionChange(keyword.searchEngines.chatgpt, (item as ScanKeywordResult).previousPositions!.chatgpt)).text}
+                      {item.rankings.chatgpt ? (
+                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.chatgpt)}`}>
+                          #{item.rankings.chatgpt}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                      {item.previousRankings?.chatgpt && (
+                        <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.chatgpt || 0, item.previousRankings.chatgpt)).color}`}>
+                          {getChangeIndicator(getPositionChange(item.rankings.chatgpt || 0, item.previousRankings.chatgpt)).text}
                         </span>
                       )}
                     </div>
@@ -160,15 +128,16 @@ export default function KeywordsTable({
                   
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <Badge 
-                        variant="outline" 
-                        className={`text-xs font-light ${keyword.searchEngines.perplexity === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.perplexity)}`}
-                      >
-                        {keyword.searchEngines.perplexity === 999 ? '-' : `#${keyword.searchEngines.perplexity}`}
-                      </Badge>
-                      {!isKeyword && (item as ScanKeywordResult).previousPositions?.perplexity && (
-                        <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.perplexity, (item as ScanKeywordResult).previousPositions!.perplexity)).color}`}>
-                          {getChangeIndicator(getPositionChange(keyword.searchEngines.perplexity, (item as ScanKeywordResult).previousPositions!.perplexity)).text}
+                      {item.rankings.perplexity ? (
+                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.perplexity)}`}>
+                          #{item.rankings.perplexity}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                      {item.previousRankings?.perplexity && (
+                        <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.perplexity || 0, item.previousRankings.perplexity)).color}`}>
+                          {getChangeIndicator(getPositionChange(item.rankings.perplexity || 0, item.previousRankings.perplexity)).text}
                         </span>
                       )}
                     </div>
@@ -176,15 +145,16 @@ export default function KeywordsTable({
                   
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <Badge 
-                        variant="outline" 
-                        className={`text-xs font-light ${keyword.searchEngines.claude === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.claude)}`}
-                      >
-                        {keyword.searchEngines.claude === 999 ? '-' : `#${keyword.searchEngines.claude}`}
-                      </Badge>
-                      {!isKeyword && (item as ScanKeywordResult).previousPositions?.claude && (
-                        <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.claude, (item as ScanKeywordResult).previousPositions!.claude)).color}`}>
-                          {getChangeIndicator(getPositionChange(keyword.searchEngines.claude, (item as ScanKeywordResult).previousPositions!.claude)).text}
+                      {item.rankings.claude ? (
+                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.claude)}`}>
+                          #{item.rankings.claude}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                      {item.previousRankings?.claude && (
+                        <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.claude || 0, item.previousRankings.claude)).color}`}>
+                          {getChangeIndicator(getPositionChange(item.rankings.claude || 0, item.previousRankings.claude)).text}
                         </span>
                       )}
                     </div>
@@ -192,15 +162,16 @@ export default function KeywordsTable({
                   
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <Badge 
-                        variant="outline" 
-                        className={`text-xs font-light ${keyword.searchEngines.gemini === 999 ? 'text-muted-foreground' : getRankingColor(keyword.searchEngines.gemini)}`}
-                      >
-                        {keyword.searchEngines.gemini === 999 ? '-' : `#${keyword.searchEngines.gemini}`}
-                      </Badge>
-                      {!isKeyword && (item as ScanKeywordResult).previousPositions?.gemini && (
-                        <span className={`text-xs ${getChangeIndicator(getPositionChange(keyword.searchEngines.gemini, (item as ScanKeywordResult).previousPositions!.gemini)).color}`}>
-                          {getChangeIndicator(getPositionChange(keyword.searchEngines.gemini, (item as ScanKeywordResult).previousPositions!.gemini)).text}
+                      {item.rankings.gemini ? (
+                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.gemini)}`}>
+                          #{item.rankings.gemini}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                      {item.previousRankings?.gemini && (
+                        <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.gemini || 0, item.previousRankings.gemini)).color}`}>
+                          {getChangeIndicator(getPositionChange(item.rankings.gemini || 0, item.previousRankings.gemini)).text}
                         </span>
                       )}
                     </div>

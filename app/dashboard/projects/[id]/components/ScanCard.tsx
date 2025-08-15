@@ -5,21 +5,31 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Pause, RotateCcw } from "lucide-react";
+import { Pause, RotateCcw, Clock, CheckCircle, XCircle } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
+import { useLiveScanData, useScanOperations } from "../hooks/useScanOperations";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { Id } from "../../../../../convex/_generated/dataModel";
+import { toast } from "sonner";
 
 interface ScanCardProps {
   scan: {
-    id: string;
+    id?: string;
+    _id?: Id<"projectScans">;
     type: "recurring" | "one-time";
-    status: "completed" | "running" | "failed" | "scheduled" | "paused";
-    keywordsScanned: number;
-    startedAt: string;
+    status: "completed" | "running" | "failed" | "scheduled" | "paused" | "pending";
+    keywordsScanned?: number;
+    keywords?: string[];
+    startedAt?: string;
+    createdAt?: number;
     completedAt?: string;
     avgRanking?: number;
-    duration: string;
+    duration?: string;
     progress?: number;
+    recurringInterval?: "daily" | "weekly" | "monthly";
+    nextRunAt?: number;
+    lastRunCompletedAt?: number;
     topKeywords?: Array<{
       keyword: string;
       chatgpt: number;
@@ -28,12 +38,31 @@ interface ScanCardProps {
       gemini: number;
     }>;
   };
-  projectId: string;
+  projectId: string | Id<"projects">;
   onAction?: (action: 'pause' | 'retry', scanId: string) => void;
 }
 
 export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
   const { openDrawer } = useKeywordDrawerStore();
+  const user = useCurrentConvexUser();
+  const { triggerExistingScan, pauseScan, resumeScan } = useScanOperations();
+  
+  // Get real-time scan data if this is a Convex scan
+  const scanId = scan._id as Id<"projectScans">;
+  const { 
+    latestRun, 
+    isRunning, 
+    isCompleted,
+    progress,
+    totalKeywords,
+    completedKeywords,
+    keywordResults 
+  } = useLiveScanData(scanId, user?._id as Id<"users">);
+  
+  // Determine display values (prioritize real-time data over passed props)
+  const displayProgress = latestRun?.progress ?? scan.progress ?? 0;
+  const displayStatus = latestRun?.status ?? scan.status;
+  const displayKeywordsCount = totalKeywords || scan.keywords?.length || scan.keywordsScanned || 0;
   
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -41,8 +70,20 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
       case "running": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
       case "failed": return "bg-red-500/10 text-red-600 border-red-500/20";
       case "scheduled": return "bg-yellow-500/10 text-yellow-600 border-yellow-500/20";
+      case "pending": return "bg-gray-500/10 text-gray-600 border-gray-500/20";
       case "paused": return "bg-orange-500/10 text-orange-600 border-orange-500/20";
       default: return "bg-muted text-muted-foreground";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "completed": return <CheckCircle className="h-3 w-3" />;
+      case "running": return <Clock className="h-3 w-3 animate-pulse" />;
+      case "failed": return <XCircle className="h-3 w-3" />;
+      case "scheduled": return <Clock className="h-3 w-3" />;
+      case "pending": return <Clock className="h-3 w-3" />;
+      default: return null;
     }
   };
 
@@ -54,15 +95,37 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
     }
   };
 
-  const handleActionClick = (action: 'pause' | 'retry', e: React.MouseEvent) => {
+  const handleActionClick = async (action: 'pause' | 'retry', e: React.MouseEvent) => {
     e.stopPropagation();
-    onAction?.(action, scan.id);
+    
+    if (!scanId || !user?._id) return;
+    
+    try {
+      let result;
+      
+      if (action === 'retry') {
+        result = await triggerExistingScan(scanId);
+      } else if (action === 'pause') {
+        result = await pauseScan(scanId);
+      }
+      
+      if (result?.success) {
+        toast.success(result.message || "Action completed successfully");
+      } else {
+        toast.error(result?.error || "Failed to perform action");
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred");
+    }
+    
+    // Fallback to passed onAction if available
+    onAction?.(action, scan.id || scanId);
   };
 
   return (
     <Card
       className="cursor-pointer hover:shadow-md transition-shadow duration-200 relative overflow-hidden border-[1px] border-accent/40 hover:border-accent/90 border-dashed bg-gradient-to-t from-accent/0 to-accent/5"
-      onClick={() => window.location.href = `/dashboard/projects/${projectId}/scans/${scan.id}`}
+      onClick={() => window.location.href = `/dashboard/projects/${projectId}/scans/${scan._id || scan.id}`}
     >
       <CardContent className="p-0 relative">
         <div className="p-4">
@@ -72,49 +135,64 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
               <div className="flex items-center gap-3 mb-2">
                 <Badge
                   variant="outline"
-                  className={`text-xs font-light ${getStatusColor(scan.status)}`}
+                  className={`text-xs font-light ${getStatusColor(displayStatus)} flex items-center gap-1`}
                 >
-                  {scan.status}
+                  {getStatusIcon(displayStatus)}
+                  {displayStatus}
                 </Badge>
                 <Badge
                   variant="outline"
                   className={`text-xs font-light ${getTypeColor(scan.type)}`}
                 >
                   {scan.type}
+                  {scan.recurringInterval && ` (${scan.recurringInterval})`}
                 </Badge>
               </div>
 
               {/* Description */}
               <div className="mb-3">
                 <p className="text-sm text-muted-foreground font-light">
-                  Scan executed for project
+                  {displayStatus === "running" ? "Scan in progress..." : 
+                   displayStatus === "completed" ? "Scan completed" :
+                   displayStatus === "failed" ? "Scan failed" :
+                   displayStatus === "scheduled" ? "Next scan scheduled" :
+                   displayStatus === "pending" ? "Scan pending..." :
+                   "Scan executed for project"}
                 </p>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                  <span>{scan.keywordsScanned} keywords</span>
+                  <span>{displayKeywordsCount} keywords</span>
                   {scan.avgRanking && <span>Avg rank #{scan.avgRanking}</span>}
-                  <span>{scan.duration}</span>
+                  {displayStatus === "running" && completedKeywords > 0 && (
+                    <span>{completedKeywords}/{totalKeywords} completed</span>
+                  )}
+                  {scan.nextRunAt && displayStatus === "scheduled" && (
+                    <span>Next: {new Date(scan.nextRunAt).toLocaleDateString()}</span>
+                  )}
+                  {scan.duration && <span>{scan.duration}</span>}
                 </div>
               </div>
             </div>
 
             {/* Right section - Action button */}
             <div className="ml-4">
-              {scan.status === "running" && (
+              {displayStatus === "running" && (
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 w-8 p-0"
                   onClick={(e) => handleActionClick('pause', e)}
+                  title="Pause scan"
                 >
                   <Pause className="h-4 w-4" />
                 </Button>
               )}
-              {(scan.status === "completed" || scan.status === "failed") && (
+              {(displayStatus === "completed" || displayStatus === "failed" || displayStatus === "scheduled") && (
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 w-8 p-0"
                   onClick={(e) => handleActionClick('retry', e)}
+                  title="Run scan again"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>
@@ -123,19 +201,19 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
           </div>
 
           {/* Progress bar for running scans */}
-          {scan.status === "running" && scan.progress && (
+          {displayStatus === "running" && (
             <div className="mb-3">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>Progress</span>
-                <span>{scan.progress}%</span>
+                <span>{displayProgress}%</span>
               </div>
-              <Progress value={scan.progress} className="h-1" />
+              <Progress value={displayProgress} className="h-1" />
             </div>
           )}
         </div>
 
         {/* Table preview */}
-        {scan.topKeywords && scan.topKeywords.length > 0 && (
+        {((scan.topKeywords && scan.topKeywords.length > 0) || (keywordResults && keywordResults.length > 0)) && (
           <div className="border-t border-border px-2">
             <Table>
               <TableHeader>
@@ -148,53 +226,82 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {scan.topKeywords.slice(0, 3).map((keyword, index) => (
-                  <TableRow key={index} className="border-b border-border/50">
-                    <TableCell className="py-2 text-xs font-medium">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDrawer(keyword.keyword);
-                        }}
-                        className="truncate block max-w-[250px] text-left hover:text-primary transition-colors cursor-pointer"
-                      >
-                        {keyword.keyword}
-                      </button>
-                    </TableCell>
-                    <TableCell className="py-2 text-center">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.chatgpt)}`}
-                      >
-                        {keyword.chatgpt}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-2 text-center">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.perplexity)}`}
-                      >
-                        {keyword.perplexity}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-2 text-center">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.claude)}`}
-                      >
-                        {keyword.claude}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-2 text-center">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.gemini)}`}
-                      >
-                        {keyword.gemini}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {(() => {
+                  // Use real keyword results if available, otherwise fall back to mock data
+                  const displayKeywords = keywordResults && keywordResults.length > 0
+                    ? keywordResults.slice(0, 3).map(kr => ({
+                        keyword: kr.keyword,
+                        chatgpt: kr.projectRankForKeyword?.chatgpt || null,
+                        perplexity: kr.projectRankForKeyword?.perplexity || null,
+                        claude: kr.projectRankForKeyword?.claude || null,
+                        gemini: kr.projectRankForKeyword?.gemini || null,
+                      }))
+                    : scan.topKeywords?.slice(0, 3) || [];
+
+                  return displayKeywords.map((keyword, index) => (
+                    <TableRow key={index} className="border-b border-border/50">
+                      <TableCell className="py-2 text-xs font-medium">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDrawer(keyword.keyword);
+                          }}
+                          className="truncate block max-w-[250px] text-left hover:text-primary transition-colors cursor-pointer"
+                        >
+                          {keyword.keyword}
+                        </button>
+                      </TableCell>
+                      <TableCell className="py-2 text-center">
+                        {keyword.chatgpt ? (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.chatgpt)}`}
+                          >
+                            {keyword.chatgpt}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-center">
+                        {keyword.perplexity ? (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.perplexity)}`}
+                          >
+                            {keyword.perplexity}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-center">
+                        {keyword.claude ? (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.claude)}`}
+                          >
+                            {keyword.claude}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-center">
+                        {keyword.gemini ? (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs px-1.5 py-0.5 ${getRankingColor(keyword.gemini)}`}
+                          >
+                            {keyword.gemini}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ));
+                })()}
               </TableBody>
             </Table>
           </div>
@@ -203,7 +310,7 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
         {/* Gradient blur effect across entire card */}
 
       </CardContent>
-      {scan.topKeywords && scan.topKeywords.length > 0 && (
+      {((scan.topKeywords && scan.topKeywords.length > 0) || (keywordResults && keywordResults.length > 0)) && (
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-background/95 via-background/60 to-transparent" />
         </div>
