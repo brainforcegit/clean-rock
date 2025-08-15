@@ -6,20 +6,6 @@ export const commonFields = {
     status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed"), v.literal("scheduled")), // Operation state: pending/running/completed/failed/scheduled
 }
 
-// Mock authentication users - for development/demo purposes
-export const authUsersTableFields = {
-    email: v.string(), // User email address
-    passwordHash: v.string(), // Hashed password for authentication
-    firstName: v.string(), // User's first name
-    lastName: v.string(), // User's last name
-    subscriptionTier: v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise")), // Subscription plan
-    subscriptionStatus: v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired")), // Subscription state
-    creditsAvailable: v.number(), // Available credits for current cycle
-    creditsConsumed: v.number(), // Credits consumed this cycle
-    lifetimeCreditsUsed: v.number(), // Total credits used across all time
-    lastLogin: v.optional(v.number()), // Last login timestamp
-}
-
 
 
 // User account management - stores user profiles and billing information
@@ -106,8 +92,6 @@ export default defineSchema({
     users: defineTable(usersTableFields)
         .index("by_email", ["email"])
         .index("by_django_user_id", ["djangoUserId"]),
-    authUsers: defineTable(authUsersTableFields)
-        .index("by_email", ["email"]),
     projects: defineTable(projectsTableFields).index("by_user", ["userId"]),
     projectScans: defineTable(projectScanTableFields).index("by_user", ["userId"]).index("by_project", ["projectId"]),
     projectScanRuns: defineTable(projectScanRunsTableFields)
