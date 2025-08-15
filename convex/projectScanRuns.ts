@@ -391,14 +391,20 @@ export const processKeywordEngine = internalAction({
       const currentYear = new Date().getFullYear();
       const prompt = `Do a search for the top 20 companies/websites/apps/tools/services for "${keyword}" in ${currentYear}? Please provide a numbered list of companies. Make the company names/websites bolded so they appear bold.`;
 
-      // Call DataForSEO API
-      const response = await callDataForSEOAPI(aiEngine, prompt, config);
+      // Call DataForSEO API with resilient error handling
+      const apiResponse = await callDataForSEOAPI(aiEngine, prompt, config);
+      
+      if (!apiResponse.success) {
+        // Handle DataForSEO API failure
+        throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
+      }
       
       // Parse company rankings from response
-      const { rankings, sources } = parseCompanyRankings(response);
+      const { rankings, sources } = parseCompanyRankings(apiResponse.data);
       
       // Find project's rank in the results using LLM-based detection
-      const projectRank = await findProjectRank(rankings, projectName);
+      const rankResult = await findProjectRank(rankings, projectName);
+      const projectRank = rankResult.position;
       
       // Get scan run details for the mutation
       const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
@@ -408,7 +414,12 @@ export const processKeywordEngine = internalAction({
         throw new Error("Scan run not found");
       }
 
-      // Create keyword scan result
+      // Create keyword scan result with comprehensive error tracking
+      const errorMessages = [];
+      if (rankResult.error) {
+        errorMessages.push(`Company detection: ${rankResult.error}`);
+      }
+      
       const keywordScanId = await ctx.runMutation(internal.keywordScans.createKeywordScanInternal, {
         userId: scanRunDetails.userId,
         projectId: scanRunDetails.projectId,
@@ -419,8 +430,8 @@ export const processKeywordEngine = internalAction({
         rankings,
         projectRank: projectRank ?? undefined,
         sources,
-        cost: response.cost || 0,
-        error: "",
+        cost: apiResponse.cost || 0,
+        error: errorMessages.length > 0 ? errorMessages.join('; ') : "",
       });
 
       // Add keyword scan ID to the scan run's results array
@@ -466,51 +477,94 @@ export const processKeywordEngine = internalAction({
   },
 });
 
-// DataForSEO API call function
+// DataForSEO API call function with resilient error handling
 const callDataForSEOAPI = async (
   engine: AIEngine,
   prompt: string,
   config: typeof AI_ENGINE_CONFIGS[AIEngine]
-) => {
-  // Map our engine names to DataForSEO API paths
-  const enginePaths = {
-    chatgpt: "chat_gpt",
-    claude: "claude",
-    gemini: "gemini", 
-    perplexity: "perplexity"
-  } as const;
-  
-  const enginePath = enginePaths[engine];
-  const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${enginePath}/llm_responses/live`;
-  
-  const credentials = btoa(
-    `${process.env.DATAFORSEO_USERNAME}:${process.env.DATAFORSEO_PASSWORD}`
-  );
+): Promise<{ success: boolean; data?: any; error?: string; cost?: number }> => {
+  try {
+    // Map our engine names to DataForSEO API paths
+    const enginePaths = {
+      chatgpt: "chat_gpt",
+      claude: "claude",
+      gemini: "gemini", 
+      perplexity: "perplexity"
+    } as const;
+    
+    const enginePath = enginePaths[engine];
+    const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${enginePath}/llm_responses/live`;
+    
+    const credentials = btoa(
+      `${process.env.DATAFORSEO_USERNAME}:${process.env.DATAFORSEO_PASSWORD}`
+    );
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Basic ${credentials}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify([{
-      user_prompt: prompt,
-      ...config,
-    }]),
-  });
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([{
+        user_prompt: prompt,
+        ...config,
+      }]),
+    });
 
-  if (!response.ok) {
-    throw new Error(`DataForSEO API Error: ${response.status} ${response.statusText}`);
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => 'Unknown response error');
+      return {
+        success: false,
+        error: `DataForSEO API Error: ${response.status} ${response.statusText} - ${errorText}`,
+        cost: 0
+      };
+    }
+
+    const data = await response.json();
+    
+    // Validate basic response structure with graceful handling
+    if (!data.tasks?.[0]) {
+      return {
+        success: false,
+        error: "DataForSEO API returned no tasks",
+        cost: data.cost || 0
+      };
+    }
+
+    const task = data.tasks[0];
+    
+    // Check for API-level errors
+    if (task.status_code !== 20000) {
+      return {
+        success: false,
+        error: `DataForSEO API task failed: ${task.status_message || 'Unknown error'}`,
+        cost: task.cost || 0
+      };
+    }
+
+    // Validate result structure
+    if (!task.result?.[0]?.items?.[0]?.sections) {
+      return {
+        success: false,
+        error: "DataForSEO API returned empty or invalid response structure",
+        cost: task.cost || 0
+      };
+    }
+
+    return {
+      success: true,
+      data: data,
+      cost: task.cost || 0
+    };
+
+  } catch (error) {
+    console.error(`DataForSEO API call failed for ${engine}:`, error);
+    return {
+      success: false,
+      error: `Network or parsing error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      cost: 0
+    };
   }
-
-  const data = await response.json();
-  
-  // Validate response structure
-  if (!data.tasks?.[0]?.result?.[0]?.items?.[0]?.sections) {
-    throw new Error("Invalid API response structure");
-  }
-
-  return data;
 };
 
 // Parse company rankings from DataForSEO response
@@ -570,15 +624,33 @@ const cleanCompanyName = (name: string): string => {
     .trim();
 };
 
-// Find project's rank in rankings array using LLM-based detection
-const findProjectRank = async (rankings: string[], projectName: string): Promise<number | null> => {
+// Find project's rank in rankings array using LLM-based detection (resilient)
+const findProjectRank = async (rankings: string[], projectName: string): Promise<{ position: number | null; error?: string }> => {
   try {
-    const response = await callOpenRouterForCompanyDetection(rankings, projectName);
-    return response;
+    const llmResponse = await callOpenRouterForCompanyDetection(rankings, projectName);
+    
+    if (llmResponse.success) {
+      return {
+        position: llmResponse.position || null,
+        error: undefined
+      };
+    } else {
+      console.log(`LLM detection failed: ${llmResponse.error}, falling back to regex`);
+      // Fallback to regex when LLM fails
+      const regexPosition = findProjectRankRegex(rankings, projectName);
+      return {
+        position: regexPosition,
+        error: `LLM detection failed (${llmResponse.error}), used regex fallback`
+      };
+    }
   } catch (error) {
-    console.error("Error in LLM-based company detection, falling back to regex:", error);
+    console.error("Unexpected error in company detection, falling back to regex:", error);
     // Fallback to original regex approach
-    return findProjectRankRegex(rankings, projectName);
+    const regexPosition = findProjectRankRegex(rankings, projectName);
+    return {
+      position: regexPosition,
+      error: `Unexpected error in LLM detection, used regex fallback: ${error instanceof Error ? error.message : 'Unknown error'}`
+    };
   }
 };
 
@@ -596,12 +668,13 @@ const findProjectRankRegex = (rankings: string[], projectName: string): number |
   return null; // Not found in rankings
 };
 
-// Call OpenRouter with Gemini 2.0 Flash for company detection
+// Call OpenRouter with Gemini 2.0 Flash for company detection (resilient)
 const callOpenRouterForCompanyDetection = async (
   rankings: string[], 
   projectName: string
-): Promise<number | null> => {
-  const prompt = `You are an expert at identifying company mentions in search result lists. 
+): Promise<{ success: boolean; position?: number; error?: string; reasoning?: string }> => {
+  try {
+    const prompt = `You are an expert at identifying company mentions in search result lists. 
 I will provide you with:
 1. A list of companies/websites/tools from search results
 2. A target company name to find
@@ -615,77 +688,109 @@ Target company to find: "${projectName}"
 
 Look for exact matches, partial matches, abbreviations, or any reasonable variation of the company name.`;
 
-  const tools = [
-    {
-      type: "function",
-      function: {
-        name: "report_company_position",
-        description: "Report whether the target company was found in the list and its position",
-        parameters: {
-          type: "object",
-          properties: {
-            found: {
-              type: "boolean",
-              description: "Whether the target company was found in the list"
+    const tools = [
+      {
+        type: "function",
+        function: {
+          name: "report_company_position",
+          description: "Report whether the target company was found in the list and its position",
+          parameters: {
+            type: "object",
+            properties: {
+              found: {
+                type: "boolean",
+                description: "Whether the target company was found in the list"
+              },
+              position: {
+                type: "number",
+                description: "The 1-based position of the company in the list (only if found is true)"
+              },
+              reasoning: {
+                type: "string", 
+                description: "Brief explanation of why you identified this match or why it wasn't found"
+              }
             },
-            position: {
-              type: "number",
-              description: "The 1-based position of the company in the list (only if found is true)"
-            },
-            reasoning: {
-              type: "string", 
-              description: "Brief explanation of why you identified this match or why it wasn't found"
-            }
-          },
-          required: ["found", "reasoning"],
-          additionalProperties: false
+            required: ["found", "reasoning"],
+            additionalProperties: false
+          }
         }
       }
+    ];
+
+    const apiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.0-flash-001',
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        tools: tools,
+        tool_choice: { type: "function", function: { name: "report_company_position" } },
+        temperature: 0.1,
+        max_tokens: 1000
+      }),
+    });
+
+    if (!apiResponse.ok) {
+      const errorText = await apiResponse.text().catch(() => 'Unknown response error');
+      return {
+        success: false,
+        error: `OpenRouter API Error: ${apiResponse.status} ${apiResponse.statusText} - ${errorText}`
+      };
     }
-  ];
 
-  const apiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'google/gemini-2.0-flash-exp',
-      messages: [
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      tools: tools,
-      tool_choice: { type: "function", function: { name: "report_company_position" } },
-      temperature: 0.1,
-      max_tokens: 1000
-    }),
-  });
-
-  if (!apiResponse.ok) {
-    throw new Error(`OpenRouter API Error: ${apiResponse.status} ${apiResponse.statusText}`);
-  }
-
-  const data = await apiResponse.json();
-  
-  // Extract the function call result
-  const message = data.choices?.[0]?.message;
-  if (message?.tool_calls?.[0]?.function?.arguments) {
-    const result = JSON.parse(message.tool_calls[0].function.arguments);
-    console.log(`Company detection for "${projectName}": found=${result.found}, position=${result.position}, reasoning=${result.reasoning}`);
+    const data = await apiResponse.json();
     
-    if (result.found && result.position) {
-      return result.position;
+    // Check for API-level errors
+    if (data.error) {
+      return {
+        success: false,
+        error: `OpenRouter API returned error: ${data.error.message || 'Unknown error'}`
+      };
     }
+
+    // Extract the function call result
+    const message = data.choices?.[0]?.message;
+    if (!message?.tool_calls?.[0]?.function?.arguments) {
+      return {
+        success: false,
+        error: "OpenRouter API did not return expected function call response"
+      };
+    }
+
+    try {
+      const result = JSON.parse(message.tool_calls[0].function.arguments);
+      console.log(`Company detection for "${projectName}": found=${result.found}, position=${result.position}, reasoning=${result.reasoning}`);
+      
+      return {
+        success: true,
+        position: result.found && result.position ? result.position : undefined,
+        reasoning: result.reasoning
+      };
+    } catch (parseError) {
+      return {
+        success: false,
+        error: `Failed to parse OpenRouter function call response: ${parseError instanceof Error ? parseError.message : 'Unknown parsing error'}`
+      };
+    }
+
+  } catch (error) {
+    console.error(`OpenRouter API call failed for "${projectName}":`, error);
+    return {
+      success: false,
+      error: `Network or request error: ${error instanceof Error ? error.message : 'Unknown error'}`
+    };
   }
-  
-  return null; // Not found
 };
 
-// Test function for LLM-based company detection
+// Test function for resilient company detection
 export const testCompanyDetection = action({
   args: {
     rankings: v.array(v.string()),
@@ -696,9 +801,13 @@ export const testCompanyDetection = action({
       const result = await findProjectRank(rankings, projectName);
       return {
         success: true,
-        found: result !== null,
-        position: result,
-        message: result ? `Found "${projectName}" at position ${result}` : `"${projectName}" not found in rankings`
+        found: result.position !== null,
+        position: result.position,
+        error: result.error,
+        message: result.position 
+          ? `Found "${projectName}" at position ${result.position}` 
+          : `"${projectName}" not found in rankings`,
+        details: result.error ? `Warning: ${result.error}` : undefined
       };
     } catch (error) {
       return {

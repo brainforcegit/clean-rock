@@ -105,10 +105,13 @@ The AI search landscape represents a massive opportunity:
 - **Function Calling**: Structured JSON responses with position, found status, and reasoning
 - **Robust Fallback**: Automatic regex fallback if OpenRouter API is unavailable
 - **Cost Optimization**: Only calls LLM when needed, minimal token usage
+- **Resilient Architecture**: Individual API failures don't stop entire scans
 - **Examples**:
   - ✅ Matches "slides.stream" with "Slide Stream - AI Presentations"
   - ✅ Identifies "OpenAI" in "Open AI Technologies Inc."
   - ✅ Handles domain variations like "company.com" vs "Company"
+  - ✅ Graceful degradation: Falls back to regex on API failures
+  - ✅ Error tracking: Logs all failure modes with detailed error messages
 
 ### 🎯 Competitive Advantages
 
@@ -441,6 +444,7 @@ The DataForSEO AI Optimization API integration provides real-time ranking data a
 - **Source Attribution**: URL tracking for ranking verification
 - **Clean Data Processing**: Removes formatting artifacts and ensures consistent company names
 - **LLM-Based Company Detection**: Uses Gemini 2.0 Flash for intelligent company mention detection with regex fallback
+- **Resilient Error Handling**: Individual failures don't stop entire scans, comprehensive error tracking
 
 ### Technical Implementation Details
 
