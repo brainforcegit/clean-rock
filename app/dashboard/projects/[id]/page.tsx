@@ -13,6 +13,7 @@ import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
 import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
 import { useRankingTrends } from "./logic/useRankingTrends";
+import { useAnalyticsData } from "./logic/useAnalyticsData";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -99,11 +100,7 @@ const searchEngineData = [
   { engine: 'Gemini', ranking: 2.3, color: '#8b5cf6' },
 ];
 
-const rankingDistributionData = [
-  { position: '1-3', count: 30, percentage: 67, color: '#10b981' },
-  { position: '4-6', count: 11, percentage: 24, color: '#f59e0b' },
-  { position: '7-10', count: 4, percentage: 9, color: '#ef4444' },
-];
+// Removed dummy ranking distribution data - now using live data from useAnalyticsData hook
 
 export default function ProjectDetailPage() {
   const params = useParams();
@@ -121,6 +118,16 @@ export default function ProjectDetailPage() {
 
   // Get live ranking trends data
   const { chartData, availableEngines, yAxisRange, isLoading: trendsLoading, hasData: trendsHasData } = useRankingTrends(projectId, timeFilter);
+
+  // Get live analytics data
+  const {
+    rankingDistributionData,
+    keywordsGrowthData,
+    growthYAxisRange,
+    isLoading: analyticsLoading,
+    distributionHasData,
+    growthHasData
+  } = useAnalyticsData(projectId, timeFilter);
 
   // Loading state
   if (project === undefined) {
@@ -191,7 +198,11 @@ export default function ProjectDetailPage() {
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             rankingDistributionData={rankingDistributionData}
-            rankingTrendData={chartData}
+            keywordsGrowthData={keywordsGrowthData}
+            growthYAxisRange={growthYAxisRange}
+            isLoading={analyticsLoading}
+            distributionHasData={distributionHasData}
+            growthHasData={growthHasData}
           />
           
           <ScansHistorySection 

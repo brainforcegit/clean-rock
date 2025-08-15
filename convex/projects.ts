@@ -614,3 +614,209 @@ export const updateProjectKeywords = mutation({
     return { keywords: cleanKeywords };
   },
 });
+
+// Get ranking distribution data for analytics (based on keyword average rankings)
+export const getProjectRankingDistribution = query({
+  args: { 
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    days: v.optional(v.number()) // Keep for compatibility but calculate from all data
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get all completed keyword scans for this project
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("projectId"), args.projectId),
+          q.eq(q.field("status"), "completed")
+        )
+      )
+      .collect();
+
+    // Group by keyword and calculate average rankings
+    const keywordAverages = new Map<string, {
+      chatgpt: number[];
+      perplexity: number[];
+      claude: number[];
+      gemini: number[];
+    }>();
+
+    // Collect rankings by keyword
+    keywordScans.forEach(scan => {
+      if (!scan.projectRankForKeyword) return;
+      
+      if (!keywordAverages.has(scan.keyword)) {
+        keywordAverages.set(scan.keyword, {
+          chatgpt: [],
+          perplexity: [],
+          claude: [],
+          gemini: []
+        });
+      }
+
+      const keywordData = keywordAverages.get(scan.keyword)!;
+      
+      if (scan.projectRankForKeyword.chatgpt) {
+        keywordData.chatgpt.push(scan.projectRankForKeyword.chatgpt);
+      }
+      if (scan.projectRankForKeyword.perplexity) {
+        keywordData.perplexity.push(scan.projectRankForKeyword.perplexity);
+      }
+      if (scan.projectRankForKeyword.claude) {
+        keywordData.claude.push(scan.projectRankForKeyword.claude);
+      }
+      if (scan.projectRankForKeyword.gemini) {
+        keywordData.gemini.push(scan.projectRankForKeyword.gemini);
+      }
+    });
+
+    // Calculate one overall average ranking per keyword (across all search engines)
+    const keywordAverageRankings: number[] = [];
+    
+    keywordAverages.forEach((rankings, keyword) => {
+      // Collect all rankings for this keyword across all engines
+      const allRankingsForKeyword: number[] = [];
+      
+      const engines = ['chatgpt', 'perplexity', 'claude', 'gemini'] as const;
+      engines.forEach(engine => {
+        if (rankings[engine].length > 0) {
+          // Add the average for this engine to the keyword's overall rankings
+          const engineAverage = rankings[engine].reduce((sum, rank) => sum + rank, 0) / rankings[engine].length;
+          allRankingsForKeyword.push(engineAverage);
+        }
+      });
+      
+      // Calculate overall average for this keyword across all engines it has data for
+      if (allRankingsForKeyword.length > 0) {
+        const keywordOverallAverage = allRankingsForKeyword.reduce((sum, rank) => sum + rank, 0) / allRankingsForKeyword.length;
+        keywordAverageRankings.push(Math.round(keywordOverallAverage));
+      }
+    });
+
+    // Group average rankings into buckets
+    const buckets = {
+      "1-3": 0,
+      "4-6": 0, 
+      "7-10": 0,
+      "11-15": 0,
+      "16-20": 0,
+      "20+": 0
+    };
+
+    keywordAverageRankings.forEach(avgRank => {
+      if (avgRank >= 1 && avgRank <= 3) buckets["1-3"]++;
+      else if (avgRank >= 4 && avgRank <= 6) buckets["4-6"]++;
+      else if (avgRank >= 7 && avgRank <= 10) buckets["7-10"]++;
+      else if (avgRank >= 11 && avgRank <= 15) buckets["11-15"]++;
+      else if (avgRank >= 16 && avgRank <= 20) buckets["16-20"]++;
+      else buckets["20+"]++;
+    });
+
+    const totalAverages = keywordAverageRankings.length;
+    
+    // Convert to chart format with percentages
+    const distributionData = Object.entries(buckets).map(([position, count]) => ({
+      position,
+      count,
+      percentage: totalAverages > 0 ? Math.round((count / totalAverages) * 100) : 0,
+      color: getPositionColor(position)
+    })).filter(item => item.count > 0); // Only show buckets with data
+
+    return {
+      distributionData,
+      totalRankings: totalAverages,
+      hasData: totalAverages > 0,
+      totalKeywords: keywordAverages.size,
+      totalEngineAverages: totalAverages
+    };
+  },
+});
+
+// Get keywords scanning activity for analytics
+export const getProjectKeywordsGrowth = query({
+  args: { 
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    days: v.optional(v.number()) // Keep for compatibility but don't use
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get all scan runs for this project
+    const scanRuns = await ctx.db
+      .query("projectScanRuns")
+      .filter((q) => q.eq(q.field("projectId"), args.projectId))
+      .order("asc")
+      .collect();
+
+    // Get all completed keyword scans for this project
+    const allKeywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("projectId"), args.projectId),
+          q.eq(q.field("status"), "completed")
+        )
+      )
+      .collect();
+
+    // Create growth data showing cumulative totals by scan run
+    const growthData = scanRuns.map((run, index) => {
+      // Count keyword scans for this specific run
+      const keywordScansForRun = allKeywordScans.filter(
+        scan => scan.projectScanRunId === run._id
+      ).length;
+
+      return {
+        date: `Scan ${index + 1}`, // X-axis: Scan run number
+        keywords: keywordScansForRun, // Y-axis: Number of keywords processed in this scan
+        scans: 1
+      };
+    }).filter(data => data.keywords > 0); // Only show scans that processed keywords
+
+    // Calculate Y-axis range
+    const keywordCounts = growthData.map(d => d.keywords);
+    const minKeywords = keywordCounts.length > 0 ? Math.min(...keywordCounts) : 0;
+    const maxKeywords = keywordCounts.length > 0 ? Math.max(...keywordCounts) : 0;
+    
+    // Add some padding around the range
+    const range = maxKeywords - minKeywords;
+    const padding = Math.max(1, Math.ceil(range * 0.1)); // 10% padding
+    
+    return {
+      growthData,
+      yAxisRange: {
+        min: Math.max(0, minKeywords - padding),
+        max: maxKeywords + padding
+      },
+      hasData: growthData.length > 0,
+      totalDataPoints: growthData.length,
+      totalKeywordScans: allKeywordScans.length,
+      totalScanRuns: scanRuns.length
+    };
+  },
+});
+
+// Helper function to get color for ranking position buckets
+const getPositionColor = (position: string): string => {
+  switch (position) {
+    case "1-3": return "#10b981"; // Green - excellent
+    case "4-6": return "#3b82f6"; // Blue - good  
+    case "7-10": return "#f59e0b"; // Orange - okay
+    case "11-15": return "#ef4444"; // Red - poor
+    case "16-20": return "#8b5cf6"; // Purple - very poor
+    case "20+": return "#6b7280"; // Gray - very poor
+    default: return "#6b7280";
+  }
+};

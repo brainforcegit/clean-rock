@@ -45,7 +45,7 @@ export default function ScanDetailPage() {
     completedKeywords
   } = useLiveScanData(
     (isDeleting || isDeleted) ? undefined : scanId, 
-    (isDeleting || isDeleted || !user?._id) ? undefined : user._id as Id<"users">
+    (isDeleting || isDeleted || !user?._id) ? undefined : user._id!
   );
   
   // Handle deletion state (show immediate redirect message)

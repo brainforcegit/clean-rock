@@ -350,7 +350,7 @@ digital transformation`}
               const keywordsWithRankings = transformedKeywords
                 .filter(k => k.hasRankingData && k.currentRanking)
                 .sort((a, b) => (a.currentRanking || Infinity) - (b.currentRanking || Infinity))
-                .slice(0, 5);
+                .slice(0, 3);
 
               if (keywordsWithRankings.length === 0) {
                 return (
