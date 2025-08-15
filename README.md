@@ -100,6 +100,16 @@ The AI search landscape represents a massive opportunity:
 - **Trend Analysis**: Long-term ranking pattern identification
 - **Performance Optimization**: AI search optimization recommendations
 
+#### 🤖 LLM-Enhanced Company Detection (August 2025)
+- **Intelligent Matching**: Gemini 2.0 Flash via OpenRouter identifies company mentions that regex might miss
+- **Function Calling**: Structured JSON responses with position, found status, and reasoning
+- **Robust Fallback**: Automatic regex fallback if OpenRouter API is unavailable
+- **Cost Optimization**: Only calls LLM when needed, minimal token usage
+- **Examples**:
+  - ✅ Matches "slides.stream" with "Slide Stream - AI Presentations"
+  - ✅ Identifies "OpenAI" in "Open AI Technologies Inc."
+  - ✅ Handles domain variations like "company.com" vs "Company"
+
 ### 🎯 Competitive Advantages
 
 airank.so differentiates from existing AI tracking tools through:
@@ -430,6 +440,7 @@ The DataForSEO AI Optimization API integration provides real-time ranking data a
 - **20 Company Limit**: Increased from 10 to capture comprehensive market landscape
 - **Source Attribution**: URL tracking for ranking verification
 - **Clean Data Processing**: Removes formatting artifacts and ensures consistent company names
+- **LLM-Based Company Detection**: Uses Gemini 2.0 Flash for intelligent company mention detection with regex fallback
 
 ### Technical Implementation Details
 

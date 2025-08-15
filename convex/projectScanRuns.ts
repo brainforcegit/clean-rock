@@ -397,8 +397,8 @@ export const processKeywordEngine = internalAction({
       // Parse company rankings from response
       const { rankings, sources } = parseCompanyRankings(response);
       
-      // Find project's rank in the results
-      const projectRank = findProjectRank(rankings, projectName);
+      // Find project's rank in the results using LLM-based detection
+      const projectRank = await findProjectRank(rankings, projectName);
       
       // Get scan run details for the mutation
       const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
@@ -570,8 +570,20 @@ const cleanCompanyName = (name: string): string => {
     .trim();
 };
 
-// Find project's rank in rankings array
-const findProjectRank = (rankings: string[], projectName: string): number | null => {
+// Find project's rank in rankings array using LLM-based detection
+const findProjectRank = async (rankings: string[], projectName: string): Promise<number | null> => {
+  try {
+    const response = await callOpenRouterForCompanyDetection(rankings, projectName);
+    return response;
+  } catch (error) {
+    console.error("Error in LLM-based company detection, falling back to regex:", error);
+    // Fallback to original regex approach
+    return findProjectRankRegex(rankings, projectName);
+  }
+};
+
+// Fallback regex-based detection (original implementation)
+const findProjectRankRegex = (rankings: string[], projectName: string): number | null => {
   const lowerProjectName = projectName.toLowerCase();
   
   for (let i = 0; i < rankings.length; i++) {
@@ -583,6 +595,120 @@ const findProjectRank = (rankings: string[], projectName: string): number | null
   
   return null; // Not found in rankings
 };
+
+// Call OpenRouter with Gemini 2.0 Flash for company detection
+const callOpenRouterForCompanyDetection = async (
+  rankings: string[], 
+  projectName: string
+): Promise<number | null> => {
+  const prompt = `You are an expert at identifying company mentions in search result lists. 
+I will provide you with:
+1. A list of companies/websites/tools from search results
+2. A target company name to find
+
+Your task is to determine if the target company is mentioned in the list and return its position.
+
+Company list (1-indexed):
+${rankings.map((company, index) => `${index + 1}. ${company}`).join('\n')}
+
+Target company to find: "${projectName}"
+
+Look for exact matches, partial matches, abbreviations, or any reasonable variation of the company name.`;
+
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "report_company_position",
+        description: "Report whether the target company was found in the list and its position",
+        parameters: {
+          type: "object",
+          properties: {
+            found: {
+              type: "boolean",
+              description: "Whether the target company was found in the list"
+            },
+            position: {
+              type: "number",
+              description: "The 1-based position of the company in the list (only if found is true)"
+            },
+            reasoning: {
+              type: "string", 
+              description: "Brief explanation of why you identified this match or why it wasn't found"
+            }
+          },
+          required: ["found", "reasoning"],
+          additionalProperties: false
+        }
+      }
+    }
+  ];
+
+  const apiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'google/gemini-2.0-flash-exp',
+      messages: [
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      tools: tools,
+      tool_choice: { type: "function", function: { name: "report_company_position" } },
+      temperature: 0.1,
+      max_tokens: 1000
+    }),
+  });
+
+  if (!apiResponse.ok) {
+    throw new Error(`OpenRouter API Error: ${apiResponse.status} ${apiResponse.statusText}`);
+  }
+
+  const data = await apiResponse.json();
+  
+  // Extract the function call result
+  const message = data.choices?.[0]?.message;
+  if (message?.tool_calls?.[0]?.function?.arguments) {
+    const result = JSON.parse(message.tool_calls[0].function.arguments);
+    console.log(`Company detection for "${projectName}": found=${result.found}, position=${result.position}, reasoning=${result.reasoning}`);
+    
+    if (result.found && result.position) {
+      return result.position;
+    }
+  }
+  
+  return null; // Not found
+};
+
+// Test function for LLM-based company detection
+export const testCompanyDetection = action({
+  args: {
+    rankings: v.array(v.string()),
+    projectName: v.string(),
+  },
+  handler: async (_ctx, { rankings, projectName }) => {
+    try {
+      const result = await findProjectRank(rankings, projectName);
+      return {
+        success: true,
+        found: result !== null,
+        position: result,
+        message: result ? `Found "${projectName}" at position ${result}` : `"${projectName}" not found in rankings`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+        message: "Failed to detect company"
+      };
+    }
+  },
+});
 
 // Cleanup function to delete all scan runs for a user
 export const deleteAllScanRuns = mutation({
