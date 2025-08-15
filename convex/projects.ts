@@ -463,10 +463,10 @@ const fillMissingRankings = (trendData: any[]) => {
 
     return {
       date: formatDateForChart(filled.date),
-      ChatGPT: filled.rawAverages.chatgpt,
-      Perplexity: filled.rawAverages.perplexity,
-      Claude: filled.rawAverages.claude,
-      Gemini: filled.rawAverages.gemini,
+      ChatGPT: filled.rawAverages.chatgpt ? Math.min(filled.rawAverages.chatgpt, 20) : null, // Cap at 20
+      Perplexity: filled.rawAverages.perplexity ? Math.min(filled.rawAverages.perplexity, 20) : null,
+      Claude: filled.rawAverages.claude ? Math.min(filled.rawAverages.claude, 20) : null,
+      Gemini: filled.rawAverages.gemini ? Math.min(filled.rawAverages.gemini, 20) : null,
       keywords: filled.keywordCount
     };
   });
