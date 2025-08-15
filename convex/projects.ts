@@ -197,6 +197,123 @@ export const getProjectKeywords = query({
   },
 });
 
+// Get aggregated keyword data from all scan runs
+export const getProjectKeywordsAggregated = query({
+  args: { 
+    projectId: v.id("projects"),
+    userId: v.id("users") 
+  },
+  handler: async (ctx, args) => {
+    // Get the project to access its keywords
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get all keyword scans for this project that are completed
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("projectId"), args.projectId),
+          q.eq(q.field("status"), "completed")
+        )
+      )
+      .collect();
+
+    // Aggregate data by keyword
+    const keywordMap = new Map<string, {
+      keyword: string;
+      scanCount: number;
+      totalRankings: {
+        chatgpt: number[];
+        perplexity: number[];
+        claude: number[];
+        gemini: number[];
+      };
+      averageRankings: {
+        chatgpt: number | null;
+        perplexity: number | null;
+        claude: number | null;
+        gemini: number | null;
+      };
+      hasRankingData: boolean;
+    }>();
+
+    // Initialize all project keywords
+    project.keywords.forEach(keyword => {
+      keywordMap.set(keyword, {
+        keyword,
+        scanCount: 0,
+        totalRankings: {
+          chatgpt: [],
+          perplexity: [],
+          claude: [],
+          gemini: []
+        },
+        averageRankings: {
+          chatgpt: null,
+          perplexity: null,
+          claude: null,
+          gemini: null
+        },
+        hasRankingData: false
+      });
+    });
+
+    // Aggregate rankings from all scans
+    keywordScans.forEach(scan => {
+      const keywordData = keywordMap.get(scan.keyword);
+      if (keywordData && scan.projectRankForKeyword) {
+        keywordData.scanCount++;
+        keywordData.hasRankingData = true;
+
+        // Add rankings to arrays
+        if (scan.projectRankForKeyword.chatgpt) {
+          keywordData.totalRankings.chatgpt.push(scan.projectRankForKeyword.chatgpt);
+        }
+        if (scan.projectRankForKeyword.perplexity) {
+          keywordData.totalRankings.perplexity.push(scan.projectRankForKeyword.perplexity);
+        }
+        if (scan.projectRankForKeyword.claude) {
+          keywordData.totalRankings.claude.push(scan.projectRankForKeyword.claude);
+        }
+        if (scan.projectRankForKeyword.gemini) {
+          keywordData.totalRankings.gemini.push(scan.projectRankForKeyword.gemini);
+        }
+      }
+    });
+
+    // Calculate averages
+    keywordMap.forEach(keywordData => {
+      // Calculate average for each search engine
+      keywordData.averageRankings.chatgpt = keywordData.totalRankings.chatgpt.length > 0 
+        ? Math.round(keywordData.totalRankings.chatgpt.reduce((sum, rank) => sum + rank, 0) / keywordData.totalRankings.chatgpt.length)
+        : null;
+      
+      keywordData.averageRankings.perplexity = keywordData.totalRankings.perplexity.length > 0
+        ? Math.round(keywordData.totalRankings.perplexity.reduce((sum, rank) => sum + rank, 0) / keywordData.totalRankings.perplexity.length)
+        : null;
+      
+      keywordData.averageRankings.claude = keywordData.totalRankings.claude.length > 0
+        ? Math.round(keywordData.totalRankings.claude.reduce((sum, rank) => sum + rank, 0) / keywordData.totalRankings.claude.length)
+        : null;
+      
+      keywordData.averageRankings.gemini = keywordData.totalRankings.gemini.length > 0
+        ? Math.round(keywordData.totalRankings.gemini.reduce((sum, rank) => sum + rank, 0) / keywordData.totalRankings.gemini.length)
+        : null;
+    });
+
+    // Return the aggregated data
+    return Array.from(keywordMap.values()).map(keywordData => ({
+      keyword: keywordData.keyword,
+      hasRankingData: keywordData.hasRankingData,
+      scanCount: keywordData.scanCount,
+      searchEngines: keywordData.averageRankings
+    }));
+  },
+});
+
 // Get keyword scan history for trend analysis
 export const getKeywordHistory = query({
   args: { 

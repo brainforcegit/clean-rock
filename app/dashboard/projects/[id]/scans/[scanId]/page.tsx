@@ -11,8 +11,8 @@ import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
 import KeywordsTable from "../../components/KeywordsTable";
-import { transformConvexKeywordToUnified } from "../../components/keywordDataTransformers";
-import { useLiveScanData, useScanOperations } from "../../hooks/useScanOperations";
+import { transformConvexKeywordToUnified } from "../../logic/keywordDataTransformers";
+import { useLiveScanData, useScanOperations } from "../../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";
@@ -99,18 +99,29 @@ export default function ScanDetailPage() {
     ? Math.round((latestRun.completedAt - latestRun.startedAt) / 60000) 
     : null;
   
-  // Calculate average ranking from keyword results
-  const avgRanking = keywordResults.length > 0 
-    ? keywordResults.reduce((sum, kr) => {
+  // Calculate average ranking from keyword results (sum of all valid rankings / count of valid rankings)
+  const avgRanking = (() => {
+    if (keywordResults.length === 0) return 0;
+    
+    const allValidRankings: number[] = [];
+    
+    keywordResults.forEach(kr => {
+      if (kr.projectRankForKeyword) {
         const ranks = [
-          kr.projectRankForKeyword?.chatgpt,
-          kr.projectRankForKeyword?.perplexity, 
-          kr.projectRankForKeyword?.claude,
-          kr.projectRankForKeyword?.gemini
+          kr.projectRankForKeyword.chatgpt,
+          kr.projectRankForKeyword.perplexity, 
+          kr.projectRankForKeyword.claude,
+          kr.projectRankForKeyword.gemini
         ].filter((rank): rank is number => rank !== undefined && rank > 0);
-        return sum + (ranks.length > 0 ? ranks.reduce((a, b) => a + b, 0) / ranks.length : 0);
-      }, 0) / keywordResults.length
-    : 0;
+        
+        allValidRankings.push(...ranks);
+      }
+    });
+    
+    return allValidRankings.length > 0 
+      ? allValidRankings.reduce((sum, rank) => sum + rank, 0) / allValidRankings.length
+      : 0;
+  })();
   
   // Convert keyword results to unified format for KeywordsTable
   const unifiedKeywordData = keywordResults.map((kr, index) => 

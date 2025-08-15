@@ -193,8 +193,6 @@ export default function ProjectDetailPage() {
           />
           
           <KeywordTab 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
             isOverviewMode={true}
           />
           
@@ -215,8 +213,6 @@ export default function ProjectDetailPage() {
         
         <TabsContent value="keywords" className="space-y-6 mt-6">
           <KeywordTab 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
             isOverviewMode={false}
           />
         </TabsContent>

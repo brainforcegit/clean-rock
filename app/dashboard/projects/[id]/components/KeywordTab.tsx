@@ -14,18 +14,16 @@ import { Filter, TrendingUp, TrendingDown, Edit3, Upload, AlertCircle } from "lu
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getRankingColor } from "@/lib/ranking-utils";
 import KeywordsTable from "./KeywordsTable";
-import { transformKeywordToUnified } from "./keywordDataTransformers";
-import { useProjectKeywords } from "../hooks/useProjectKeywords";
+import { transformKeywordToUnified } from "../logic/keywordDataTransformers";
+import { useProjectKeywords } from "../logic/useProjectKeywords";
 import { Id } from "../../../../../convex/_generated/dataModel";
 
 interface KeywordTabProps {
-  timeFilter: string;
-  setTimeFilter: (value: string) => void;
   isOverviewMode?: boolean;
 }
 
 
-export default function KeywordTab({ timeFilter, setTimeFilter, isOverviewMode = false }: KeywordTabProps) {
+export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) {
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   
@@ -121,19 +119,31 @@ export default function KeywordTab({ timeFilter, setTimeFilter, isOverviewMode =
 
   // Transform Convex data to match the expected format
   const transformedKeywords = keywordsData?.map((item, index) => {
+    // Calculate overall average ranking for this keyword
+    const validRankings = [
+      item.searchEngines.chatgpt,
+      item.searchEngines.perplexity,
+      item.searchEngines.claude,
+      item.searchEngines.gemini
+    ].filter((rank): rank is number => rank !== null);
+    
+    const averageRanking = validRankings.length > 0 
+      ? validRankings.reduce((sum, rank) => sum + rank, 0) / validRankings.length 
+      : undefined;
+
     return {
       id: `${projectId}-${index}`,
       keyword: item.keyword,
-      currentRanking: 999, // Show "-" for now since we don't have ranking data
+      currentRanking: averageRanking,
       previousRanking: undefined,
-      positionChange: 0,
+      positionChange: undefined, // No change data for aggregated view
       searchEngines: {
-        chatgpt: item.hasRankingData && item.searchEngines.chatgpt ? item.searchEngines.chatgpt : 999,
-        perplexity: item.hasRankingData && item.searchEngines.perplexity ? item.searchEngines.perplexity : 999,
-        claude: item.hasRankingData && item.searchEngines.claude ? item.searchEngines.claude : 999,
-        gemini: item.hasRankingData && item.searchEngines.gemini ? item.searchEngines.gemini : 999,
+        chatgpt: item.searchEngines.chatgpt,
+        perplexity: item.searchEngines.perplexity,
+        claude: item.searchEngines.claude,
+        gemini: item.searchEngines.gemini,
       },
-      lastUpdated: "No data",
+      lastUpdated: item.scanCount > 0 ? `${item.scanCount} scans` : "No data",
       hasRankingData: item.hasRankingData
     };
   }) || [];
@@ -172,20 +182,9 @@ export default function KeywordTab({ timeFilter, setTimeFilter, isOverviewMode =
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-light">
-              Keyword Rankings ({transformedKeywords.length})
+              Project Keywords ({transformedKeywords.length})
             </CardTitle>
             <div className="flex gap-2">
-              <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7d">Last 7 days</SelectItem>
-                  <SelectItem value="30d">Last 30 days</SelectItem>
-                  <SelectItem value="90d">Last 90 days</SelectItem>
-                  <SelectItem value="1y">Last year</SelectItem>
-                </SelectContent>
-              </Select>
               {!isOverviewMode && (
                 <>
                   <Button variant="outline" size="sm" className="h-8 text-xs font-light">
@@ -346,10 +345,38 @@ digital transformation`}
             <CardTitle className="text-base font-light">Top Performing Keywords</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5">
-            <div className="text-center py-4 text-muted-foreground">
-              <p className="text-sm">No ranking data available</p>
-              <p className="text-xs">Run a scan to see keyword performance</p>
-            </div>
+            {(() => {
+              // Get keywords with ranking data and sort by average ranking (lower is better)
+              const keywordsWithRankings = transformedKeywords
+                .filter(k => k.hasRankingData && k.currentRanking)
+                .sort((a, b) => (a.currentRanking || Infinity) - (b.currentRanking || Infinity))
+                .slice(0, 5);
+
+              if (keywordsWithRankings.length === 0) {
+                return (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <p className="text-sm">No ranking data available</p>
+                    <p className="text-xs">Run a scan to see keyword performance</p>
+                  </div>
+                );
+              }
+
+              return keywordsWithRankings.map((keyword, index) => (
+                <div key={keyword.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-b-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
+                      <span className="text-xs font-medium text-primary">#{index + 1}</span>
+                    </div>
+                    <span className="text-sm font-medium truncate max-w-[200px]">{keyword.keyword}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className={`text-xs font-light ${getRankingColor(Math.round(keyword.currentRanking || 0))}`}>
+                      Avg #{Math.round(keyword.currentRanking || 0)}
+                    </Badge>
+                  </div>
+                </div>
+              ));
+            })()}
           </CardContent>
         </Card>
       )}

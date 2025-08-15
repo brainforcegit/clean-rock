@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Pause, RotateCcw, Clock, CheckCircle, XCircle } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import { useLiveScanData, useScanOperations } from "../hooks/useScanOperations";
+import { useLiveScanData, useScanOperations } from "../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";

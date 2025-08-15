@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Play, Clock, Repeat } from "lucide-react";
-import { useScanOperations } from "../hooks/useScanOperations";
+import { useScanOperations } from "../logic/useScanOperations";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";

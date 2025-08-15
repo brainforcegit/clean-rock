@@ -22,16 +22,30 @@ export interface UnifiedKeywordData {
 
 // Transform legacy Keyword type to unified format
 export function transformKeywordToUnified(keyword: Keyword): UnifiedKeywordData {
+  // Convert large/invalid numbers to null to display as "-"
+  const cleanRanking = (rank: number | null | undefined) => {
+    if (!rank || rank >= 999) return null;
+    return rank;
+  };
+
+  const rankings = {
+    chatgpt: cleanRanking(keyword.searchEngines.chatgpt),
+    perplexity: cleanRanking(keyword.searchEngines.perplexity),
+    claude: cleanRanking(keyword.searchEngines.claude),
+    gemini: cleanRanking(keyword.searchEngines.gemini),
+  };
+
+  // Calculate average only from valid rankings
+  const validRankings = Object.values(rankings).filter((rank): rank is number => rank !== null);
+  const averageRanking = validRankings.length > 0 
+    ? validRankings.reduce((sum, rank) => sum + rank, 0) / validRankings.length 
+    : undefined;
+
   return {
     id: keyword.id,
     keyword: keyword.keyword,
-    rankings: {
-      chatgpt: keyword.searchEngines.chatgpt || null,
-      perplexity: keyword.searchEngines.perplexity || null,
-      claude: keyword.searchEngines.claude || null,
-      gemini: keyword.searchEngines.gemini || null,
-    },
-    averageRanking: keyword.currentRanking || undefined,
+    rankings,
+    averageRanking,
     positionChange: keyword.positionChange || undefined,
   };
 }

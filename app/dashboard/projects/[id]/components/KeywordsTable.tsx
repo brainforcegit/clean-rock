@@ -100,11 +100,13 @@ export default function KeywordsTable({
                   
                   {showChangeColumn && (
                     <TableCell className="text-center">
-                      {change && (
+                      {item.positionChange !== undefined && change ? (
                         <div className={`flex items-center justify-center gap-1 ${change.color}`}>
                           {change.icon}
                           <span className="text-xs font-light">{change.text}</span>
                         </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </TableCell>
                   )}

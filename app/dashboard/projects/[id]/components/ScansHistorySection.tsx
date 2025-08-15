@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus } from "lucide-react";
 import ScanCard from "./ScanCard";
 import CreateScanForm from "./CreateScanForm";
-import { useProjectScans } from "../hooks/useScanOperations";
+import { useProjectScans } from "../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
 

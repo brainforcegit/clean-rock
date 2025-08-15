@@ -8,9 +8,9 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 export function useProjectKeywords(projectId: Id<"projects">) {
   const user = useCurrentConvexUser();
   
-  // Query to get keywords with ranking data
+  // Query to get keywords with aggregated ranking data from all scans
   const keywordsData = useQuery(
-    api.projects.getProjectKeywords,
+    api.projects.getProjectKeywordsAggregated,
     user?._id ? { projectId, userId: user._id } : "skip"
   );
 
