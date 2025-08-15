@@ -16,10 +16,10 @@ interface AnalyticsSectionProps {
   }>;
   rankingTrendData: Array<{
     date: string;
-    ChatGPT: number;
-    Perplexity: number;
-    Claude: number;
-    Gemini: number;
+    ChatGPT: number | null;
+    Perplexity: number | null;
+    Claude: number | null;
+    Gemini: number | null;
     keywords: number;
   }>;
 }

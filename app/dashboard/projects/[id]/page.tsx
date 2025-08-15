@@ -12,6 +12,7 @@ import KeywordTab from "./components/KeywordTab";
 import AnalyticsSection from "./components/AnalyticsSection";
 import ScansHistorySection from "./components/ScansHistorySection";
 import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
+import { useRankingTrends } from "./logic/useRankingTrends";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -89,24 +90,7 @@ const dummyScans: Scan[] = [
   }
 ];
 
-// Chart data (raw rankings - lower is better)
-const rawRankingData = [
-  { date: 'Jan 1', ChatGPT: 4.2, Perplexity: 4.8, Claude: 3.9, Gemini: 4.6, keywords: 42 },
-  { date: 'Jan 8', ChatGPT: 3.1, Perplexity: 3.9, Claude: 2.8, Gemini: 3.4, keywords: 43 },
-  { date: 'Jan 15', ChatGPT: 2.3, Perplexity: 3.2, Claude: 2.1, Gemini: 2.9, keywords: 44 },
-  { date: 'Jan 22', ChatGPT: 1.8, Perplexity: 2.9, Claude: 1.6, Gemini: 2.2, keywords: 45 },
-  { date: 'Jan 29', ChatGPT: 1.2, Perplexity: 2.1, Claude: 1.0, Gemini: 1.8, keywords: 45 },
-  { date: 'Feb 5', ChatGPT: 1.1, Perplexity: 1.9, Claude: 1.0, Gemini: 1.5, keywords: 45 },
-];
-
-// Transform rankings so lower rankings appear higher on chart (invert for display)
-const rankingTrendData = rawRankingData.map(item => ({
-  ...item,
-  ChatGPT: 6 - item.ChatGPT,
-  Perplexity: 6 - item.Perplexity,
-  Claude: 6 - item.Claude,
-  Gemini: 6 - item.Gemini,
-}));
+// Dummy data removed - using live data from Convex
 
 const searchEngineData = [
   { engine: 'ChatGPT', ranking: 2.1, color: '#10b981' },
@@ -134,6 +118,9 @@ export default function ProjectDetailPage() {
     api.projects.getProject,
     user?._id ? { projectId } : "skip"
   );
+
+  // Get live ranking trends data
+  const { chartData, availableEngines, isLoading: trendsLoading, hasData: trendsHasData } = useRankingTrends(projectId, timeFilter);
 
   // Loading state
   if (project === undefined) {
@@ -189,7 +176,10 @@ export default function ProjectDetailPage() {
           <RankingPerformanceChart 
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
-            rankingTrendData={rankingTrendData}
+            rankingTrendData={chartData}
+            availableEngines={availableEngines}
+            isLoading={trendsLoading}
+            hasData={trendsHasData}
           />
           
           <KeywordTab 
@@ -200,7 +190,7 @@ export default function ProjectDetailPage() {
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             rankingDistributionData={rankingDistributionData}
-            rankingTrendData={rankingTrendData}
+            rankingTrendData={chartData}
           />
           
           <ScansHistorySection 

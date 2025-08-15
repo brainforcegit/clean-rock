@@ -13,12 +13,15 @@ interface RankingPerformanceChartProps {
   setTimeFilter: (value: string) => void;
   rankingTrendData: Array<{
     date: string;
-    ChatGPT: number;
-    Perplexity: number;
-    Claude: number;
-    Gemini: number;
+    ChatGPT: number | null;
+    Perplexity: number | null;
+    Claude: number | null;
+    Gemini: number | null;
     keywords: number;
   }>;
+  availableEngines: string[];
+  isLoading?: boolean;
+  hasData?: boolean;
 }
 
 const chartConfig = {
@@ -43,7 +46,10 @@ const chartConfig = {
 export default function RankingPerformanceChart({ 
   timeFilter, 
   setTimeFilter, 
-  rankingTrendData 
+  rankingTrendData,
+  availableEngines,
+  isLoading = false,
+  hasData = false
 }: RankingPerformanceChartProps) {
   const [chartType, setChartType] = useState<"bar" | "line">("bar");
   return (
@@ -92,7 +98,24 @@ export default function RankingPerformanceChart({
         </div>
       </CardHeader>
       <CardContent className="pl-0">
-        <ChartContainer config={chartConfig} className="h-[300px] aspect-auto">
+        {isLoading ? (
+          <div className="h-[300px] flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-pulse">
+                <div className="h-4 bg-muted rounded w-32 mx-auto mb-2"></div>
+                <div className="h-3 bg-muted rounded w-24 mx-auto"></div>
+              </div>
+            </div>
+          </div>
+        ) : !hasData ? (
+          <div className="h-[300px] flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-muted-foreground mb-2">No ranking data available</p>
+              <p className="text-sm text-muted-foreground">Run some scans to see ranking trends</p>
+            </div>
+          </div>
+        ) : (
+          <ChartContainer config={chartConfig} className="h-[300px] aspect-auto">
           {chartType === "bar" ? (
             <BarChart 
               data={rankingTrendData} 
@@ -152,30 +175,38 @@ export default function RankingPerformanceChart({
                   />
                 } 
               />
-              <Bar 
-                dataKey="ChatGPT" 
-                fill="url(#gradientChatGPT)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-              <Bar 
-                dataKey="Perplexity" 
-                fill="url(#gradientPerplexity)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-              <Bar 
-                dataKey="Claude" 
-                fill="url(#gradientClaude)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
-              <Bar 
-                dataKey="Gemini" 
-                fill="url(#gradientGemini)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={18}
-              />
+              {availableEngines.includes("ChatGPT") && (
+                <Bar 
+                  dataKey="ChatGPT" 
+                  fill="url(#gradientChatGPT)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={18}
+                />
+              )}
+              {availableEngines.includes("Perplexity") && (
+                <Bar 
+                  dataKey="Perplexity" 
+                  fill="url(#gradientPerplexity)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={18}
+                />
+              )}
+              {availableEngines.includes("Claude") && (
+                <Bar 
+                  dataKey="Claude" 
+                  fill="url(#gradientClaude)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={18}
+                />
+              )}
+              {availableEngines.includes("Gemini") && (
+                <Bar 
+                  dataKey="Gemini" 
+                  fill="url(#gradientGemini)"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={18}
+                />
+              )}
             </BarChart>
           ) : (
             <LineChart 
@@ -212,57 +243,80 @@ export default function RankingPerformanceChart({
                   />
                 } 
               />
-              <Line 
-                dataKey="ChatGPT" 
-                stroke="hsl(210 40% 75%)"
-                strokeWidth={3}
-                dot={{ fill: "hsl(210 40% 75%)", strokeWidth: 0, r: 4 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line 
-                dataKey="Perplexity" 
-                stroke="hsl(270 30% 65%)"
-                strokeWidth={3}
-                dot={{ fill: "hsl(270 30% 65%)", strokeWidth: 0, r: 4 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line 
-                dataKey="Claude" 
-                stroke="hsl(45 50% 70%)"
-                strokeWidth={3}
-                dot={{ fill: "hsl(45 50% 70%)", strokeWidth: 0, r: 4 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
-              <Line 
-                dataKey="Gemini" 
-                stroke="hsl(340 35% 65%)"
-                strokeWidth={3}
-                dot={{ fill: "hsl(340 35% 65%)", strokeWidth: 0, r: 4 }}
-                activeDot={{ r: 6, strokeWidth: 0 }}
-              />
+              {availableEngines.includes("ChatGPT") && (
+                <Line 
+                  dataKey="ChatGPT" 
+                  stroke="hsl(210 40% 75%)"
+                  strokeWidth={3}
+                  dot={{ fill: "hsl(210 40% 75%)", strokeWidth: 0, r: 4 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                  connectNulls={false}
+                />
+              )}
+              {availableEngines.includes("Perplexity") && (
+                <Line 
+                  dataKey="Perplexity" 
+                  stroke="hsl(270 30% 65%)"
+                  strokeWidth={3}
+                  dot={{ fill: "hsl(270 30% 65%)", strokeWidth: 0, r: 4 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                  connectNulls={false}
+                />
+              )}
+              {availableEngines.includes("Claude") && (
+                <Line 
+                  dataKey="Claude" 
+                  stroke="hsl(45 50% 70%)"
+                  strokeWidth={3}
+                  dot={{ fill: "hsl(45 50% 70%)", strokeWidth: 0, r: 4 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                  connectNulls={false}
+                />
+              )}
+              {availableEngines.includes("Gemini") && (
+                <Line 
+                  dataKey="Gemini" 
+                  stroke="hsl(340 35% 65%)"
+                  strokeWidth={3}
+                  dot={{ fill: "hsl(340 35% 65%)", strokeWidth: 0, r: 4 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                  connectNulls={false}
+                />
+              )}
             </LineChart>
           )}
-        </ChartContainer>
+          </ChartContainer>
+        )}
         
-        {/* Custom Legend */}
-        <div className="flex items-center justify-center gap-6 pt-4">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(210 40% 75%)" }}></div>
-            <span className="text-sm text-muted-foreground">ChatGPT</span>
+        {/* Dynamic Legend - Only show engines with data */}
+        {hasData && (
+          <div className="flex items-center justify-center gap-6 pt-4">
+            {availableEngines.includes("ChatGPT") && (
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(210 40% 75%)" }}></div>
+                <span className="text-sm text-muted-foreground">ChatGPT</span>
+              </div>
+            )}
+            {availableEngines.includes("Perplexity") && (
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(270 30% 65%)" }}></div>
+                <span className="text-sm text-muted-foreground">Perplexity</span>
+              </div>
+            )}
+            {availableEngines.includes("Claude") && (
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 50% 70%)" }}></div>
+                <span className="text-sm text-muted-foreground">Claude</span>
+              </div>
+            )}
+            {availableEngines.includes("Gemini") && (
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(340 35% 65%)" }}></div>
+                <span className="text-sm text-muted-foreground">Gemini</span>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(270 30% 65%)" }}></div>
-            <span className="text-sm text-muted-foreground">Perplexity</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 50% 70%)" }}></div>
-            <span className="text-sm text-muted-foreground">Claude</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(340 35% 65%)" }}></div>
-            <span className="text-sm text-muted-foreground">Gemini</span>
-          </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );

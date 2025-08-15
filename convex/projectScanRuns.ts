@@ -80,7 +80,7 @@ const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectSca
     // Get the latest scan run to determine actual status
     const latestRun = await ctx.db
       .query("projectScanRuns")
-      .withIndex("by_project_scan", (q) => q.eq("projectScanId", scanId))
+      .withIndex("by_project_scan", (q: any) => q.eq("projectScanId", scanId))
       .order("desc")
       .first();
 

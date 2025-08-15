@@ -1,4 +1,4 @@
-import { Keyword } from "./types";
+import { Keyword } from "../components/types";
 
 // Unified keyword interface for consistent display
 export interface UnifiedKeywordData {

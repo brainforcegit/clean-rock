@@ -314,6 +314,172 @@ export const getProjectKeywordsAggregated = query({
   },
 });
 
+// Get ranking trends for project dashboard chart
+export const getProjectRankingTrends = query({
+  args: { 
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    days: v.optional(v.number()) // Number of days to look back, default 30
+  },
+  handler: async (ctx, args) => {
+    // Verify project access
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    const daysBack = args.days || 30;
+    const startDate = Date.now() - (daysBack * 24 * 60 * 60 * 1000);
+
+    // Get all completed keyword scans for this project in the time range
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("projectId"), args.projectId),
+          q.eq(q.field("status"), "completed"),
+          q.gte(q.field("completedAt"), startDate)
+        )
+      )
+      .collect();
+
+    // Group scans by date and calculate averages
+    const dateGroups = new Map<string, {
+      date: string;
+      rankings: {
+        chatgpt: number[];
+        perplexity: number[];
+        claude: number[];
+        gemini: number[];
+      };
+      keywordCount: number;
+    }>();
+
+    keywordScans.forEach(scan => {
+      if (!scan.completedAt || !scan.projectRankForKeyword) return;
+
+      // Format date to group by day (YYYY-MM-DD)
+      const date = new Date(scan.completedAt).toISOString().split('T')[0];
+      
+      if (!dateGroups.has(date)) {
+        dateGroups.set(date, {
+          date,
+          rankings: {
+            chatgpt: [],
+            perplexity: [],
+            claude: [],
+            gemini: []
+          },
+          keywordCount: 0
+        });
+      }
+
+      const group = dateGroups.get(date)!;
+      group.keywordCount++;
+
+      // Add rankings to arrays
+      if (scan.projectRankForKeyword.chatgpt) {
+        group.rankings.chatgpt.push(scan.projectRankForKeyword.chatgpt);
+      }
+      if (scan.projectRankForKeyword.perplexity) {
+        group.rankings.perplexity.push(scan.projectRankForKeyword.perplexity);
+      }
+      if (scan.projectRankForKeyword.claude) {
+        group.rankings.claude.push(scan.projectRankForKeyword.claude);
+      }
+      if (scan.projectRankForKeyword.gemini) {
+        group.rankings.gemini.push(scan.projectRankForKeyword.gemini);
+      }
+    });
+
+    // Calculate daily averages and handle missing data
+    const trendData = Array.from(dateGroups.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(group => {
+        const averages = {
+          chatgpt: group.rankings.chatgpt.length > 0 
+            ? group.rankings.chatgpt.reduce((sum, rank) => sum + rank, 0) / group.rankings.chatgpt.length
+            : null,
+          perplexity: group.rankings.perplexity.length > 0
+            ? group.rankings.perplexity.reduce((sum, rank) => sum + rank, 0) / group.rankings.perplexity.length
+            : null,
+          claude: group.rankings.claude.length > 0
+            ? group.rankings.claude.reduce((sum, rank) => sum + rank, 0) / group.rankings.claude.length
+            : null,
+          gemini: group.rankings.gemini.length > 0
+            ? group.rankings.gemini.reduce((sum, rank) => sum + rank, 0) / group.rankings.gemini.length
+            : null,
+        };
+
+        return {
+          date: group.date,
+          rawAverages: averages,
+          keywordCount: group.keywordCount,
+          hasData: Object.values(averages).some(val => val !== null)
+        };
+      });
+
+    // Fill missing values with smart interpolation/averaging
+    const filledData = fillMissingRankings(trendData);
+
+    return {
+      trends: filledData,
+      totalDataPoints: trendData.length,
+      hasAnyData: trendData.some(d => d.hasData)
+    };
+  },
+});
+
+// Helper function to intelligently fill missing ranking data
+const fillMissingRankings = (trendData: any[]) => {
+  if (trendData.length === 0) return [];
+
+  return trendData.map((dataPoint, index) => {
+    const filled = { ...dataPoint };
+    
+    // For each search engine, fill missing values
+    (['chatgpt', 'perplexity', 'claude', 'gemini'] as const).forEach(engine => {
+      if (filled.rawAverages[engine] === null) {
+        // Strategy 1: Use global average for this engine if available
+        const allValues = trendData
+          .map(d => d.rawAverages[engine])
+          .filter((val): val is number => val !== null);
+        
+        if (allValues.length > 0) {
+          filled.rawAverages[engine] = allValues.reduce((sum, val) => sum + val, 0) / allValues.length;
+        } else {
+          // Strategy 2: Use average of other engines for this date
+          const otherEngineValues = Object.entries(filled.rawAverages)
+            .filter(([key, val]) => key !== engine && val !== null)
+            .map(([_, val]) => val as number);
+          
+          if (otherEngineValues.length > 0) {
+            filled.rawAverages[engine] = otherEngineValues.reduce((sum, val) => sum + val, 0) / otherEngineValues.length;
+          }
+          // If no data at all, leave as null and chart will handle it
+        }
+      }
+    });
+
+    return {
+      date: formatDateForChart(filled.date),
+      ChatGPT: filled.rawAverages.chatgpt,
+      Perplexity: filled.rawAverages.perplexity,
+      Claude: filled.rawAverages.claude,
+      Gemini: filled.rawAverages.gemini,
+      keywords: filled.keywordCount
+    };
+  });
+};
+
+// Helper to format date for chart display
+const formatDateForChart = (dateString: string): string => {
+  const date = new Date(dateString);
+  const month = date.toLocaleString('en-US', { month: 'short' });
+  const day = date.getDate();
+  return `${month} ${day}`;
+};
+
 // Get keyword scan history for trend analysis
 export const getKeywordHistory = query({
   args: { 

@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import { UnifiedKeywordData } from "./keywordDataTransformers";
+import { UnifiedKeywordData } from "../logic/keywordDataTransformers";
 
 interface KeywordsTableProps {
   data: UnifiedKeywordData[];
