@@ -144,6 +144,15 @@ export const createScanRun = mutation({
       keywordScanResults: [],
     });
 
+    // Update parent scan to add this run to the runs array
+    const parentScan = await ctx.db.get(args.projectScanId);
+    if (parentScan) {
+      const currentRuns = parentScan.runs || [];
+      await ctx.db.patch(args.projectScanId, {
+        runs: [...currentRuns, runId],
+      });
+    }
+
     return runId;
   },
 });
@@ -177,6 +186,15 @@ export const createScanRunInternal = internalMutation({
       startedAt: currentTime,
       keywordScanResults: [],
     });
+
+    // Update parent scan to add this run to the runs array
+    const parentScan = await ctx.db.get(args.projectScanId);
+    if (parentScan) {
+      const currentRuns = parentScan.runs || [];
+      await ctx.db.patch(args.projectScanId, {
+        runs: [...currentRuns, runId],
+      });
+    }
 
     return runId;
   },
@@ -316,7 +334,7 @@ export const processScanRun = internalAction({
               keyword,
               engine,
               projectName: project.name,
-              totalOperations: keywords.length, // Pass correct total operations count
+              totalOperations: totalOperations, // Pass correct total operations count
             }
           );
         });
@@ -584,6 +602,7 @@ export const deleteAllScanRuns = mutation({
     return { deleted: scanRuns.length };
   },
 });
+
 
 // Helper function to update scan progress synchronously
 const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectScanRuns">, totalOperations: number) => {

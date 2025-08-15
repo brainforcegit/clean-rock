@@ -134,6 +134,14 @@ export const triggerScanRun = action({
         throw new Error("Scan not found");
       }
 
+      // For one-time scans, check if a run already exists
+      if (scan.type === "one-time") {
+        const existingRuns = scan.runs || [];
+        if (existingRuns.length > 0) {
+          throw new Error("One-time scan can only be run once. Create a new scan for another run.");
+        }
+      }
+
       // Update scan to running status
       await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
         scanId,
@@ -319,6 +327,7 @@ export const deleteAllProjectScans = mutation({
     return { deleted: scans.length };
   },
 });
+
 
 // Helper function to calculate next run time
 const calculateNextRunTime = (

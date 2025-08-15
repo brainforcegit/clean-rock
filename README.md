@@ -83,6 +83,7 @@ The AI search landscape represents a massive opportunity:
 - **Comprehensive Results**: Keyword-by-keyword breakdowns with position changes
 - **Historical Data**: Track ranking changes over time with atomic timestamp handling
 - **Race Condition Prevention**: Bulletproof concurrent processing with single completion updates
+- **Architecture Compliance**: One-time scans limited to single run, recurring scans support multiple runs
 
 ### ✅ DataForSEO API Integration (IMPLEMENTED)
 - **✅ Full Platform Support**: ChatGPT, Claude, Gemini, Perplexity
@@ -478,6 +479,19 @@ const RATE_LIMITS = {
 
 ### Data Structure & Schema
 
+#### Database Architecture (August 2025 Updates)
+The scan management system follows a clear hierarchical structure:
+
+**One-time Scans**: 1 projectScan → 1 run
+- Each one-time scan can only be executed once
+- For additional scans, create a new projectScan
+- Prevents accidental duplicate executions
+
+**Recurring Scans**: 1 projectScan → multiple runs  
+- Single parent scan with sequential runs (runNumber: 1, 2, 3...)
+- Automatic scheduling via cron jobs
+- Historical tracking under unified scan configuration
+
 #### Keyword Scan Results
 ```typescript
 keywordScans: {
@@ -497,11 +511,18 @@ keywordScans: {
 #### Scan Run Management
 ```typescript
 projectScanRuns: {
+  runNumber: number,            // Sequential run number per projectScan
   progress: number,             // 0-100 completion percentage
   status: "pending" | "running" | "completed" | "failed",
   keywordScanResults: Id<"keywordScans">[],  // All result IDs
   startedAt: number,
   completedAt?: number
+}
+
+projectScans: {
+  type: "one-time" | "recurring",
+  runs: Id<"projectScanRuns">[],     // Historical scan executions
+  status: "pending" | "running" | "completed" | "failed" | "scheduled"
 }
 ```
 
