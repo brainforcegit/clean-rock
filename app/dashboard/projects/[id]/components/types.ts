@@ -15,16 +15,17 @@ export interface ProjectDetails {
 export interface Keyword {
   id: string;
   keyword: string;
-  currentRanking: number;
+  currentRanking?: number;
   previousRanking?: number;
-  positionChange: number;
+  positionChange?: number;
   searchEngines: {
-    chatgpt: number;
-    perplexity: number;
-    claude: number;
-    gemini: number;
+    chatgpt: number | null;
+    perplexity: number | null;
+    claude: number | null;
+    gemini: number | null;
   };
   lastUpdated: string;
+  hasRankingData?: boolean;
 }
 
 export interface Scan {

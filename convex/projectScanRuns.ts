@@ -276,6 +276,48 @@ export const getScanRun = query({
   },
 });
 
+// Get all scan runs for a project
+export const getProjectScanRuns = query({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { projectId, userId }): Promise<Doc<"projectScanRuns">[]> => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    return await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .order("desc")
+      .collect();
+  },
+});
+
+// Get latest scan run for a project
+export const getLatestScanRun = query({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { projectId, userId }): Promise<Doc<"projectScanRuns"> | null> => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    return await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .order("desc")
+      .first();
+  },
+});
+
 // Internal function for system use (no auth check)
 export const getScanRunInternal = internalQuery({
   args: { 
