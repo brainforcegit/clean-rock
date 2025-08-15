@@ -53,18 +53,27 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
     const hoursToFilter = getHoursFromTimeFilter(timeFilter);
     const cutoffTime = now - (hoursToFilter * 60 * 60 * 1000);
 
-    return realScans.filter(scan => {
-      // Type filter
-      if (typeFilter !== "all" && scan.type !== typeFilter) return false;
-      
-      // Status filter
-      if (statusFilter !== "all" && scan.status !== statusFilter) return false;
-      
-      // Time filter - check scan creation time
-      if (scan._creationTime < cutoffTime) return false;
-      
-      return true;
+    console.log('🔍 Filter Debug Info:', {
+      totalScans: realScans.length,
+      typeFilter,
+      statusFilter,
+      timeFilter,
+      cutoffTime: new Date(cutoffTime).toISOString(),
+      scanStatuses: realScans.map(scan => ({ id: scan._id, status: scan.status, type: scan.type, createdAt: new Date(scan._creationTime).toISOString() }))
     });
+
+    const filtered = realScans.filter(scan => {
+      const typeMatch = typeFilter === "all" || scan.type === typeFilter;
+      const statusMatch = statusFilter === "all" || scan.status === statusFilter;
+      const timeMatch = scan._creationTime >= cutoffTime;
+      
+      console.log(`Scan ${scan._id}: type=${typeMatch}, status=${statusMatch}, time=${timeMatch}, finalResult=${typeMatch && statusMatch && timeMatch}`);
+      
+      return typeMatch && statusMatch && timeMatch;
+    });
+
+    console.log('✅ Filtered Results:', filtered.length, 'scans');
+    return filtered;
   }, [realScans, typeFilter, statusFilter, timeFilter]);
 
   const displayedScans = isOverviewMode ? filteredScans.slice(0, 3) : filteredScans;
