@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ interface ScanCardProps {
   onAction?: (action: 'pause' | 'retry', scanId: string) => void;
 }
 
-export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
+const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
   const { openDrawer } = useKeywordDrawerStore();
   const user = useCurrentConvexUser();
   const { triggerExistingScan, pauseScan, resumeScan } = useScanOperations();
@@ -59,10 +60,12 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
     keywordResults 
   } = useLiveScanData(scanId, user?._id as Id<"users">);
   
-  // Determine display values (prioritize real-time data over passed props)
-  const displayProgress = latestRun?.progress ?? scan.progress ?? 0;
-  const displayStatus = latestRun?.status ?? scan.status;
-  const displayKeywordsCount = totalKeywords || scan.keywords?.length || scan.keywordsScanned || 0;
+  // Memoize display values to prevent unnecessary re-renders
+  const displayValues = React.useMemo(() => ({
+    progress: latestRun?.progress ?? scan.progress ?? 0,
+    status: latestRun?.status ?? scan.status,
+    keywordsCount: totalKeywords || scan.keywords?.length || scan.keywordsScanned || 0,
+  }), [latestRun?.progress, latestRun?.status, scan.progress, scan.status, scan.keywords?.length, scan.keywordsScanned, totalKeywords]);
   
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -135,10 +138,10 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
               <div className="flex items-center gap-3 mb-2">
                 <Badge
                   variant="outline"
-                  className={`text-xs font-light ${getStatusColor(displayStatus)} flex items-center gap-1`}
+                  className={`text-xs font-light ${getStatusColor(displayValues.status)} flex items-center gap-1`}
                 >
-                  {getStatusIcon(displayStatus)}
-                  {displayStatus}
+                  {getStatusIcon(displayValues.status)}
+                  {displayValues.status}
                 </Badge>
                 <Badge
                   variant="outline"
@@ -152,20 +155,20 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
               {/* Description */}
               <div className="mb-3">
                 <p className="text-sm text-muted-foreground font-light">
-                  {displayStatus === "running" ? "Scan in progress..." : 
-                   displayStatus === "completed" ? "Scan completed" :
-                   displayStatus === "failed" ? "Scan failed" :
-                   displayStatus === "scheduled" ? "Next scan scheduled" :
-                   displayStatus === "pending" ? "Scan pending..." :
+                  {displayValues.status === "running" ? "Scan in progress..." : 
+                   displayValues.status === "completed" ? "Scan completed" :
+                   displayValues.status === "failed" ? "Scan failed" :
+                   displayValues.status === "scheduled" ? "Next scan scheduled" :
+                   displayValues.status === "pending" ? "Scan pending..." :
                    "Scan executed for project"}
                 </p>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                  <span>{displayKeywordsCount} keywords</span>
+                  <span>{displayValues.keywordsCount} keywords</span>
                   {scan.avgRanking && <span>Avg rank #{scan.avgRanking}</span>}
-                  {displayStatus === "running" && completedKeywords > 0 && (
+                  {displayValues.status === "running" && completedKeywords > 0 && (
                     <span>{completedKeywords}/{totalKeywords} completed</span>
                   )}
-                  {scan.nextRunAt && displayStatus === "scheduled" && (
+                  {scan.nextRunAt && displayValues.status === "scheduled" && (
                     <span>Next: {new Date(scan.nextRunAt).toLocaleDateString()}</span>
                   )}
                   {scan.duration && <span>{scan.duration}</span>}
@@ -175,7 +178,7 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
 
             {/* Right section - Action button */}
             <div className="ml-4">
-              {displayStatus === "running" && (
+              {displayValues.status === "running" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -186,7 +189,7 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
                   <Pause className="h-4 w-4" />
                 </Button>
               )}
-              {(displayStatus === "completed" || displayStatus === "failed" || displayStatus === "scheduled") && (
+              {(displayValues.status === "completed" || displayValues.status === "failed" || displayValues.status === "scheduled") && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -201,13 +204,13 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
           </div>
 
           {/* Progress bar for running scans */}
-          {displayStatus === "running" && (
+          {displayValues.status === "running" && (
             <div className="mb-3">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>Progress</span>
-                <span>{displayProgress}%</span>
+                <span>{displayValues.progress}%</span>
               </div>
-              <Progress value={displayProgress} className="h-1" />
+              <Progress value={displayValues.progress} className="h-1" />
             </div>
           )}
         </div>
@@ -317,4 +320,6 @@ export default function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
       )}
     </Card>
   );
-}
+});
+
+export default ScanCard;

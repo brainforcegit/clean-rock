@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus } from "lucide-react";
 import ScanCard from "./ScanCard";
-import CreateScanForm from "./CreateScanForm";
 import { useProjectScans } from "../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -30,7 +26,20 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
   const user = useCurrentConvexUser();
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  
+  // Convert timeFilter to hours for filtering
+  const getHoursFromTimeFilter = (filter: string): number => {
+    switch (filter) {
+      case "30m": return 0.5;
+      case "1h": return 1;
+      case "24h": return 24;
+      case "7d": return 24 * 7;
+      case "30d": return 24 * 30;
+      case "90d": return 24 * 90;
+      case "1y": return 24 * 365;
+      default: return 24 * 30; // Default to 30 days
+    }
+  };
 
   // Get real scan data from Convex
   const { scans: realScans, isLoading, hasActiveScans } = useProjectScans(
@@ -38,12 +47,25 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
     user?._id as Id<"users">
   );
 
-  // Only show real Convex scans - no fallback to mock data
-  const filteredScans = realScans.filter(scan => {
-    if (typeFilter !== "all" && scan.type !== typeFilter) return false;
-    if (statusFilter !== "all" && scan.status !== statusFilter) return false;
-    return true;
-  });
+  // Apply live filters to scans
+  const filteredScans = React.useMemo(() => {
+    const now = Date.now();
+    const hoursToFilter = getHoursFromTimeFilter(timeFilter);
+    const cutoffTime = now - (hoursToFilter * 60 * 60 * 1000);
+
+    return realScans.filter(scan => {
+      // Type filter
+      if (typeFilter !== "all" && scan.type !== typeFilter) return false;
+      
+      // Status filter
+      if (statusFilter !== "all" && scan.status !== statusFilter) return false;
+      
+      // Time filter - check scan creation time
+      if (scan._creationTime < cutoffTime) return false;
+      
+      return true;
+    });
+  }, [realScans, typeFilter, statusFilter, timeFilter]);
 
   const displayedScans = isOverviewMode ? filteredScans.slice(0, 3) : filteredScans;
 
@@ -57,32 +79,17 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-light">Recent Scans</CardTitle>
+            <CardTitle className="text-lg font-light">
+              Recent Scans {!isOverviewMode && `(${filteredScans.length})`}
+            </CardTitle>
             <p className="text-sm text-muted-foreground font-light">
-              History of scans performed for this project
+              {isOverviewMode 
+                ? "History of scans performed for this project"
+                : `${filteredScans.length} scan${filteredScans.length !== 1 ? 's' : ''} found with current filters`
+              }
             </p>
           </div>
           <div className="flex gap-2">
-            {!isOverviewMode && (
-              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button size="sm" className="h-8">
-                    <Plus className="h-4 w-4 mr-1" />
-                    New Scan
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>Create New Scan</DialogTitle>
-                  </DialogHeader>
-                  <CreateScanForm 
-                    projectId={projectId}
-                    userId={user?._id as Id<"users">}
-                    onClose={() => setIsCreateDialogOpen(false)}
-                  />
-                </DialogContent>
-              </Dialog>
-            )}
             {!isOverviewMode && (
               <>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -106,15 +113,19 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
                     <SelectItem value="failed">Failed</SelectItem>
                     <SelectItem value="scheduled">Scheduled</SelectItem>
                     <SelectItem value="paused">Paused</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
                   </SelectContent>
                 </Select>
               </>
             )}
             <Select value={timeFilter} onValueChange={setTimeFilter}>
-              <SelectTrigger className="w-32">
+              <SelectTrigger className="w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="30m">Last 30 minutes</SelectItem>
+                <SelectItem value="1h">Last hour</SelectItem>
+                <SelectItem value="24h">Last 24 hours</SelectItem>
                 <SelectItem value="7d">Last 7 days</SelectItem>
                 <SelectItem value="30d">Last 30 days</SelectItem>
                 <SelectItem value="90d">Last 90 days</SelectItem>
@@ -146,26 +157,7 @@ export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, 
           ) : (
             <div className="text-center py-8">
               <p className="text-muted-foreground mb-4">No scans found</p>
-              {!isOverviewMode && user?._id && (
-                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button size="sm">
-                      <Plus className="h-4 w-4 mr-1" />
-                      Create Your First Scan
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>Create New Scan</DialogTitle>
-                    </DialogHeader>
-                    <CreateScanForm 
-                      projectId={projectId}
-                      userId={user._id}
-                      onClose={() => setIsCreateDialogOpen(false)}
-                    />
-                  </DialogContent>
-                </Dialog>
-              )}
+              <p className="text-xs text-muted-foreground">Use the "Run Scan Now" button above to create your first scan</p>
             </div>
           )}
         </div>

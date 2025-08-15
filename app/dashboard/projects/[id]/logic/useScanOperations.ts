@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useMutation, useAction, useQuery } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
@@ -147,7 +148,7 @@ export const useScanOperations = () => {
   };
 };
 
-// Hook to get live scan data with real-time updates
+// Hook to get live scan data with real-time updates (optimized to prevent flickering)
 export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: Id<"users">) => {
   const scan = useQuery(
     api.projectScans.getProjectScan,
@@ -159,28 +160,41 @@ export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: 
     scanId && userId ? { projectScanId: scanId, userId } : "skip"
   );
 
-  const latestRun = scanRuns?.[0]; // Most recent run
+  const latestRun = useMemo(() => scanRuns?.[0], [scanRuns]);
 
   const keywordResults = useQuery(
     api.keywordScans.getKeywordScansByRun,
     latestRun && userId ? { scanRunId: latestRun._id, userId } : "skip"
   );
 
-  return {
+  // Memoize computed values to prevent unnecessary re-renders
+  const computedData = useMemo(() => {
+    const completedKeywords = keywordResults?.filter(kr => kr.status === "completed").length || 0;
+    const totalKeywords = scan?.keywords?.length || 0;
+    const isRunning = latestRun?.status === "running";
+    const isCompleted = latestRun?.status === "completed";
+    const progress = latestRun?.progress || 0;
+
+    return {
+      completedKeywords,
+      totalKeywords,
+      isRunning,
+      isCompleted,
+      progress,
+    };
+  }, [keywordResults, scan?.keywords?.length, latestRun?.status, latestRun?.progress]);
+
+  return useMemo(() => ({
     scan,
     scanRuns: scanRuns || [],
     latestRun,
     keywordResults: keywordResults || [],
     isLoading: scan === undefined,
-    isRunning: latestRun?.status === "running",
-    isCompleted: latestRun?.status === "completed",
-    progress: latestRun?.progress || 0,
-    totalKeywords: scan?.keywords?.length || 0,
-    completedKeywords: keywordResults?.filter(kr => kr.status === "completed").length || 0,
-  };
+    ...computedData,
+  }), [scan, scanRuns, latestRun, keywordResults, computedData]);
 };
 
-// Hook for project-level scan management
+// Hook for project-level scan management (optimized)
 export const useProjectScans = (projectId: Id<"projects">, userId: Id<"users">) => {
   const scans = useQuery(
     api.projectScans.getProjectScans,
@@ -197,7 +211,18 @@ export const useProjectScans = (projectId: Id<"projects">, userId: Id<"users">) 
     projectId && userId ? { projectId, userId } : "skip"
   );
 
-  return {
+  // Memoize computed values to prevent unnecessary re-renders
+  const computedData = useMemo(() => {
+    const hasActiveScans = scans?.some(scan => scan.status === "running") || false;
+    const hasRecurringScans = scans?.some(scan => scan.type === "recurring") || false;
+    
+    return {
+      hasActiveScans,
+      hasRecurringScans,
+    };
+  }, [scans]);
+
+  return useMemo(() => ({
     scans: scans || [],
     keywordResults: projectKeywordResults || [],
     stats: stats || {
@@ -210,7 +235,6 @@ export const useProjectScans = (projectId: Id<"projects">, userId: Id<"users">) 
       lastScanDate: null,
     },
     isLoading: scans === undefined,
-    hasActiveScans: scans?.some(scan => scan.status === "running") || false,
-    hasRecurringScans: scans?.some(scan => scan.type === "recurring") || false,
-  };
+    ...computedData,
+  }), [scans, projectKeywordResults, stats, computedData]);
 };
