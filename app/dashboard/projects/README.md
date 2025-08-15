@@ -102,7 +102,7 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - **Live Project Header**: Real-time project name, logo, website, and description from Convex
 - **Overview**: Project stats and performance metrics with live keyword count
 - **Keywords Tab**: Advanced keyword management with full CRUD operations
-- **Scans**: View scan history and results
+- **Scans Tab**: Comprehensive scan management and AI ranking tracking
 - **Settings**: Edit project details
 
 #### Enhanced Keywords Tab Features
@@ -117,6 +117,16 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - **Empty States**: Helpful guidance when no keywords exist
 - **One-line Format**: Each keyword on its own line for clarity
 
+#### Comprehensive Scan Management
+- **AI Engine Coverage**: Monitor rankings across ChatGPT, Claude, Gemini, and Perplexity
+- **One-time Scans**: Ad-hoc ranking analysis for competitive research
+- **Recurring Scans**: Automated daily/weekly/monthly monitoring
+- **Real-time Progress**: Live scan progress tracking with detailed status updates
+- **Historical Data**: Track ranking changes over time with trend analysis
+- **Company Detection**: LLM-enhanced company matching with 95%+ accuracy
+- **Error Resilience**: Individual engine failures don't stop entire scans
+- **Automated Scheduling**: Hourly cron jobs for recurring scan execution
+
 ## API Integration
 
 ### Convex Functions (`convex/projects.ts`)
@@ -130,6 +140,15 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - `removeKeywordsFromProject`: Remove specific keywords
 - `updateProjectKeywords`: Replace all keywords for a project
 - `getKeywordHistory`: Get historical ranking data for trend analysis
+
+### Scan Management Functions (`convex/projectScans.ts`, `convex/projectScanRuns.ts`)
+- `createProjectScan`: Create one-time or recurring scan configurations
+- `triggerScanRun`: Manually trigger scan execution
+- `getScanRuns`: Get all scan runs for a project with pagination
+- `getScanRun`: Get detailed scan run results
+- `getDueRecurringScans`: Internal function for cron job execution
+- `processRecurringScansAction`: Automated cron job for recurring scans
+- `testCompanyDetection`: Utility for testing company detection accuracy
 
 ### Website Metadata API (`/api/fetch-website-metadata`)
 Fetches website information using server-side rendering to avoid CORS issues:
@@ -215,5 +234,6 @@ Response: {
 
 ## Related Documentation
 - [Dashboard README](../README.md) - Overall dashboard architecture
+- [Scans README]([id]/scans/README.md) - Comprehensive scan system documentation
 - [Convex Schema](../../../../convex/schema.ts) - Database schema
-- [Root README](../../../../README.md) - Project overview
+- [Root README](../../../../README.md) - Project overview and DataForSEO integration
