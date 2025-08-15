@@ -245,12 +245,14 @@ export const getDueRecurringScansInternal = internalQuery({
       .filter((q) => 
         q.and(
           q.eq(q.field("type"), "recurring"),
-          q.eq(q.field("status"), "pending"),
           q.or(
-            // First run (no nextRunAt set)
-            q.eq(q.field("nextRunAt"), undefined),
-            // Scheduled time has passed
-            q.lte(q.field("nextRunAt"), currentTime)
+            // First run - look for pending status (newly created)
+            q.eq(q.field("status"), "pending"),
+            // Subsequent runs - look for scheduled status
+            q.and(
+              q.eq(q.field("status"), "scheduled"),
+              q.lte(q.field("nextRunAt"), currentTime)
+            )
           )
         )
       )

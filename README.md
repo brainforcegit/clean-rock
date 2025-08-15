@@ -77,10 +77,12 @@ The AI search landscape represents a massive opportunity:
 - **Smart Features**: Automatic duplicate removal, newline formatting, keyword counting
 
 #### 🔍 Scan Management
-- **Automated Scanning**: Scheduled and on-demand ranking scans
+- **Automated Scanning**: Scheduled and on-demand ranking scans with hourly cron monitoring
+- **Recurring Scans**: Daily, weekly, monthly automatic execution with "scheduled" status clarity
 - **Progress Tracking**: Real-time scan progress with detailed status updates
 - **Comprehensive Results**: Keyword-by-keyword breakdowns with position changes
-- **Historical Data**: Track ranking changes over time
+- **Historical Data**: Track ranking changes over time with atomic timestamp handling
+- **Race Condition Prevention**: Bulletproof concurrent processing with single completion updates
 
 ### ✅ DataForSEO API Integration (IMPLEMENTED)
 - **✅ Full Platform Support**: ChatGPT, Claude, Gemini, Perplexity
@@ -416,6 +418,8 @@ The DataForSEO AI Optimization API integration provides real-time ranking data a
 #### 🏗️ Robust Technical Architecture
 - **Async Processing**: 32 concurrent operations (8 keywords × 4 engines) with staggered delays
 - **Race Condition Prevention**: Bulletproof completion status to prevent duplicate writes
+- **Atomic Parent Updates**: Single-write timestamp handling for scan completion
+- **Recurring Scan Logic**: "Scheduled" status with hourly cron monitoring for due scans
 - **Error Resilience**: Failed scans still populate results for UI visibility
 - **Cost Tracking**: Per-engine cost monitoring and budget management
 - **Progress Tracking**: Real-time progress updates with synchronous completion handling

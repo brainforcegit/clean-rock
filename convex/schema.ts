@@ -3,7 +3,7 @@ import { v } from "convex/values";
 
 // Reusable field definitions for consistent schema structure
 export const commonFields = {
-    status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed")), // Operation state: pending/running/completed/failed
+    status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed"), v.literal("scheduled")), // Operation state: pending/running/completed/failed/scheduled
 }
 
 

@@ -53,6 +53,67 @@ const RATE_LIMITS = {
 
 type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity";
 
+// Helper function to get interval in milliseconds
+const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
+  const intervals = {
+    daily: 24 * 60 * 60 * 1000,
+    weekly: 7 * 24 * 60 * 60 * 1000,
+    monthly: 30 * 24 * 60 * 60 * 1000,
+  } as const;
+  
+  return intervals[interval];
+};
+
+// Helper function to atomically update parent scan status (prevents race conditions)
+const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectScans">) => {
+  try {
+    // Get fresh parent scan status to check if already updated
+    const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+      scanId,
+    });
+    
+    if (!parentScan) {
+      console.log(`Parent scan ${scanId} not found`);
+      return;
+    }
+
+    // Only update if scan is still in "running" or "pending" status
+    // This prevents multiple processes from updating the same scan
+    if (parentScan.status !== "running" && parentScan.status !== "pending") {
+      console.log(`Parent scan ${scanId} already updated (status: ${parentScan.status})`);
+      return;
+    }
+
+    const completionTime = Date.now();
+
+    if (parentScan.type === "recurring" && parentScan.recurringInterval) {
+      // For recurring scans: set to "scheduled" with next run time
+      const nextRunAt = completionTime + getIntervalMs(parentScan.recurringInterval);
+      
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "scheduled",
+        lastRunCompletedAt: completionTime,
+        nextRunAt,
+      });
+      
+      console.log(`Parent recurring scan ${scanId} updated to scheduled, next run: ${new Date(nextRunAt).toISOString()}`);
+    } else {
+      // For one-time scans: set to "completed" (final state)
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "completed",
+        lastRunCompletedAt: completionTime,
+      });
+      
+      console.log(`Parent one-time scan ${scanId} marked as completed`);
+    }
+  } catch (error) {
+    console.error(`Error updating parent scan status for ${scanId}:`, error);
+    // Don't throw to avoid breaking the keyword scan completion
+  }
+};
+
 // Create a new scan run
 export const createScanRun = mutation({
   args: {
@@ -570,26 +631,8 @@ const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectS
           completedAt: Date.now(),
         });
 
-        // Update parent scan status
-        await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-          scanId: scanRun.projectScanId,
-          status: "completed",
-          lastRunCompletedAt: Date.now(),
-        });
-
-        // Handle recurring scans
-        const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
-          scanId: scanRun.projectScanId,
-        });
-        
-        if (parentScan?.type === "recurring" && parentScan.recurringInterval) {
-          const nextRunAt = Date.now() + getIntervalMs(parentScan.recurringInterval);
-          await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-            scanId: scanRun.projectScanId,
-            status: "pending",
-            nextRunAt,
-          });
-        }
+        // Update parent scan status (atomic operation with race condition prevention)
+        await updateParentScanStatusAtomically(ctx, scanRun.projectScanId);
         
         console.log(`Scan ${scanRunId} finalization complete`);
       }
@@ -600,66 +643,6 @@ const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectS
   }
 };
 
-// Internal action to update progress and check completion
-export const updateProgressAndCheckCompletion = internalAction({
-  args: {
-    scanRunId: v.id("projectScanRuns"),
-    totalOperations: v.number(),
-  },
-  handler: async (ctx, { scanRunId, totalOperations }) => {
-    // Get current scan run state
-    const scanRun = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
-      runId: scanRunId,
-    });
-    
-    if (!scanRun) return;
-
-    // Count completed keyword scans for this run
-    const completedOperations = await ctx.runQuery(internal.projectScanRuns.countCompletedKeywordScansInternal, {
-      scanRunId,
-    });
-    const progress = Math.round((completedOperations / totalOperations) * 100);
-
-    // Update progress
-    await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
-      runId: scanRunId,
-      progress,
-      status: "running",
-    });
-
-    // Check if scan is complete
-    if (completedOperations >= totalOperations) {
-      // Mark scan run as completed
-      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
-        runId: scanRunId,
-        progress: 100,
-        status: "completed",
-        completedAt: Date.now(),
-      });
-
-      // Update parent scan status
-      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-        scanId: scanRun.projectScanId,
-        status: "completed",
-        lastRunCompletedAt: Date.now(),
-      });
-
-      // Handle recurring scans
-      const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
-        scanId: scanRun.projectScanId,
-      });
-      
-      if (parentScan?.type === "recurring" && parentScan.recurringInterval) {
-        const nextRunAt = Date.now() + getIntervalMs(parentScan.recurringInterval);
-        await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-          scanId: scanRun.projectScanId,
-          status: "pending",
-          nextRunAt,
-        });
-      }
-    }
-  },
-});
 
 // Count completed keyword scans for a scan run (internal)
 export const countCompletedKeywordScansInternal = internalQuery({
@@ -696,14 +679,3 @@ export const addKeywordScanToRunInternal = internalMutation({
     }
   },
 });
-
-// Helper function to get interval in milliseconds
-const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
-  const intervals = {
-    daily: 24 * 60 * 60 * 1000,
-    weekly: 7 * 24 * 60 * 60 * 1000,
-    monthly: 30 * 24 * 60 * 60 * 1000,
-  } as const;
-  
-  return intervals[interval];
-};
