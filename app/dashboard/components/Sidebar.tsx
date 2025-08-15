@@ -22,10 +22,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import Image from "next/image";
 
 interface Project {
-  id: string;
+  _id: string;
   name: string;
   href: string;
 }
@@ -38,20 +40,12 @@ interface SidebarItem {
   children?: SidebarItem[];
 }
 
-// Mock projects data - replace with actual Convex hook
-const mockProjects: Project[] = [
-  { id: "1", name: "Tech Startup Brand", href: "/dashboard/projects/1" },
-  { id: "2", name: "E-commerce Site", href: "/dashboard/projects/2" },
-  { id: "3", name: "SaaS Platform", href: "/dashboard/projects/3" },
-  { id: "4", name: "Digital Agency", href: "/dashboard/projects/4" },
-];
-
 const sidebarItems: SidebarItem[] = [
   {
     title: "Projects",
     href: "/dashboard/projects",
     icon: FolderOpen,
-    badge: "12",
+    badge: "", // Will be set dynamically
     children: []
   },
 ];
@@ -69,6 +63,7 @@ interface SidebarItemComponentProps {
   searchQuery: string;
   handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   filteredProjects: Project[];
+  onLinkClick?: () => void;
 }
 
 const SidebarItemComponent = memo(({ 
@@ -78,7 +73,8 @@ const SidebarItemComponent = memo(({
   toggleExpanded, 
   searchQuery, 
   handleSearchChange, 
-  filteredProjects 
+  filteredProjects,
+  onLinkClick 
 }: SidebarItemComponentProps) => {
   const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
   const isExpanded = expandedItems.includes(item.href);
@@ -89,6 +85,7 @@ const SidebarItemComponent = memo(({
       <div className="flex items-center gap-1">
         <Link 
           href={item.href}
+          onClick={onLinkClick}
           className={cn(
             "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
             isActive 
@@ -140,8 +137,9 @@ const SidebarItemComponent = memo(({
               <div className="max-h-48 overflow-y-auto space-y-1">
                 {filteredProjects.map((project) => (
                   <Link
-                    key={project.id}
+                    key={project._id}
                     href={project.href}
+                    onClick={onLinkClick}
                     className={cn(
                       "flex items-center gap-2 px-3 py-2 text-xs font-light rounded-md transition-colors",
                       pathname === project.href
@@ -169,12 +167,22 @@ const SidebarItemComponent = memo(({
 
 SidebarItemComponent.displayName = "SidebarItemComponent";
 
-export function Sidebar() {
+interface SidebarProps {
+  onClose?: () => void;
+}
+
+export function Sidebar({ onClose }: SidebarProps = {}) {
   const pathname = usePathname();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser(); // Real-time user data from Convex
+  
+  // Get real projects data from Convex
+  const projects = useQuery(
+    api.projects.getUserProjects,
+    convexUser?._id ? { userId: convexUser._id } : "skip"
+  );
 
   const toggleExpanded = (href: string) => {
     setExpandedItems(prev => 
@@ -184,19 +192,42 @@ export function Sidebar() {
     );
   };
 
-  const filteredProjects = useMemo(() => 
-    mockProjects.filter(project => 
+  // Convert Convex projects to sidebar format and filter
+  const filteredProjects = useMemo(() => {
+    if (!projects) return [];
+    
+    const convertedProjects = projects.map(project => ({
+      _id: project._id,
+      name: project.name,
+      href: `/dashboard/projects/${project._id}`
+    }));
+    
+    return convertedProjects.filter(project => 
       project.name.toLowerCase().includes(searchQuery.toLowerCase())
-    ), [searchQuery]
-  );
+    );
+  }, [projects, searchQuery]);
 
   const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
   }, []);
 
+  // Update sidebar items with real project count
+  const sidebarItemsWithBadge = useMemo(() => 
+    sidebarItems.map(item => 
+      item.title === "Projects" 
+        ? { ...item, badge: projects?.length?.toString() || "0" }
+        : item
+    ), [projects]
+  );
+
+  const handleLinkClick = () => {
+    onClose?.();
+  };
+
   return (
     <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
-      <div className="p-4 border-b">
+      {/* Desktop header */}
+      <div className="hidden lg:block p-4 border-b">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 flex items-center justify-center">
             <Image src="/icon.svg" alt="airank.so" width={32} height={32} className="w-8 h-8" />
@@ -208,8 +239,21 @@ export function Sidebar() {
         </div>
       </div>
       
+      {/* Mobile header */}
+      <div className="lg:hidden p-4 border-b">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 flex items-center justify-center">
+            <Image src="/icon.svg" alt="airank.so" width={24} height={24} className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-base font-light">airank.so</h1>
+            <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
+          </div>
+        </div>
+      </div>
+      
       <div className="flex-1 p-3 space-y-1">
-        {sidebarItems.map((item) => (
+        {sidebarItemsWithBadge.map((item) => (
           <SidebarItemComponent 
             key={item.href} 
             item={item}
@@ -219,6 +263,7 @@ export function Sidebar() {
             searchQuery={searchQuery}
             handleSearchChange={handleSearchChange}
             filteredProjects={filteredProjects}
+            onLinkClick={handleLinkClick}
           />
         ))}
       </div>
@@ -230,6 +275,7 @@ export function Sidebar() {
           <Link
             key={item.href}
             href={item.href}
+            onClick={handleLinkClick}
             className={cn(
               "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
               pathname === item.href
@@ -246,6 +292,7 @@ export function Sidebar() {
         <div className="space-y-1">
           <Link
             href="/dashboard/profile"
+            onClick={handleLinkClick}
             className={cn(
               "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors mt-2",
               pathname === "/dashboard/profile"
@@ -253,12 +300,12 @@ export function Sidebar() {
                 : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
             )}
           >
-            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">
               <span className="text-xs font-light">
                 {convexUser?.email ? convexUser.email.substring(0, 2).toUpperCase() : 'U'}
               </span>
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <p className="text-sm font-light truncate">{convexUser?.email || 'User'}</p>
               <p className="text-xs text-muted-foreground font-light capitalize">
                 {convexUser?.subscriptionTier || 'Free'} Plan
@@ -267,7 +314,10 @@ export function Sidebar() {
           </Link>
           
           <button
-            onClick={logout}
+            onClick={() => {
+              logout();
+              handleLinkClick();
+            }}
             className="flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors w-full text-left text-muted-foreground hover:text-foreground hover:bg-accent/30"
           >
             <LogOut className="h-4 w-4" />

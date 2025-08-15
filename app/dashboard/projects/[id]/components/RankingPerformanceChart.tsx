@@ -57,45 +57,90 @@ export default function RankingPerformanceChart({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="space-y-4">
           <div>
-            <CardTitle className="text-xl font-light">Search Engine Rankings Over Time</CardTitle>
-            <p className="text-sm text-muted-foreground font-light">
+            <CardTitle className="text-lg sm:text-xl font-light">Search Engine Rankings Over Time</CardTitle>
+            <p className="text-xs sm:text-sm text-muted-foreground font-light mt-1">
               Track your brand's ranking performance across different AI search engines ({chartType === "bar" ? "higher bars = better rankings" : "lower points = better rankings"})
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            {/* Chart Type Toggle */}
-            <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
-              <Button
-                variant={chartType === "bar" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setChartType("bar")}
-                className="h-8 px-3"
-              >
-                <BarChart3 className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={chartType === "line" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setChartType("line")}
-                className="h-8 px-3"
-              >
-                <TrendingUp className="h-4 w-4" />
-              </Button>
+          
+          {/* Mobile Layout */}
+          <div className="flex flex-col sm:hidden gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">Chart Type:</span>
+              <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
+                <Button
+                  variant={chartType === "bar" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setChartType("bar")}
+                  className="h-7 px-2"
+                >
+                  <BarChart3 className="h-3 w-3" />
+                </Button>
+                <Button
+                  variant={chartType === "line" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setChartType("line")}
+                  className="h-7 px-2"
+                >
+                  <TrendingUp className="h-3 w-3" />
+                </Button>
+              </div>
             </div>
             
-            <Select value={timeFilter} onValueChange={setTimeFilter}>
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 90 days</SelectItem>
-                <SelectItem value="1y">Last year</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">Time Period:</span>
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                  <SelectItem value="1y">Last year</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Desktop Layout */}
+          <div className="hidden sm:flex items-center justify-between">
+            <div></div>
+            <div className="flex items-center gap-3">
+              {/* Chart Type Toggle */}
+              <div className="flex items-center gap-1 p-1 bg-muted rounded-lg">
+                <Button
+                  variant={chartType === "bar" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setChartType("bar")}
+                  className="h-8 px-3"
+                >
+                  <BarChart3 className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={chartType === "line" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setChartType("line")}
+                  className="h-8 px-3"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                </Button>
+              </div>
+              
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                  <SelectItem value="90d">Last 90 days</SelectItem>
+                  <SelectItem value="1y">Last year</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -117,11 +162,11 @@ export default function RankingPerformanceChart({
             </div>
           </div>
         ) : (
-          <ChartContainer config={chartConfig} className="h-[300px] aspect-auto">
+          <ChartContainer config={chartConfig} className="h-[250px] sm:h-[300px] aspect-auto">
           {chartType === "bar" ? (
             <BarChart 
               data={rankingTrendData} 
-              margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
+              margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
             >
               <defs>
                 {/* Subtle diagonal pattern for texture */}
@@ -152,13 +197,14 @@ export default function RankingPerformanceChart({
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
+                interval="preserveStartEnd"
               />
               <YAxis 
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
                 domain={[0, yAxisRange.max]}
                 tickFormatter={(value) => {
                   if (value === 0) return '';
@@ -219,7 +265,7 @@ export default function RankingPerformanceChart({
           ) : (
             <LineChart 
               data={rankingTrendData} 
-              margin={{ top: 20, right: 0, left: 0, bottom: 20 }}
+              margin={{ top: 20, right: 5, left: 5, bottom: 20 }}
             >
               <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.3} />
               <XAxis 
@@ -227,13 +273,14 @@ export default function RankingPerformanceChart({
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
+                interval="preserveStartEnd"
               />
               <YAxis 
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
                 domain={[1, 20]}
                 tickFormatter={(value) => `#${Math.round(value)}`}
                 reversed={true}
@@ -295,29 +342,29 @@ export default function RankingPerformanceChart({
         
         {/* Dynamic Legend - Only show engines with data */}
         {hasData && (
-          <div className="flex items-center justify-center gap-6 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 pt-3">
             {availableEngines.includes("ChatGPT") && (
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(210 40% 75%)" }}></div>
-                <span className="text-sm text-muted-foreground">ChatGPT</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(210 40% 75%)" }}></div>
+                <span className="text-xs text-muted-foreground">ChatGPT</span>
               </div>
             )}
             {availableEngines.includes("Perplexity") && (
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(270 30% 65%)" }}></div>
-                <span className="text-sm text-muted-foreground">Perplexity</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(270 30% 65%)" }}></div>
+                <span className="text-xs text-muted-foreground">Perplexity</span>
               </div>
             )}
             {availableEngines.includes("Claude") && (
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(45 50% 70%)" }}></div>
-                <span className="text-sm text-muted-foreground">Claude</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(45 50% 70%)" }}></div>
+                <span className="text-xs text-muted-foreground">Claude</span>
               </div>
             )}
             {availableEngines.includes("Gemini") && (
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(340 35% 65%)" }}></div>
-                <span className="text-sm text-muted-foreground">Gemini</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: "hsl(340 35% 65%)" }}></div>
+                <span className="text-xs text-muted-foreground">Gemini</span>
               </div>
             )}
           </div>

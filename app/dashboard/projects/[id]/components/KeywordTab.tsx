@@ -180,17 +180,13 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
       
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-light">
+          <div className="flex items-start justify-between gap-4">
+            <CardTitle className="text-lg font-light whitespace-nowrap">
               Project Keywords ({transformedKeywords.length})
             </CardTitle>
-            <div className="flex gap-2">
+            <div className="flex gap-2 shrink-0">
               {!isOverviewMode && (
                 <>
-                  <Button variant="outline" size="sm" className="h-8 text-xs font-light">
-                    <Filter className="h-3 w-3 mr-1" />
-                    Filter
-                  </Button>
                   <Dialog open={editingKeywords} onOpenChange={setEditingKeywords}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" className="h-8 text-xs font-light" onClick={handleOpenModal}>

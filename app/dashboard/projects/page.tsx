@@ -46,7 +46,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-light">Projects</h1>
@@ -77,35 +77,42 @@ export default function ProjectsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredProjects.map((project) => (
           <Link key={project._id} href={`/dashboard/projects/${project._id}`}>
-            <Card className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5">
+            <Card className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5 h-full flex flex-col">
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={project.logo || undefined} alt={project.name} />
-                      <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-                        {project.name.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <CardTitle className="text-base font-light">{project.name}</CardTitle>
-                      {project.website && (
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
-                          <Globe className="h-3 w-3" />
-                          {project.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                        </div>
-                      )}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        <AvatarImage src={project.logo || undefined} alt={project.name} />
+                        <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
+                          {project.name.slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <CardTitle className="text-base font-light line-clamp-1 pr-2">{project.name}</CardTitle>
+                      </div>
                     </div>
+                    <Badge 
+                      variant="outline" 
+                      className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20 shrink-0"
+                    >
+                      active
+                    </Badge>
                   </div>
-                  <Badge 
-                    variant="outline" 
-                    className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20"
-                  >
-                    active
-                  </Badge>
+                  {project.website && (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
+                      <Globe className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
+                        {(() => {
+                          const cleanUrl = project.website.replace(/^https?:\/\//, '').replace(/\/$/, '');
+                          return cleanUrl.length > 30 ? `${cleanUrl.substring(0, 30)}...` : cleanUrl;
+                        })()}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 flex-1 flex flex-col">
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
                     <Hash className="h-3 w-3 text-muted-foreground flex-shrink-0" />
@@ -115,14 +122,14 @@ export default function ProjectsPage() {
                   <div className="flex items-center gap-2">
                     <ScanLine className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     <span className="text-muted-foreground font-light whitespace-nowrap">Created:</span>
-                    <span className="font-light">
+                    <span className="font-light truncate">
                       {formatDistanceToNow(new Date(project.createdAt), { addSuffix: true })}
                     </span>
                   </div>
                 </div>
                 
                 {project.description && (
-                  <div className="p-3 bg-muted/30 rounded-md">
+                  <div className="p-3 bg-muted/30 rounded-md mt-auto">
                     <p className="text-xs text-muted-foreground font-light line-clamp-2">
                       {project.description}
                     </p>

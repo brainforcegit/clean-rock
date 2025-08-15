@@ -48,7 +48,7 @@ export default function KeywordsTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/30">
-              <TableHead className="font-medium sticky left-0 bg-muted/30 z-10">Keyword</TableHead>
+              <TableHead className="font-medium">Keyword</TableHead>
               {showAvgColumn && (
                 <TableHead className="font-medium text-center">Avg</TableHead>
               )}
@@ -67,7 +67,7 @@ export default function KeywordsTable({
               
               return (
                 <TableRow key={item.id || index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
-                  <TableCell className="font-medium sticky left-0 bg-background z-10">
+                  <TableCell className="font-medium">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button

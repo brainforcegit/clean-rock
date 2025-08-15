@@ -132,7 +132,7 @@ export default function ProjectDetailPage() {
   // Loading state
   if (project === undefined) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Loading project...</CardTitle>
@@ -151,7 +151,7 @@ export default function ProjectDetailPage() {
   // Error state  
   if (!project) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Project not found</CardTitle>
@@ -167,14 +167,14 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <ProjectHeader project={project} />
       
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="keywords">Keywords</TabsTrigger>
-          <TabsTrigger value="scans">Scans</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 h-auto">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm py-2">Overview</TabsTrigger>
+          <TabsTrigger value="keywords" className="text-xs sm:text-sm py-2">Keywords</TabsTrigger>
+          <TabsTrigger value="scans" className="text-xs sm:text-sm py-2">Scans</TabsTrigger>
         </TabsList>
         
         <TabsContent value="overview" className="space-y-6 mt-6">

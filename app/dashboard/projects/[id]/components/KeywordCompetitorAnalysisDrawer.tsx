@@ -43,28 +43,28 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
   return (
     <Sheet open={isOpen} onOpenChange={closeDrawer}>
-      <SheetContent className="w-[45vw] sm:max-w-none px-6 overflow-y-auto max-h-screen">
-        <SheetHeader className="px-0 pb-4 border-b">
-          <SheetTitle className="text-base font-medium flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            "{selectedKeyword}" Rankings
+      <SheetContent className="w-[90vw] sm:w-[60vw] lg:w-[45vw] sm:max-w-none px-4 sm:px-6 overflow-y-auto max-h-screen">
+        <SheetHeader className="px-0 pb-3 sm:pb-4 border-b">
+          <SheetTitle className="text-sm sm:text-base font-medium flex items-center gap-2">
+            <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="truncate">"{selectedKeyword}" Rankings</span>
           </SheetTitle>
         </SheetHeader>
-        <div className="mt-4 space-y-3 pb-6">
+        <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6">
           {/* Project Ranking Summary */}
           {projectRank && (
-            <Card className="p-4 bg-primary/5 border-primary/20">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium mb-1">Your Project's Rankings</p>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <Card className="p-3 sm:p-4 bg-primary/5 border-primary/20">
+              <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
+                <div className="flex-1">
+                  <p className="text-xs sm:text-sm font-medium mb-2 sm:mb-1">Your Project's Rankings</p>
+                  <div className="grid grid-cols-2 gap-1 sm:flex sm:items-center sm:gap-4 text-xs text-muted-foreground">
                     <span>ChatGPT: #{projectRank.chatgpt || '--'}</span>
                     <span>Perplexity: #{projectRank.perplexity || '--'}</span>
                     <span>Claude: #{projectRank.claude || '--'}</span>
                     <span>Gemini: #{projectRank.gemini || '--'}</span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground mb-1">Avg. Rank</p>
                   {projectRank.chatgpt && projectRank.perplexity && projectRank.claude && projectRank.gemini ? (
                     <Badge variant="outline" className={`${getRankingColor(Math.round((projectRank.chatgpt + projectRank.perplexity + projectRank.claude + projectRank.gemini) / 4))}`}>
@@ -80,28 +80,28 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
           {/* Loading State */}
           {isLoading && (
-            <div className="space-y-4">
-              <div className="text-sm text-muted-foreground font-light flex items-center gap-2">
-                <Skeleton className="h-4 w-4 rounded-full" />
+            <div className="space-y-3 sm:space-y-4">
+              <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+                <Skeleton className="h-3 w-3 sm:h-4 sm:w-4 rounded-full" />
                 Loading competitor analysis...
               </div>
               {[1, 2, 3].map((i) => (
-                <Card key={i} className="p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="w-8 h-8 rounded-full" />
+                <Card key={i} className="p-3 sm:p-4">
+                  <div className="flex items-center justify-between mb-2 sm:mb-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <Skeleton className="w-6 h-6 sm:w-8 sm:h-8 rounded-full" />
                       <div>
-                        <Skeleton className="h-4 w-24 mb-1" />
-                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-3 sm:h-4 w-20 sm:w-24 mb-1" />
+                        <Skeleton className="h-2 sm:h-3 w-12 sm:w-16" />
                       </div>
                     </div>
-                    <Skeleton className="h-6 w-12" />
+                    <Skeleton className="h-5 sm:h-6 w-10 sm:w-12" />
                   </div>
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-4 gap-2 sm:gap-3">
                     {[1, 2, 3, 4].map(j => (
                       <div key={j} className="text-center">
-                        <Skeleton className="h-3 w-12 mx-auto mb-2" />
-                        <Skeleton className="h-6 w-8 mx-auto" />
+                        <Skeleton className="h-2 sm:h-3 w-8 sm:w-12 mx-auto mb-1 sm:mb-2" />
+                        <Skeleton className="h-4 sm:h-6 w-6 sm:w-8 mx-auto" />
                       </div>
                     ))}
                   </div>
@@ -124,8 +124,8 @@ export default function KeywordCompetitorAnalysisDrawer() {
           {/* Competitor Data */}
           {competitorData && competitorData.length > 0 && (
             <>
-              <div className="text-sm text-muted-foreground font-light flex items-center gap-2">
-                <Users className="h-4 w-4" />
+              <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+                <Users className="h-3 w-3 sm:h-4 sm:w-4" />
                 {(() => {
                   // Deduplicate competitors by company name
                   const uniqueCompetitors = new Map();
@@ -147,7 +147,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                   return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
                 })()} 
               </div>
-              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+              <div className="space-y-2 sm:space-y-3 max-h-[60vh] overflow-y-auto pr-1 sm:pr-2">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -182,40 +182,40 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     const geminiRank = competitor.gemini || competitor.engines?.gemini;
                   
                     return (
-                      <Card key={`${competitor.company}-${idx}`} className="p-4 hover:shadow-md transition-shadow">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                      <Card key={`${competitor.company}-${idx}`} className="p-3 sm:p-4 hover:shadow-md transition-shadow">
+                      <div className="flex items-center justify-between mb-2 sm:mb-3">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                          <div className="w-6 h-6 sm:w-8 sm:h-8 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
                             <span className="text-xs font-medium text-primary">
                               {competitor.company.slice(0, 2).toUpperCase()}
                             </span>
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="font-medium">{competitor.company}</p>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <p className="text-sm sm:text-base font-medium truncate">{competitor.company}</p>
                               {getRankTrend(avgRank)}
                             </div>
                             <p className="text-xs text-muted-foreground">
                               Avg. Ranking: #{avgRank ? avgRank.toFixed(1) : '--'}
                               {competitor.appearances && (
-                                <span className="ml-2">• {competitor.appearances}/4 engines</span>
+                                <span className="ml-2 hidden sm:inline">• {competitor.appearances}/4 engines</span>
                               )}
                             </p>
                           </div>
                         </div>
                         <Badge 
                           variant="outline" 
-                          className={`${avgRank ? getRankingColor(Math.round(avgRank)) : 'bg-muted text-muted-foreground'}`}
+                          className={`text-xs shrink-0 ${avgRank ? getRankingColor(Math.round(avgRank)) : 'bg-muted text-muted-foreground'}`}
                         >
                           #{avgRank ? Math.round(avgRank) : '--'}
                         </Badge>
                       </div>
                       
-                      <div className="grid grid-cols-4 gap-3 text-xs">
+                      <div className="grid grid-cols-4 gap-1 sm:gap-3 text-xs">
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-2 font-light">ChatGPT</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">ChatGPT</p>
                           {chatgptRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-2 py-1 ${getRankingColor(chatgptRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(chatgptRank)}`}>
                               #{chatgptRank}
                             </Badge>
                           ) : (
@@ -223,9 +223,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-2 font-light">Perplexity</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Perplexity</p>
                           {perplexityRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-2 py-1 ${getRankingColor(perplexityRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(perplexityRank)}`}>
                               #{perplexityRank}
                             </Badge>
                           ) : (
@@ -233,9 +233,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-2 font-light">Claude</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Claude</p>
                           {claudeRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-2 py-1 ${getRankingColor(claudeRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(claudeRank)}`}>
                               #{claudeRank}
                             </Badge>
                           ) : (
@@ -243,9 +243,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-2 font-light">Gemini</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Gemini</p>
                           {geminiRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-2 py-1 ${getRankingColor(geminiRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(geminiRank)}`}>
                               #{geminiRank}
                             </Badge>
                           ) : (
