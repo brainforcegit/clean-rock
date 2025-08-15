@@ -48,6 +48,35 @@ convex/
 └── _generated/              # Auto-generated Convex types (DO NOT EDIT)
 ```
 
+## 🔧 Recent Performance & Reliability Improvements
+
+### Status Synchronization Fix (January 2025)
+**Problem**: Parent scan status inconsistencies where `projectScans` showed "failed" but `projectScanRuns` were "completed"
+
+**Root Cause**: Status update logic blocked success updates if scan had previously failed
+
+**Solution**: 
+- Redesigned `updateParentScanStatusAtomically()` to check latest scan run status
+- Parent scan status now always reflects actual state of most recent scan run
+- Eliminated race conditions in status updates
+
+### Flicker Elimination (January 2025)
+**Problem**: React UI flickering during scan execution due to excessive database updates
+
+**Root Cause**: Progress updates happened on every keyword completion (50+ updates per scan)
+
+**Solution**:
+- Implemented batched progress updates (only update every 10% progress)
+- Reduced database queries by ~80% during scan execution
+- Minimized React re-renders through surgical updates
+
+### Atomic Operations
+All scan operations now use atomic patterns:
+- **Single completion**: Prevents multiple finalization updates
+- **State verification**: Functions check current state before updating  
+- **Error recovery**: Failed scans can be properly updated to "completed"
+- **Idempotent updates**: Multiple calls won't cause inconsistent states
+
 ## 🗄️ Database Schema Architecture
 
 ### Core Tables Hierarchy

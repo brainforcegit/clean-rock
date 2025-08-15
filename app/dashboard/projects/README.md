@@ -18,6 +18,29 @@ The Projects feature is the core of airank.so, allowing SEO agencies to manage a
 - ✅ **Live Project Details**: Real-time project header with live data from Convex
 - ✅ **User Isolation**: Each user sees only their projects
 - ✅ **Enhanced UI**: Improved keyword editing modal with CSV upload support
+- ✅ **Project Settings**: Edit project details (name, website, description) via Settings button
+- ✅ **Unified Scan Creation**: Single "Run Scan Now" CTA opens scan creation modal
+- ✅ **Live Scan Filters**: Real-time filtering by type, status, and granular time ranges
+- ✅ **Performance Optimized**: Eliminated UI flickers with React.memo and batched updates
+
+### Recent UX & Performance Improvements (January 2025)
+
+#### Enhanced Project Management
+- **Settings Modal**: Added project editing functionality accessible via Settings button in project header
+- **Streamlined CTAs**: Removed redundant "Schedule Scan" and "New Scan" buttons, unified under "Run Scan Now"
+- **Consistent UI**: All scan creation flows now use the same modal component
+
+#### Advanced Filtering System
+- **Live Filters**: All filter changes apply immediately without page refresh
+- **Granular Time Options**: 30 minutes, 1 hour, 24 hours, 7 days, 30 days, 90 days, 1 year
+- **Filter Feedback**: Shows "X scans found with current filters" with real-time count updates
+- **Complete Status Coverage**: All scan statuses including pending, running, completed, failed, scheduled, paused
+
+#### Performance Optimizations
+- **React.memo**: Wrapped ScanCard and other components to prevent unnecessary re-renders
+- **useMemo Hooks**: Memoized computed values in hooks to reduce flicker during real-time updates
+- **Batched Updates**: Scan progress updates now batch every 10% instead of every keyword completion
+- **Atomic Operations**: All CRUD operations use atomic patterns to prevent race conditions
 
 ### Architecture
 

@@ -67,7 +67,7 @@ const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
 // Helper function to atomically update parent scan status (prevents race conditions)
 const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectScans">) => {
   try {
-    // Get fresh parent scan status to check if already updated
+    // Get fresh parent scan status and latest scan run
     const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
       scanId,
     });
@@ -77,16 +77,39 @@ const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectSca
       return;
     }
 
-    // Only update if scan is still in "running" or "pending" status
-    // This prevents multiple processes from updating the same scan
-    if (parentScan.status !== "running" && parentScan.status !== "pending") {
-      console.log(`Parent scan ${scanId} already updated (status: ${parentScan.status})`);
+    // Get the latest scan run to determine actual status
+    const latestRun = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project_scan", (q) => q.eq("projectScanId", scanId))
+      .order("desc")
+      .first();
+
+    if (!latestRun) {
+      console.log(`No scan runs found for parent scan ${scanId}`);
       return;
     }
 
-    const completionTime = Date.now();
+    // Determine target status based on latest run status
+    let targetStatus: string;
+    if (latestRun.status === "completed") {
+      targetStatus = parentScan.type === "recurring" ? "scheduled" : "completed";
+    } else if (latestRun.status === "failed") {
+      targetStatus = "failed";
+    } else {
+      // Still running/pending, don't update yet
+      return;
+    }
 
-    if (parentScan.type === "recurring" && parentScan.recurringInterval) {
+    // Only update if parent scan status doesn't match the target
+    if (parentScan.status === targetStatus) {
+      console.log(`Parent scan ${scanId} already has correct status (${targetStatus})`);
+      return;
+    }
+
+    const completionTime = latestRun.completedAt || Date.now();
+
+    // Update parent scan status based on target status
+    if (targetStatus === "scheduled" && parentScan.type === "recurring" && parentScan.recurringInterval) {
       // For recurring scans: set to "scheduled" with next run time
       const nextRunAt = completionTime + getIntervalMs(parentScan.recurringInterval);
       
@@ -98,7 +121,7 @@ const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectSca
       });
       
       console.log(`Parent recurring scan ${scanId} updated to scheduled, next run: ${new Date(nextRunAt).toISOString()}`);
-    } else {
+    } else if (targetStatus === "completed") {
       // For one-time scans: set to "completed" (final state)
       await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
         scanId,
@@ -107,6 +130,15 @@ const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectSca
       });
       
       console.log(`Parent one-time scan ${scanId} marked as completed`);
+    } else if (targetStatus === "failed") {
+      // Set to failed status
+      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+        scanId,
+        status: "failed",
+        lastRunCompletedAt: completionTime,
+      });
+      
+      console.log(`Parent scan ${scanId} marked as failed`);
     }
   } catch (error) {
     console.error(`Error updating parent scan status for ${scanId}:`, error);
@@ -858,14 +890,25 @@ const updateScanProgressSynchronously = async (ctx: any, scanRunId: Id<"projectS
     });
 
     const progress = Math.round((completedOperations / totalOperations) * 100);
-    console.log(`Scan ${scanRunId}: ${completedOperations}/${totalOperations} operations complete (${progress}%)`);
+    const previousProgress = scanRun.progress || 0;
 
-    // Update progress
-    await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
-      runId: scanRunId,
-      progress,
-      status: "running",
-    });
+    // Only update progress if it's a significant change (reduce flicker)
+    // Update every 10% or if scan is complete
+    const shouldUpdateProgress = 
+      progress >= 100 || 
+      progress - previousProgress >= 10 ||
+      previousProgress === 0; // Always update from 0
+
+    if (shouldUpdateProgress) {
+      console.log(`Scan ${scanRunId}: ${completedOperations}/${totalOperations} operations complete (${progress}%)`);
+      
+      // Update progress
+      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgressInternal, {
+        runId: scanRunId,
+        progress,
+        status: "running",
+      });
+    }
 
     // Check if scan is complete (only complete once, avoid race conditions)
     if (completedOperations >= totalOperations) {
