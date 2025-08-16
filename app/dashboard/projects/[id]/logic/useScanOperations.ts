@@ -163,13 +163,15 @@ export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: 
   const latestRun = useMemo(() => scanRuns?.[0], [scanRuns]);
 
   const keywordResults = useQuery(
-    api.keywordScans.getKeywordScansByRun,
+    api.keywordEngineScans.getConsolidatedKeywordResults,
     latestRun && userId ? { scanRunId: latestRun._id, userId } : "skip"
   );
 
   // Memoize computed values to prevent unnecessary re-renders
   const computedData = useMemo(() => {
-    const completedKeywords = keywordResults?.filter(kr => kr.status === "completed").length || 0;
+    // With the new schema, keywordResults is an array of consolidated keyword data
+    // Each item represents a keyword with all engine results
+    const completedKeywords = keywordResults?.length || 0;
     const totalKeywords = scan?.keywords?.length || 0;
     const isRunning = latestRun?.status === "running";
     const isCompleted = latestRun?.status === "completed";
@@ -182,7 +184,7 @@ export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: 
       isCompleted,
       progress,
     };
-  }, [keywordResults, scan?.keywords?.length, latestRun?.status, latestRun?.progress]);
+  }, [keywordResults?.length, scan?.keywords?.length, latestRun?.status, latestRun?.progress]);
 
   return useMemo(() => ({
     scan,
@@ -202,12 +204,12 @@ export const useProjectScans = (projectId: Id<"projects">, userId: Id<"users">) 
   );
 
   const projectKeywordResults = useQuery(
-    api.keywordScans.getProjectKeywordResults,
+    api.keywordEngineScans.getProjectKeywordResults,
     projectId && userId ? { projectId, userId } : "skip"
   );
 
   const stats = useQuery(
-    api.keywordScans.getProjectScanStats,
+    api.keywordEngineScans.getProjectScanStats,
     projectId && userId ? { projectId, userId } : "skip"
   );
 
@@ -226,11 +228,13 @@ export const useProjectScans = (projectId: Id<"projects">, userId: Id<"users">) 
     scans: scans || [],
     keywordResults: projectKeywordResults || [],
     stats: stats || {
+      totalKeywords: 0,
       totalScanRuns: 0,
       completedScanRuns: 0,
       runningScanRuns: 0,
       failedScanRuns: 0,
-      totalKeywordScans: 0,
+      totalEngineScans: 0,
+      completedEngineScans: 0,
       totalCost: 0,
       lastScanDate: null,
     },

@@ -1,0 +1,477 @@
+import { v } from "convex/values";
+import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
+import { keywordEngineScansTableFields } from "./schema";
+import type { Doc, Id } from "./_generated/dataModel";
+
+type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity";
+
+// Create a keyword engine scan result - SIMPLIFIED: No merging, just insert
+export const createKeywordEngineScan = internalMutation({
+  args: {
+    userId: keywordEngineScansTableFields.userId,
+    projectId: keywordEngineScansTableFields.projectId,
+    projectScanId: keywordEngineScansTableFields.projectScanId,
+    projectScanRunId: keywordEngineScansTableFields.projectScanRunId,
+    keyword: keywordEngineScansTableFields.keyword,
+    engine: keywordEngineScansTableFields.engine,
+    rankings: v.array(v.string()),
+    projectRank: v.optional(v.number()),
+    sources: v.array(v.object({
+      title: v.string(),
+      url: v.string(),
+    })),
+    cost: v.number(),
+    status: keywordEngineScansTableFields.status,
+    error: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<Id<"keywordEngineScans">> => {
+    const currentTime = Date.now();
+    
+    // Simple insert - no complex merging logic needed!
+    const keywordEngineId = await ctx.db.insert("keywordEngineScans", {
+      userId: args.userId,
+      projectId: args.projectId,
+      projectScanId: args.projectScanId,
+      projectScanRunId: args.projectScanRunId,
+      keyword: args.keyword,
+      engine: args.engine,
+      rankings: args.rankings,
+      projectRank: args.projectRank,
+      sources: args.sources,
+      cost: args.cost,
+      status: args.status,
+      error: args.error,
+      createdAt: currentTime,
+      completedAt: args.status === "completed" ? currentTime : undefined,
+    });
+
+    return keywordEngineId;
+  },
+});
+
+// Get keyword engine scan results for a specific scan run
+export const getKeywordEngineResultsByRun = query({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { scanRunId, userId }): Promise<Doc<"keywordEngineScans">[]> => {
+    // Verify access to the scan run
+    const scanRun = await ctx.db.get(scanRunId);
+    if (!scanRun || scanRun.userId !== userId) {
+      throw new Error("Scan run not found or access denied");
+    }
+
+    return await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+  },
+});
+
+// Get consolidated keyword results for a scan run (grouped by keyword)
+export const getConsolidatedKeywordResults = query({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { scanRunId, userId }) => {
+    // Verify access
+    const scanRun = await ctx.db.get(scanRunId);
+    if (!scanRun || scanRun.userId !== userId) {
+      throw new Error("Scan run not found or access denied");
+    }
+
+    // Get all engine results for this scan run
+    const engineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+
+    // Group by keyword
+    const keywordMap = new Map<string, {
+      keyword: string;
+      engines: Record<AIEngine, {
+        rankings: string[];
+        projectRank?: number;
+        sources: Array<{ title: string; url: string }>;
+        status: string;
+        error?: string;
+      } | null>;
+      averageRank: number | null;
+      lastScanned: number;
+    }>();
+
+    engineResults.forEach(result => {
+      if (!keywordMap.has(result.keyword)) {
+        keywordMap.set(result.keyword, {
+          keyword: result.keyword,
+          engines: {
+            chatgpt: null,
+            claude: null,
+            gemini: null,
+            perplexity: null,
+          },
+          averageRank: null,
+          lastScanned: 0,
+        });
+      }
+
+      const keywordData = keywordMap.get(result.keyword)!;
+      keywordData.engines[result.engine] = {
+        rankings: result.rankings,
+        projectRank: result.projectRank,
+        sources: result.sources,
+        status: result.status,
+        error: result.error,
+      };
+
+      // Update last scanned time
+      if (result.completedAt && result.completedAt > keywordData.lastScanned) {
+        keywordData.lastScanned = result.completedAt;
+      }
+    });
+
+    // Calculate average ranks
+    Array.from(keywordMap.values()).forEach(keywordData => {
+      const ranks = Object.values(keywordData.engines)
+        .filter(engine => engine && engine.projectRank)
+        .map(engine => engine!.projectRank!);
+      
+      keywordData.averageRank = ranks.length > 0 
+        ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length
+        : null;
+    });
+
+    return Array.from(keywordMap.values()).sort((a, b) => a.keyword.localeCompare(b.keyword));
+  },
+});
+
+// Get keyword history across all scan runs for a project
+export const getKeywordHistory = query({
+  args: {
+    keyword: v.string(),
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { keyword, projectId, userId, limit = 30 }) => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get all engine results for this keyword in this project
+    const engineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("desc")
+      .take(limit * 4); // 4 engines per scan run
+
+    // Group by scan run
+    const scanRunMap = new Map<string, {
+      scanRunId: Id<"projectScanRuns">;
+      scanDate: number;
+      engines: Record<AIEngine, { projectRank?: number; rankings: string[] }>;
+    }>();
+
+    engineResults.forEach(result => {
+      const scanRunId = result.projectScanRunId;
+      if (!scanRunMap.has(scanRunId)) {
+        scanRunMap.set(scanRunId, {
+          scanRunId,
+          scanDate: result.completedAt || result.createdAt,
+          engines: {
+            chatgpt: { rankings: [] },
+            claude: { rankings: [] },
+            gemini: { rankings: [] },
+            perplexity: { rankings: [] },
+          },
+        });
+      }
+
+      const scanData = scanRunMap.get(scanRunId)!;
+      scanData.engines[result.engine] = {
+        projectRank: result.projectRank,
+        rankings: result.rankings,
+      };
+    });
+
+    return Array.from(scanRunMap.values())
+      .sort((a, b) => b.scanDate - a.scanDate)
+      .slice(0, limit);
+  },
+});
+
+// Get project keyword results (latest scan run data)
+export const getProjectKeywordResults = query({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { projectId, userId }) => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get the most recent completed scan run
+    const latestScanRun = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("desc")
+      .first();
+
+    if (!latestScanRun) {
+      return [];
+    }
+
+    // Get consolidated results for the latest scan run directly
+    const engineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestScanRun._id))
+      .collect();
+
+    // Group by keyword
+    const keywordMap = new Map<string, {
+      keyword: string;
+      engines: Record<AIEngine, {
+        rankings: string[];
+        projectRank?: number;
+        sources: Array<{ title: string; url: string }>;
+        status: string;
+        error?: string;
+      } | null>;
+      averageRank: number | null;
+      lastScanned: number;
+    }>();
+
+    engineResults.forEach(result => {
+      if (!keywordMap.has(result.keyword)) {
+        keywordMap.set(result.keyword, {
+          keyword: result.keyword,
+          engines: {
+            chatgpt: null,
+            claude: null,
+            gemini: null,
+            perplexity: null,
+          },
+          averageRank: null,
+          lastScanned: 0,
+        });
+      }
+
+      const keywordData = keywordMap.get(result.keyword)!;
+      keywordData.engines[result.engine] = {
+        rankings: result.rankings,
+        projectRank: result.projectRank,
+        sources: result.sources,
+        status: result.status,
+        error: result.error,
+      };
+
+      // Update last scanned time
+      if (result.completedAt && result.completedAt > keywordData.lastScanned) {
+        keywordData.lastScanned = result.completedAt;
+      }
+    });
+
+    // Calculate average ranks
+    Array.from(keywordMap.values()).forEach(keywordData => {
+      const ranks = Object.values(keywordData.engines)
+        .filter(engine => engine && engine.projectRank)
+        .map(engine => engine!.projectRank!);
+      
+      keywordData.averageRank = ranks.length > 0 
+        ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length
+        : null;
+    });
+
+    return Array.from(keywordMap.values()).sort((a, b) => a.keyword.localeCompare(b.keyword));
+  },
+});
+
+// Get competitor analysis for a keyword across all AI engines
+export const getKeywordCompetitorAnalysis = query({
+  args: {
+    keyword: v.string(),
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { keyword, projectId, userId }) => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get the most recent engine results for this keyword
+    const latestEngineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("desc")
+      .take(4); // Get latest results for each engine
+
+    if (latestEngineResults.length === 0) {
+      return null;
+    }
+
+    // Build comprehensive competitor analysis
+    const competitorMap = new Map<string, {
+      company: string;
+      engines: Record<AIEngine, number | null>;
+      averageRank: number;
+      appearances: number;
+    }>();
+
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    const projectRanks: Record<AIEngine, number | null> = {
+      chatgpt: null,
+      claude: null,
+      gemini: null,
+      perplexity: null,
+    };
+
+    latestEngineResults.forEach(result => {
+      // Track project rank for this engine
+      if (result.projectRank) {
+        projectRanks[result.engine] = result.projectRank;
+      }
+
+      // Process company rankings
+      result.rankings.forEach((company, index) => {
+        if (!competitorMap.has(company)) {
+          competitorMap.set(company, {
+            company,
+            engines: { chatgpt: null, claude: null, gemini: null, perplexity: null },
+            averageRank: 0,
+            appearances: 0,
+          });
+        }
+        
+        const competitor = competitorMap.get(company)!;
+        competitor.engines[result.engine] = index + 1; // 1-based ranking
+        competitor.appearances += 1;
+      });
+    });
+
+    // Calculate average rankings
+    const competitors = Array.from(competitorMap.values()).map(competitor => {
+      const validRanks = Object.values(competitor.engines).filter(rank => rank !== null) as number[];
+      competitor.averageRank = validRanks.length > 0 
+        ? validRanks.reduce((sum, rank) => sum + rank, 0) / validRanks.length
+        : 0;
+      
+      return competitor;
+    });
+
+    // Sort by average ranking (lower is better)
+    competitors.sort((a, b) => {
+      if (a.averageRank === 0) return 1;
+      if (b.averageRank === 0) return -1;
+      return a.averageRank - b.averageRank;
+    });
+
+    return {
+      keyword,
+      projectRank: projectRanks,
+      competitors: competitors.slice(0, 20), // Top 20 competitors
+      lastUpdated: Math.max(...latestEngineResults.map(r => r.completedAt || r.createdAt)),
+      enginesData: latestEngineResults.reduce((acc, result) => {
+        acc[result.engine] = result.rankings;
+        return acc;
+      }, {} as Record<AIEngine, string[]>),
+    };
+  },
+});
+
+// Get scan statistics for a project
+export const getProjectScanStats = query({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { projectId, userId }) => {
+    // Verify project access
+    const project = await ctx.db.get(projectId);
+    if (!project || project.userId !== userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Get all scan runs for this project
+    const scanRuns = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
+
+    // Get all engine results for this project
+    const engineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
+
+    // Calculate total cost
+    const totalCost = engineResults.reduce((sum, result) => sum + result.cost, 0);
+
+    // Get completed runs
+    const completedRuns = scanRuns.filter(run => run.status === "completed");
+
+    return {
+      totalScanRuns: scanRuns.length,
+      completedScanRuns: completedRuns.length,
+      runningScanRuns: scanRuns.filter(run => run.status === "running").length,
+      failedScanRuns: scanRuns.filter(run => run.status === "failed").length,
+      totalEngineScans: engineResults.length,
+      completedEngineScans: engineResults.filter(result => result.status === "completed").length,
+      failedEngineScans: engineResults.filter(result => result.status === "failed").length,
+      totalCost,
+      lastScanDate: completedRuns.length > 0 
+        ? Math.max(...completedRuns.map(run => run.completedAt || 0))
+        : null,
+    };
+  },
+});
+
+// Delete engine scan results (cleanup utility)
+export const deleteEngineResultsByRun = mutation({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { scanRunId, userId }) => {
+    // Verify access
+    const scanRun = await ctx.db.get(scanRunId);
+    if (!scanRun || scanRun.userId !== userId) {
+      throw new Error("Scan run not found or access denied");
+    }
+
+    // Get all engine results for this run
+    const engineResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+
+    // Delete all engine results
+    for (const result of engineResults) {
+      await ctx.db.delete(result._id);
+    }
+
+    return { deletedCount: engineResults.length };
+  },
+});
+
+// Internal query for getting engine results by scan run
+export const getEngineResultsByRunInternal = internalQuery({
+  args: { scanRunId: v.id("projectScanRuns") },
+  handler: async (ctx, { scanRunId }): Promise<Doc<"keywordEngineScans">[]> => {
+    return await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+  },
+});

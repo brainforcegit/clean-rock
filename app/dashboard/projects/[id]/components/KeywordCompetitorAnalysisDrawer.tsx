@@ -22,7 +22,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
   // Fetch live competitor analysis from Convex
   const competitorAnalysis = useQuery(
-    api.keywordScans.getKeywordCompetitorAnalysis,
+    api.keywordEngineScans.getKeywordCompetitorAnalysis,
     selectedKeyword && projectId && user?._id
       ? { keyword: selectedKeyword, projectId, userId: user._id }
       : "skip"

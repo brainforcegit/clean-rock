@@ -57,33 +57,29 @@ export const projectScanRunsTableFields = {
     status: commonFields.status, // Run execution state
     startedAt: v.number(), // Run start timestamp
     completedAt: v.optional(v.number()), // Run completion timestamp
-    keywordScanResults: v.optional(v.array(v.id('keywordScans'))), // Keyword-specific results from this run
+    keywordEngineResults: v.optional(v.array(v.id('keywordEngineScans'))), // Individual engine results from this run
     errorMessage: v.optional(v.string()), // Error description if run failed
 }
 
-// Keyword-specific scan results - stores ranking data for one keyword across all LLM platforms
-export const keywordScansTableField = {
-    userId: v.id('users'), // Keyword scan owner
-    projectId: v.id('projects'), // Project this keyword belongs to
+// Individual engine scan result - one record per keyword per AI engine (simplified architecture)
+export const keywordEngineScansTableFields = {
+    userId: v.id('users'), // Scan owner
+    projectId: v.id('projects'), // Project this keyword belongs to  
     projectScanId: v.id('projectScans'), // Parent scan configuration
-    projectScanRunId: v.optional(v.id('projectScanRuns')), // Run instance that generated this data
+    projectScanRunId: v.id('projectScanRuns'), // Run instance that generated this data
     keyword: v.string(), // The searched keyword
-    status: commonFields.status, // Keyword scan execution state
-    companiesRankingForKeyword: v.object({
-        chatgpt: v.optional(v.array(v.string())), // Ordered company names from ChatGPT
-        gemini: v.optional(v.array(v.string())), // Ordered company names from Gemini
-        claude: v.optional(v.array(v.string())), // Ordered company names from Claude
-        perplexity: v.optional(v.array(v.string())), // Ordered company names from Perplexity
-    }),
-    projectRankForKeyword: v.object({
-        chatgpt: v.optional(v.number()), // Project position in ChatGPT results (1-based, null if not mentioned)
-        gemini: v.optional(v.number()), // Project position in Gemini results
-        claude: v.optional(v.number()), // Project position in Claude results
-        perplexity: v.optional(v.number()), // Project position in Perplexity results
-    }),
-    createdAt: v.number(), // Keyword scan start timestamp
-    completedAt: v.optional(v.number()), // Keyword scan completion timestamp
-    error:v.string()//error if a specific keyword scan fails
+    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity")), // AI engine used
+    rankings: v.array(v.string()), // Ordered company names from this engine (up to 20)
+    projectRank: v.optional(v.number()), // Project position in results (1-based, null if not mentioned)
+    sources: v.array(v.object({
+        title: v.string(), // Source title
+        url: v.string(), // Source URL
+    })), // Source URLs for verification
+    cost: v.number(), // API cost for this specific call
+    status: commonFields.status, // Individual engine scan execution state
+    error: v.optional(v.string()), // Error message if this engine scan failed
+    createdAt: v.number(), // Engine scan start timestamp
+    completedAt: v.optional(v.number()), // Engine scan completion timestamp
 }
 
 
@@ -99,5 +95,11 @@ export default defineSchema({
         .index("by_project", ["projectId"])
         .index("by_project_scan", ["projectScanId"])
         .index("by_run_number", ["projectScanId", "runNumber"]),
-    keywordScans:defineTable(keywordScansTableField).index("by_keyword", ["keyword"]).index("by_scan_run", ["projectScanRunId"]),
+    keywordEngineScans: defineTable(keywordEngineScansTableFields)
+        .index("by_user", ["userId"])
+        .index("by_project", ["projectId"])
+        .index("by_scan_run", ["projectScanRunId"])
+        .index("by_keyword", ["keyword"])
+        .index("by_keyword_engine", ["keyword", "engine"])
+        .index("by_project_keyword", ["projectId", "keyword"]),
 });

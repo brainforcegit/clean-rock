@@ -288,14 +288,14 @@ export const deleteProjectScan = mutation({
       .collect();
 
     for (const run of scanRuns) {
-      // Delete keyword scans for this run
-      const keywordScans = await ctx.db
-        .query("keywordScans")
+      // Delete keyword engine results for this run
+      const keywordEngineResults = await ctx.db
+        .query("keywordEngineScans")
         .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", run._id))
         .collect();
 
-      for (const keywordScan of keywordScans) {
-        await ctx.db.delete(keywordScan._id);
+      for (const result of keywordEngineResults) {
+        await ctx.db.delete(result._id);
       }
 
       // Delete the run
