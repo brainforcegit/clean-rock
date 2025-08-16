@@ -419,7 +419,19 @@ export const getProjectRankingDistribution = query({
       .filter((q) => q.eq(q.field("status"), "completed"))
       .collect();
 
-    // Count rankings by category
+    // Group by keyword and calculate average ranking per keyword
+    const keywordMap = new Map<string, number[]>();
+    
+    engineResults.forEach(result => {
+      if (result.projectRank !== null && result.projectRank !== undefined) {
+        if (!keywordMap.has(result.keyword)) {
+          keywordMap.set(result.keyword, []);
+        }
+        keywordMap.get(result.keyword)!.push(result.projectRank);
+      }
+    });
+
+    // Count keywords by their average ranking category
     const distribution = {
       "1": 0,
       "2-3": 0,
@@ -429,21 +441,32 @@ export const getProjectRankingDistribution = query({
       "Not ranked": 0,
     };
 
-    engineResults.forEach(result => {
-      const rank = result.projectRank;
-      if (rank === null || rank === undefined) {
+    keywordMap.forEach((ranks, keyword) => {
+      if (ranks.length === 0) {
         distribution["Not ranked"]++;
-      } else if (rank === 1) {
-        distribution["1"]++;
-      } else if (rank <= 3) {
-        distribution["2-3"]++;
-      } else if (rank <= 5) {
-        distribution["4-5"]++;
-      } else if (rank <= 10) {
-        distribution["6-10"]++;
-      } else if (rank <= 20) {
-        distribution["11-20"]++;
       } else {
+        const avgRank = ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
+        
+        if (avgRank <= 1) {
+          distribution["1"]++;
+        } else if (avgRank <= 3) {
+          distribution["2-3"]++;
+        } else if (avgRank <= 5) {
+          distribution["4-5"]++;
+        } else if (avgRank <= 10) {
+          distribution["6-10"]++;
+        } else if (avgRank <= 20) {
+          distribution["11-20"]++;
+        } else {
+          distribution["Not ranked"]++;
+        }
+      }
+    });
+
+    // Add keywords with no rankings at all
+    const scannedKeywords = new Set(engineResults.map(r => r.keyword));
+    project.keywords.forEach(keyword => {
+      if (!scannedKeywords.has(keyword)) {
         distribution["Not ranked"]++;
       }
     });
