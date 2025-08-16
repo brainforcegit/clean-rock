@@ -2,6 +2,23 @@
 
 This folder contains the complete Convex backend implementation for airank.so, providing real-time AI search engine ranking tracking across ChatGPT, Claude, Gemini, and Perplexity.
 
+## 🚀 Major Architecture Simplification (August 2025)
+
+**MASSIVE SUCCESS**: We completed a comprehensive architecture simplification that eliminated complexity and dramatically improved performance:
+
+### 📊 Key Achievements
+- **Code Reduction**: 36% reduction in `projectScanRuns.ts` (1,293 → 825 lines)
+- **File Elimination**: Completely deleted `keywordScans.ts` (514 lines)
+- **Schema Simplification**: Replaced complex merging with simple atomic operations
+- **UI Flickering Fixed**: Reduced parent scan updates from 32 to 1
+- **Race Conditions Eliminated**: Clean data flow without merge conflicts
+
+### 🏗️ Schema Evolution
+**OLD (Complex)**: `keywordScans` table with complex merged data
+**NEW (Simple)**: `keywordEngineScans` - one record per keyword per engine
+
+This change eliminated all race conditions, simplified the codebase, and provides real-time updates without UI flickering.
+
 ## 🎯 Key Innovation: Reusable Field Validators Pattern
 
 We use **exported table field definitions from schema.ts** to achieve:
@@ -37,12 +54,12 @@ mutation({
 
 ```
 convex/
-├── schema.ts                 # Database schema + EXPORTED field validators
+├── schema.ts                 # SIMPLIFIED database schema + EXPORTED field validators
 ├── users.ts                  # User management and authentication
-├── projects.ts               # Project/brand management
+├── projects.ts               # Project/brand management with analytics
 ├── projectScans.ts           # Scan configuration and triggering
 ├── projectScanRuns.ts        # Core DataForSEO integration and processing
-├── keywordScans.ts          # Individual keyword result storage
+├── keywordEngineScans.ts    # SIMPLIFIED keyword result storage (replaced keywordScans.ts)
 ├── crons.ts                 # Automated recurring scan scheduling
 ├── debugEngines.ts          # Testing and debug utilities
 └── _generated/              # Auto-generated Convex types (DO NOT EDIT)

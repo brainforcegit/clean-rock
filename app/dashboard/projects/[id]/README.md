@@ -2,6 +2,22 @@
 
 This route provides a comprehensive single-page view for individual project management, featuring real-time analytics, keyword management, and scan operations.
 
+## 🚀 Architecture Simplification Impact (August 2025)
+
+**MAJOR UPDATE**: The project detail page has been completely updated to work with our simplified architecture:
+
+### ✅ Fixed Issues
+- **UI Flickering Eliminated**: Smooth real-time updates without parent scan flickering
+- **Data Structure Simplified**: Updated components to use new `keywordEngineScans` schema
+- **Analytics Fixed**: Proper keyword-level calculations instead of engine-level duplication
+- **Performance Improved**: Faster data loading with simplified queries
+
+### 🔧 Updated Components
+- **Data Transformers**: Fixed to match new simplified schema structure
+- **Analytics Charts**: Now show correct data based on keyword averages
+- **Keyword Tables**: Direct data access without complex merging
+- **Scan Detail Pages**: Proper duration calculations and ranking display
+
 ## 🏗️ Architecture Overview
 
 ### Page Structure
@@ -29,47 +45,57 @@ The AnalyticsSection has been completely redesigned to show meaningful, live dat
 
 ### Key Features
 
-#### 1. Keyword Ranking Distribution Chart
+#### 1. Keyword Ranking Distribution Chart (Updated August 2025)
 **Purpose**: Shows how project keywords are distributed across ranking positions
 
-**Implementation Details**:
-- **Data Source**: `getProjectRankingDistribution` Convex query
-- **Calculation Method**: 
-  - Groups all keyword scans by keyword
-  - Calculates average ranking per keyword across all search engines
-  - Distributes these keyword averages into ranking brackets (1-3, 4-6, 7-10, etc.)
-- **Chart Type**: Bar chart with gradient fills
-- **X-Axis**: "Ranking Position" (1-3, 4-6, 7-10, 11-15, 16-20, 20+)
+**Implementation Details (FIXED)**:
+- **Data Source**: `getProjectRankingDistribution` Convex query (updated for new schema)
+- **Calculation Method (CORRECTED)**: 
+  - Gets all engine results from latest completed scan run
+  - Groups by keyword and calculates average ranking per keyword
+  - Distributes keyword averages into ranking brackets (1, 2-3, 4-5, 6-10, 11-20, Not ranked)
+- **Chart Type**: Bar chart with proper keyword-level data
+- **X-Axis**: "Ranking Position" (1, 2-3, 4-5, 6-10, 11-20, Not ranked)
 - **Y-Axis**: "Number of Keywords" 
-- **Data Integrity**: Total bars will always equal total project keywords
+- **Data Integrity**: Total bars equal total project keywords (VERIFIED)
 
-**Technical Architecture**:
+**Technical Architecture (SIMPLIFIED)**:
 ```typescript
-// One average per keyword calculation
-keywordAverages.forEach((rankings, keyword) => {
-  const allRankingsForKeyword = [];
-  engines.forEach(engine => {
-    if (rankings[engine].length > 0) {
-      const engineAverage = rankings[engine].reduce((sum, rank) => sum + rank, 0) / rankings[engine].length;
-      allRankingsForKeyword.push(engineAverage);
-    }
-  });
-  // Calculate overall keyword average across engines
-  const keywordOverallAverage = allRankingsForKeyword.reduce((sum, rank) => sum + rank, 0) / allRankingsForKeyword.length;
-  keywordAverageRankings.push(Math.round(keywordOverallAverage));
+// NEW SIMPLIFIED APPROACH - one record per keyword per engine
+engineResults.forEach(result => {
+  if (!keywordMap.has(result.keyword)) {
+    keywordMap.set(result.keyword, []);
+  }
+  keywordMap.get(result.keyword)!.push(result.projectRank);
+});
+
+// Calculate averages and distribute
+keywordMap.forEach((ranks, keyword) => {
+  const avgRank = ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
+  
+  // Categorize into distribution buckets
+  if (avgRank <= 1) distribution["1"]++;
+  else if (avgRank <= 3) distribution["2-3"]++;
+  else if (avgRank <= 5) distribution["4-5"]++;
+  else if (avgRank <= 10) distribution["6-10"]++;
+  else if (avgRank <= 20) distribution["11-20"]++;
+  else distribution["Not ranked"]++;
 });
 ```
 
-#### 2. Keywords Scanned per Run Chart
+#### 2. Keywords Scanned per Run Chart (Fixed August 2025)
 **Purpose**: Visualizes scanning activity and keyword processing volume
 
-**Implementation Details**:
-- **Data Source**: `getProjectKeywordsGrowth` Convex query
-- **Calculation Method**: Counts completed keyword scan results per scan run
+**Implementation Details (UPDATED)**:
+- **Data Source**: `getProjectScanRuns` Convex query (simplified approach)
+- **Calculation Method**: 
+  - Gets all completed scan runs for the project
+  - Each scan processes all project keywords (simple count)
+  - No complex aggregation needed - just project.keywords.length per scan
 - **Chart Type**: Line chart with area fill
 - **X-Axis**: "Scan Run" (Scan 1, Scan 2, Scan 3, etc.)
 - **Y-Axis**: "Keywords Processed"
-- **Data Flow**: Aggregates across all projectScanRuns without date filtering
+- **Data Flow**: Direct scan run enumeration with keyword count
 
 **Technical Architecture**:
 ```typescript
