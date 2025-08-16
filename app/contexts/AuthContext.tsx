@@ -16,7 +16,59 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_API_URL = 'http://localhost:8001';
+const AUTH_API_URL = 'http://localhost:8000';
+
+// Helper function to extract meaningful error messages from buildfast-core responses
+const extractErrorMessage = (errorResponse: any): string => {
+  // Handle the new error format with nested error object
+  if (errorResponse.error && typeof errorResponse.error === 'object') {
+    if (errorResponse.error.message) {
+      // For token validation errors and other structured errors
+      if (errorResponse.error.message.includes('not valid')) {
+        return 'Your session has expired. Please login again.';
+      }
+      return errorResponse.error.message;
+    }
+    if (errorResponse.error.type) {
+      return `Authentication error: ${errorResponse.error.type}`;
+    }
+  }
+  
+  // Handle the original error format
+  if (errorResponse.error && typeof errorResponse.error === 'string') {
+    // If there are specific field errors, append the most relevant one
+    if (errorResponse.details) {
+      const details = errorResponse.details;
+      
+      // Check for common fields and return user-friendly messages
+      if (details.email && Array.isArray(details.email)) {
+        return details.email[0];
+      }
+      if (details.password && Array.isArray(details.password)) {
+        return details.password[0];
+      }
+      if (details.non_field_errors && Array.isArray(details.non_field_errors)) {
+        const error = details.non_field_errors[0];
+        // Make unique constraint errors more user-friendly
+        if (error.includes('unique set')) {
+          return 'An account with this email already exists.';
+        }
+        return error;
+      }
+      
+      // If there are other field errors, get the first one
+      const firstFieldError = Object.values(details)[0];
+      if (Array.isArray(firstFieldError) && firstFieldError.length > 0) {
+        return firstFieldError[0];
+      }
+    }
+    
+    return errorResponse.error;
+  }
+  
+  // Fallback for unexpected error formats
+  return 'An unexpected error occurred. Please try again.';
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
@@ -38,20 +90,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        // Validate token with mock auth server
-        const response = await fetch(`${AUTH_API_URL}/auth/validate-token`, {
-          method: 'POST',
+        // Validate token with buildfast-core auth server
+        const response = await fetch(`${AUTH_API_URL}/users/auth/me`, {
+          method: 'GET',
           headers: {
-            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
           },
-          body: JSON.stringify({ token }),
         });
 
         if (response.ok) {
           const data = await response.json();
-          if (data.valid && data.user) {
-            // Store djangoUserId in Zustand
-            setDjangoUserId(data.user.djangoUserId);
+          // /me endpoint returns user data directly, not wrapped in {valid: true, user: {...}}
+          if (data && data.id) {
+            // Store djangoUserId in Zustand - buildfast-core returns user.id 
+            setDjangoUserId(data.id.toString());
             setIsAuthenticated(true);
           } else {
             // Invalid token, clear everything
@@ -61,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } else {
           // Token validation failed
+          console.log('Token validation failed with status:', response.status);
           localStorage.removeItem('authToken');
           clearDjangoUserId();
           setIsAuthenticated(false);
@@ -80,26 +133,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await fetch(`${AUTH_API_URL}/auth/login`, {
+      const response = await fetch(`${AUTH_API_URL}/users/auth/login/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ 
+          email, 
+          password,
+          app_source: 'AIRANK'
+        }),
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Login failed');
+        const errorResponse = await response.json();
+        const errorMessage = extractErrorMessage(errorResponse);
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
       
-      // Store JWT token
-      localStorage.setItem('authToken', data.token);
+      // Store JWT token - buildfast-core returns tokens.access instead of token
+      localStorage.setItem('authToken', data.tokens.access);
       
-      // Store djangoUserId in Zustand
-      setDjangoUserId(data.user.djangoUserId);
+      // Store djangoUserId in Zustand - buildfast-core returns user.id instead of user.djangoUserId
+      setDjangoUserId(data.user.id.toString());
       setIsAuthenticated(true);
       
       // Note: We don't create users on login. 
@@ -108,15 +166,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Hard refresh to ensure localStorage changes are picked up
       window.location.href = '/dashboard';
-    } catch (error) {
+    } catch (error: any) {
       console.error('Login error:', error);
+      // Handle network errors
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
+      }
       throw error;
     }
   };
 
   const signup = async (email: string, password: string) => {
     try {
-      const response = await fetch(`${AUTH_API_URL}/auth/register`, {
+      const response = await fetch(`${AUTH_API_URL}/users/auth/register/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -125,34 +187,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email, 
           password,
           first_name: '',
-          last_name: ''
+          last_name: '',
+          app_source: 'AIRANK'
         }),
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Signup failed');
+        const errorResponse = await response.json();
+        const errorMessage = extractErrorMessage(errorResponse);
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
       
-      // Store JWT token
-      localStorage.setItem('authToken', data.token);
+      // Store JWT token - buildfast-core returns tokens.access instead of token
+      localStorage.setItem('authToken', data.tokens.access);
       
-      // Store djangoUserId in Zustand
-      setDjangoUserId(data.user.djangoUserId);
+      // Store djangoUserId in Zustand - buildfast-core returns user.id instead of user.djangoUserId
+      setDjangoUserId(data.user.id.toString());
       setIsAuthenticated(true);
       
       // Create user in Convex (only on signup)
       await createUserFromDjango({
-        djangoUserId: data.user.djangoUserId,
+        djangoUserId: data.user.id.toString(),
         email: data.user.email,
       });
       
       // Hard refresh to ensure localStorage changes are picked up
       window.location.href = '/dashboard';
-    } catch (error) {
+    } catch (error: any) {
       console.error('Signup error:', error);
+      // Handle network errors
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
+      }
       throw error;
     }
   };
