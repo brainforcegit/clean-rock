@@ -110,7 +110,7 @@ export function useProjectKeywords(projectId: Id<"projects">) {
       }
 
       const result = await handleAddKeywords(csvKeywords);
-      return { success: true, addedCount: result.addedCount };
+      return { success: true, addedCount: result.added };
     } catch (error) {
       return { 
         success: false, 

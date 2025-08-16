@@ -143,8 +143,8 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
         claude: item.claude,
         gemini: item.gemini,
       },
-      lastUpdated: item.scanCount > 0 ? `${item.scanCount} scans` : "No data",
-      hasRankingData: item.hasRankingData
+      lastUpdated: item.lastScanned ? new Date(item.lastScanned).toLocaleDateString() : "No data",
+      hasRankingData: validRankings.length > 0
     };
   }) || [];
 

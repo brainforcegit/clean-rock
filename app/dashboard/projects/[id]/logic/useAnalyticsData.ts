@@ -41,10 +41,26 @@ export function useAnalyticsData(projectId: Id<"projects">, timeFilter: string =
   // Transform and memoize the data
   const analyticsData = useMemo(() => {
     // Transform rankingDistribution object to chart data array
-    const distributionData = rankingDistribution ? Object.entries(rankingDistribution).map(([range, count]) => ({
-      range,
-      count: count as number
-    })) : [];
+    const distributionData = rankingDistribution ? Object.entries(rankingDistribution).map(([range, count]) => {
+      const colors = {
+        "1": "#facc15", // yellow
+        "2-3": "#22c55e", // green
+        "4-5": "#3b82f6", // blue
+        "6-10": "#f97316", // orange
+        "11-20": "#ef4444", // red
+        "Not ranked": "#6b7280" // gray
+      };
+      
+      const totalRankings = Object.values(rankingDistribution).reduce((sum, c) => sum + (c as number), 0);
+      const percentage = totalRankings > 0 ? ((count as number) / totalRankings) * 100 : 0;
+      
+      return {
+        position: range,
+        count: count as number,
+        percentage: Math.round(percentage * 100) / 100,
+        color: colors[range as keyof typeof colors] || "#6b7280"
+      };
+    }) : [];
     
     const hasDistributionData = distributionData.some(item => item.count > 0);
     const totalRankings = distributionData.reduce((sum, item) => sum + item.count, 0);
@@ -55,7 +71,8 @@ export function useAnalyticsData(projectId: Id<"projects">, timeFilter: string =
           .filter(run => run.status === "completed")
           .map((run, index) => ({
             date: `Scan ${index + 1}`,
-            keywords: project.keywords.length // Each completed scan processes all project keywords
+            keywords: project.keywords.length, // Each completed scan processes all project keywords
+            scans: index + 1 // Running count of scans
           }))
       : [];
 
