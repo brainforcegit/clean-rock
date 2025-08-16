@@ -67,90 +67,123 @@ const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
 // Helper function to atomically update parent scan status (prevents race conditions)
 const updateParentScanStatusAtomically = async (ctx: any, scanId: Id<"projectScans">) => {
   try {
-    // Get fresh parent scan status and latest scan run
-    const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+    console.log(`[SYNC FIX] Starting parent scan status update for ${scanId}`);
+    await ctx.runMutation(internal.projectScanRuns.updateParentScanStatusAtomicallyInternal, {
       scanId,
     });
+    console.log(`[SYNC FIX] ✅ Parent scan status update completed for ${scanId}`);
+  } catch (error) {
+    console.error(`[SYNC FIX] ❌ Error updating parent scan status for ${scanId}:`, error);
+    // Don't throw to avoid breaking the keyword scan completion
+  }
+};
+
+// Internal mutation for parent scan synchronization
+export const updateParentScanStatusAtomicallyInternal = internalMutation({
+  args: { scanId: v.id("projectScans") },
+  handler: async (ctx, { scanId }) => {
+    console.log(`[SYNC FIX INTERNAL] Starting parent scan status update for ${scanId}`);
     
+    // Get fresh parent scan status
+    const parentScan = await ctx.db.get(scanId);
     if (!parentScan) {
-      console.log(`Parent scan ${scanId} not found`);
+      console.log(`[SYNC FIX INTERNAL] Parent scan ${scanId} not found`);
       return;
     }
 
-    // Get the latest scan run to determine actual status
-    const latestRun = await ctx.db
+    console.log(`[SYNC FIX INTERNAL] Parent scan ${scanId} current status: ${parentScan.status}`);
+
+    // Get ALL scan runs for this scan to determine overall completion status
+    const allRuns = await ctx.db
       .query("projectScanRuns")
       .withIndex("by_project_scan", (q: any) => q.eq("projectScanId", scanId))
-      .order("desc")
-      .first();
+      .collect();
 
-    if (!latestRun) {
-      console.log(`No scan runs found for parent scan ${scanId}`);
+    if (allRuns.length === 0) {
+      console.log(`[SYNC FIX INTERNAL] No scan runs found for parent scan ${scanId}`);
       return;
     }
 
-    // Determine target status based on latest run status
+    console.log(`[SYNC FIX INTERNAL] Found ${allRuns.length} scan runs for scan ${scanId}`);
+
+    // Get the latest run by creation time (most recent)
+    const latestRun = allRuns.reduce((latest: Doc<"projectScanRuns">, current: Doc<"projectScanRuns">) => 
+      current._creationTime > latest._creationTime ? current : latest
+    );
+
+    console.log(`[SYNC FIX INTERNAL] Latest run ${latestRun._id} status: ${latestRun.status}`);
+
+    // Check if any keyword scans failed for this run
+    const keywordScans = await ctx.db
+      .query("keywordScans")
+      .withIndex("by_scan_run", (q: any) => q.eq("projectScanRunId", latestRun._id))
+      .collect();
+    
+    const hasFailedKeywords = keywordScans.some((ks: Doc<"keywordScans">) => ks.status === "failed");
+    console.log(`[SYNC FIX INTERNAL] Run ${latestRun._id}: ${keywordScans.length} keyword scans, ${hasFailedKeywords ? 'some failed' : 'all succeeded'}`);
+
+    // Determine target status based on latest run status AND keyword scan results
     let targetStatus: string;
+
     if (latestRun.status === "completed") {
-      targetStatus = parentScan.type === "recurring" ? "scheduled" : "completed";
+      if (hasFailedKeywords) {
+        targetStatus = "failed";
+      } else {
+        targetStatus = parentScan.type === "recurring" ? "scheduled" : "completed";
+      }
     } else if (latestRun.status === "failed") {
       targetStatus = "failed";
+    } else if (latestRun.status === "running") {
+      targetStatus = "running";
     } else {
-      // Still running/pending, don't update yet
+      console.log(`[SYNC FIX INTERNAL] Latest run is pending, keeping parent status unchanged`);
       return;
     }
 
-    // Only update if parent scan status doesn't match the target AND status transition is valid
+    console.log(`[SYNC FIX INTERNAL] Target status: ${targetStatus}`);
+
+    // Check if update is needed
     if (parentScan.status === targetStatus) {
-      console.log(`Parent scan ${scanId} already has correct status (${targetStatus})`);
-      return;
-    }
-    
-    // Prevent invalid status transitions (additional safety check)
-    if (parentScan.status === "completed" || parentScan.status === "scheduled") {
-      console.log(`Parent scan ${scanId} already finalized (${parentScan.status}), skipping update`);
+      console.log(`[SYNC FIX INTERNAL] Parent scan ${scanId} already has correct status (${targetStatus}), no update needed`);
       return;
     }
 
     const completionTime = latestRun.completedAt || Date.now();
 
-    // Update parent scan status based on target status
+    // Update parent scan status
     if (targetStatus === "scheduled" && parentScan.type === "recurring" && parentScan.recurringInterval) {
-      // For recurring scans: set to "scheduled" with next run time
       const nextRunAt = completionTime + getIntervalMs(parentScan.recurringInterval);
       
-      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-        scanId,
+      await ctx.db.patch(scanId, {
         status: "scheduled",
         lastRunCompletedAt: completionTime,
         nextRunAt,
       });
       
-      console.log(`Parent recurring scan ${scanId} updated to scheduled, next run: ${new Date(nextRunAt).toISOString()}`);
+      console.log(`[SYNC FIX INTERNAL] ✅ Parent recurring scan ${scanId} updated to scheduled`);
     } else if (targetStatus === "completed") {
-      // For one-time scans: set to "completed" (final state)
-      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-        scanId,
+      await ctx.db.patch(scanId, {
         status: "completed",
         lastRunCompletedAt: completionTime,
       });
       
-      console.log(`Parent one-time scan ${scanId} marked as completed`);
+      console.log(`[SYNC FIX INTERNAL] ✅ Parent one-time scan ${scanId} marked as completed`);
     } else if (targetStatus === "failed") {
-      // Set to failed status
-      await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
-        scanId,
+      await ctx.db.patch(scanId, {
         status: "failed",
         lastRunCompletedAt: completionTime,
       });
       
-      console.log(`Parent scan ${scanId} marked as failed`);
+      console.log(`[SYNC FIX INTERNAL] ✅ Parent scan ${scanId} marked as failed`);
+    } else if (targetStatus === "running") {
+      await ctx.db.patch(scanId, {
+        status: "running",
+      });
+      console.log(`[SYNC FIX INTERNAL] ✅ Parent scan ${scanId} marked as running`);
     }
-  } catch (error) {
-    console.error(`Error updating parent scan status for ${scanId}:`, error);
-    // Don't throw to avoid breaking the keyword scan completion
-  }
-};
+  },
+});
+
 
 // Create a new scan run
 export const createScanRun = mutation({
@@ -245,17 +278,29 @@ export const getScanRuns = query({
     userId: v.id("users"),
   },
   handler: async (ctx, { projectScanId, userId }): Promise<Doc<"projectScanRuns">[]> => {
-    // Verify access to the parent scan
-    const scan = await ctx.db.get(projectScanId);
-    if (!scan || scan.userId !== userId) {
-      throw new Error("Scan not found or access denied");
-    }
-
-    return await ctx.db
+    // Get all scan runs for this project scan ID
+    const scanRuns = await ctx.db
       .query("projectScanRuns")
       .withIndex("by_project_scan", (q) => q.eq("projectScanId", projectScanId))
       .order("desc")
       .collect();
+
+    // Filter by userId to ensure access control
+    const userScanRuns = scanRuns.filter(run => run.userId === userId);
+    
+    // If no scan runs found for this user, check if the scan exists
+    if (userScanRuns.length === 0 && scanRuns.length === 0) {
+      // Try to get the parent scan to verify it exists
+      const scan = await ctx.db.get(projectScanId);
+      if (!scan) {
+        throw new Error("Scan not found or access denied");
+      }
+      if (scan.userId !== userId) {
+        throw new Error("Scan not found or access denied");
+      }
+    }
+
+    return userScanRuns;
   },
 });
 
@@ -899,6 +944,215 @@ export const testCompanyDetection = action({
   },
 });
 
+// Debug function to examine sync issues
+export const debugSyncIssue = query({
+  args: {},
+  handler: async (ctx) => {
+    // Get all scans with "running" status
+    const runningScans = await ctx.db
+      .query("projectScans")
+      .filter((q) => q.eq(q.field("status"), "running"))
+      .collect();
+
+    const debugData = [];
+
+    for (const scan of runningScans) {
+      // Get all scan runs for this scan
+      const scanRuns = await ctx.db
+        .query("projectScanRuns")
+        .withIndex("by_project_scan", (q) => q.eq("projectScanId", scan._id))
+        .collect();
+
+      const latestRun = scanRuns.length > 0 ? 
+        scanRuns.reduce((latest, current) => 
+          current._creationTime > latest._creationTime ? current : latest
+        ) : null;
+
+      let keywordScans: Doc<"keywordScans">[] = [];
+      if (latestRun) {
+        keywordScans = await ctx.db
+          .query("keywordScans")
+          .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestRun._id))
+          .collect();
+      }
+
+      debugData.push({
+        scanId: scan._id,
+        scanStatus: scan.status,
+        scanType: scan.type,
+        scanRuns: scanRuns.map(run => ({
+          runId: run._id,
+          status: run.status,
+          progress: run.progress,
+          completedAt: run.completedAt,
+          createdAt: run._creationTime
+        })),
+        latestRun: latestRun ? {
+          runId: latestRun._id,
+          status: latestRun.status,
+          progress: latestRun.progress,
+          completedAt: latestRun.completedAt
+        } : null,
+        keywordScans: keywordScans.map(ks => ({
+          keywordScanId: ks._id,
+          keyword: ks.keyword,
+          status: ks.status,
+          error: ks.error
+        })),
+        totalKeywordScans: keywordScans.length,
+        completedKeywordScans: keywordScans.filter(ks => ks.status === "completed").length,
+        failedKeywordScans: keywordScans.filter(ks => ks.status === "failed").length,
+        runningKeywordScans: keywordScans.filter(ks => ks.status === "running").length,
+      });
+    }
+
+    return {
+      totalRunningScans: runningScans.length,
+      scans: debugData
+    };
+  },
+});
+
+// Get sample data for testing
+export const getSampleData = query({
+  args: {},
+  handler: async (ctx) => {
+    const projects = await ctx.db.query("projects").take(5);
+    const users = await ctx.db.query("users").take(5);
+    const scans = await ctx.db.query("projectScans").take(5);
+    
+    return {
+      projects: projects.map(p => ({ id: p._id, name: p.name })),
+      users: users.map(u => ({ id: u._id, email: u.email })),
+      scans: scans.map(s => ({ id: s._id, status: s.status, type: s.type }))
+    };
+  },
+});
+
+// Flush database for testing
+export const flushDatabase = mutation({
+  args: {},
+  handler: async (ctx) => {
+    console.log("[FLUSH] Starting database flush...");
+    
+    // Delete all keyword scans
+    const keywordScans = await ctx.db.query("keywordScans").collect();
+    for (const scan of keywordScans) {
+      await ctx.db.delete(scan._id);
+    }
+    
+    // Delete all project scan runs  
+    const scanRuns = await ctx.db.query("projectScanRuns").collect();
+    for (const run of scanRuns) {
+      await ctx.db.delete(run._id);
+    }
+    
+    // Delete all project scans
+    const projectScans = await ctx.db.query("projectScans").collect();
+    for (const scan of projectScans) {
+      await ctx.db.delete(scan._id);
+    }
+    
+    console.log(`[FLUSH] Deleted ${keywordScans.length} keyword scans, ${scanRuns.length} scan runs, ${projectScans.length} project scans`);
+    
+    return {
+      deletedKeywordScans: keywordScans.length,
+      deletedScanRuns: scanRuns.length,
+      deletedProjectScans: projectScans.length
+    };
+  },
+});
+
+// Manual sync fix function to test parent scan synchronization  
+export const fixStuckScans = mutation({
+  args: {},
+  handler: async (ctx) => {
+    console.log(`[STUCK SCAN FIX] Starting fix for all stuck scans`);
+    
+    // Get all scans with "running" status
+    const runningScans = await ctx.db
+      .query("projectScans")
+      .filter((q) => q.eq(q.field("status"), "running"))
+      .collect();
+
+    const fixedScans = [];
+
+    for (const scan of runningScans) {
+      // Get all scan runs for this scan
+      const scanRuns = await ctx.db
+        .query("projectScanRuns")
+        .withIndex("by_project_scan", (q) => q.eq("projectScanId", scan._id))
+        .collect();
+
+      if (scanRuns.length === 0) continue;
+
+      // Get the latest run by creation time
+      const latestRun = scanRuns.reduce((latest, current) => 
+        current._creationTime > latest._creationTime ? current : latest
+      );
+
+      // If latest run is completed but parent scan is still running, fix it
+      if (latestRun.status === "completed") {
+        // Check if keyword scans failed for this run
+        const keywordScans = await ctx.db
+          .query("keywordScans")
+          .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestRun._id))
+          .collect();
+        
+        const hasFailedKeywords = keywordScans.some(ks => ks.status === "failed");
+        const completionTime = latestRun.completedAt || Date.now();
+
+        // Determine target status
+        let targetStatus: string;
+        if (hasFailedKeywords) {
+          targetStatus = "failed";
+        } else {
+          targetStatus = scan.type === "recurring" ? "scheduled" : "completed";
+        }
+
+        // Update scan status
+        if (targetStatus === "scheduled" && scan.type === "recurring" && scan.recurringInterval) {
+          const getIntervalMs = (interval: string) => {
+            const intervals = { daily: 24*60*60*1000, weekly: 7*24*60*60*1000, monthly: 30*24*60*60*1000 };
+            return intervals[interval as keyof typeof intervals] || 24*60*60*1000;
+          };
+          
+          const nextRunAt = completionTime + getIntervalMs(scan.recurringInterval);
+          
+          await ctx.db.patch(scan._id, {
+            status: "scheduled",
+            lastRunCompletedAt: completionTime,
+            nextRunAt,
+          });
+        } else if (targetStatus === "completed") {
+          await ctx.db.patch(scan._id, {
+            status: "completed", 
+            lastRunCompletedAt: completionTime,
+          });
+        } else if (targetStatus === "failed") {
+          await ctx.db.patch(scan._id, {
+            status: "failed",
+            lastRunCompletedAt: completionTime,
+          });
+        }
+
+        fixedScans.push({
+          scanId: scan._id,
+          oldStatus: "running",
+          newStatus: targetStatus,
+          hasFailedKeywords,
+          keywordScanCount: keywordScans.length,
+        });
+
+        console.log(`[STUCK SCAN FIX] Fixed scan ${scan._id}: running -> ${targetStatus}`);
+      }
+    }
+
+    console.log(`[STUCK SCAN FIX] Fixed ${fixedScans.length} stuck scans`);
+    return { fixed: fixedScans.length, scans: fixedScans };
+  },
+});
+
 // Cleanup function to delete all scan runs for a user
 export const deleteAllScanRuns = mutation({
   args: {
@@ -1025,5 +1279,16 @@ export const addKeywordScanToRunInternal = internalMutation({
         keywordScanResults: [...currentResults, keywordScanId],
       });
     }
+  },
+});
+
+// Get scan runs for a project scan (internal)
+export const getScanRunsByProjectScanInternal = internalQuery({
+  args: { projectScanId: v.id("projectScans") },
+  handler: async (ctx, { projectScanId }): Promise<Doc<"projectScanRuns">[]> => {
+    return await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project_scan", (q) => q.eq("projectScanId", projectScanId))
+      .collect();
   },
 });

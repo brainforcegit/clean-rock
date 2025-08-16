@@ -12,7 +12,6 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 import { Scan } from "./types";
 
 interface ScansHistorySectionProps {
-  scans: Scan[];
   timeFilter: string;
   setTimeFilter: (value: string) => void;
   isOverviewMode?: boolean;
@@ -20,7 +19,7 @@ interface ScansHistorySectionProps {
 
 // Mock data removed - using only real Convex data
 
-export default function ScansHistorySection({ scans, timeFilter, setTimeFilter, isOverviewMode = false }: ScansHistorySectionProps) {
+export default function ScansHistorySection({ timeFilter, setTimeFilter, isOverviewMode = false }: ScansHistorySectionProps) {
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
+import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
 import { keywordScansTableField } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -139,12 +139,31 @@ export const createKeywordScanInternal = internalMutation({
         [aiEngine]: args.projectRank,
       };
 
+      // Determine if all engines have completed
+      const allEngines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      const completedEngines = allEngines.filter(engine => 
+        updatedCompaniesRanking[engine] !== undefined && updatedCompaniesRanking[engine]!.length >= 0
+      );
+      
+      // Only mark as completed when ALL engines have finished
+      const allEnginesCompleted = completedEngines.length >= allEngines.length;
+      const hasErrors = args.error || existingKeywordScan.error;
+      
+      let finalStatus: "pending" | "running" | "completed" | "failed";
+      if (allEnginesCompleted) {
+        finalStatus = hasErrors ? "failed" : "completed";
+      } else {
+        finalStatus = "running";
+      }
+
+      console.log(`[KEYWORD SYNC] Keyword "${args.keyword}" engine ${aiEngine}: ${completedEngines.length}/${allEngines.length} engines complete, status: ${finalStatus}`);
+
       await ctx.db.patch(existingKeywordScan._id, {
         companiesRankingForKeyword: updatedCompaniesRanking,
         projectRankForKeyword: updatedProjectRank,
-        status: args.error ? "failed" : "completed",
-        completedAt: currentTime,
-        error: args.error || "",
+        status: finalStatus,
+        completedAt: allEnginesCompleted ? currentTime : undefined,
+        error: args.error ? `${existingKeywordScan.error || ""};${args.error}`.replace(/^;/, '') : (existingKeywordScan.error || ""),
       });
 
       return existingKeywordScan._id;
@@ -164,17 +183,36 @@ export const createKeywordScanInternal = internalMutation({
         perplexity: aiEngine === "perplexity" ? args.projectRank : undefined,
       };
 
+      // For new keyword scan, only mark as completed if all engines are done
+      // Since this is the first engine result, mark as "running" unless this is all we'll get
+      const allEngines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      const completedEngines = allEngines.filter(engine => 
+        companiesRankingForKeyword[engine] !== undefined && companiesRankingForKeyword[engine]!.length >= 0
+      );
+      
+      const allEnginesCompleted = completedEngines.length >= allEngines.length;
+      const hasErrors = args.error;
+      
+      let initialStatus: "pending" | "running" | "completed" | "failed";
+      if (allEnginesCompleted) {
+        initialStatus = hasErrors ? "failed" : "completed";
+      } else {
+        initialStatus = "running";
+      }
+
+      console.log(`[KEYWORD SYNC] NEW Keyword "${args.keyword}" engine ${aiEngine}: ${completedEngines.length}/${allEngines.length} engines complete, status: ${initialStatus}`);
+
       const keywordScanId = await ctx.db.insert("keywordScans", {
         userId: args.userId,
         projectId: args.projectId,
         projectScanId: args.projectScanId,
         projectScanRunId: args.projectScanRunId,
         keyword: args.keyword,
-        status: args.error ? "failed" : "completed",
+        status: initialStatus,
         companiesRankingForKeyword,
         projectRankForKeyword,
         createdAt: currentTime,
-        completedAt: args.error ? undefined : currentTime,
+        completedAt: allEnginesCompleted ? currentTime : undefined,
         error: args.error || "",
       });
 
@@ -462,5 +500,16 @@ export const deleteAllKeywordScans = mutation({
     }
 
     return { deleted: keywordScans.length };
+  },
+});
+
+// Get keyword scans by run ID (internal)
+export const getKeywordScansByRunInternal = internalQuery({
+  args: { scanRunId: v.id("projectScanRuns") },
+  handler: async (ctx, { scanRunId }): Promise<Doc<"keywordScans">[]> => {
+    return await ctx.db
+      .query("keywordScans")
+      .withIndex("by_scan_run", (q: any) => q.eq("projectScanRunId", scanRunId))
+      .collect();
   },
 });

@@ -70,26 +70,7 @@ const dummyKeywords: Keyword[] = [
   }
 ];
 
-const dummyScans: Scan[] = [
-  {
-    id: "1",
-    type: "recurring",
-    status: "completed",
-    keywordsScanned: 45,
-    startedAt: "2024-01-20 09:00",
-    completedAt: "2024-01-20 09:15",
-    avgRanking: 1.4
-  },
-  {
-    id: "2",
-    type: "one-time",
-    status: "completed",
-    keywordsScanned: 45,
-    startedAt: "2024-01-19 14:30",
-    completedAt: "2024-01-19 14:45",
-    avgRanking: 1.8
-  }
-];
+// Removed dummy scans - using real Convex data via useProjectScans hook in ScansHistorySection
 
 // Dummy data removed - using live data from Convex
 
@@ -107,7 +88,6 @@ export default function ProjectDetailPage() {
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();
   const [keywords] = useState(dummyKeywords);
-  const [scans] = useState(dummyScans);
   const [timeFilter, setTimeFilter] = useState("30d");
 
   // Fetch real project data from Convex
@@ -206,7 +186,6 @@ export default function ProjectDetailPage() {
           />
           
           <ScansHistorySection 
-            scans={scans}
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             isOverviewMode={true}
@@ -221,7 +200,6 @@ export default function ProjectDetailPage() {
         
         <TabsContent value="scans" className="space-y-6 mt-6">
           <ScansHistorySection 
-            scans={scans}
             timeFilter={timeFilter}
             setTimeFilter={setTimeFilter}
             isOverviewMode={false}
