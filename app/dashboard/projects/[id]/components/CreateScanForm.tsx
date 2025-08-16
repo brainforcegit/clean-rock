@@ -34,7 +34,10 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
   const { createAndTriggerScan } = useScanOperations();
 
   // Get project data to show current keywords
-  const project = useQuery(api.projects.getProject, { projectId });
+  const project = useQuery(
+    api.projects.getProject, 
+    userId ? { projectId, userId } : "skip"
+  );
 
   const handleSubmit = async () => {
     if (!project || !userId) return;

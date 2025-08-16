@@ -45,6 +45,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     try {
       await updateProject({
         projectId: project._id,
+        userId: user._id,
         name: editForm.name.trim() || undefined,
         website: editForm.website.trim() || undefined,
         description: editForm.description.trim() || undefined,

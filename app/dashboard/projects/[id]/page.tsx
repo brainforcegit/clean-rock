@@ -93,7 +93,7 @@ export default function ProjectDetailPage() {
   // Fetch real project data from Convex
   const project = useQuery(
     api.projects.getProject,
-    user?._id ? { projectId } : "skip"
+    user?._id ? { projectId, userId: user._id } : "skip"
   );
 
   // Get live ranking trends data

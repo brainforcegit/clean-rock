@@ -234,10 +234,10 @@ const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: Sca
                   const displayKeywords = keywordResults && keywordResults.length > 0
                     ? keywordResults.slice(0, 3).map(kr => ({
                         keyword: kr.keyword,
-                        chatgpt: kr.projectRankForKeyword?.chatgpt || null,
-                        perplexity: kr.projectRankForKeyword?.perplexity || null,
-                        claude: kr.projectRankForKeyword?.claude || null,
-                        gemini: kr.projectRankForKeyword?.gemini || null,
+                        chatgpt: kr.engines?.chatgpt?.projectRank || null,
+                        perplexity: kr.engines?.perplexity?.projectRank || null,
+                        claude: kr.engines?.claude?.projectRank || null,
+                        gemini: kr.engines?.gemini?.projectRank || null,
                       }))
                     : scan.topKeywords?.slice(0, 3) || [];
 

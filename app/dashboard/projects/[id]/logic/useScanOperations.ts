@@ -149,7 +149,7 @@ export const useScanOperations = () => {
 };
 
 // Hook to get live scan data with real-time updates (optimized to prevent flickering)
-export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: Id<"users">) => {
+export const useLiveScanData = (scanId: Id<"projectScans"> | undefined, userId: Id<"users"> | undefined) => {
   const scan = useQuery(
     api.projectScans.getProjectScan,
     scanId && userId ? { scanId, userId } : "skip"
