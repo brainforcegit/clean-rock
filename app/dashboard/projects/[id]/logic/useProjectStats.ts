@@ -15,25 +15,22 @@ export const useProjectStats = (
   projectId: Id<"projects">,
   userId: Id<"users"> | undefined
 ): ProjectStatsData => {
-  // Get aggregated keyword data for average ranking
+  // Get keyword data for average ranking
   const keywordsData = useQuery(
-    api.projects.getProjectKeywordsAggregated,
+    api.projects.getProjectKeywords,
     userId ? { projectId, userId } : "skip"
   );
 
-  // Get latest scan run for last scan date
-  const latestScanRun = useQuery(
-    api.projectScanRuns.getLatestScanRun,
-    userId ? { projectId, userId } : "skip"
-  );
-
-  // Get all scan runs for total count
-  const allScanRuns = useQuery(
+  // Get project scan runs to find latest
+  const scanRuns = useQuery(
     api.projectScanRuns.getProjectScanRuns,
     userId ? { projectId, userId } : "skip"
   );
+  
+  // Get the latest completed scan run
+  const latestScanRun = scanRuns?.find(run => run.status === "completed");
 
-  const isLoading = keywordsData === undefined || latestScanRun === undefined || allScanRuns === undefined;
+  const isLoading = keywordsData === undefined || scanRuns === undefined;
 
   // Calculate average ranking across all keywords and engines
   const averageRanking = (() => {
@@ -42,16 +39,14 @@ export const useProjectStats = (
     const allValidRankings: number[] = [];
     
     keywordsData.forEach(keyword => {
-      if (keyword.hasRankingData) {
-        const validRanks = [
-          keyword.searchEngines.chatgpt,
-          keyword.searchEngines.perplexity,
-          keyword.searchEngines.claude,
-          keyword.searchEngines.gemini
-        ].filter((rank): rank is number => rank !== null);
-        
-        allValidRankings.push(...validRanks);
-      }
+      const validRanks = [
+        keyword.chatgpt,
+        keyword.perplexity,
+        keyword.claude,
+        keyword.gemini
+      ].filter((rank): rank is number => rank !== null);
+      
+      allValidRankings.push(...validRanks);
     });
 
     return allValidRankings.length > 0 
@@ -74,7 +69,7 @@ export const useProjectStats = (
   return {
     averageRanking,
     lastScanDate,
-    totalScans: allScanRuns?.length || 0,
+    totalScans: scanRuns?.length || 0,
     isLoading
   };
 };

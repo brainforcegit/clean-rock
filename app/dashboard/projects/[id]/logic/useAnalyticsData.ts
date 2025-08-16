@@ -23,38 +23,63 @@ export function useAnalyticsData(projectId: Id<"projects">, timeFilter: string =
   // Query ranking distribution data
   const rankingDistribution = useQuery(
     api.projects.getProjectRankingDistribution,
-    user?._id ? { projectId, userId: user._id, days } : "skip"
+    user?._id ? { projectId, userId: user._id } : "skip"
   );
 
-  // Query keywords growth data
-  const keywordsGrowth = useQuery(
-    api.projects.getProjectKeywordsGrowth,
-    user?._id ? { projectId, userId: user._id, days } : "skip"
+  // Get project scan runs for keywords scanned per run chart
+  const scanRuns = useQuery(
+    api.projectScanRuns.getProjectScanRuns,
+    user?._id ? { projectId, userId: user._id } : "skip"
+  );
+
+  // Get project data to know total keywords
+  const project = useQuery(
+    api.projects.getProject,
+    user?._id ? { projectId, userId: user._id } : "skip"
   );
 
   // Transform and memoize the data
   const analyticsData = useMemo(() => {
-    const distributionData = rankingDistribution?.distributionData || [];
-    const growthData = keywordsGrowth?.growthData || [];
+    // Transform rankingDistribution object to chart data array
+    const distributionData = rankingDistribution ? Object.entries(rankingDistribution).map(([range, count]) => ({
+      range,
+      count: count as number
+    })) : [];
+    
+    const hasDistributionData = distributionData.some(item => item.count > 0);
+    const totalRankings = distributionData.reduce((sum, item) => sum + item.count, 0);
+
+    // Transform scan runs to keywords scanned per run data
+    const growthData = scanRuns && project
+      ? scanRuns
+          .filter(run => run.status === "completed")
+          .map((run, index) => ({
+            date: `Scan ${index + 1}`,
+            keywords: project.keywords.length // Each completed scan processes all project keywords
+          }))
+      : [];
 
     return {
       // Ranking distribution chart data
       rankingDistributionData: distributionData,
-      distributionHasData: rankingDistribution?.hasData || false,
-      totalRankings: rankingDistribution?.totalRankings || 0,
+      distributionHasData: hasDistributionData,
+      totalRankings,
 
       // Keywords growth chart data  
       keywordsGrowthData: growthData,
-      growthHasData: keywordsGrowth?.hasData || false,
-      growthYAxisRange: keywordsGrowth?.yAxisRange || { min: 0, max: 50 },
-      totalGrowthDataPoints: keywordsGrowth?.totalDataPoints || 0,
+      growthHasData: growthData.length > 0,
+      growthYAxisRange: { 
+        min: 0, 
+        max: Math.max(10, ...growthData.map(d => d.keywords)) + 2 
+      },
+      totalGrowthDataPoints: growthData.length,
 
       // Loading states
       isDistributionLoading: rankingDistribution === undefined,
-      isGrowthLoading: keywordsGrowth === undefined,
-      isLoading: rankingDistribution === undefined || keywordsGrowth === undefined,
+      isGrowthLoading: scanRuns === undefined || project === undefined,
+      isLoading: rankingDistribution === undefined || scanRuns === undefined || project === undefined,
     };
-  }, [rankingDistribution, keywordsGrowth]);
+  }, [rankingDistribution, scanRuns, project]);
 
   return analyticsData;
 }

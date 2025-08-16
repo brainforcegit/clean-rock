@@ -121,10 +121,10 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
   const transformedKeywords = keywordsData?.map((item, index) => {
     // Calculate overall average ranking for this keyword
     const validRankings = [
-      item.searchEngines.chatgpt,
-      item.searchEngines.perplexity,
-      item.searchEngines.claude,
-      item.searchEngines.gemini
+      item.chatgpt,
+      item.perplexity,
+      item.claude,
+      item.gemini
     ].filter((rank): rank is number => rank !== null);
     
     const averageRanking = validRankings.length > 0 
@@ -138,10 +138,10 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
       previousRanking: undefined,
       positionChange: undefined, // No change data for aggregated view
       searchEngines: {
-        chatgpt: item.searchEngines.chatgpt,
-        perplexity: item.searchEngines.perplexity,
-        claude: item.searchEngines.claude,
-        gemini: item.searchEngines.gemini,
+        chatgpt: item.chatgpt,
+        perplexity: item.perplexity,
+        claude: item.claude,
+        gemini: item.gemini,
       },
       lastUpdated: item.scanCount > 0 ? `${item.scanCount} scans` : "No data",
       hasRankingData: item.hasRankingData
