@@ -93,33 +93,33 @@ export function transformScanResultToUnified(scanResult: {
   };
 }
 
-// Transform Convex keyword results to unified format
+// Transform Convex keyword results to unified format (updated for new schema)
 export function transformConvexKeywordToUnified(keywordResult: {
   keyword: string;
-  projectRankForKeyword?: {
-    chatgpt?: number;
-    perplexity?: number;
-    claude?: number;
-    gemini?: number;
-  };
+  engines: Record<"chatgpt" | "claude" | "gemini" | "perplexity", {
+    rankings: string[];
+    projectRank?: number;
+    sources: Array<{ title: string; url: string }>;
+    status: string;
+    error?: string;
+  } | null>;
+  averageRank: number | null;
+  lastScanned: number;
 }, index?: number): UnifiedKeywordData {
-  const rankings = keywordResult.projectRankForKeyword ? {
-    chatgpt: keywordResult.projectRankForKeyword.chatgpt || null,
-    perplexity: keywordResult.projectRankForKeyword.perplexity || null,
-    claude: keywordResult.projectRankForKeyword.claude || null,
-    gemini: keywordResult.projectRankForKeyword.gemini || null,
-  } : {
-    chatgpt: null,
-    perplexity: null,
-    claude: null,
-    gemini: null,
+  const rankings = {
+    chatgpt: keywordResult.engines.chatgpt?.projectRank || null,
+    perplexity: keywordResult.engines.perplexity?.projectRank || null,
+    claude: keywordResult.engines.claude?.projectRank || null,
+    gemini: keywordResult.engines.gemini?.projectRank || null,
   };
 
-  // Calculate average ranking
-  const validRankings = Object.values(rankings).filter((rank): rank is number => rank !== null);
-  const averageRanking = validRankings.length > 0 
-    ? validRankings.reduce((sum, rank) => sum + rank, 0) / validRankings.length 
-    : undefined;
+  // Use pre-calculated averageRank or calculate from rankings
+  const averageRanking = keywordResult.averageRank || (() => {
+    const validRankings = Object.values(rankings).filter((rank): rank is number => rank !== null);
+    return validRankings.length > 0 
+      ? validRankings.reduce((sum, rank) => sum + rank, 0) / validRankings.length 
+      : undefined;
+  })();
 
   return {
     id: `convex-${index}`,

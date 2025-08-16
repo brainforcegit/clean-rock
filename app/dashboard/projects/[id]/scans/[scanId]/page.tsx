@@ -45,7 +45,7 @@ export default function ScanDetailPage() {
     completedKeywords
   } = useLiveScanData(
     (isDeleting || isDeleted) ? undefined : scanId, 
-    (isDeleting || isDeleted || !user?._id) ? undefined : user._id
+    user?._id || undefined
   );
   
   // Handle deletion state (show immediate redirect message)
@@ -115,10 +115,19 @@ export default function ScanDetailPage() {
     }
   };
   
-  // Calculate duration
-  const duration = latestRun?.startedAt && latestRun?.completedAt 
-    ? Math.round((latestRun.completedAt - latestRun.startedAt) / 60000) 
-    : null;
+  // Calculate duration in seconds, then convert to minutes or seconds
+  const duration = (() => {
+    if (!latestRun?.startedAt || !latestRun?.completedAt) return null;
+    const durationMs = latestRun.completedAt - latestRun.startedAt;
+    const durationSeconds = Math.round(durationMs / 1000);
+    
+    if (durationSeconds < 60) {
+      return `${durationSeconds} sec`;
+    } else {
+      const minutes = Math.round(durationSeconds / 60);
+      return `${minutes} min`;
+    }
+  })();
   
   // Calculate average ranking from keyword results (sum of all valid rankings / count of valid rankings)
   const avgRanking = (() => {
@@ -127,12 +136,12 @@ export default function ScanDetailPage() {
     const allValidRankings: number[] = [];
     
     keywordResults.forEach(kr => {
-      if (kr.projectRankForKeyword) {
+      if (kr.engines) {
         const ranks = [
-          kr.projectRankForKeyword.chatgpt,
-          kr.projectRankForKeyword.perplexity, 
-          kr.projectRankForKeyword.claude,
-          kr.projectRankForKeyword.gemini
+          kr.engines.chatgpt?.projectRank,
+          kr.engines.perplexity?.projectRank, 
+          kr.engines.claude?.projectRank,
+          kr.engines.gemini?.projectRank
         ].filter((rank): rank is number => rank !== undefined && rank > 0);
         
         allValidRankings.push(...ranks);
@@ -388,7 +397,7 @@ export default function ScanDetailPage() {
             <div>
               <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Duration</p>
               <p className="text-lg font-light mt-1">
-                {duration ? `${duration} min` : latestRun?.status === "running" ? "Running..." : "--"}
+                {duration || (latestRun?.status === "running" ? "Running..." : "--")}
               </p>
             </div>
             <Clock className="h-4 w-4 text-muted-foreground" />
