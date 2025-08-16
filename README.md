@@ -37,7 +37,9 @@ The AI search landscape represents a massive opportunity:
 - **Hybrid Approach**: Django handles auth/billing, Convex handles features
 - **JWT Integration**: Django generates tokens, frontend uses them for auth
 - **User Bridge**: `djangoUserId` links Django auth to Convex data
-- **Development**: Mock auth server (`/mock-auth-server`) emulates Django API
+- **Environment-based URLs**: Automatic switching between local and production BuildFast servers
+- **Development**: Mock auth server (`/mock-auth-server`) or local BuildFast for development
+- **Production**: Deployed BuildFast server at `https://buildfastlabs.com`
 - **📚 Full Documentation**: See [AUTHENTICATION_ARCHITECTURE.md](./AUTHENTICATION_ARCHITECTURE.md)
 
 ### Architectural Principles
@@ -717,6 +719,60 @@ The DataForSEO integration is fully self-contained within the Convex backend and
 4. Zero downtime deployment capability
 
 This implementation provides a solid foundation for airank.so's core value proposition: comprehensive AI search engine ranking tracking at scale.
+
+## 🌐 Environment Configuration & Deployment
+
+### BuildFast API URL Configuration
+
+The application automatically switches between local development and production BuildFast servers:
+
+#### **Local Development**
+```bash
+# In .env.local (for development)
+NEXT_PUBLIC_BUILDFAST_API_URL=http://localhost:8000
+```
+
+#### **Production Deployment**
+```bash
+# In .env.production.local (for production)
+NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com
+```
+
+#### **Automatic Fallback**
+If no environment variable is set, the app defaults to:
+- **Production**: `https://buildfastlabs.com`
+- **Development**: `http://localhost:8000`
+
+### Environment File Structure
+
+```
+# Development (local)
+.env.local                    # Local development environment
+NEXT_PUBLIC_BUILDFAST_API_URL=http://localhost:8000
+
+# Production (deployment)
+.env.production.local         # Production environment (not committed)
+NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com
+
+# Template
+.env.production.example       # Template for production setup
+```
+
+### Deployment Setup
+
+1. **For Development**: 
+   - Use existing `.env.local` with `http://localhost:8000`
+   - Start local BuildFast server or use mock auth server
+
+2. **For Production Deployment**:
+   - Copy `.env.production.example` to `.env.production.local`
+   - Update `NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com`
+   - Deploy with your hosting provider
+
+3. **Environment Variables Priority**:
+   - `NEXT_PUBLIC_BUILDFAST_API_URL` (if set) takes precedence
+   - Falls back to NODE_ENV-based defaults
+   - Ensures seamless local/production switching
 
 ---
 

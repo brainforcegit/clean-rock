@@ -16,7 +16,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AUTH_API_URL = 'http://localhost:8000';
+// Environment-based API URL configuration
+const AUTH_API_URL = process.env.NEXT_PUBLIC_BUILDFAST_API_URL || (
+  process.env.NODE_ENV === 'production' 
+    ? 'https://buildfastlabs.com'  // Production BuildFast server
+    : 'http://localhost:8000'      // Local development
+);
+
+// Log the configuration for debugging (only in development)
+if (process.env.NODE_ENV === 'development') {
+  console.log('🔐 Auth API URL:', AUTH_API_URL);
+  console.log('📦 Environment:', process.env.NODE_ENV);
+  console.log('🌐 Explicit URL:', process.env.NEXT_PUBLIC_BUILDFAST_API_URL || 'Not set');
+}
 
 // Helper function to extract meaningful error messages from buildfast-core responses
 const extractErrorMessage = (errorResponse: any): string => {
