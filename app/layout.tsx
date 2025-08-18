@@ -19,7 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased font-mozilla bg-background text-foreground">
-        <GoogleOAuthProvider clientId="598806340363-s8rib9prqnolf34hrqo93u2s4b1pt6ba.apps.googleusercontent.com">
+        <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
           <ConvexClientProvider>
             {children}
           </ConvexClientProvider>
