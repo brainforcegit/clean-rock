@@ -38,7 +38,7 @@ The AI search landscape represents a massive opportunity:
 - **JWT Integration**: Django generates tokens, frontend uses them for auth
 - **User Bridge**: `djangoUserId` links Django auth to Convex data
 - **Environment-based URLs**: Automatic switching between local and production BuildFast servers
-- **Development**: Mock auth server (`/mock-auth-server`) or local BuildFast for development
+- **Development**: Local BuildFast-core server for development
 - **Production**: Deployed BuildFast server at `https://buildfastlabs.com`
 - **📚 Full Documentation**: See [AUTHENTICATION_ARCHITECTURE.md](./AUTHENTICATION_ARCHITECTURE.md)
 
@@ -222,11 +222,10 @@ convex/
 ├── crons.ts             # Automated recurring scan scheduling
 └── _generated/          # Auto-generated Convex types (DO NOT EDIT)
 
-mock-auth-server/          # Development authentication server
-├── server.js             # Express server with JWT auth endpoints
-├── database.js           # SQLite user management
-├── package.json          # Dependencies and scripts
-└── README.md             # Setup and usage documentation
+buildfast-core/            # Django backend for authentication and billing
+├── apps/                 # Django apps for different features
+├── users/                # User management and authentication
+└── subscriptions/        # Billing and subscription management
 ```
 
 ### Key Architectural Patterns
@@ -320,28 +319,19 @@ searchEngines: {
 
 ### Current Implementation (January 2025)
 
-#### Mock Development Server
-A complete authentication server has been implemented for development:
-- **Location**: `/mock-auth-server/` - Standalone Express server
-- **Database**: SQLite with user management and credit tracking
-- **JWT Integration**: Tokens containing `djangoUserId` for Convex linking
-- **Test Users**: Pre-seeded users with different subscription tiers
-- **Full API**: Registration, login, profile management, token validation
+#### BuildFast-core Integration
+The app integrates with BuildFast-core Django backend for authentication:
+- **Authentication**: JWT tokens with user ID mapping to Convex
+- **Environment Switching**: Automatic URL configuration for development/production
+- **API Endpoints**: `/users/auth/register/`, `/users/auth/login/`, `/users/auth/me`
+- **User Management**: Django handles user accounts, Convex handles app data
+- **Subscription Integration**: Ready for billing and subscription management
 
-#### Development Benefits
-- **Parallel Development**: Frontend and backend teams can work independently
-- **Complete Testing**: Full user flows without Django dependency
-- **Realistic Data**: Credit tracking, subscriptions, user relationships
-- **Easy Integration**: Same JWT structure as production Django
-
-### Future Production Integration
-
-#### Django Integration Plan
-When Django backend is ready:
-1. **Seamless Swap**: Change authentication endpoint from mock server to Django
-2. **Zero Convex Changes**: Same JWT structure, same `djangoUserId` references  
-3. **Database Migration**: User data can be exported from mock SQLite to Django
-4. **Feature Continuity**: All user-project-scan relationships remain intact
+#### Production Benefits  
+- **Established Backend**: Leverages proven BuildFast-core architecture
+- **Scalable Authentication**: Django's built-in user management and security
+- **Billing Integration**: Ready for subscription and payment processing
+- **Enterprise Ready**: Production-tested authentication and security patterns
 
 #### Shared System Vision
 The hybrid architecture provides:
@@ -420,8 +410,8 @@ app/
 
 #### Security & Testing
 
-- **Security**: Passwords hashed with bcrypt, JWT tokens expire in 24 hours
-- **Testing**: Fresh database with `rm auth.db`, test full auth flow
+- **Security**: Django's built-in authentication with JWT tokens (24-hour expiration)
+- **Testing**: Full authentication flow with BuildFast-core backend
 - **Troubleshooting**: See auth-specific README in `/app/auth/`
 
 ## 🚀 Architecture Simplification (August 2025)

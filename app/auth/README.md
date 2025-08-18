@@ -1,13 +1,13 @@
 # Authentication Feature Documentation
 
 ## Overview
-The Authentication feature provides secure email/password-based access to airank.so using JWT tokens. The system uses a hybrid architecture with Django (mock server in development) for authentication and Convex for real-time data.
+The Authentication feature provides secure email/password-based access to airank.so using JWT tokens. The system uses a hybrid architecture with BuildFast-core Django backend for authentication and Convex for real-time data.
 
 ## Current Implementation (January 2025)
 
 ### Architecture Overview
 ```
-User → Auth Page → Django/Mock Server → JWT Token → Convex Data
+User → Auth Page → BuildFast-core Backend → JWT Token → Convex Data
 ```
 
 ### File Structure
@@ -27,11 +27,11 @@ auth/
 ```
 User enters email/password
          ↓
-POST /auth/register → Mock Server
+POST /users/auth/register/ → BuildFast-core Backend
          ↓
-Create user in SQLite
+Create user in Django database
          ↓
-Generate JWT with djangoUserId
+Generate JWT with user ID
          ↓
 Return token to frontend
          ↓
@@ -50,11 +50,11 @@ useCurrentConvexUser() provides real-time data
 ```
 User enters email/password
          ↓
-POST /auth/login → Mock Server
+POST /users/auth/login/ → BuildFast-core Backend
          ↓
-Validate credentials
+Validate credentials in Django
          ↓
-Generate JWT with djangoUserId
+Generate JWT with user ID
          ↓
 Return token to frontend
          ↓
@@ -74,7 +74,7 @@ App initializes
 AuthContext checks localStorage for token
          ↓
 If token exists:
-  - POST /auth/validate-token
+  - GET /users/auth/me → BuildFast-core Backend
   - Store djangoUserId in Zustand
   - Set isAuthenticated = true
          ↓
@@ -165,20 +165,18 @@ const user = useCurrentConvexUser();
 - **Validation failed**: Shows specific validation errors
 - **Network error**: Shows error message with retry option
 
-## Mock Auth Server
+## BuildFast-core Backend Integration
 
-### Endpoints
-- `POST /auth/register` - Create new user
-- `POST /auth/login` - Authenticate user
-- `POST /auth/validate-token` - Verify JWT token
-- `GET /auth/profile` - Get user profile (protected)
-- `GET /auth/users` - List test users (dev only)
+### API Endpoints
+- `POST /users/auth/register/` - Create new user
+- `POST /users/auth/login/` - Authenticate user  
+- `GET /users/auth/me` - Get current user profile (protected)
 
-### Database
-- **Type**: SQLite
-- **Location**: `/mock-auth-server/auth.db`
-- **Reset**: Delete `auth.db` file for fresh database
-- **Auto-seed**: Disabled (commented out in `database.js`)
+### Backend Configuration
+- **Development URL**: `http://localhost:8000` (configurable via `NEXT_PUBLIC_BUILDFAST_API_URL`)
+- **Production URL**: `https://buildfastlabs.com`
+- **Database**: Django with PostgreSQL
+- **Authentication**: JWT tokens with 24-hour expiration
 
 ## Testing Authentication
 
@@ -216,26 +214,31 @@ const user = useCurrentConvexUser();
 | "Account not found" after login | User in Django but not Convex | Must signup through our system |
 | Login works but dashboard empty | Convex user query failing | Check `djangoUserId` in Zustand |
 
-## Future Production Integration
+## Production Deployment
 
-### Django API Requirements
-The production Django API must provide identical endpoints:
-```python
-# Same JWT structure
+### BuildFast-core Integration
+The app integrates directly with BuildFast-core's authentication system:
+```javascript
+// JWT token structure from BuildFast-core
 {
-  "djangoUserId": "123",
-  "email": "user@example.com",
-  "subscription_tier": "pro",
-  "subscription_status": "active"
+  "tokens": {
+    "access": "jwt_token_here",
+    "refresh": "refresh_token_here"
+  },
+  "user": {
+    "id": 123,
+    "email": "user@example.com",
+    "subscription_tier": "pro",
+    "subscription_status": "active"
+  }
 }
 ```
 
-### Migration Steps
-1. Deploy Django with same API structure
-2. Update `AUTH_API_URL` environment variable
-3. No frontend code changes required
-4. Test authentication flow
-5. Migrate user data if needed
+### Environment Configuration
+1. **Development**: Set `NEXT_PUBLIC_BUILDFAST_API_URL=http://localhost:8000`
+2. **Production**: Set `NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com`
+3. Ensure BuildFast-core backend is running on configured URL
+4. No code changes required for environment switching
 
 ## Development Guidelines
 
@@ -256,6 +259,6 @@ The production Django API must provide identical endpoints:
 
 ## Related Documentation
 - Root README.md - Overall authentication architecture
-- `/mock-auth-server/README.md` - Mock server documentation
 - `/app/contexts/AuthContext.tsx` - Authentication context implementation
 - `/app/store/djangoUserIdStore.ts` - Zustand store for user ID
+- BuildFast-core API documentation - Backend authentication endpoints
