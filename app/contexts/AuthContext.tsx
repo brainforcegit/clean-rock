@@ -11,6 +11,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
+  googleLogin: (credentialResponse: any) => Promise<void>;
   logout: () => void;
 }
 
@@ -237,6 +238,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const googleLogin = async (credentialResponse: any) => {
+    try {
+      const response = await fetch(`${AUTH_API_URL}/users/auth/google/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          token: credentialResponse.credential,
+          app_source: 'AIRANK'
+        }),
+      });
+
+      if (!response.ok) {
+        const errorResponse = await response.json();
+        const errorMessage = extractErrorMessage(errorResponse);
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      
+      // Store JWT token
+      localStorage.setItem('authToken', data.tokens.access);
+      
+      // Store djangoUserId in Zustand
+      setDjangoUserId(data.user.id.toString());
+      setIsAuthenticated(true);
+      
+      // Create user in Convex if this is a new user
+      try {
+        await createUserFromDjango({
+          djangoUserId: data.user.id.toString(),
+          email: data.user.email,
+        });
+      } catch (convexError: any) {
+        // If user already exists in Convex, that's fine
+        if (!convexError.message?.includes('already exists')) {
+          console.error('Failed to create user in Convex:', convexError);
+        }
+      }
+      
+      // Hard refresh to ensure localStorage changes are picked up
+      window.location.href = '/dashboard';
+    } catch (error: any) {
+      console.error('Google login error:', error);
+      // Handle network errors
+      if (error.name === 'TypeError' && error.message.includes('fetch')) {
+        throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
+      }
+      throw error;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('authToken');
     clearDjangoUserId();
@@ -252,6 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated,
         login,
         signup,
+        googleLogin,
         logout,
       }}
     >

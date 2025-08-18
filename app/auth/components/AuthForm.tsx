@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { GoogleLogin } from '@react-oauth/google';
 
 type AuthMode = 'login' | 'signup';
 
@@ -14,7 +15,7 @@ export function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { login, signup } = useAuth();
+  const { login, signup, googleLogin } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +46,24 @@ export function AuthForm() {
     setMode(mode === 'login' ? 'signup' : 'login');
     setEmail("");
     setPassword("");
+  };
+
+  const handleGoogleSuccess = (credentialResponse: any) => {
+    setIsLoading(true);
+    googleLogin(credentialResponse)
+      .then(() => {
+        toast.success("Welcome! Successfully signed in with Google");
+      })
+      .catch((error: any) => {
+        toast.error(error.message || "Google sign-in failed");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
+
+  const handleGoogleError = () => {
+    toast.error("Google sign-in failed. Please try again.");
   };
 
   return (
@@ -106,6 +125,31 @@ export function AuthForm() {
               }
             </Button>
           </form>
+
+          <div className="mt-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-muted-foreground/20" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground font-light">or</span>
+              </div>
+            </div>
+            
+            <div className="mt-4 flex justify-center">
+              <div className="w-full">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap={false}
+                  text="continue_with"
+                  theme="outline"
+                  size="large"
+                  shape="rectangular"
+                />
+              </div>
+            </div>
+          </div>
 
           {mode === 'signup' && (
             <div className="mt-4 text-[10px] font-light text-muted-foreground leading-relaxed">

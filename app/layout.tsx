@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ConvexClientProvider } from "./providers/ConvexClientProvider";
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 export const metadata: Metadata = {
   title: "airank.so",
@@ -18,9 +19,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased font-mozilla bg-background text-foreground">
-        <ConvexClientProvider>
-          {children}
-        </ConvexClientProvider>
+        <GoogleOAuthProvider clientId="598806340363-s8rib9prqnolf34hrqo93u2s4b1pt6ba.apps.googleusercontent.com">
+          <ConvexClientProvider>
+            {children}
+          </ConvexClientProvider>
+        </GoogleOAuthProvider>
       </body>
     </html>
   );
