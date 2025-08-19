@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { useDjangoUserId } from "@/store/djangoUserIdStore";
+import { useDjangoUserId } from "../store/djangoUserIdStore";
 
 /**
  * Hook to get the current user from Convex with real-time updates

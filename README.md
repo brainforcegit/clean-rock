@@ -309,6 +309,22 @@ searchEngines: {
 - **Separation of Concerns**: Logic hooks separate from UI presentation
 - **Type Safety**: Comprehensive TypeScript with centralized interfaces
 
+### Import Path Guidelines
+- **❌ NEVER use `@/` import syntax** - The `@/` alias points to the `app/` directory, which causes import path confusion
+- **✅ ALWAYS use relative imports** - Use `../` and `./` to import files relative to the current file location
+- **Examples**:
+  ```typescript
+  // ❌ BAD - Causes TypeScript errors
+  import { Button } from "@/components/ui/button";
+  import { useAuth } from "@/contexts/AuthContext";
+  
+  // ✅ GOOD - Relative imports
+  import { Button } from "../components/ui/button";
+  import { useAuth } from "../contexts/AuthContext";
+  import { api } from "../../convex/_generated/api";
+  ```
+- **Rationale**: Since `@/` maps to `app/`, using it creates circular dependencies and TypeScript resolution issues when importing from outside the app directory
+
 ### Documentation Strategy
 - **Root README**: Overall project architecture and feature relationships (this file)
 - **Feature READMEs**: Detailed documentation in each feature directory
@@ -763,6 +779,116 @@ NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com
    - `NEXT_PUBLIC_BUILDFAST_API_URL` (if set) takes precedence
    - Falls back to NODE_ENV-based defaults
    - Ensures seamless local/production switching
+
+---
+
+## 📚 LocalRank Reference Implementation
+
+### Overview
+
+The `localrank-reference/` folder contains UI patterns, components, and design systems from LocalRank (a successful local SEO platform) that serve as inspiration and reference for airank.so's UI/UX development.
+
+### Purpose & Strategic Value
+
+#### 🎯 Why LocalRank Reference Matters
+- **Proven UI Patterns**: LocalRank has demonstrated successful user engagement in the SEO space
+- **Industry Best Practices**: Established patterns for SEO agency workflows and dashboard design
+- **Design System Inspiration**: Professional component library and interaction patterns
+- **UX Benchmarking**: Reference for user flows, navigation, and feature organization
+
+#### 🏗️ How We Use It
+1. **UI Pattern Library**: Extract proven design patterns for credits, user management, navigation
+2. **Component Inspiration**: Sidebar design, dropdown menus, card layouts, and CTA placement
+3. **User Flow Reference**: How successful SEO tools organize features and guide user actions
+4. **Design System Guidelines**: Color schemes, spacing, typography, and visual hierarchy
+
+### Key Components Extracted
+
+#### ✅ Implemented from LocalRank Reference
+- **Sidebar Enhancement** (January 2025):
+  - User Credits Card with subscription-aware display
+  - User email dropdown with account management options
+  - Clear primary CTA placement ("Create New Project")
+  - Professional spacing and visual hierarchy
+
+- **Logo Display Optimization**:
+  - Natural aspect ratio preservation for project logos
+  - Rounded square containers instead of forced circles
+  - Object-contain scaling to prevent distortion
+
+#### 🔄 Future Implementation Candidates
+- **Advanced Credit Sliders**: Interactive credit purchasing with visual feedback
+- **Subscription Management UI**: In-app upgrade flows and billing management
+- **Professional Dashboards**: Complex data visualization and reporting interfaces
+- **Agency Workflow Patterns**: Multi-client management and team collaboration features
+
+### Implementation Philosophy
+
+#### 🎨 Adaptation Strategy
+- **Inspire, Don't Copy**: Extract patterns and principles rather than direct copying
+- **Brand Alignment**: Adapt LocalRank patterns to airank.so's AI search focus
+- **Component Evolution**: Use reference as starting point, then customize for our specific needs
+- **User Context**: Consider our agency users' specific AI ranking tracking workflows
+
+#### 🔧 Technical Integration
+- **shadcn/ui Compatibility**: Ensure reference patterns work with our design system
+- **Responsive Design**: Adapt desktop-focused patterns for mobile-first approach
+- **TypeScript Safety**: Maintain type safety while implementing reference patterns
+- **Performance Optimization**: Optimize reference patterns for our tech stack
+
+### Folder Structure
+
+```
+localrank-reference/
+├── (protected-views)/           # Main application features
+│   ├── (features)/             # Core feature implementations
+│   │   ├── scan/               # Ranking scan functionality
+│   │   ├── citations/          # Local SEO citations
+│   │   ├── leads/              # Lead generation tools
+│   │   └── upgrade/            # Subscription management
+│   ├── dashboard/              # Main dashboard patterns
+│   └── marketing-assets/       # Content management tools
+├── components/                 # Reusable UI components
+└── (public)/                   # Public-facing pages
+```
+
+### Development Guidelines
+
+#### 🔍 When to Reference LocalRank
+- **New Feature Development**: Check for similar patterns before building from scratch
+- **UI/UX Decisions**: Reference proven interaction patterns and user flows
+- **Design System Expansion**: Look for consistent visual patterns and component structures
+- **User Experience Issues**: Find solutions for common SEO tool challenges
+
+#### ⚠️ Important Considerations
+- **Code Reference Only**: These files are for inspiration, not direct implementation
+- **Incomplete Dependencies**: Reference code may have missing imports or dependencies
+- **Context Differences**: Adapt patterns to fit airank.so's AI search focus
+- **Licensing Respect**: Use for inspiration and learning, not direct copying
+
+#### 📖 How to Use This Reference
+1. **Pattern Research**: Browse relevant feature folders for UI inspiration
+2. **Component Analysis**: Study component structure and interaction patterns
+3. **Design Extraction**: Identify visual patterns, spacing, and color usage
+4. **Adaptation Planning**: Plan how to implement similar patterns with our tech stack
+
+### Success Metrics
+
+The LocalRank reference has already contributed to significant UI improvements:
+- **Enhanced Sidebar**: Professional user management and navigation patterns
+- **Better Logo Display**: Aspect ratio preservation and visual quality
+- **Improved User Flows**: Clear CTAs and logical feature organization
+- **Professional Aesthetics**: Consistent spacing, typography, and visual hierarchy
+
+### Future Reference Usage
+
+As airank.so evolves, the LocalRank reference will continue to provide:
+- **Scaling Patterns**: How to organize features as the platform grows
+- **Advanced Workflows**: Complex multi-step processes for agency users
+- **Enterprise Features**: Team management, white-labeling, and client portals
+- **Monetization UX**: Proven patterns for subscription upgrades and billing
+
+This reference implementation represents a valuable asset for maintaining design quality and user experience excellence as airank.so continues to evolve and scale.
 
 ---
 

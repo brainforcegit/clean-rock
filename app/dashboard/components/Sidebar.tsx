@@ -12,7 +12,8 @@ import {
   FolderOpen, 
   ChevronDown,
   ChevronRight,
-  Plus
+  Plus,
+  LayoutDashboard
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -37,6 +38,11 @@ interface SidebarItem {
 }
 
 const sidebarItems: SidebarItem[] = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard
+  },
   {
     title: "Projects",
     href: "/dashboard/projects",

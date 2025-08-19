@@ -217,6 +217,21 @@ export const getProjectScanRuns = query({
   },
 });
 
+// Check if user has any scan runs (for onboarding)
+export const hasUserScanRuns = query({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, { userId }): Promise<boolean> => {
+    const scanRun = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    
+    return scanRun !== null;
+  },
+});
+
 // Update scan run progress - simplified version
 export const updateScanRunProgress = internalMutation({
   args: {
