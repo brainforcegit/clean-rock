@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -35,6 +36,7 @@ import { Skeleton } from "../components/ui/skeleton";
 
 export default function DashboardPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const router = useRouter();
   
   // Fetch user data from Convex using existing pattern
   const convexUser = useCurrentConvexUser();
@@ -46,6 +48,13 @@ export default function DashboardPage() {
     api.projectScanRuns.hasUserScanRuns,
     convexUser?._id ? { userId: convexUser._id } : "skip"
   );
+
+  // Redirect free users to billing page
+  useEffect(() => {
+    if (convexUser && convexUser.subscriptionTier === "free") {
+      router.push("/dashboard/billing");
+    }
+  }, [convexUser, router]);
   
   // State for onboarding checklist
   const [onboardingSteps, setOnboardingSteps] = useState([

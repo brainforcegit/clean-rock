@@ -85,7 +85,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
         
         {isFreeTier && (
           <DropdownMenuItem asChild>
-            <Link href="/dashboard/upgrade" className="flex items-center gap-2 text-foreground hover:text-foreground" onClick={handleMenuClick}>
+            <Link href="/dashboard/billing" className="flex items-center gap-2 text-foreground hover:text-foreground" onClick={handleMenuClick}>
               <Crown className="h-4 w-4" />
               <span>Upgrade Plan</span>
               <Badge variant="secondary" className="ml-auto text-xs">

@@ -58,16 +58,16 @@ export function CreditCardComponent() {
 
         {/* CTA Button */}
         {isFreeTier ? (
-          <Link href="/dashboard/upgrade" className="block">
+          <Link href="/dashboard/billing" className="block">
             <Button size="sm" className="w-full">
               <ArrowUpRight className="h-3 w-3 mr-1" />
               Upgrade Plan
             </Button>
           </Link>
         ) : (
-          <Link href="/dashboard/usage" className="block">
+          <Link href="/dashboard/billing" className="block">
             <Button variant="outline" size="sm" className="w-full">
-              View Usage
+              Manage Plan
             </Button>
           </Link>
         )}
