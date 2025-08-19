@@ -10,21 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { 
   FolderOpen, 
-  Search, 
-  Settings,
-  HelpCircle,
   ChevronDown,
   ChevronRight,
-  Plus,
-  User,
-  CreditCard,
-  LogOut
+  Plus
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import Image from "next/image";
+import { CreditCardComponent } from "./CreditCard";
+import { UserDropdown } from "./UserDropdown";
 
 interface Project {
   _id: string;
@@ -50,10 +46,7 @@ const sidebarItems: SidebarItem[] = [
   },
 ];
 
-const bottomItems: SidebarItem[] = [
-  { title: "Settings", href: "/dashboard/settings", icon: Settings },
-  { title: "Help", href: "/dashboard/help", icon: HelpCircle },
-];
+const bottomItems: SidebarItem[] = [];
 
 interface SidebarItemComponentProps {
   item: SidebarItem;
@@ -252,7 +245,17 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         </div>
       </div>
       
-      <div className="flex-1 p-3 space-y-1">
+      {/* CTA Button */}
+      <div className="p-3 pb-2">
+        <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
+          <Button className="w-full" size="sm">
+            <Plus className="h-4 w-4 mr-2" />
+            Create New Project
+          </Button>
+        </Link>
+      </div>
+      
+      <div className="flex-1 p-3 pt-1 space-y-1">
         {sidebarItemsWithBadge.map((item) => (
           <SidebarItemComponent 
             key={item.href} 
@@ -268,8 +271,13 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         ))}
       </div>
 
+      {/* Credits Card */}
+      <div className="p-3 pt-1 pb-1">
+        <CreditCardComponent />
+      </div>
+
       {/* Bottom Section: Settings, Help, and User Profile */}
-      <div className="px-3 py-2 border-t space-y-1">
+      <div className="px-3 py-1 border-t space-y-1">
         {/* Settings and Help items */}
         {bottomItems.map((item) => (
           <Link
@@ -288,41 +296,9 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           </Link>
         ))}
         
-        {/* User Profile */}
-        <div className="space-y-1">
-          <Link
-            href="/dashboard/profile"
-            onClick={handleLinkClick}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors mt-2",
-              pathname === "/dashboard/profile"
-                ? "bg-accent/50 text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-            )}
-          >
-            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">
-              <span className="text-xs font-light">
-                {convexUser?.email ? convexUser.email.substring(0, 2).toUpperCase() : 'U'}
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-light truncate">{convexUser?.email || 'User'}</p>
-              <p className="text-xs text-muted-foreground font-light capitalize">
-                {convexUser?.subscriptionTier || 'Free'} Plan
-              </p>
-            </div>
-          </Link>
-          
-          <button
-            onClick={() => {
-              logout();
-              handleLinkClick();
-            }}
-            className="flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors w-full text-left text-muted-foreground hover:text-foreground hover:bg-accent/30"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
+        {/* User Dropdown */}
+        <div className="mt-1">
+          <UserDropdown onClose={handleLinkClick} />
         </div>
       </div>
     </Card>

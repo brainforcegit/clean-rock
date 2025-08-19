@@ -1,0 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  ChevronDown, 
+  CreditCard, 
+  LogOut,
+  Crown
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import Link from "next/link";
+
+interface UserDropdownProps {
+  onClose?: () => void;
+}
+
+export function UserDropdown({ onClose }: UserDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { logout } = useAuth();
+  const convexUser = useCurrentConvexUser();
+
+  if (!convexUser) return null;
+
+  const handleLogout = () => {
+    logout();
+    setIsOpen(false);
+    onClose?.();
+  };
+
+  const handleMenuClick = () => {
+    setIsOpen(false);
+    onClose?.();
+  };
+
+  const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
+  const tierName = convexUser.subscriptionTier === "pro" ? "Pro" : 
+                   convexUser.subscriptionTier === "enterprise" ? "Enterprise" : "Free";
+
+  return (
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+      <DropdownMenuTrigger asChild>
+        <Button 
+          variant="ghost" 
+          className="w-full justify-between p-3 h-auto hover:bg-accent/30"
+        >
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">
+              <span className="text-xs font-medium">
+                {convexUser.email ? convexUser.email.substring(0, 2).toUpperCase() : 'U'}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-sm font-medium truncate">{convexUser.email || 'User'}</p>
+              <div className="flex items-center gap-1">
+                <p className="text-xs text-muted-foreground capitalize">
+                  {tierName} Plan
+                </p>
+                {!isFreeTier && (
+                  <Crown className="h-3 w-3 text-primary" />
+                )}
+              </div>
+            </div>
+          </div>
+          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+        </Button>
+      </DropdownMenuTrigger>
+      
+      <DropdownMenuContent align="end" side="right" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/billing" className="flex items-center gap-2" onClick={handleMenuClick}>
+            <CreditCard className="h-4 w-4" />
+            <span>Manage Subscription</span>
+          </Link>
+        </DropdownMenuItem>
+        
+        {isFreeTier && (
+          <DropdownMenuItem asChild>
+            <Link href="/dashboard/upgrade" className="flex items-center gap-2 text-foreground hover:text-foreground" onClick={handleMenuClick}>
+              <Crown className="h-4 w-4" />
+              <span>Upgrade Plan</span>
+              <Badge variant="secondary" className="ml-auto text-xs">
+                Pro
+              </Badge>
+            </Link>
+          </DropdownMenuItem>
+        )}
+        
+        <DropdownMenuSeparator />
+        
+        <DropdownMenuItem 
+          onClick={handleLogout}
+          className="flex items-center gap-2 text-foreground hover:text-foreground focus:text-foreground"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>Logout</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
