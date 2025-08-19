@@ -76,7 +76,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       <div className="block sm:hidden space-y-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-10 w-10 shrink-0">
-            <AvatarImage src={project.logo} alt={project.name} />
+            <AvatarImage 
+              src={project.logo} 
+              alt={project.name}
+              className="object-cover"
+            />
             <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
               {project.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
@@ -140,7 +144,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       <div className="hidden sm:flex items-center justify-between">
         <div className="flex items-center gap-4 flex-1">
           <Avatar className="h-12 w-12">
-            <AvatarImage src={project.logo} alt={project.name} />
+            <AvatarImage 
+              src={project.logo} 
+              alt={project.name}
+              className="object-cover"
+            />
             <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
               {project.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>

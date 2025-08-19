@@ -289,7 +289,11 @@ export default function NewProjectPage() {
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
                       {form.logo && (
-                        <AvatarImage src={form.logo} alt={form.name} />
+                        <AvatarImage 
+                          src={form.logo} 
+                          alt={form.name}
+                          className="object-cover"
+                        />
                       )}
                       <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
                         {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
