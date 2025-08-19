@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2 } from "lucide-react";
 import CreateScanForm from "./CreateScanForm";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
@@ -27,6 +29,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const [isCreateScanOpen, setIsCreateScanOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   
   // Form state
   const [editForm, setEditForm] = useState({
@@ -36,6 +40,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
   });
 
   const updateProject = useMutation(api.projects.updateProject);
+  const deleteProject = useMutation(api.projects.deleteProject);
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +62,34 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       toast.error(error instanceof Error ? error.message : "Failed to update project");
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!user?._id) return;
+
+    setIsDeleting(true);
+    try {
+      // Close all modals immediately
+      setIsEditOpen(false);
+      setShowDeleteConfirm(false);
+      
+      // Navigate away immediately to prevent query errors
+      router.push("/dashboard/projects");
+      
+      // Then delete the project
+      await deleteProject({
+        projectId: project._id,
+        userId: user._id,
+      });
+      
+      toast.success("Project deleted successfully!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete project");
+      // If deletion fails, navigate back to the project
+      router.push(`/dashboard/projects/${project._id}`);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -91,7 +124,17 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </Avatar>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-light truncate">{project.name}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-light truncate">{project.name}</h1>
+              {project.testMode && (
+                <Badge 
+                  variant="outline" 
+                  className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20 shrink-0"
+                >
+                  ✨ Test
+                </Badge>
+              )}
+            </div>
             {project.website && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
                 <Globe className="h-3 w-3 shrink-0" />
@@ -132,16 +175,18 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             <Settings className="h-3 w-3 mr-1" />
             Settings
           </Button>
-          <Button 
-            variant="accent" 
-            size="sm"
-            className="h-8 text-xs font-light flex-1"
-            onClick={() => setIsCreateScanOpen(true)}
-            disabled={!user?._id}
-          >
-            <Play className="h-3 w-3 mr-1" />
-            Run Scan
-          </Button>
+          {!project.testMode && (
+            <Button 
+              variant="accent" 
+              size="sm"
+              className="h-8 text-xs font-light flex-1"
+              onClick={() => setIsCreateScanOpen(true)}
+              disabled={!user?._id}
+            >
+              <Play className="h-3 w-3 mr-1" />
+              Run Scan
+            </Button>
+          )}
         </div>
       </div>
 
@@ -164,7 +209,17 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </Avatar>
           )}
           <div>
-            <h1 className="text-2xl font-light">{project.name}</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-light">{project.name}</h1>
+              {project.testMode && (
+                <Badge 
+                  variant="outline" 
+                  className="text-sm font-light bg-orange-500/10 text-orange-600 border-orange-500/20"
+                >
+                  ✨ Test Mode
+                </Badge>
+              )}
+            </div>
             {project.website && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-light">
                 <Globe className="h-4 w-4" />
@@ -203,15 +258,17 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             <Settings className="h-4 w-4 mr-2" />
             Settings
           </Button>
-          <Button 
-            variant="accent" 
-            className="h-9 text-sm font-light"
-            onClick={() => setIsCreateScanOpen(true)}
-            disabled={!user?._id}
-          >
-            <Play className="h-4 w-4 mr-2" />
-            Run Scan Now
-          </Button>
+          {!project.testMode && (
+            <Button 
+              variant="accent" 
+              className="h-9 text-sm font-light"
+              onClick={() => setIsCreateScanOpen(true)}
+              disabled={!user?._id}
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Run Scan Now
+            </Button>
+          )}
         </div>
       </div>
 
@@ -295,6 +352,76 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               </Button>
             </div>
           </form>
+          
+          <Separator className="my-6" />
+          
+          <div className="space-y-4">
+            <div>
+              <h4 className="text-sm font-medium text-destructive">Danger Zone</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                Permanently delete this project and all associated scan data.
+              </p>
+            </div>
+            
+            <Button
+              variant="destructive"
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={isDeleting || isUpdating}
+              className="w-full"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete Project
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Project</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to delete <strong>{project.name}</strong>? This action cannot be undone and will permanently delete:
+            </p>
+            <ul className="text-sm text-muted-foreground space-y-1 ml-4">
+              <li>• All project data</li>
+              <li>• All scan configurations</li>
+              <li>• All scan history and results</li>
+              <li>• All keyword rankings data</li>
+            </ul>
+            
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteProject}
+                disabled={isDeleting}
+                className="flex-1"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete Project
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

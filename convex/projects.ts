@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query, internalQuery } from "./_generated/server";
+import { mutation, query, internalQuery, internalAction, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { projectsTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -49,6 +50,7 @@ export const createProject = mutation({
     logo: projectsTableFields.logo,
     description: projectsTableFields.description,
     keywords: projectsTableFields.keywords,
+    testMode: projectsTableFields.testMode,
   },
   handler: async (ctx, args): Promise<Id<"projects">> => {
     const currentTime = Date.now();
@@ -60,9 +62,20 @@ export const createProject = mutation({
       logo: args.logo,
       description: args.description,
       keywords: args.keywords,
+      testMode: args.testMode,
       createdAt: currentTime,
       updatedAt: currentTime,
     });
+
+    // If this is a test mode project, seed it with comprehensive historical data
+    if (args.testMode) {
+      await ctx.scheduler.runAfter(2000, internal.projects.seedTestModeProjectData, {
+        projectId,
+        userId: args.userId,
+        projectName: args.name,
+        keywords: args.keywords,
+      });
+    }
 
     return projectId;
   },
@@ -78,6 +91,7 @@ export const updateProject = mutation({
     logo: v.optional(projectsTableFields.logo),
     description: v.optional(projectsTableFields.description),
     keywords: v.optional(projectsTableFields.keywords),
+    testMode: v.optional(projectsTableFields.testMode),
   },
   handler: async (ctx, { projectId, userId, ...updates }) => {
     // Verify ownership
@@ -517,5 +531,261 @@ export const getProjectStats = query({
         ? Math.max(...completedRuns.map(run => run.completedAt || 0))
         : null,
     };
+  },
+});
+
+// Comprehensive test data seeding for test mode projects
+export const seedTestModeProjectData = internalAction({
+  args: {
+    projectId: v.id("projects"),
+    userId: v.id("users"),
+    projectName: v.string(),
+    keywords: v.array(v.string()),
+  },
+  handler: async (ctx, { projectId, userId, projectName, keywords }) => {
+    const now = Date.now();
+    
+    // Generate historical scan dates (last 30 days with some scans)
+    const scanDates = [
+      now - (30 * 24 * 60 * 60 * 1000), // 30 days ago
+      now - (21 * 24 * 60 * 60 * 1000), // 21 days ago  
+      now - (14 * 24 * 60 * 60 * 1000), // 14 days ago
+      now - (7 * 24 * 60 * 60 * 1000),  // 7 days ago
+      now - (3 * 24 * 60 * 60 * 1000),  // 3 days ago
+      now - (1 * 24 * 60 * 60 * 1000),  // 1 day ago
+    ];
+
+    // Sample AI companies for rankings with competitive positioning
+    const sampleCompanies = [
+      "OpenAI", "Anthropic", "Google", "Microsoft", "Meta",
+      "DeepMind", "Hugging Face", "Cohere", "Perplexity AI", "Scale AI",
+      "Pinecone", "Weaviate", "LangChain", "Replicate", "Together AI",
+      "Mistral AI", "Stability AI", "Runway ML", "DataBricks", "Snowflake",
+      "Cerebras", "Character.AI", "Jasper", "Copy.ai", "Notion AI",
+      "Semrush", "Moz", "SEMrush", "SpyFu", "Screaming Frog" // SEO competitors
+    ];
+
+    const engines: ("chatgpt" | "claude" | "gemini" | "perplexity")[] = ["chatgpt", "claude", "gemini", "perplexity"];
+
+    console.log(`Seeding test data for project ${projectName} with ${keywords.length} keywords across ${scanDates.length} historical dates`);
+
+    // Create historical scans and runs
+    for (let scanIndex = 0; scanIndex < scanDates.length; scanIndex++) {
+      const scanDate = scanDates[scanIndex];
+      const isLatest = scanIndex === scanDates.length - 1;
+      const isRecurring = scanIndex === 0; // Make first scan recurring
+
+      // Create a project scan
+      const scanId = await ctx.runMutation(internal.projects.createTestModeProjectScan, {
+        userId,
+        projectId,
+        keywords,
+        scanDate,
+        isRecurring,
+      });
+
+      // Create a scan run
+      const scanRunId = await ctx.runMutation(internal.projects.createTestModeProjectScanRun, {
+        userId,
+        projectId,
+        projectScanId: scanId,
+        runNumber: 1,
+        scanDate,
+      });
+
+      // Create keyword engine scans with trending data
+      for (let keywordIndex = 0; keywordIndex < keywords.length; keywordIndex++) {
+        const keyword = keywords[keywordIndex];
+        
+        for (const engine of engines) {
+          // Create realistic ranking trends over time
+          const baseRank = Math.floor(Math.random() * 15) + 1; // Base rank 1-15
+          const trendDirection = Math.random() > 0.6 ? 1 : -1; // 40% improving, 60% declining/stable
+          const volatility = Math.random() * 2; // How much it varies
+          
+          // Calculate rank for this time period (create trending effect)
+          let currentRank = baseRank;
+          if (!isLatest) {
+            const ageIndex = scanDates.length - scanIndex - 1; // 0 for oldest, increasing for newer
+            const trendEffect = Math.floor(trendDirection * ageIndex * 0.7); // Gradual trend
+            const randomVariation = Math.floor((Math.random() - 0.5) * volatility);
+            currentRank = Math.max(1, Math.min(20, baseRank + trendEffect + randomVariation));
+          }
+
+          // Determine if project appears in rankings (higher chance for SEO-related keywords)
+          const isRelevantKeyword = keyword.toLowerCase().includes('seo') || 
+                                   keyword.toLowerCase().includes('backlink') || 
+                                   keyword.toLowerCase().includes('keyword');
+          const shouldIncludeProject = Math.random() > (isRelevantKeyword ? 0.15 : 0.3); // 85% vs 70% chance
+          const projectRank = shouldIncludeProject ? currentRank : undefined;
+
+          // Create shuffled company rankings with realistic SEO tool competition
+          const shuffled = [...sampleCompanies].sort(() => Math.random() - 0.5);
+          const rankings = shuffled.slice(0, 16 + Math.floor(Math.random() * 4)); // 16-20 companies
+
+          // Insert project at determined position
+          if (shouldIncludeProject && projectRank) {
+            rankings.splice(projectRank - 1, 0, projectName);
+          }
+
+          // Create realistic sources
+          const sources = [
+            { title: `${engine.toUpperCase()} Results for "${keyword}"`, url: `https://${engine}.example.com/search?q=${encodeURIComponent(keyword)}` },
+            { title: "SEO Tools Comparison 2024", url: "https://searchengineland.com/seo-tools-comparison" },
+            { title: "Best Marketing Software Rankings", url: "https://g2.com/categories/seo" },
+            { title: "Digital Marketing Tool Reviews", url: "https://capterra.com/seo-software/" }
+          ];
+
+          // Insert keyword engine scan
+          await ctx.runMutation(internal.projects.createTestModeKeywordEngineScan, {
+            userId,
+            projectId,
+            projectScanId: scanId,
+            projectScanRunId: scanRunId,
+            keyword,
+            engine,
+            rankings,
+            projectRank,
+            sources,
+            scanDate,
+          });
+        }
+      }
+
+      // Mark scan run as completed
+      await ctx.runMutation(internal.projects.completeTestModeScanRun, {
+        scanRunId,
+        scanDate,
+      });
+
+      // Update parent scan status
+      await ctx.runMutation(internal.projects.completeTestModeProjectScan, {
+        scanId,
+        scanDate,
+        isRecurring,
+      });
+    }
+
+    console.log(`Successfully seeded test data for project ${projectName}:
+    - ${scanDates.length} historical scans
+    - ${keywords.length * engines.length * scanDates.length} keyword engine results
+    - Trending data for competitive analysis
+    - Realistic SEO industry positioning`);
+  },
+});
+
+// Helper functions for test mode data seeding
+export const createTestModeProjectScan = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("projects"),
+    keywords: v.array(v.string()),
+    scanDate: v.number(),
+    isRecurring: v.boolean(),
+  },
+  handler: async (ctx, { userId, projectId, keywords, scanDate, isRecurring }) => {
+    const nextRunAt = isRecurring ? scanDate + (7 * 24 * 60 * 60 * 1000) : undefined; // Weekly if recurring
+    
+    return await ctx.db.insert("projectScans", {
+      userId,
+      projectId,
+      status: "completed",
+      keywords,
+      type: isRecurring ? "recurring" : "one-time",
+      recurringInterval: isRecurring ? "weekly" : undefined,
+      testMode: true, // All test mode scans are marked as test
+      createdAt: scanDate,
+      lastRunCompletedAt: scanDate,
+      nextRunAt,
+    });
+  },
+});
+
+export const createTestModeProjectScanRun = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("projects"),
+    projectScanId: v.id("projectScans"),
+    runNumber: v.number(),
+    scanDate: v.number(),
+  },
+  handler: async (ctx, { userId, projectId, projectScanId, runNumber, scanDate }) => {
+    return await ctx.db.insert("projectScanRuns", {
+      userId,
+      projectId,
+      projectScanId,
+      runNumber,
+      progress: 100,
+      status: "completed",
+      startedAt: scanDate - 10000, // Started 10 seconds before completion
+      completedAt: scanDate,
+    });
+  },
+});
+
+export const createTestModeKeywordEngineScan = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("projects"),
+    projectScanId: v.id("projectScans"),
+    projectScanRunId: v.id("projectScanRuns"),
+    keyword: v.string(),
+    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity")),
+    rankings: v.array(v.string()),
+    projectRank: v.optional(v.number()),
+    sources: v.array(v.object({
+      title: v.string(),
+      url: v.string(),
+    })),
+    scanDate: v.number(),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.insert("keywordEngineScans", {
+      userId: args.userId,
+      projectId: args.projectId,
+      projectScanId: args.projectScanId,
+      projectScanRunId: args.projectScanRunId,
+      keyword: args.keyword,
+      engine: args.engine,
+      rankings: args.rankings,
+      projectRank: args.projectRank,
+      sources: args.sources,
+      cost: 0, // Zero cost for test mode
+      status: "completed",
+      createdAt: args.scanDate - 5000, // Started 5 seconds before completion
+      completedAt: args.scanDate,
+    });
+  },
+});
+
+export const completeTestModeScanRun = internalMutation({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    scanDate: v.number(),
+  },
+  handler: async (ctx, { scanRunId, scanDate }) => {
+    await ctx.db.patch(scanRunId, {
+      status: "completed",
+      progress: 100,
+      completedAt: scanDate,
+    });
+  },
+});
+
+export const completeTestModeProjectScan = internalMutation({
+  args: {
+    scanId: v.id("projectScans"),
+    scanDate: v.number(),
+    isRecurring: v.boolean(),
+  },
+  handler: async (ctx, { scanId, scanDate, isRecurring }) => {
+    const targetStatus = isRecurring ? "scheduled" : "completed";
+    const nextRunAt = isRecurring ? scanDate + (7 * 24 * 60 * 60 * 1000) : undefined;
+    
+    await ctx.db.patch(scanId, {
+      status: targetStatus,
+      lastRunCompletedAt: scanDate,
+      nextRunAt,
+    });
   },
 });

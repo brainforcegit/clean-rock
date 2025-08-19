@@ -29,6 +29,7 @@ export const projectsTableFields = {
     logo: v.optional(v.string()), // Logo image URL for UI
     description: v.string(), // Business description for LLM context
     keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
+    testMode: v.optional(v.boolean()), // Whether this is a test mode project (uses sample data, no credits)
     createdAt: v.number(), // Project creation timestamp
     updatedAt: v.number(), // Last modification timestamp
 }
@@ -42,6 +43,7 @@ export const projectScanTableFields = {
     runs: v.optional(v.array(v.id('projectScanRuns'))), // Historical scan executions
     type: v.union(v.literal("one-time"), v.literal("recurring")), // One-time or recurring scan
     recurringInterval: v.optional(v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly"))), // Frequency for recurring scans
+    testMode: v.optional(v.boolean()), // Whether this scan contains test data (no real API calls)
     createdAt: v.number(), // Scan configuration creation timestamp
     lastRunCompletedAt: v.optional(v.number()), // Most recent successful run timestamp
     nextRunAt: v.optional(v.number()), // Next scheduled run timestamp

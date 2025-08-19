@@ -31,6 +31,7 @@ interface ScanCardProps {
     recurringInterval?: "daily" | "weekly" | "monthly";
     nextRunAt?: number;
     lastRunCompletedAt?: number;
+    testMode?: boolean;
     topKeywords?: Array<{
       keyword: string;
       chatgpt: number;
@@ -150,6 +151,14 @@ const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: Sca
                   {scan.type}
                   {scan.recurringInterval && ` (${scan.recurringInterval})`}
                 </Badge>
+                {scan.testMode && (
+                  <Badge
+                    variant="outline"
+                    className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20"
+                  >
+                    ✨ Test Data
+                  </Badge>
+                )}
               </div>
 
               {/* Description */}

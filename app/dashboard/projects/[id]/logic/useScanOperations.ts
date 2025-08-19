@@ -11,6 +11,7 @@ interface CreateScanData {
   keywords: string[];
   type: ScanType;
   recurringInterval?: RecurringSchedule;
+  testMode?: boolean;
 }
 
 interface ScanOperationResult {
@@ -39,6 +40,7 @@ export const useScanOperations = () => {
         keywords: scanData.keywords,
         type: scanData.type,
         recurringInterval: scanData.recurringInterval,
+        testMode: scanData.testMode,
       });
 
       // 2. Trigger immediate scan run

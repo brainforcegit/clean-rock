@@ -9,7 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
@@ -21,6 +23,7 @@ interface NewProjectForm {
   logo: string;
   description: string;
   keywords: string[];
+  testMode: boolean;
 }
 
 export default function NewProjectPage() {
@@ -32,6 +35,7 @@ export default function NewProjectPage() {
   const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
   const [keywordInput, setKeywordInput] = useState("");
   const [websiteInput, setWebsiteInput] = useState("");
+  const [isShowingScanDemo, setIsShowingScanDemo] = useState(false);
   const [manuallyEdited, setManuallyEdited] = useState({
     name: false,
     description: false
@@ -41,7 +45,8 @@ export default function NewProjectPage() {
     website: "",
     logo: "",
     description: "",
-    keywords: []
+    keywords: [],
+    testMode: false
   });
 
   // Debounced website metadata fetching
@@ -119,12 +124,45 @@ export default function NewProjectPage() {
     }
   };
 
-  const handleInputChange = (field: keyof NewProjectForm, value: string) => {
+  const handleInputChange = (field: keyof NewProjectForm, value: string | boolean) => {
     setForm(prev => ({ ...prev, [field]: value }));
     
     // Track if user manually edited name or description
     if (field === 'name' || field === 'description') {
       setManuallyEdited(prev => ({ ...prev, [field]: true }));
+    }
+  };
+
+  const handleTestModeToggle = (enabled: boolean) => {
+    setForm(prev => ({ ...prev, testMode: enabled }));
+    
+    if (enabled) {
+      // Auto-fill with Ahrefs.com test data
+      setWebsiteInput("https://ahrefs.com");
+      setForm(prev => ({
+        ...prev,
+        name: "Ahrefs",
+        website: "https://ahrefs.com",
+        logo: "https://ahrefs.com/favicon.ico",
+        description: "Ahrefs is a comprehensive SEO toolset that helps marketers grow their search traffic, research their competitors and dominate their niche.",
+        keywords: ["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"],
+        testMode: true
+      }));
+      setManuallyEdited({ name: false, description: false });
+      toast.success("Test mode enabled - Ahrefs data prefilled");
+    } else {
+      // Clear test data when disabling test mode
+      setWebsiteInput("");
+      setForm(prev => ({
+        ...prev,
+        name: "",
+        website: "",
+        logo: "",
+        description: "",
+        keywords: [],
+        testMode: false
+      }));
+      setManuallyEdited({ name: false, description: false });
     }
   };
 
@@ -160,6 +198,12 @@ export default function NewProjectPage() {
       return;
     }
     
+    // If test mode, show the scan creation demo instead of creating project immediately
+    if (form.testMode) {
+      setIsShowingScanDemo(true);
+      return;
+    }
+    
     setIsLoading(true);
     
     try {
@@ -169,7 +213,8 @@ export default function NewProjectPage() {
         website: form.website || undefined,
         logo: form.logo || undefined,
         description: form.description || `AI search ranking tracking for ${form.name}`,
-        keywords: form.keywords
+        keywords: form.keywords,
+        testMode: form.testMode || undefined
       });
 
       toast.success('Project created successfully!');
@@ -177,6 +222,36 @@ export default function NewProjectPage() {
     } catch (error) {
       console.error('Error creating project:', error);
       toast.error('Failed to create project. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleTestScanDemo = async () => {
+    if (!user?._id) return;
+    
+    setIsLoading(true);
+    
+    try {
+      // Create the test project
+      const projectId = await createProject({
+        userId: user._id,
+        name: form.name,
+        website: form.website || undefined,
+        logo: form.logo || undefined,
+        description: form.description || `AI search ranking tracking for ${form.name}`,
+        keywords: form.keywords,
+        testMode: true
+      });
+
+      // Close the demo modal
+      setIsShowingScanDemo(false);
+      
+      // Navigate to the project page
+      toast.success('Test project created with sample data!');
+      router.push(`/dashboard/projects/${projectId}`);
+    } catch (error) {
+      console.error('Error creating test project:', error);
+      toast.error('Failed to create test project. Please try again.');
       setIsLoading(false);
     }
   };
@@ -189,26 +264,60 @@ export default function NewProjectPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center gap-4">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={() => router.back()}
-          className="h-8 w-8 p-0"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-light">Add New Project</h1>
-          <p className="text-sm text-muted-foreground font-light">
-            Add a project to start tracking its AI search rankings
-          </p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => router.back()}
+            className="h-8 w-8 p-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-light">Add New Project</h1>
+            <p className="text-sm text-muted-foreground font-light">
+              Add a project to start tracking its AI search rankings
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex flex-col items-end">
+          <div className="flex items-center space-x-2 p-3 rounded-lg bg-card border-2 border-border shadow-sm">
+            <Switch
+              id="testModeToggle"
+              checked={form.testMode}
+              onCheckedChange={handleTestModeToggle}
+              className="data-[state=checked]:bg-white data-[state=unchecked]:bg-muted-foreground/30"
+            />
+            <Label 
+              htmlFor="testModeToggle" 
+              className={`text-sm font-medium ${form.testMode ? "text-white" : "text-foreground"}`}
+            >
+              ✨ Test Mode
+            </Label>
+          </div>
+          {form.testMode && (
+            <span className="text-xs text-orange-600 dark:text-orange-400 mt-1 font-medium">
+              (Sample data, no credits used)
+            </span>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <form onSubmit={handleSubmit} className="space-y-6">
+          {form.testMode && (
+            <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700 text-xs">
+                  ✨ Test Mode
+                </Badge>
+                <span className="text-sm text-orange-900 dark:text-white">Using Ahrefs sample data - no credits will be used for scans</span>
+              </div>
+            </div>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg font-light">Project Information</CardTitle>
@@ -405,6 +514,11 @@ export default function NewProjectPage() {
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   Creating Project...
                 </>
+              ) : form.testMode ? (
+                <>
+                  <Play className="h-4 w-4 mr-2" />
+                  Run Test Scan
+                </>
               ) : (
                 'Create Project'
               )}
@@ -472,6 +586,108 @@ export default function NewProjectPage() {
           )}
         </div>
       </div>
+
+      {/* Test Mode Scan Demo Modal */}
+      <Dialog open={isShowingScanDemo} onOpenChange={setIsShowingScanDemo}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Test Scan</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            {/* Test Mode Notification */}
+            <div className="p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700 text-xs">
+                  ✨ Test Mode
+                </Badge>
+                <span className="text-sm text-orange-900 dark:text-white">Demo scan - no real data or credits used</span>
+              </div>
+            </div>
+
+            {/* Demo Scan Details */}
+            <div className="space-y-4">
+              <div>
+                <Label className="text-sm font-medium">Project</Label>
+                <div className="mt-1 p-2 bg-muted/30 rounded-md">
+                  <div className="flex items-center gap-2">
+                    {form.logo ? (
+                      <img src={form.logo} alt={form.name} className="h-6 w-6 rounded" />
+                    ) : (
+                      <div className="h-6 w-6 bg-primary/10 rounded flex items-center justify-center">
+                        <span className="text-xs font-medium text-primary">
+                          {form.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <span className="text-sm font-medium">{form.name}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium">Keywords to Scan ({form.keywords.length})</Label>
+                <div className="mt-1 p-2 bg-muted/30 rounded-md">
+                  <div className="flex flex-wrap gap-1">
+                    {form.keywords.slice(0, 5).map((keyword, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {keyword}
+                      </Badge>
+                    ))}
+                    {form.keywords.length > 5 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{form.keywords.length - 5} more
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium">AI Engines</Label>
+                <div className="mt-1 p-2 bg-muted/30 rounded-md">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline" className="text-xs">ChatGPT</Badge>
+                    <Badge variant="outline" className="text-xs">Claude</Badge>
+                    <Badge variant="outline" className="text-xs">Gemini</Badge>
+                    <Badge variant="outline" className="text-xs">Perplexity</Badge>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setIsShowingScanDemo(false)}
+                disabled={isLoading}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleTestScanDemo}
+                disabled={isLoading}
+                className="flex-1"
+                variant="accent"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4 mr-2" />
+                    Create Test Scan
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

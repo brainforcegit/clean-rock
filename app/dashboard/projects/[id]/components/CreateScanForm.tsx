@@ -39,6 +39,8 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
     userId ? { projectId, userId } : "skip"
   );
 
+  const isTestMode = project?.testMode || false;
+
   const handleSubmit = async () => {
     if (!project || !userId) return;
 
@@ -69,6 +71,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         keywords,
         type: scanType,
         recurringInterval: scanType === "recurring" ? recurringInterval : undefined,
+        testMode: isTestMode,
       });
 
       if (result.success) {
@@ -93,6 +96,18 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
 
   return (
     <div className="space-y-6">
+      {/* Test Mode Notification */}
+      {isTestMode && (
+        <div className="p-3 bg-orange-50 border border-orange-200 rounded-md">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="bg-orange-50 text-orange-600 border-orange-200 text-xs">
+              ✨ Test Mode
+            </Badge>
+            <span className="text-sm text-orange-600">This scan will use zero credits and sample data</span>
+          </div>
+        </div>
+      )}
+
       {/* Scan Type Selection */}
       <div className="space-y-3">
         <Label className="text-sm font-medium">Scan Type</Label>
@@ -241,7 +256,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
           ) : (
             <>
               <Play className="h-4 w-4 mr-2" />
-              Create & Start Scan
+              {isTestMode ? "Create & Start Test Scan" : "Create & Start Scan"}
             </>
           )}
         </Button>

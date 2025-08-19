@@ -101,12 +101,21 @@ export default function ProjectsPage() {
                         <CardTitle className="text-base font-light line-clamp-1 pr-2">{project.name}</CardTitle>
                       </div>
                     </div>
-                    <Badge 
-                      variant="outline" 
-                      className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20 shrink-0"
-                    >
-                      active
-                    </Badge>
+                    {project.testMode ? (
+                      <Badge 
+                        variant="outline" 
+                        className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20 shrink-0"
+                      >
+                        ✨ Test Mode
+                      </Badge>
+                    ) : (
+                      <Badge 
+                        variant="outline" 
+                        className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20 shrink-0"
+                      >
+                        active
+                      </Badge>
+                    )}
                   </div>
                   {project.website && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">

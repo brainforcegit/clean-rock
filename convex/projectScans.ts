@@ -12,6 +12,7 @@ export const createProjectScan = mutation({
     keywords: projectScanTableFields.keywords,
     type: projectScanTableFields.type,
     recurringInterval: projectScanTableFields.recurringInterval,
+    testMode: projectScanTableFields.testMode,
   },
   handler: async (ctx, args): Promise<Id<"projectScans">> => {
     const currentTime = Date.now();
@@ -28,6 +29,7 @@ export const createProjectScan = mutation({
       keywords: args.keywords,
       type: args.type,
       recurringInterval: args.recurringInterval,
+      testMode: args.testMode,
       createdAt: currentTime,
       nextRunAt,
     });

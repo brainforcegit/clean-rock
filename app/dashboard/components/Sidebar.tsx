@@ -75,7 +75,7 @@ const SidebarItemComponent = memo(({
   filteredProjects,
   onLinkClick 
 }: SidebarItemComponentProps) => {
-  const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
   const isExpanded = expandedItems.includes(item.href);
   const hasChildren = (item.children && item.children.length > 0) || item.title === "Projects";
 
@@ -86,10 +86,10 @@ const SidebarItemComponent = memo(({
           href={item.href}
           onClick={onLinkClick}
           className={cn(
-            "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
+            "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-all duration-200",
             isActive 
-              ? "bg-accent/50 text-foreground" 
-              : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
+              ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-lg text-white" 
+              : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-md"
           )}
         >
           <item.icon className="h-4 w-4" />
@@ -140,10 +140,10 @@ const SidebarItemComponent = memo(({
                     href={project.href}
                     onClick={onLinkClick}
                     className={cn(
-                      "flex items-center gap-2 px-3 py-2 text-xs font-light rounded-md transition-colors",
+                      "flex items-center gap-2 px-3 py-2 text-xs font-light rounded-md transition-all duration-200",
                       pathname === project.href
-                        ? "bg-accent/30 text-foreground"
-                        : "text-foreground/80 hover:text-foreground hover:bg-accent/20"
+                        ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-md text-white"
+                        : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-sm"
                     )}
                   >
                     <FolderOpen className="h-3 w-3" />
@@ -291,10 +291,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             href={item.href}
             onClick={handleLinkClick}
             className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-colors",
+              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-all duration-200",
               pathname === item.href
-                ? "bg-accent/50 text-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
+                ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-lg text-white"
+                : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-md"
             )}
           >
             <item.icon className="h-4 w-4" />

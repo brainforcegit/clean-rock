@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,9 @@ import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Keyword, Scan } from "./components/types";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ExternalLink, CreditCard } from "lucide-react";
 
 
 
@@ -85,6 +88,7 @@ const searchEngineData = [
 
 export default function ProjectDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();
   const [keywords] = useState(dummyKeywords);
@@ -148,6 +152,39 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {/* Test Mode Banner - Above everything */}
+      {project.testMode && (
+        <div className="rounded-lg border border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
+          <div className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700">
+                  ✨ Test Mode Project
+                </Badge>
+                <div>
+                  <p className="text-sm font-medium text-orange-900 dark:text-white">
+                    You're viewing sample data - no real API calls or credits used
+                  </p>
+                  <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">
+                    This project contains demo rankings to help you explore the platform features
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/billing')}>
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Upgrade Plan
+                </Button>
+                <Button size="sm" variant="default" onClick={() => router.push('/dashboard/projects/new')}>
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Create Real Project
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
       <ProjectHeader project={project} />
       
       <Tabs defaultValue="overview" className="w-full">

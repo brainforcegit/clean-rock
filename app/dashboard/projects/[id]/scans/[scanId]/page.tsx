@@ -209,6 +209,11 @@ export default function ScanDetailPage() {
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
+              {scan.testMode && (
+                <Badge variant="outline" className="text-xs font-light bg-primary/10 text-primary border-primary/30">
+                  ✨ Test Data
+                </Badge>
+              )}
             </div>
             <p className="text-xs text-muted-foreground font-light mt-2">
               Created {formatDate(new Date(scan._creationTime).toISOString())}
@@ -222,7 +227,7 @@ export default function ScanDetailPage() {
           </div>
           
           <div className="flex gap-2">
-            {!isRunning && (
+            {!isRunning && !scan.testMode && (
               <Button
                 variant="outline"
                 size="sm"
@@ -290,6 +295,11 @@ export default function ScanDetailPage() {
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
+              {scan.testMode && (
+                <Badge variant="outline" className="text-xs font-light bg-primary/10 text-primary border-primary/30">
+                  ✨ Test Data
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground font-light">
               Created {formatDate(new Date(scan._creationTime).toISOString())}
@@ -298,7 +308,7 @@ export default function ScanDetailPage() {
           </div>
           
           <div className="flex items-center gap-2">
-            {!isRunning && (
+            {!isRunning && !scan.testMode && (
               <Button
                 variant="outline"
                 size="sm"
@@ -451,15 +461,19 @@ export default function ScanDetailPage() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-muted-foreground mb-4">No keyword results available</p>
-              <Button variant="outline" size="sm" onClick={handleTriggerScan} disabled={isTriggering}>
-                {isTriggering ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                ) : (
-                  <Play className="h-4 w-4 mr-1" />
-                )}
-                {isTriggering ? "Starting..." : "Run Scan"}
-              </Button>
+              <p className="text-muted-foreground mb-4">
+                {scan.testMode ? "This is a test mode scan with sample data" : "No keyword results available"}
+              </p>
+              {!scan.testMode && (
+                <Button variant="outline" size="sm" onClick={handleTriggerScan} disabled={isTriggering}>
+                  {isTriggering ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                  ) : (
+                    <Play className="h-4 w-4 mr-1" />
+                  )}
+                  {isTriggering ? "Starting..." : "Run Scan"}
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

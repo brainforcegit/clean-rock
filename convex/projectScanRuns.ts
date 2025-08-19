@@ -288,31 +288,46 @@ export const processScanRun = internalAction({
       const keywords = parentScan.keywords;
       const totalOperations = keywords.length * 4; // 4 engines per keyword
 
-      // Schedule all keyword-engine processing tasks asynchronously
-      for (let i = 0; i < keywords.length; i++) {
-        const keyword = keywords[i];
-        
-        // Schedule all AI engines for this keyword with staggered delays
-        const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
-        for (let j = 0; j < engines.length; j++) {
-          const engine = engines[j];
-          const delay = RATE_LIMITS[engine].delayMs * i + (j * 500); // Stagger by keyword and engine
+      // Check if this is a test mode project
+      if (project.testMode) {
+        // For test mode, immediately populate with sample data instead of real API calls
+        await ctx.runMutation(internal.projectScanRuns.populateTestModeData, {
+          scanRunId,
+          keywords,
+          projectName: project.name,
+          totalOperations,
+        });
+      } else {
+        // Schedule all keyword-engine processing tasks asynchronously for real scans
+        for (let i = 0; i < keywords.length; i++) {
+          const keyword = keywords[i];
           
-          await ctx.scheduler.runAfter(
-            delay,
-            internal.projectScanRuns.processKeywordForEngine,
-            {
-              scanRunId,
-              keyword,
-              engine,
-              projectName: project.name,
-              totalOperations,
-            }
-          );
+          // Schedule all AI engines for this keyword with staggered delays
+          const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+          for (let j = 0; j < engines.length; j++) {
+            const engine = engines[j];
+            const delay = RATE_LIMITS[engine].delayMs * i + (j * 500); // Stagger by keyword and engine
+            
+            await ctx.scheduler.runAfter(
+              delay,
+              internal.projectScanRuns.processKeywordForEngine,
+              {
+                scanRunId,
+                keyword,
+                engine,
+                projectName: project.name,
+                totalOperations,
+              }
+            );
+          }
         }
       }
 
-      console.log(`Scheduled ${totalOperations} keyword-engine processing tasks for scan run ${scanRunId}`);
+      if (project.testMode) {
+        console.log(`Test mode: Populated sample data for scan run ${scanRunId}`);
+      } else {
+        console.log(`Scheduled ${totalOperations} keyword-engine processing tasks for scan run ${scanRunId}`);
+      }
 
     } catch (error) {
       // Mark scan run as failed
@@ -839,3 +854,96 @@ Look for exact matches, partial matches, abbreviations, or any reasonable variat
     };
   }
 };
+
+// Test mode data population - creates sample data instantly with zero cost
+export const populateTestModeData = internalMutation({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+    keywords: v.array(v.string()),
+    projectName: v.string(),
+    totalOperations: v.number(),
+  },
+  handler: async (ctx, { scanRunId, keywords, projectName, totalOperations }) => {
+    const now = Date.now();
+    
+    // Sample company rankings that rotate based on keyword
+    const sampleCompanies = [
+      "OpenAI", "Anthropic", "Google", "Microsoft", "Meta",
+      "DeepMind", "Hugging Face", "Cohere", "Perplexity AI", "Scale AI",
+      "Pinecone", "Weaviate", "LangChain", "Replicate", "Together AI",
+      "Mistral AI", "Stability AI", "Runway ML", "DataBricks", "Snowflake"
+    ];
+
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    let completedOperations = 0;
+
+    // Create keyword engine scan records for each keyword and engine
+    for (let i = 0; i < keywords.length; i++) {
+      const keyword = keywords[i];
+      
+      for (const engine of engines) {
+        // Create realistic rankings by shuffling companies and selecting a subset
+        const shuffled = [...sampleCompanies].sort(() => Math.random() - 0.5);
+        const rankings = shuffled.slice(0, 15 + Math.floor(Math.random() * 5)); // 15-20 companies
+        
+        // Determine if the project (Ahrefs for test mode) should appear in results
+        const shouldIncludeProject = Math.random() > 0.3; // 70% chance to appear
+        const projectRank = shouldIncludeProject ? 
+          Math.floor(Math.random() * 8) + 1 : // Random rank 1-8
+          undefined;
+
+        // If project should appear, insert it at the determined position
+        if (shouldIncludeProject && projectRank) {
+          rankings.splice(projectRank - 1, 0, projectName);
+        }
+
+        // Create sample sources
+        const sources = [
+          { title: `${engine.toUpperCase()} Search Results for "${keyword}"`, url: `https://${engine}.example.com/search?q=${encodeURIComponent(keyword)}` },
+          { title: "AI Industry Report 2024", url: "https://example.com/ai-report" },
+          { title: "Technology Company Rankings", url: "https://example.com/rankings" }
+        ];
+
+        // Insert the keyword engine scan record
+        await ctx.db.insert("keywordEngineScans", {
+          userId: (await ctx.db.get(scanRunId))!.userId,
+          projectId: (await ctx.db.get(scanRunId))!.projectId,
+          projectScanId: (await ctx.db.get(scanRunId))!.projectScanId,
+          projectScanRunId: scanRunId,
+          keyword,
+          engine,
+          rankings,
+          projectRank,
+          sources,
+          cost: 0, // Zero cost for test mode
+          status: "completed",
+          createdAt: now,
+          completedAt: now,
+        });
+
+        completedOperations++;
+        
+        // Update progress
+        const progress = Math.round((completedOperations / totalOperations) * 100);
+        await ctx.db.patch(scanRunId, {
+          progress,
+        });
+      }
+    }
+
+    // Mark scan run as completed
+    await ctx.db.patch(scanRunId, {
+      status: "completed",
+      progress: 100,
+      completedAt: now,
+    });
+
+    // Update parent scan status to completed
+    const scanRun = await ctx.db.get(scanRunId);
+    if (scanRun) {
+      await updateParentScanStatus(ctx, scanRun.projectScanId);
+    }
+
+    console.log(`Test mode: Created ${completedOperations} sample keyword engine scans for scan run ${scanRunId}`);
+  },
+});
