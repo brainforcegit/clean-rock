@@ -75,16 +75,21 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       {/* Mobile Layout */}
       <div className="block sm:hidden space-y-4">
         <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10 shrink-0">
-            <AvatarImage 
-              src={project.logo} 
-              alt={project.name}
-              className="object-cover"
-            />
-            <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-              {project.name.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          {project.logo ? (
+            <div className="h-10 shrink-0 flex items-center">
+              <img 
+                src={project.logo} 
+                alt={project.name}
+                className="h-10 max-w-[80px] object-contain rounded-lg"
+              />
+            </div>
+          ) : (
+            <Avatar className="h-10 w-10 shrink-0 rounded-lg">
+              <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+                {project.name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
           <div className="min-w-0 flex-1">
             <h1 className="text-lg font-light truncate">{project.name}</h1>
             {project.website && (
@@ -143,16 +148,21 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       {/* Desktop Layout */}
       <div className="hidden sm:flex items-center justify-between">
         <div className="flex items-center gap-4 flex-1">
-          <Avatar className="h-12 w-12">
-            <AvatarImage 
-              src={project.logo} 
-              alt={project.name}
-              className="object-cover"
-            />
-            <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-              {project.name.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          {project.logo ? (
+            <div className="h-12 shrink-0 flex items-center">
+              <img 
+                src={project.logo} 
+                alt={project.name}
+                className="h-12 max-w-[100px] object-contain rounded-lg"
+              />
+            </div>
+          ) : (
+            <Avatar className="h-12 w-12 rounded-lg">
+              <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+                {project.name.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
           <div>
             <h1 className="text-2xl font-light">{project.name}</h1>
             {project.website && (

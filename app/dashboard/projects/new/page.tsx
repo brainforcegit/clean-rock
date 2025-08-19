@@ -287,18 +287,21 @@ export default function NewProjectPage() {
                 <div className="p-4 bg-muted/30 rounded-md">
                   <p className="text-xs text-muted-foreground font-light mb-2">Preview:</p>
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                      {form.logo && (
-                        <AvatarImage 
+                    {form.logo ? (
+                      <div className="h-10 shrink-0 flex items-center">
+                        <img 
                           src={form.logo} 
                           alt={form.name}
-                          className="object-cover"
+                          className="h-10 max-w-[80px] object-contain rounded-lg"
                         />
-                      )}
-                      <AvatarFallback className="text-sm font-light bg-primary/10 text-primary">
-                        {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
-                      </AvatarFallback>
-                    </Avatar>
+                      </div>
+                    ) : (
+                      <Avatar className="h-10 w-10 rounded-lg">
+                        <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+                          {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
+                        </AvatarFallback>
+                      </Avatar>
+                    )}
                     <div>
                       <p className="text-sm font-light">{form.name || 'Project Name'}</p>
                       {form.website && (
