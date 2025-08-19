@@ -7,17 +7,20 @@ import {
   DropdownMenuItem, 
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+} from "../../components/ui/dropdown-menu";
+import { Button } from "../../components/ui/button";
+import { Badge } from "../../components/ui/badge";
 import { 
   ChevronDown, 
   CreditCard, 
   LogOut,
-  Crown
+  Crown,
+  Sun,
+  Moon
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useAuth } from "../../contexts/AuthContext";
+import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
+import { useTheme } from "../../contexts/ThemeContext";
 import Link from "next/link";
 
 interface UserDropdownProps {
@@ -28,6 +31,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser();
+  const { theme, toggleTheme } = useTheme();
 
   if (!convexUser) return null;
 
@@ -38,6 +42,12 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   };
 
   const handleMenuClick = () => {
+    setIsOpen(false);
+    onClose?.();
+  };
+
+  const handleThemeToggle = () => {
+    toggleTheme();
     setIsOpen(false);
     onClose?.();
   };
@@ -81,6 +91,14 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
             <CreditCard className="h-4 w-4" />
             <span>Manage Subscription</span>
           </Link>
+        </DropdownMenuItem>
+        
+        <DropdownMenuItem 
+          onClick={handleThemeToggle}
+          className="flex items-center gap-2 text-foreground hover:text-foreground focus:text-foreground"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          <span>Switch to {theme === 'dark' ? 'Light' : 'Dark'} Mode</span>
         </DropdownMenuItem>
         
         {isFreeTier && (

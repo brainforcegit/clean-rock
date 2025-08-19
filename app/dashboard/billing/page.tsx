@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
 import { 
   CheckIcon,
-  ArrowLeft,
   Calendar,
   Sparkles,
   Copy,
@@ -239,8 +237,14 @@ export default function BillingPage() {
         id="pricing-section" 
         data-pricing
       >
-        {plans.map((plan, index) => {
-          const isCurrentPlan = convexUser.subscriptionTier === plan.product_name.toLowerCase();
+        {plans.map((plan) => {
+          // Map plan names to subscription tiers
+          const planTierMapping: Record<string, string> = {
+            'starter': 'free',
+            'professional': 'pro', 
+            'enterprise': 'enterprise'
+          };
+          const isCurrentPlan = convexUser.subscriptionTier === planTierMapping[plan.product_name.toLowerCase()];
           
           return (
             <div 
