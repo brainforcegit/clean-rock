@@ -117,7 +117,7 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
     return { icon: null, color: "text-muted-foreground", text: "—" };
   };
 
-  // Transform Convex data to match the expected format
+  // Transform Convex data to match the expected format and sort by ranking
   const transformedKeywords = keywordsData?.map((item, index) => {
     // Calculate overall average ranking for this keyword
     const validRankings = [
@@ -146,6 +146,13 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
       lastUpdated: item.lastScanned ? new Date(item.lastScanned).toLocaleDateString() : "No data",
       hasRankingData: validRankings.length > 0
     };
+  }).sort((a, b) => {
+    // Sort by ranking: best rank (lowest number) first
+    // Keywords with no ranking data go to the end
+    if (!a.currentRanking && !b.currentRanking) return 0;
+    if (!a.currentRanking) return 1;
+    if (!b.currentRanking) return -1;
+    return a.currentRanking - b.currentRanking;
   }) || [];
 
   const displayedKeywords = isOverviewMode ? transformedKeywords.slice(0, 10) : transformedKeywords;
@@ -334,48 +341,6 @@ digital transformation`}
           )}
         </CardContent>
       </Card>
-      
-      {transformedKeywords.length > 0 && transformedKeywords.some(k => k.hasRankingData) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-light">Top Performing Keywords</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1.5">
-            {(() => {
-              // Get keywords with ranking data and sort by average ranking (lower is better)
-              const keywordsWithRankings = transformedKeywords
-                .filter(k => k.hasRankingData && k.currentRanking)
-                .sort((a, b) => (a.currentRanking || Infinity) - (b.currentRanking || Infinity))
-                .slice(0, 3);
-
-              if (keywordsWithRankings.length === 0) {
-                return (
-                  <div className="text-center py-4 text-muted-foreground">
-                    <p className="text-sm">No ranking data available</p>
-                    <p className="text-xs">Run a scan to see keyword performance</p>
-                  </div>
-                );
-              }
-
-              return keywordsWithRankings.map((keyword, index) => (
-                <div key={keyword.id} className="flex items-center justify-between py-2 border-b border-border/50 last:border-b-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-xs font-medium text-primary">#{index + 1}</span>
-                    </div>
-                    <span className="text-sm font-medium truncate max-w-[200px]">{keyword.keyword}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className={`text-xs font-light ${getRankingColor(Math.round(keyword.currentRanking || 0))}`}>
-                      Avg #{Math.round(keyword.currentRanking || 0)}
-                    </Badge>
-                  </div>
-                </div>
-              ));
-            })()}
-          </CardContent>
-        </Card>
-      )}
 
     </div>
   );

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2 } from "lucide-react";
+import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2, Zap } from "lucide-react";
 import CreateScanForm from "./CreateScanForm";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
@@ -129,9 +129,10 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20 shrink-0"
+                  className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm shrink-0 flex items-center gap-1"
                 >
-                  ✨ Test
+                  <Zap className="h-3 w-3" />
+                  Test
                 </Badge>
               )}
             </div>
@@ -214,9 +215,10 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-sm font-light bg-orange-500/10 text-orange-600 border-orange-500/20"
+                  className="text-sm font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1"
                 >
-                  ✨ Test Mode
+                  <Zap className="h-4 w-4" />
+                  Test Mode
                 </Badge>
               )}
             </div>

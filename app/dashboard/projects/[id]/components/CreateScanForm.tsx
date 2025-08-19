@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Play, Clock, Repeat } from "lucide-react";
+import { Loader2, Play, Clock, Repeat, Zap } from "lucide-react";
 import { useScanOperations } from "../logic/useScanOperations";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -100,8 +100,9 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       {isTestMode && (
         <div className="p-3 bg-orange-50 border border-orange-200 rounded-md">
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="bg-orange-50 text-orange-600 border-orange-200 text-xs">
-              ✨ Test Mode
+            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+              <Zap className="h-3 w-3" />
+              Test Mode
             </Badge>
             <span className="text-sm text-orange-600">This scan will use zero credits and sample data</span>
           </div>

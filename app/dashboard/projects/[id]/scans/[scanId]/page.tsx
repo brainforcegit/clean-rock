@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Clock, Target, Hash, Trash2, Loader2, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, Clock, Target, Hash, Trash2, Loader2, Play, RotateCcw, Repeat, PlayCircle, Zap } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
@@ -169,6 +169,22 @@ export default function ScanDetailPage() {
     }
   };
 
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case "recurring": return "bg-purple-500/10 text-purple-600 border-purple-500/20";
+      case "one-time": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
+
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case "recurring": return <Repeat className="h-3 w-3" />;
+      case "one-time": return <PlayCircle className="h-3 w-3" />;
+      default: return null;
+    }
+  };
+
   const getPositionChange = (current: number, previous?: number) => {
     if (!previous) return 0;
     return previous - current; // Positive means improvement (went up)
@@ -205,13 +221,15 @@ export default function ScanDetailPage() {
               >
                 {latestRun?.status || scan.status}
               </Badge>
-              <Badge variant="outline" className="text-xs font-light">
+              <Badge variant="outline" className={`text-xs font-light ${getTypeColor(scan.type)} flex items-center gap-1`}>
+                {getTypeIcon(scan.type)}
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light bg-primary/10 text-primary border-primary/30">
-                  ✨ Test Data
+                <Badge variant="outline" className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1">
+                  <Zap className="h-3 w-3" />
+                  Test Mode
                 </Badge>
               )}
             </div>
@@ -291,13 +309,15 @@ export default function ScanDetailPage() {
               >
                 {latestRun?.status || scan.status}
               </Badge>
-              <Badge variant="outline" className="text-xs font-light">
+              <Badge variant="outline" className={`text-xs font-light ${getTypeColor(scan.type)} flex items-center gap-1`}>
+                {getTypeIcon(scan.type)}
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light bg-primary/10 text-primary border-primary/30">
-                  ✨ Test Data
+                <Badge variant="outline" className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1">
+                  <Zap className="h-3 w-3" />
+                  Test Mode
                 </Badge>
               )}
             </div>

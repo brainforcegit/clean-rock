@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// Removed tabs import - using single page layout
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ProjectHeader from "./components/ProjectHeader";
 import StatsOverview from "./components/StatsOverview";
@@ -154,30 +154,28 @@ export default function ProjectDetailPage() {
     <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Test Mode Banner - Above everything */}
       {project.testMode && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950">
-          <div className="p-4">
+        <div className="relative rounded-lg border border-amber-500/80 bg-gradient-to-r from-amber-500/30 via-orange-500/30 to-amber-600/30 backdrop-blur-sm overflow-hidden">
+          {/* 3D gradient overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-200/10 via-transparent to-amber-900/10 pointer-events-none"></div>
+          <div className="relative p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700">
+                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm">
                   ✨ Test Mode Project
                 </Badge>
                 <div>
-                  <p className="text-sm font-medium text-orange-900 dark:text-white">
+                  <p className="text-sm font-medium text-amber-50">
                     You're viewing sample data - no real API calls or credits used
                   </p>
-                  <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">
+                  <p className="text-xs text-amber-100/80 mt-1">
                     This project contains demo rankings to help you explore the platform features
                   </p>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/billing')}>
+                <Button size="sm" className="bg-amber-600/60 border-amber-600/80 text-white hover:bg-amber-600/80 backdrop-blur-sm font-medium shadow-sm" onClick={() => router.push('/dashboard/billing')}>
                   <CreditCard className="h-4 w-4 mr-2" />
                   Upgrade Plan
-                </Button>
-                <Button size="sm" variant="default" onClick={() => router.push('/dashboard/projects/new')}>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Create Real Project
                 </Button>
               </div>
             </div>
@@ -187,62 +185,43 @@ export default function ProjectDetailPage() {
       
       <ProjectHeader project={project} />
       
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 h-auto">
-          <TabsTrigger value="overview" className="text-xs sm:text-sm py-2">Overview</TabsTrigger>
-          <TabsTrigger value="keywords" className="text-xs sm:text-sm py-2">Keywords</TabsTrigger>
-          <TabsTrigger value="scans" className="text-xs sm:text-sm py-2">Scans</TabsTrigger>
-        </TabsList>
+      {/* Single page layout - no tabs */}
+      <div className="space-y-6">
+        <StatsOverview project={project} />
         
-        <TabsContent value="overview" className="space-y-6 mt-6">
-          <StatsOverview project={project} />
-          
-          <RankingPerformanceChart 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
-            rankingTrendData={chartData}
-            availableEngines={availableEngines}
-            yAxisRange={yAxisRange}
-            isLoading={trendsLoading}
-            hasData={trendsHasData}
-          />
-          
-          <KeywordTab 
-            isOverviewMode={true}
-          />
-          
-          <AnalyticsSection 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
-            rankingDistributionData={rankingDistributionData}
-            keywordsGrowthData={keywordsGrowthData}
-            growthYAxisRange={growthYAxisRange}
-            isLoading={analyticsLoading}
-            distributionHasData={distributionHasData}
-            growthHasData={growthHasData}
-          />
-          
-          <ScansHistorySection 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
-            isOverviewMode={true}
-          />
-        </TabsContent>
+        {/* TODO: Commented out for focus on keywords table */}
+        {/* <RankingPerformanceChart 
+          timeFilter={timeFilter}
+          setTimeFilter={setTimeFilter}
+          rankingTrendData={chartData}
+          availableEngines={availableEngines}
+          yAxisRange={yAxisRange}
+          isLoading={trendsLoading}
+          hasData={trendsHasData}
+        /> */}
         
-        <TabsContent value="keywords" className="space-y-6 mt-6">
-          <KeywordTab 
-            isOverviewMode={false}
-          />
-        </TabsContent>
+        <KeywordTab 
+          isOverviewMode={false}
+        />
         
-        <TabsContent value="scans" className="space-y-6 mt-6">
-          <ScansHistorySection 
-            timeFilter={timeFilter}
-            setTimeFilter={setTimeFilter}
-            isOverviewMode={false}
-          />
-        </TabsContent>
-      </Tabs>
+        {/* TODO: Commented out analytics charts for focus on keywords table */}
+        {/* <AnalyticsSection 
+          timeFilter={timeFilter}
+          setTimeFilter={setTimeFilter}
+          rankingDistributionData={rankingDistributionData}
+          keywordsGrowthData={keywordsGrowthData}
+          growthYAxisRange={growthYAxisRange}
+          isLoading={analyticsLoading}
+          distributionHasData={distributionHasData}
+          growthHasData={growthHasData}
+        /> */}
+        
+        <ScansHistorySection 
+          timeFilter={timeFilter}
+          setTimeFilter={setTimeFilter}
+          isOverviewMode={false}
+        />
+      </div>
       
       {/* Global Keyword Competitor Analysis Drawer */}
       <KeywordCompetitorAnalysisDrawer />

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Pause, RotateCcw, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Pause, RotateCcw, Clock, CheckCircle, XCircle, RefreshCw, Repeat, PlayCircle, Zap } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import { useLiveScanData, useScanOperations } from "../logic/useScanOperations";
@@ -99,6 +99,14 @@ const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: Sca
     }
   };
 
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case "recurring": return <Repeat className="h-3 w-3" />;
+      case "one-time": return <PlayCircle className="h-3 w-3" />;
+      default: return null;
+    }
+  };
+
   const handleActionClick = async (action: 'pause' | 'retry', e: React.MouseEvent) => {
     e.stopPropagation();
     
@@ -146,17 +154,19 @@ const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: Sca
                 </Badge>
                 <Badge
                   variant="outline"
-                  className={`text-xs font-light ${getTypeColor(scan.type)}`}
+                  className={`text-xs font-light ${getTypeColor(scan.type)} flex items-center gap-1`}
                 >
+                  {getTypeIcon(scan.type)}
                   {scan.type}
                   {scan.recurringInterval && ` (${scan.recurringInterval})`}
                 </Badge>
                 {scan.testMode && (
                   <Badge
                     variant="outline"
-                    className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20"
+                    className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1"
                   >
-                    ✨ Test Data
+                    <Zap className="h-3 w-3" />
+                    Test Mode
                   </Badge>
                 )}
               </div>

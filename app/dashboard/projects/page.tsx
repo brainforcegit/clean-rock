@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -104,9 +105,10 @@ export default function ProjectsPage() {
                     {project.testMode ? (
                       <Badge 
                         variant="outline" 
-                        className="text-xs font-light bg-orange-500/10 text-orange-600 border-orange-500/20 shrink-0"
+                        className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm shrink-0 flex items-center gap-1"
                       >
-                        ✨ Test Mode
+                        <Zap className="h-3 w-3" />
+                        Test Mode
                       </Badge>
                     ) : (
                       <Badge 

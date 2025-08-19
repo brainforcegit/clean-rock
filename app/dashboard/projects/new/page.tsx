@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play } from "lucide-react";
+import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play, Zap } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
@@ -294,7 +294,8 @@ export default function NewProjectPage() {
               htmlFor="testModeToggle" 
               className={`text-sm font-medium ${form.testMode ? "text-white" : "text-foreground"}`}
             >
-              ✨ Test Mode
+              <Zap className="h-4 w-4 inline mr-1" />
+              Test Mode
             </Label>
           </div>
           {form.testMode && (
@@ -311,8 +312,9 @@ export default function NewProjectPage() {
           {form.testMode && (
             <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700 text-xs">
-                  ✨ Test Mode
+                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+                  <Zap className="h-3 w-3" />
+                  Test Mode
                 </Badge>
                 <span className="text-sm text-orange-900 dark:text-white">Using Ahrefs sample data - no credits will be used for scans</span>
               </div>
@@ -597,8 +599,9 @@ export default function NewProjectPage() {
             {/* Test Mode Notification */}
             <div className="p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900 dark:text-orange-300 dark:border-orange-700 text-xs">
-                  ✨ Test Mode
+                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+                  <Zap className="h-3 w-3" />
+                  Test Mode
                 </Badge>
                 <span className="text-sm text-orange-900 dark:text-white">Demo scan - no real data or credits used</span>
               </div>
