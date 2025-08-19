@@ -1,15 +1,45 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3 } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import { UnifiedKeywordData } from "../logic/keywordDataTransformers";
+// Interface for keyword data used by KeywordsTable
+interface KeywordTableData {
+  id: string;
+  keyword: string;
+  currentRanking?: number | null;
+  previousRanking?: number | null;
+  positionChange?: number;
+  averageRanking?: number | null;
+  rankings: {
+    chatgpt: number | null;
+    perplexity: number | null;
+    claude: number | null;
+    gemini: number | null;
+  };
+  previousRankings?: {
+    chatgpt: number | null;
+    perplexity: number | null;
+    claude: number | null;
+    gemini: number | null;
+  };
+  searchEngines: {
+    chatgpt: number | null;
+    perplexity: number | null;
+    claude: number | null;
+    gemini: number | null;
+  };
+  lastUpdated: string;
+  hasRankingData: boolean;
+}
+import KeywordHistoricalChart from "./KeywordHistoricalChart";
 
 interface KeywordsTableProps {
-  data: UnifiedKeywordData[];
+  data: KeywordTableData[];
   showChangeColumn?: boolean;
   showAvgColumn?: boolean;
   maxRows?: number;
@@ -26,14 +56,16 @@ export default function KeywordsTable({
   const { openDrawer } = useKeywordDrawerStore();
   
   const getChangeIndicator = (change: number) => {
-    if (change > 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `+${change}` };
-    if (change < 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `${change}` };
+    // In ranking context: negative change = improvement (lower rank number is better)  
+    // But for display, we want to show positive numbers as good and negative as bad
+    if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `${Math.abs(change)}` }; // Improvement - show as positive
+    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `+${change}` }; // Decline
     return { icon: null, color: "text-muted-foreground", text: "—" };
   };
 
   const getPositionChange = (current: number, previous?: number) => {
     if (!previous) return 0;
-    return previous - current; // Positive means improvement (went up)
+    return current - previous; // Positive means decline (rank got worse), negative means improvement (rank got better)
   };
 
   if (!data || data.length === 0) {
@@ -68,22 +100,25 @@ export default function KeywordsTable({
               return (
                 <TableRow key={item.id || index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
                   <TableCell className="font-medium">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => openDrawer(item.keyword)}
-                          className="text-left hover:text-primary transition-colors cursor-pointer"
-                        >
-                          {item.keyword}
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <div className="text-xs space-y-1">
-                          <p className="font-medium">Click to see all competitors</p>
-                          <p>Companies ranking for this keyword</p>
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
+                    <div className="flex items-center gap-2">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => openDrawer(item.keyword)}
+                            className="text-left hover:text-orange-500 transition-colors cursor-pointer flex-1"
+                          >
+                            {item.keyword}
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <div className="text-xs space-y-1">
+                            <p className="font-medium">Click to see all competitors</p>
+                            <p>Companies ranking for this keyword</p>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                      <KeywordHistoricalChart keyword={item.keyword} />
+                    </div>
                   </TableCell>
                   
                   {showAvgColumn && (

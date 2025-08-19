@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, TrendingDown, Minus, Users } from "lucide-react";
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Users, ExternalLink, Globe } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -258,6 +258,91 @@ export default function KeywordCompetitorAnalysisDrawer() {
                   });
                 })()} 
               </div>
+
+              {/* Sources Data Section */}
+              {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
+                <div className="space-y-3 mt-6 pt-4 border-t">
+                  <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+                    <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
+                    Data Sources ({(() => {
+                      // Deduplicate sources across all engines
+                      const uniqueSources = new Set();
+                      competitorAnalysis.sources.forEach((source: any) => {
+                        if (source.url) {
+                          uniqueSources.add(source.url);
+                        }
+                      });
+                      return uniqueSources.size;
+                    })()})
+                  </div>
+                  
+                  <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto pr-1 sm:pr-2">
+                    {(() => {
+                      // Deduplicate sources by URL across all engines
+                      const uniqueSources = new Map();
+                      competitorAnalysis.sources.forEach((source: any) => {
+                        if (source.url && !uniqueSources.has(source.url)) {
+                          uniqueSources.set(source.url, {
+                            url: source.url,
+                            title: source.title || source.url,
+                            engines: [source.engine],
+                            lastScanned: source.lastScanned || source.timestamp
+                          });
+                        } else if (source.url && uniqueSources.has(source.url)) {
+                          // Add engine to existing source if not already present
+                          const existing = uniqueSources.get(source.url);
+                          if (!existing.engines.includes(source.engine)) {
+                            existing.engines.push(source.engine);
+                          }
+                        }
+                      });
+                      
+                      return Array.from(uniqueSources.values()).map((source: any, idx: number) => (
+                        <Card key={idx} className="p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />
+                                <p className="text-xs font-medium text-foreground truncate">
+                                  {source.title}
+                                </p>
+                              </div>
+                              <p className="text-xs text-muted-foreground truncate mb-2">
+                                {source.url}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1">
+                                {source.engines.map((engine: string) => (
+                                  <Badge
+                                    key={engine}
+                                    variant="outline"
+                                    className="text-xs px-1.5 py-0.5 h-auto bg-primary/5 text-primary/80 border-primary/20"
+                                  >
+                                    {engine}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                            {source.lastScanned && (
+                              <div className="text-right shrink-0">
+                                <p className="text-xs text-muted-foreground">
+                                  {new Date(source.lastScanned).toLocaleDateString('en-US', { 
+                                    month: 'short', 
+                                    day: 'numeric' 
+                                  })}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </Card>
+                      ));
+                    })()}
+                  </div>
+                  
+                  <div className="text-xs text-muted-foreground text-center">
+                    Sources are deduplicated across all AI search engines for this keyword
+                  </div>
+                </div>
+              )}
               
               {competitorAnalysis?.lastUpdated && (
                 <div className="text-xs text-muted-foreground text-center pt-2 border-t">

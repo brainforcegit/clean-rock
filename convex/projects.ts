@@ -161,6 +161,7 @@ export const deleteProject = mutation({
 });
 
 // Get keywords for a project with latest ranking data
+// Get project keywords with comprehensive ranking data across ALL scans (single source of truth)
 export const getProjectKeywords = query({
   args: {
     projectId: v.id("projects"),
@@ -173,64 +174,69 @@ export const getProjectKeywords = query({
       throw new Error("Project not found or access denied");
     }
 
-    // Get the most recent completed scan run
-    const latestScanRun = await ctx.db
-      .query("projectScanRuns")
-      .withIndex("by_project", (q) => q.eq("projectId", projectId))
-      .filter((q) => q.eq(q.field("status"), "completed"))
-      .order("desc")
-      .first();
-
-    if (!latestScanRun) {
-      // No scans yet, return project keywords without ranking data
-      return project.keywords.map(keyword => ({
-        keyword,
-        chatgpt: null,
-        claude: null,
-        gemini: null,
-        perplexity: null,
-        averageRank: null,
-        lastScanned: null,
-      }));
+    if (!project.keywords || project.keywords.length === 0) {
+      return [];
     }
 
-    // Get engine results for the latest scan run
-    const engineResults = await ctx.db
+    // Get ALL completed engine results for this project (across all scan runs)
+    const allEngineResults = await ctx.db
       .query("keywordEngineScans")
-      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestScanRun._id))
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
       .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("asc") // Consistent ordering by creation time
       .collect();
 
-    // Group by keyword
+    // Group by keyword to calculate comprehensive averages
     const keywordMap = new Map<string, {
       keyword: string;
-      chatgpt: number | null;
-      claude: number | null;
-      gemini: number | null;
-      perplexity: number | null;
+      allRanks: {
+        chatgpt: number[];
+        claude: number[];
+        gemini: number[];
+        perplexity: number[];
+      };
+      latestRanks: {
+        chatgpt: number | null;
+        claude: number | null;
+        gemini: number | null;
+        perplexity: number | null;
+      };
       averageRank: number | null;
       lastScanned: number | null;
+      totalScans: number;
     }>();
 
     // Initialize all project keywords
     project.keywords.forEach(keyword => {
       keywordMap.set(keyword, {
         keyword,
-        chatgpt: null,
-        claude: null,
-        gemini: null,
-        perplexity: null,
+        allRanks: {
+          chatgpt: [],
+          claude: [],
+          gemini: [],
+          perplexity: [],
+        },
+        latestRanks: {
+          chatgpt: null,
+          claude: null,
+          gemini: null,
+          perplexity: null,
+        },
         averageRank: null,
         lastScanned: null,
+        totalScans: 0,
       });
     });
 
-    // Fill in ranking data
-    engineResults.forEach(result => {
-      if (keywordMap.has(result.keyword)) {
+    // Collect ALL ranking data across all scans
+    allEngineResults.forEach(result => {
+      if (keywordMap.has(result.keyword) && result.projectRank) {
         const keywordData = keywordMap.get(result.keyword)!;
-        keywordData[result.engine] = result.projectRank || null;
         
+        // Add rank to comprehensive list
+        keywordData.allRanks[result.engine].push(result.projectRank);
+        
+        // Track last scanned time
         if (result.completedAt) {
           keywordData.lastScanned = Math.max(
             keywordData.lastScanned || 0,
@@ -240,21 +246,71 @@ export const getProjectKeywords = query({
       }
     });
 
-    // Calculate average ranks
+    // Get latest rankings for each engine (for display purposes)
+    const latestScanRun = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .order("desc")
+      .first();
+
+    if (latestScanRun) {
+      const latestEngineResults = await ctx.db
+        .query("keywordEngineScans")
+        .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", latestScanRun._id))
+        .filter((q) => q.eq(q.field("status"), "completed"))
+        .collect();
+
+      latestEngineResults.forEach(result => {
+        if (keywordMap.has(result.keyword)) {
+          const keywordData = keywordMap.get(result.keyword)!;
+          keywordData.latestRanks[result.engine] = result.projectRank || null;
+        }
+      });
+    }
+
+    // Calculate comprehensive averages across ALL scans
     Array.from(keywordMap.values()).forEach(keywordData => {
-      const ranks = [
-        keywordData.chatgpt,
-        keywordData.claude,
-        keywordData.gemini,
-        keywordData.perplexity,
-      ].filter(rank => rank !== null) as number[];
+      // Calculate average rank across ALL historical data
+      const allValidRanks = [
+        ...keywordData.allRanks.chatgpt,
+        ...keywordData.allRanks.claude,
+        ...keywordData.allRanks.gemini,
+        ...keywordData.allRanks.perplexity,
+      ];
       
-      keywordData.averageRank = ranks.length > 0 
-        ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length
+      keywordData.averageRank = allValidRanks.length > 0 
+        ? allValidRanks.reduce((sum, rank) => sum + rank, 0) / allValidRanks.length
         : null;
+
+      // Count total unique scans for this keyword
+      const scanCounts = [
+        keywordData.allRanks.chatgpt.length,
+        keywordData.allRanks.claude.length,
+        keywordData.allRanks.gemini.length,
+        keywordData.allRanks.perplexity.length,
+      ];
+      keywordData.totalScans = Math.max(...scanCounts, 0);
     });
 
-    return Array.from(keywordMap.values());
+    // Return data in expected format
+    return Array.from(keywordMap.values()).map(keywordData => ({
+      keyword: keywordData.keyword,
+      chatgpt: keywordData.latestRanks.chatgpt,
+      claude: keywordData.latestRanks.claude,
+      gemini: keywordData.latestRanks.gemini,
+      perplexity: keywordData.latestRanks.perplexity,
+      averageRank: keywordData.averageRank, // This is now the comprehensive average across ALL scans
+      lastScanned: keywordData.lastScanned,
+      totalScans: keywordData.totalScans,
+      // Additional comprehensive data
+      comprehensiveRankCounts: {
+        chatgpt: keywordData.allRanks.chatgpt.length,
+        claude: keywordData.allRanks.claude.length, 
+        gemini: keywordData.allRanks.gemini.length,
+        perplexity: keywordData.allRanks.perplexity.length,
+      }
+    }));
   },
 });
 
@@ -787,5 +843,119 @@ export const completeTestModeProjectScan = internalMutation({
       lastRunCompletedAt: scanDate,
       nextRunAt,
     });
+  },
+});
+
+// DANGER: Complete user data flush - removes ALL user data
+// This is for testing/development only
+export const flushAllUserData = mutation({
+  args: {
+    userId: v.id("users"),
+    confirmEmail: v.string(), // Safety check
+  },
+  handler: async (ctx, { userId, confirmEmail }) => {
+    // Safety check - must confirm with email
+    if (confirmEmail !== "hassanhamza930@gmail.com") {
+      throw new Error("Invalid confirmation email - data flush aborted");
+    }
+
+    console.log("🚨 DANGER: Starting complete user data flush for user:", userId);
+    let totalDeleted = 0;
+
+    // 1. Get all projects for this user
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    console.log(`Found ${projects.length} projects to delete`);
+
+    // 2. For each project, cascade delete everything
+    for (const project of projects) {
+      console.log(`Deleting project: ${project.name}`);
+
+      // Get all scans for this project
+      const scans = await ctx.db
+        .query("projectScans")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+
+      for (const scan of scans) {
+        // Get all scan runs for this scan
+        const scanRuns = await ctx.db
+          .query("projectScanRuns")
+          .withIndex("by_project_scan", (q) => q.eq("projectScanId", scan._id))
+          .collect();
+
+        for (const run of scanRuns) {
+          // Delete all keyword engine results for this run
+          const keywordResults = await ctx.db
+            .query("keywordEngineScans")
+            .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", run._id))
+            .collect();
+
+          for (const result of keywordResults) {
+            await ctx.db.delete(result._id);
+            totalDeleted++;
+          }
+
+          // Delete the scan run
+          await ctx.db.delete(run._id);
+          totalDeleted++;
+        }
+
+        // Delete the scan
+        await ctx.db.delete(scan._id);
+        totalDeleted++;
+      }
+
+      // Delete the project
+      await ctx.db.delete(project._id);
+      totalDeleted++;
+    }
+
+    // 3. Clean up any orphaned data (just in case)
+    
+    // Clean up any orphaned scan runs
+    const orphanedScanRuns = await ctx.db
+      .query("projectScanRuns")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const run of orphanedScanRuns) {
+      await ctx.db.delete(run._id);
+      totalDeleted++;
+    }
+
+    // Clean up any orphaned keyword results
+    const orphanedKeywordResults = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const result of orphanedKeywordResults) {
+      await ctx.db.delete(result._id);
+      totalDeleted++;
+    }
+
+    // Clean up any orphaned project scans
+    const orphanedScans = await ctx.db
+      .query("projectScans")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const scan of orphanedScans) {
+      await ctx.db.delete(scan._id);
+      totalDeleted++;
+    }
+
+    console.log(`🗑️  FLUSH COMPLETE: Deleted ${totalDeleted} records total`);
+    console.log(`✅ User ${userId} database is now completely clean`);
+
+    return { 
+      success: true, 
+      totalDeleted,
+      message: `Flushed all data for user. ${totalDeleted} records deleted.` 
+    };
   },
 });

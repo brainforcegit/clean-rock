@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Filter, TrendingUp, TrendingDown, Edit3, Upload, AlertCircle } from "lu
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getRankingColor } from "@/lib/ranking-utils";
 import KeywordsTable from "./KeywordsTable";
-import { transformKeywordToUnified } from "../logic/keywordDataTransformers";
+import { useProjectKeywordData } from "../logic/useProjectKeywordData";
 import { useProjectKeywords } from "../logic/useProjectKeywords";
 import { Id } from "../../../../../convex/_generated/dataModel";
 
@@ -27,9 +27,11 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   
+  // Use simple keyword data system (latest vs previous scan comparison)
+  const keywordData = useProjectKeywordData(projectId);
+  
+  // Still need the mutations from useProjectKeywords
   const { 
-    keywordsData, 
-    isLoading, 
     addKeywords, 
     removeKeywords, 
     updateKeywords, 
@@ -45,7 +47,7 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
 
   // Populate textarea with existing keywords when modal opens
   const handleOpenModal = () => {
-    const existingKeywords = keywordsData?.map(item => item.keyword).join('\n') || '';
+    const existingKeywords = keywordData?.map(item => item.keyword).join('\n') || '';
     setKeywordText(existingKeywords);
     setEditingKeywords(true);
     setError(null);
@@ -112,50 +114,42 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
   };
 
   const getChangeIndicator = (change: number) => {
-    if (change > 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `+${change}` };
-    if (change < 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `${change}` };
+    // In ranking context: negative change = improvement (lower rank number is better)
+    // But for display, we want to show positive numbers as good and negative as bad  
+    if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `${Math.abs(change)}` }; // Improvement - show as positive
+    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `+${change}` }; // Decline
     return { icon: null, color: "text-muted-foreground", text: "—" };
   };
 
-  // Transform Convex data to match the expected format and sort by ranking
-  const transformedKeywords = keywordsData?.map((item, index) => {
-    // Calculate overall average ranking for this keyword
-    const validRankings = [
-      item.chatgpt,
-      item.perplexity,
-      item.claude,
-      item.gemini
-    ].filter((rank): rank is number => rank !== null);
+  // Transform simple data to match the expected format and sort by ranking
+  const transformedKeywords = useMemo(() => {
+    if (!keywordData) return [];
     
-    const averageRanking = validRankings.length > 0 
-      ? validRankings.reduce((sum, rank) => sum + rank, 0) / validRankings.length 
-      : undefined;
-
-    return {
-      id: `${projectId}-${index}`,
-      keyword: item.keyword,
-      currentRanking: averageRanking,
-      previousRanking: undefined,
-      positionChange: undefined, // No change data for aggregated view
-      searchEngines: {
-        chatgpt: item.chatgpt,
-        perplexity: item.perplexity,
-        claude: item.claude,
-        gemini: item.gemini,
-      },
-      lastUpdated: item.lastScanned ? new Date(item.lastScanned).toLocaleDateString() : "No data",
-      hasRankingData: validRankings.length > 0
-    };
-  }).sort((a, b) => {
-    // Sort by ranking: best rank (lowest number) first
-    // Keywords with no ranking data go to the end
-    if (!a.currentRanking && !b.currentRanking) return 0;
-    if (!a.currentRanking) return 1;
-    if (!b.currentRanking) return -1;
-    return a.currentRanking - b.currentRanking;
-  }) || [];
+    return keywordData.map((data, index) => {
+      return {
+        id: `${projectId}-${index}`,
+        keyword: data.keyword,
+        currentRanking: data.currentScanAverage, // Current scan average
+        averageRanking: data.currentScanAverage, // For KeywordsTable compatibility
+        previousRanking: data.previousScanAverage,
+        positionChange: data.positionChange, // Keep original: negative = improvement (lower rank number)
+        rankings: data.currentRankings,
+        searchEngines: data.currentRankings,
+        lastUpdated: data.lastScanned ? new Date(data.lastScanned).toLocaleDateString() : "No data",
+        hasRankingData: data.currentScanAverage !== null
+      };
+    }).sort((a, b) => {
+      // Sort by ranking: best rank (lowest number) first
+      // Keywords with no ranking data go to the end
+      if (!a.currentRanking && !b.currentRanking) return 0;
+      if (!a.currentRanking) return 1;
+      if (!b.currentRanking) return -1;
+      return a.currentRanking - b.currentRanking;
+    });
+  }, [keywordData, projectId]);
 
   const displayedKeywords = isOverviewMode ? transformedKeywords.slice(0, 10) : transformedKeywords;
+  const isLoading = keywordData === undefined;
 
   if (isLoading) {
     return (
@@ -335,7 +329,7 @@ digital transformation`}
             </div>
           ) : (
             <KeywordsTable 
-              data={displayedKeywords.map(keyword => transformKeywordToUnified(keyword))}
+              data={displayedKeywords}
               maxRows={isOverviewMode ? 10 : undefined}
             />
           )}

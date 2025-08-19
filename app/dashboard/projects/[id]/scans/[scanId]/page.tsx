@@ -11,9 +11,11 @@ import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
 import KeywordsTable from "../../components/KeywordsTable";
-import { transformConvexKeywordToUnified } from "../../logic/keywordDataTransformers";
+// Remove complex transformations - using direct Convex data
 import { useLiveScanData, useScanOperations } from "../../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useQuery } from "convex/react";
+import { api } from "../../../../../../convex/_generated/api";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";
 
@@ -46,6 +48,15 @@ export default function ScanDetailPage() {
   } = useLiveScanData(
     (isDeleting || isDeleted) ? undefined : scanId, 
     user?._id
+  );
+
+  // Use simple consolidated keyword results 
+  const currentScanResults = useQuery(
+    api.keywordEngineScans.getConsolidatedKeywordResults,
+    user?._id && latestRun?._id ? { 
+      scanRunId: latestRun._id,
+      userId: user._id 
+    } : "skip"
   );
   
   // Handle deletion state (show immediate redirect message)
@@ -153,10 +164,34 @@ export default function ScanDetailPage() {
       : 0;
   })();
   
-  // Convert keyword results to unified format for KeywordsTable
-  const unifiedKeywordData = keywordResults.map((kr, index) => 
-    transformConvexKeywordToUnified(kr, index)
-  );
+  // Convert keyword results to simple format for KeywordsTable
+  const tableData = (currentScanResults || []).map((result, index) => {
+    const currentRankings = {
+      chatgpt: result.engines.chatgpt?.projectRank || null,
+      perplexity: result.engines.perplexity?.projectRank || null,
+      claude: result.engines.claude?.projectRank || null,
+      gemini: result.engines.gemini?.projectRank || null,
+    };
+    
+    // Calculate average for this scan
+    const validRanks = Object.values(currentRankings).filter(r => r !== null) as number[];
+    const currentAverage = validRanks.length > 0 
+      ? validRanks.reduce((sum, rank) => sum + rank, 0) / validRanks.length
+      : null;
+
+    return {
+      id: `scan-${index}`,
+      keyword: result.keyword,
+      currentRanking: currentAverage,
+      averageRanking: currentAverage,
+      previousRanking: null, // No previous data in scan detail view
+      positionChange: undefined, // No position change in scan detail view
+      rankings: currentRankings,
+      searchEngines: currentRankings,
+      lastUpdated: result.lastScanned ? new Date(result.lastScanned).toLocaleDateString() : "No data",
+      hasRankingData: currentAverage !== null
+    };
+  });
   
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -468,10 +503,10 @@ export default function ScanDetailPage() {
           </p>
         </CardHeader>
         <CardContent>
-          {keywordResults.length > 0 ? (
+          {tableData.length > 0 ? (
             <KeywordsTable 
-              data={unifiedKeywordData}
-              showAvgColumn={false}
+              data={tableData}
+              showAvgColumn={true}
               showChangeColumn={false}
             />
           ) : isRunning ? (

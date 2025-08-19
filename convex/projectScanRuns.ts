@@ -157,15 +157,15 @@ export const getScanRuns = query({
     userId: v.id("users"),
   },
   handler: async (ctx, { projectScanId, userId }): Promise<Doc<"projectScanRuns">[]> => {
-    // Get all scan runs for this project scan ID
+    // Get all scan runs for this project scan ID, filtered by user
     const scanRuns = await ctx.db
       .query("projectScanRuns")
       .withIndex("by_project_scan", (q) => q.eq("projectScanId", projectScanId))
-      .order("desc")
+      .filter((q) => q.eq(q.field("userId"), userId)) // Filter by user FIRST
+      .order("desc") // Then order consistently 
       .collect();
 
-    // Filter by userId to ensure access control
-    return scanRuns.filter(run => run.userId === userId);
+    return scanRuns;
   },
 });
 

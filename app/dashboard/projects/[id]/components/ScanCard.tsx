@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Pause, RotateCcw, Clock, CheckCircle, XCircle, RefreshCw, Repeat, PlayCircle, Zap } from "lucide-react";
+import { Pause, RotateCcw, Clock, CheckCircle, XCircle, Repeat, PlayCircle, Zap } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import { useLiveScanData, useScanOperations } from "../logic/useScanOperations";
@@ -47,26 +47,40 @@ interface ScanCardProps {
 const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: ScanCardProps) {
   const { openDrawer } = useKeywordDrawerStore();
   const user = useCurrentConvexUser();
-  const { triggerExistingScan, pauseScan, resumeScan } = useScanOperations();
+  const { triggerExistingScan, pauseScan } = useScanOperations();
   
   // Get real-time scan data if this is a Convex scan
   const scanId = scan._id as Id<"projectScans">;
   const { 
     latestRun, 
-    isRunning, 
-    isCompleted,
-    progress,
     totalKeywords,
     completedKeywords,
     keywordResults 
   } = useLiveScanData(scanId, user?._id as Id<"users">);
   
+  // Calculate average from already available keywordResults (no extra query needed!)
+  const scanRunAverage = React.useMemo(() => {
+    if (!keywordResults || keywordResults.length === 0) return null;
+    
+    // Use the pre-calculated averageRank from each keyword result
+    const validAverages = keywordResults
+      .map(result => result.averageRank)
+      .filter((avg): avg is number => avg !== null && !isNaN(avg) && isFinite(avg));
+    
+    const finalAverage = validAverages.length > 0 
+      ? validAverages.reduce((sum, avg) => sum + avg, 0) / validAverages.length
+      : null;
+    
+    return finalAverage;
+  }, [keywordResults]);
+
   // Memoize display values to prevent unnecessary re-renders
   const displayValues = React.useMemo(() => ({
     progress: latestRun?.progress ?? scan.progress ?? 0,
     status: latestRun?.status ?? scan.status,
     keywordsCount: totalKeywords || scan.keywords?.length || scan.keywordsScanned || 0,
-  }), [latestRun?.progress, latestRun?.status, scan.progress, scan.status, scan.keywords?.length, scan.keywordsScanned, totalKeywords]);
+    avgRanking: scanRunAverage, // Use calculated average from existing data
+  }), [latestRun?.progress, latestRun?.status, scan.progress, scan.status, scan.keywords?.length, scan.keywordsScanned, totalKeywords, scanRunAverage]);
   
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -183,7 +197,7 @@ const ScanCard = React.memo(function ScanCard({ scan, projectId, onAction }: Sca
                 </p>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
                   <span>{displayValues.keywordsCount} keywords</span>
-                  {scan.avgRanking && <span>Avg rank #{scan.avgRanking}</span>}
+                  {displayValues.avgRanking && <span>Avg rank #{Math.round(displayValues.avgRanking)}</span>}
                   {displayValues.status === "running" && completedKeywords > 0 && (
                     <span>{completedKeywords}/{totalKeywords} completed</span>
                   )}

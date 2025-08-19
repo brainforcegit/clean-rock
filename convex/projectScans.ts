@@ -311,7 +311,7 @@ export const deleteProjectScan = mutation({
   },
 });
 
-// Cleanup function to delete all project scans for a user
+// Cleanup function to delete all project scans for a user (with cascade)
 export const deleteAllProjectScans = mutation({
   args: {
     userId: v.id("users"),
@@ -323,6 +323,28 @@ export const deleteAllProjectScans = mutation({
       .collect();
 
     for (const scan of scans) {
+      // Delete associated scan runs and keyword results for each scan
+      const scanRuns = await ctx.db
+        .query("projectScanRuns")
+        .withIndex("by_project_scan", (q) => q.eq("projectScanId", scan._id))
+        .collect();
+
+      for (const run of scanRuns) {
+        // Delete keyword engine results for this run
+        const keywordEngineResults = await ctx.db
+          .query("keywordEngineScans")
+          .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", run._id))
+          .collect();
+
+        for (const result of keywordEngineResults) {
+          await ctx.db.delete(result._id);
+        }
+
+        // Delete the run
+        await ctx.db.delete(run._id);
+      }
+
+      // Delete the scan
       await ctx.db.delete(scan._id);
     }
 

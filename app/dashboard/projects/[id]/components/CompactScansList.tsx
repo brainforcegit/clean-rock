@@ -24,8 +24,23 @@ interface CompactScansListProps {
   projectId: Id<"projects">;
 }
 
-export default function CompactScansList({ scans, projectId }: CompactScansListProps) {
+// Component for individual scan item with real average calculation
+function ScanListItem({ scan, projectId }: { scan: CompactScansListProps['scans'][0], projectId: Id<"projects"> }) {
   const user = useCurrentConvexUser();
+  const { keywordResults } = useLiveScanData(scan._id, user?._id as Id<"users">);
+  
+  // Calculate real average ranking from scan data
+  const realAverage = React.useMemo(() => {
+    if (!keywordResults || keywordResults.length === 0) return null;
+    
+    const validAverages = keywordResults
+      .map(result => result.averageRank)
+      .filter((avg): avg is number => avg !== null && !isNaN(avg) && isFinite(avg));
+    
+    return validAverages.length > 0 
+      ? validAverages.reduce((sum, avg) => sum + avg, 0) / validAverages.length
+      : null;
+  }, [keywordResults]);
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
@@ -108,6 +123,138 @@ export default function CompactScansList({ scans, projectId }: CompactScansListP
     if (diffHours < 24) return `Completed ${diffHours} hours ago`;
     if (diffDays < 7) return `Completed ${diffDays} days ago`;
     return `Completed ${new Date(scanTime).toLocaleDateString()}`;
+  };
+
+  return (
+    <div 
+      className="p-3 rounded-lg bg-muted/20 hover:bg-gradient-to-br hover:from-muted/30 hover:to-muted/50 border border-border/30 hover:border-border/60 transition-all duration-200 cursor-pointer group hover:shadow-sm"
+      onClick={() => window.location.href = `/dashboard/projects/${projectId}/scans/${scan._id}`}
+    >
+      <div className="space-y-3">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <p className="text-sm font-medium text-foreground">
+              {formatScanDescription(scan)}
+            </p>
+            
+            <p className="text-xs text-muted-foreground mt-1">
+              {formatTimeAgo(scan)}
+            </p>
+          </div>
+          
+          {/* Real Average Ranking Display */}
+          <div className="text-right ml-4">
+            {(() => {
+              // Show real average ranking for completed scans with results
+              if (scan.status === "completed" && realAverage !== null) {
+                return (
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Avg Rank</p>
+                    <p className="text-lg font-semibold text-foreground">#{Math.round(realAverage)}</p>
+                  </div>
+                );
+              } else if (scan.status === "running") {
+                return (
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Processing</p>
+                    <p className="text-sm text-muted-foreground">—</p>
+                  </div>
+                );
+              } else if (scan.status === "failed") {
+                return (
+                  <div className="text-right">
+                    <p className="text-xs text-red-600">Failed</p>
+                    <p className="text-sm text-muted-foreground">—</p>
+                  </div>
+                );
+              } else if (scan.status === "scheduled") {
+                return (
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Pending</p>
+                    <p className="text-sm text-muted-foreground">—</p>
+                  </div>
+                );
+              }
+              return null;
+            })()}
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2 flex-wrap">
+          {getStatusBadge(scan.status)}
+          {getTypeBadge(scan.type, scan.recurringInterval)}
+          
+          {scan.testMode && (
+            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+              <Zap className="h-3 w-3" />
+              Test
+            </Badge>
+          )}
+          
+          {scan.status === "running" && (
+            <div className="text-xs text-muted-foreground flex items-center gap-1">
+              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              Processing...
+            </div>
+          )}
+          
+          {scan.status === "failed" && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-6 text-xs px-2 text-red-600 hover:text-red-700"
+              onClick={(e) => {
+                e.stopPropagation();
+                // Add retry logic here
+              }}
+            >
+              <RotateCcw className="h-3 w-3 mr-1" />
+              Retry
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CompactScansList({ scans, projectId }: CompactScansListProps) {
+  
+  const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      completed: { label: "Completed", className: "bg-green-500/10 text-green-600 border-green-500/20", icon: <CheckCircle className="h-3 w-3" /> },
+      running: { label: "Running", className: "bg-blue-500/10 text-blue-600 border-blue-500/20", icon: <Clock className="h-3 w-3 animate-pulse" /> },
+      failed: { label: "Failed", className: "bg-red-500/10 text-red-600 border-red-500/20", icon: <XCircle className="h-3 w-3" /> },
+      scheduled: { label: "Scheduled", className: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20", icon: <Calendar className="h-3 w-3" /> },
+      pending: { label: "Pending", className: "bg-gray-500/10 text-gray-600 border-gray-500/20", icon: <Clock className="h-3 w-3" /> },
+      paused: { label: "Paused", className: "bg-orange-500/10 text-orange-600 border-orange-500/20", icon: <Clock className="h-3 w-3" /> }
+    };
+
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    return (
+      <Badge variant="outline" className={`text-xs flex items-center gap-1 ${config.className}`}>
+        {config.icon}
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const getTypeBadge = (type: string, recurringInterval?: string) => {
+    if (type === "recurring") {
+      return (
+        <Badge variant="outline" className="bg-muted/20 text-foreground border-border text-xs flex items-center gap-1">
+          <Repeat className="h-3 w-3" />
+          {recurringInterval ? `${recurringInterval.charAt(0).toUpperCase()}${recurringInterval.slice(1)}` : 'Recurring'}
+        </Badge>
+      );
+    } else {
+      return (
+        <Badge variant="outline" className="bg-muted/20 text-foreground border-border text-xs flex items-center gap-1">
+          <Play className="h-3 w-3" />
+          One-time
+        </Badge>
+      );
+    }
   };
 
   // Sort scans: running first, then scheduled, then completed, then failed
@@ -216,111 +363,9 @@ export default function CompactScansList({ scans, projectId }: CompactScansListP
               </h4>
             )}
             <div className="space-y-2">
-              {sortedScans.slice(0, 8).map((scan) => {
-            const LiveScanData = () => {
-              // Hook to maintain live scan data connection
-              useLiveScanData(scan._id, user?._id as Id<"users">);
-              return null;
-            };
-
-            return (
-              <div key={scan._id}>
-                <LiveScanData />
-                <div 
-                  className="p-3 rounded-lg bg-muted/20 hover:bg-gradient-to-br hover:from-muted/30 hover:to-muted/50 border border-border/30 hover:border-border/60 transition-all duration-200 cursor-pointer group hover:shadow-sm"
-                  onClick={() => window.location.href = `/dashboard/projects/${projectId}/scans/${scan._id}`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-foreground">
-                          {formatScanDescription(scan)}
-                        </p>
-                        
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {formatTimeAgo(scan)}
-                        </p>
-                      </div>
-                      
-                      {/* Average Ranking Display */}
-                      <div className="text-right ml-4">
-                        {(() => {
-                          // Show average ranking for completed scans with results
-                          if (scan.status === "completed" && scan.keywords && scan.keywords.length > 0) {
-                            // Generate consistent mock data based on scan ID for demo
-                            const mockAvgRanking = Math.floor(Math.random() * 15) + 5;
-                            
-                            return (
-                              <div className="text-right">
-                                <p className="text-xs text-muted-foreground">Avg Rank</p>
-                                <p className="text-lg font-semibold text-foreground">#{mockAvgRanking}</p>
-                              </div>
-                            );
-                          } else if (scan.status === "running") {
-                            return (
-                              <div className="text-right">
-                                <p className="text-xs text-muted-foreground">Processing</p>
-                                <p className="text-sm text-muted-foreground">—</p>
-                              </div>
-                            );
-                          } else if (scan.status === "failed") {
-                            return (
-                              <div className="text-right">
-                                <p className="text-xs text-red-600">Failed</p>
-                                <p className="text-sm text-muted-foreground">—</p>
-                              </div>
-                            );
-                          } else if (scan.status === "scheduled") {
-                            return (
-                              <div className="text-right">
-                                <p className="text-xs text-muted-foreground">Pending</p>
-                                <p className="text-sm text-muted-foreground">—</p>
-                              </div>
-                            );
-                          }
-                          return null;
-                        })()}
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {getStatusBadge(scan.status)}
-                      {getTypeBadge(scan.type, scan.recurringInterval)}
-                      
-                      {scan.testMode && (
-                        <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
-                          <Zap className="h-3 w-3" />
-                          Test
-                        </Badge>
-                      )}
-                      
-                      {scan.status === "running" && (
-                        <div className="text-xs text-muted-foreground flex items-center gap-1">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                          Processing...
-                        </div>
-                      )}
-                      
-                      {scan.status === "failed" && (
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-6 text-xs px-2 text-red-600 hover:text-red-700"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // Add retry logic here
-                          }}
-                        >
-                          <RotateCcw className="h-3 w-3 mr-1" />
-                          Retry
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+              {sortedScans.slice(0, 8).map((scan) => (
+                <ScanListItem key={scan._id} scan={scan} projectId={projectId} />
+              ))}
             </div>
           </div>
         )}

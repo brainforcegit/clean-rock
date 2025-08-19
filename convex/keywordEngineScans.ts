@@ -72,12 +72,41 @@ export const getKeywordEngineResultsByRun = query({
 // Get consolidated keyword results for a scan run (grouped by keyword)
 export const getConsolidatedKeywordResults = query({
   args: {
-    scanRunId: v.id("projectScanRuns"),
+    scanRunId: v.union(v.id("projectScanRuns"), v.literal("latest"), v.literal("previous")),
+    projectId: v.optional(v.id("projects")), // Required when using "latest" or "previous"
     userId: v.id("users"),
   },
-  handler: async (ctx, { scanRunId, userId }) => {
+  handler: async (ctx, { scanRunId, projectId, userId }) => {
+    let actualScanRunId: Id<"projectScanRuns"> | null = null;
+    
+    if (typeof scanRunId === "string" && (scanRunId === "latest" || scanRunId === "previous")) {
+      // Handle "latest" or "previous" keywords
+      if (!projectId) {
+        throw new Error("projectId is required when using 'latest' or 'previous'");
+      }
+      
+      const completedScanRuns = await ctx.db
+        .query("projectScanRuns")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .filter((q) => q.eq(q.field("status"), "completed"))
+        .order("desc")
+        .take(2);
+      
+      if (scanRunId === "latest") {
+        actualScanRunId = completedScanRuns[0]?._id || null;
+      } else if (scanRunId === "previous") {
+        actualScanRunId = completedScanRuns[1]?._id || null;
+      }
+      
+      if (!actualScanRunId) {
+        return []; // No scan run available
+      }
+    } else {
+      actualScanRunId = scanRunId;
+    }
+    
     // Verify access
-    const scanRun = await ctx.db.get(scanRunId);
+    const scanRun = await ctx.db.get(actualScanRunId);
     if (!scanRun || scanRun.userId !== userId) {
       throw new Error("Scan run not found or access denied");
     }
@@ -85,7 +114,8 @@ export const getConsolidatedKeywordResults = query({
     // Get all engine results for this scan run
     const engineResults = await ctx.db
       .query("keywordEngineScans")
-      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", actualScanRunId))
+      .order("asc") // Consistent ordering
       .collect();
 
     // Group by keyword
@@ -132,11 +162,20 @@ export const getConsolidatedKeywordResults = query({
       }
     });
 
-    // Calculate average ranks
+    // Calculate average ranks with consistent ordering
     Array.from(keywordMap.values()).forEach(keywordData => {
-      const ranks = Object.values(keywordData.engines)
-        .filter(engine => engine && engine.projectRank)
-        .map(engine => engine!.projectRank!);
+      // Ensure consistent ordering by explicitly checking each engine in alphabetical order
+      const ranks: number[] = [];
+      
+      // Process engines in consistent alphabetical order
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      
+      for (const engine of engineOrder) {
+        const engineData = keywordData.engines[engine];
+        if (engineData && engineData.projectRank) {
+          ranks.push(engineData.projectRank);
+        }
+      }
       
       keywordData.averageRank = ranks.length > 0 
         ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length
@@ -280,11 +319,20 @@ export const getProjectKeywordResults = query({
       }
     });
 
-    // Calculate average ranks
+    // Calculate average ranks with consistent ordering
     Array.from(keywordMap.values()).forEach(keywordData => {
-      const ranks = Object.values(keywordData.engines)
-        .filter(engine => engine && engine.projectRank)
-        .map(engine => engine!.projectRank!);
+      // Ensure consistent ordering by explicitly checking each engine in alphabetical order
+      const ranks: number[] = [];
+      
+      // Process engines in consistent alphabetical order
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      
+      for (const engine of engineOrder) {
+        const engineData = keywordData.engines[engine];
+        if (engineData && engineData.projectRank) {
+          ranks.push(engineData.projectRank);
+        }
+      }
       
       keywordData.averageRank = ranks.length > 0 
         ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length
@@ -377,10 +425,20 @@ export const getKeywordCompetitorAnalysis = query({
       return a.averageRank - b.averageRank;
     });
 
+    // Collect all sources from engine results
+    const allSources = latestEngineResults.flatMap(result => 
+      result.sources.map(source => ({
+        ...source,
+        engine: result.engine,
+        lastScanned: result.completedAt || result.createdAt
+      }))
+    );
+
     return {
       keyword,
       projectRank: projectRanks,
       competitors: competitors.slice(0, 20), // Top 20 competitors
+      sources: allSources, // Include sources data
       lastUpdated: Math.max(...latestEngineResults.map(r => r.completedAt || r.createdAt)),
       enginesData: latestEngineResults.reduce((acc, result) => {
         acc[result.engine] = result.rankings;
