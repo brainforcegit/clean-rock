@@ -2,259 +2,223 @@
 
 This route provides a comprehensive single-page view for individual project management, featuring real-time analytics, keyword management, and scan operations.
 
-## 🚀 Architecture Simplification Impact (August 2025)
+## 🚀 Architecture Simplification Achievement (August 2025)
 
-**MAJOR UPDATE**: The project detail page has been completely updated to work with our simplified architecture:
+**MAJOR UPDATE**: The project detail page has undergone massive simplification with extraordinary results:
 
-### ✅ Fixed Issues
-- **UI Flickering Eliminated**: Smooth real-time updates without parent scan flickering
-- **Data Structure Simplified**: Updated components to use new `keywordEngineScans` schema
-- **Analytics Fixed**: Proper keyword-level calculations instead of engine-level duplication
-- **Performance Improved**: Faster data loading with simplified queries
+### ✅ Logic Layer Consolidation
+- **Hooks Reduced**: 8+ overlapping logic hooks → 4 focused, well-named hooks
+- **Code Quality**: Eliminated duplicate functionality and confusing naming
+- **Maintainability**: Single source of truth reduces bug potential
+- **Performance**: Fewer redundant queries and calculations
+- **Readability**: Clear separation between UI and logic layers
 
-### 🔧 Updated Components
-- **Data Transformers**: Fixed to match new simplified schema structure
-- **Analytics Charts**: Now show correct data based on keyword averages
-- **Keyword Tables**: Direct data access without complex merging
-- **Scan Detail Pages**: Proper duration calculations and ranking display
+### 🏗️ New Logic Architecture
 
-## 🏗️ Architecture Overview
+#### 1. **`useProjectData.ts`** - Single Source of Truth
+Consolidates all project-related data fetching and calculations:
+- **Replaces**: useAnalyticsData, useProjectStats, useRankingTrends, useProjectKeywordData
+- **Provides**: Analytics data, ranking trends, keyword data with rankings, historical data
+- **Benefits**: One efficient hook for all project data needs
 
-### Page Structure
-The project detail page follows a tabbed interface design with four main sections:
-- **Overview**: Live analytics charts and performance metrics
-- **Keywords**: Keyword management and ranking data
-- **Scans**: Scan history and operations
-- **Settings**: Project configuration (future implementation)
+#### 2. **`useProjectKeywords.ts`** - Keyword Operations
+Pure keyword management functionality:
+- **Handles**: CRUD operations (add, remove, update keywords)
+- **Features**: CSV upload/download, bulk operations, keyword validation
+- **Separation**: Maintains single responsibility for keyword operations only
 
-### Component Architecture
+#### 3. **`useScanFormatting.ts`** - Pure Formatting Functions
+Stateless formatting utilities extracted from UI components:
+- **Functions**: formatScanDescription, formatTimeAgo, sortScans
+- **Benefits**: Reusable across components, consistent data presentation
+- **Architecture**: Pure functions with no side effects
+
+#### 4. **`useScanOperations.ts`** - Scan Management
+Consolidated scan lifecycle management:
+- **Handles**: Scan creation, execution, monitoring, real-time updates
+- **Features**: Live scan data, progress tracking, status management
+- **Integration**: Works seamlessly with DataForSEO API
+
+### ✅ Component Structure Improvements
+
+#### CompactScansList Breakdown
+**Before**: 375-line monolithic component with mixed logic and UI
+**After**: Clean component structure with separated concerns:
+
+```
+CompactScansList.tsx (78 lines) - Main orchestrator
+├── scan-list/
+│   ├── ScanListItem.tsx - Individual scan display
+│   ├── UpcomingScanItem.tsx - Upcoming scan display
+│   ├── ScanStatusBadge.tsx - Reusable status badges
+│   ├── ScanTypeBadge.tsx - Reusable type badges
+│   └── ScanAverageDisplay.tsx - Average ranking display
+```
+
+**Benefits**:
+- **Maintainability**: Smaller, focused components
+- **Reusability**: Badge components used across multiple contexts
+- **Clarity**: Clear separation between different scan item types
+- **Testing**: Easier to test individual components
+
+## 🏗️ Current Architecture Overview
+
+### Component Hierarchy
 ```
 page.tsx (Main orchestrator)
 ├── ProjectHeader.tsx (Real-time project info)
-├── NavigationTabs.tsx (Tab switching)
 ├── StatsOverview.tsx (Key metrics cards)
-├── AnalyticsSection.tsx (Live charts) ⭐ UPDATED
-├── KeywordTab.tsx (Keyword management)
-└── ScansHistorySection.tsx (Scan operations)
-```
-
-## 📊 Analytics Section Implementation (Latest Updates)
-
-### Overview
-The AnalyticsSection has been completely redesigned to show meaningful, live data instead of dummy charts. It now provides real insights into keyword performance and scanning activity.
-
-### Key Features
-
-#### 1. Keyword Ranking Distribution Chart (Updated August 2025)
-**Purpose**: Shows how project keywords are distributed across ranking positions
-
-**Implementation Details (FIXED)**:
-- **Data Source**: `getProjectRankingDistribution` Convex query (updated for new schema)
-- **Calculation Method (CORRECTED)**: 
-  - Gets all engine results from latest completed scan run
-  - Groups by keyword and calculates average ranking per keyword
-  - Distributes keyword averages into ranking brackets (1, 2-3, 4-5, 6-10, 11-20, Not ranked)
-- **Chart Type**: Bar chart with proper keyword-level data
-- **X-Axis**: "Ranking Position" (1, 2-3, 4-5, 6-10, 11-20, Not ranked)
-- **Y-Axis**: "Number of Keywords" 
-- **Data Integrity**: Total bars equal total project keywords (VERIFIED)
-
-**Technical Architecture (SIMPLIFIED)**:
-```typescript
-// NEW SIMPLIFIED APPROACH - one record per keyword per engine
-engineResults.forEach(result => {
-  if (!keywordMap.has(result.keyword)) {
-    keywordMap.set(result.keyword, []);
-  }
-  keywordMap.get(result.keyword)!.push(result.projectRank);
-});
-
-// Calculate averages and distribute
-keywordMap.forEach((ranks, keyword) => {
-  const avgRank = ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
-  
-  // Categorize into distribution buckets
-  if (avgRank <= 1) distribution["1"]++;
-  else if (avgRank <= 3) distribution["2-3"]++;
-  else if (avgRank <= 5) distribution["4-5"]++;
-  else if (avgRank <= 10) distribution["6-10"]++;
-  else if (avgRank <= 20) distribution["11-20"]++;
-  else distribution["Not ranked"]++;
-});
-```
-
-#### 2. Keywords Scanned per Run Chart (Fixed August 2025)
-**Purpose**: Visualizes scanning activity and keyword processing volume
-
-**Implementation Details (UPDATED)**:
-- **Data Source**: `getProjectScanRuns` Convex query (simplified approach)
-- **Calculation Method**: 
-  - Gets all completed scan runs for the project
-  - Each scan processes all project keywords (simple count)
-  - No complex aggregation needed - just project.keywords.length per scan
-- **Chart Type**: Line chart with area fill
-- **X-Axis**: "Scan Run" (Scan 1, Scan 2, Scan 3, etc.)
-- **Y-Axis**: "Keywords Processed"
-- **Data Flow**: Direct scan run enumeration with keyword count
-
-**Technical Architecture**:
-```typescript
-// Show cumulative keyword processing by scan run
-const growthData = scanRuns.map((run, index) => {
-  const keywordScansForRun = allKeywordScans.filter(
-    scan => scan.projectScanRunId === run._id
-  ).length;
-  
-  return {
-    date: `Scan ${index + 1}`, // X-axis: Scan run number
-    keywords: keywordScansForRun, // Y-axis: Keywords processed
-    scans: 1
-  };
-}).filter(data => data.keywords > 0);
+├── RankingPerformanceChart.tsx (Performance visualization)
+├── KeywordsSection.tsx (Keyword management)
+├── AnalyticsSection.tsx (Live analytics charts)
+├── ScansHistorySection.tsx (Scan operations)
+└── CompactScansList.tsx (Recent scans with modular sub-components)
 ```
 
 ### Data Flow Architecture
-
-#### Hook Integration
-```typescript
-// useAnalyticsData.ts - Centralized analytics data management
-export const useAnalyticsData = (projectId: Id<"projects">, timeFilter: string) => {
-  // Real-time Convex queries
-  const distributionData = useQuery(api.projects.getProjectRankingDistribution, args);
-  const growthData = useQuery(api.projects.getProjectKeywordsGrowth, args);
-  
-  // Data transformation and state management
-  return {
-    rankingDistributionData,
-    keywordsGrowthData,
-    yAxisRanges,
-    loading states,
-    data availability flags
-  };
-};
+```
+useProjectData Hook (Single source of truth)
+├── Analytics Data (distribution, growth charts)
+├── Project Stats (average ranking, scan counts)  
+├── Keyword Rankings (current, historical, trends)
+└── Loading States (consolidated loading management)
 ```
 
-#### Component Integration
-```typescript
-// AnalyticsSection.tsx
-const {
-  rankingDistributionData,
-  keywordsGrowthData,
-  growthYAxisRange,
-  isLoading,
-  distributionHasData,
-  growthHasData
-} = useAnalyticsData(projectId, timeFilter);
-```
+## 📊 Data Flow Simplification
 
-### Chart Enhancements
+### Before (Complex)
+Multiple hooks with overlapping responsibilities:
+- useAnalyticsData + useProjectStats + useRankingTrends + useProjectKeywordData
+- Data duplication and inconsistent calculations
+- Multiple loading states and error handling
+- Redundant Convex queries
 
-#### Visual Improvements
-- **Axis Labels**: Clear, descriptive labels for both X and Y axes
-- **Spacing**: Improved spacing between axis ticks and labels (offset: -15px)
-- **Gradients**: Professional gradient fills for better visual appeal
-- **Loading States**: Skeleton loading animations during data fetch
-- **Empty States**: Informative messages when no data is available
+### After (Simplified)
+Single `useProjectData` hook providing:
+- Consolidated data fetching with memoized calculations
+- Single loading state management
+- Consistent data transformations
+- Efficient Convex query usage
 
-#### Responsive Design
-- **Dynamic Y-Axis**: Automatically scales based on actual data range
-- **Proper Margins**: Chart margins optimized for label visibility
-- **Mobile-Friendly**: Responsive design that works on all screen sizes
+## 🎯 Key Implementation Features
 
-### Time Filter Integration
+### Real-time Analytics
+- **Distribution Charts**: Keyword ranking distribution across positions
+- **Growth Tracking**: Scan activity and keyword processing volume
+- **Live Updates**: Real-time synchronization via Convex
+- **Performance Metrics**: Average rankings and scan statistics
 
-The analytics section includes time filter controls, though the current implementation focuses on comprehensive data analysis rather than time-based filtering:
+### Keyword Management
+- **CRUD Operations**: Add, remove, update keywords via useProjectKeywords
+- **CSV Import/Export**: Bulk keyword management with validation
+- **Real-time Rankings**: Live ranking data across all AI engines
+- **Historical Tracking**: Performance trends over time
 
-- **Ranking Distribution**: Shows all-time data for comprehensive keyword analysis
-- **Keywords Growth**: Shows all scan runs for complete activity tracking
-- **Future Enhancement**: Time filtering can be easily implemented when needed
+### Scan Operations
+- **One-time Scans**: Single execution scans for immediate results
+- **Recurring Scans**: Automated daily/weekly/monthly scheduling
+- **Progress Tracking**: Real-time scan progress with status updates
+- **Results Display**: Comprehensive keyword-by-keyword breakdowns
 
-### Error Handling & Edge Cases
+### UI Components
+- **Responsive Design**: Mobile-first approach with progressive enhancement
+- **Loading States**: Professional skeleton components during data fetch
+- **Error Handling**: Graceful error states with user-friendly messages
+- **Status Indicators**: Color-coded badges for rankings and scan status
 
-#### Data Validation
-- **Empty Projects**: Graceful handling of projects with no keywords
-- **No Scan Data**: Informative empty states when no scans have been run
-- **Partial Data**: Charts handle missing data points elegantly
+## 🔧 Technical Improvements
 
-#### Performance Optimization
-- **Real-time Updates**: Convex provides automatic updates when new scan data arrives
-- **Efficient Queries**: Optimized database queries with proper indexing
-- **Memoization**: React.memo and useMemo for preventing unnecessary re-renders
+### Performance Optimizations
+- **Memoized Calculations**: useMemo for expensive computations
+- **Efficient Queries**: Consolidated Convex queries reduce server load
+- **Component Modularity**: Smaller components reduce re-render scope
+- **Pure Functions**: Stateless formatting functions for consistent output
 
-## 🎯 Key Implementation Decisions
+### Type Safety
+- **Consolidated Types**: Shared interfaces for consistent data structures
+- **Convex Integration**: Direct usage of Convex-generated types
+- **Schema Alignment**: Components directly use schema field definitions
 
-### Why Calculate Keyword-Level Averages?
-**Problem**: Initial implementation counted each keyword-engine combination separately, leading to confusing charts (showing more data points than actual keywords).
+### Error Resilience
+- **Graceful Degradation**: Components handle missing data elegantly
+- **Loading States**: Proper loading indicators for all data operations
+- **Error Boundaries**: Comprehensive error handling throughout the component tree
 
-**Solution**: Calculate one average ranking per keyword across all search engines, ensuring chart data integrity.
+## 🚀 Development Guidelines
 
-### Why Show Scan Runs Instead of Dates?
-**Problem**: Date-based aggregation was confusing for users who care about scan execution rather than calendar dates.
+### Logic Layer Rules
+1. **Single Responsibility**: Each hook has one clear purpose
+2. **Pure Functions**: Formatting functions have no side effects
+3. **Consolidated Queries**: Minimize redundant Convex queries
+4. **Clear Naming**: Hook names clearly indicate their functionality
 
-**Solution**: X-axis shows "Scan 1, Scan 2, etc." making it clear which scan run generated which results.
+### Component Guidelines
+1. **Separation of Concerns**: UI components only handle presentation
+2. **Modular Structure**: Break complex components into smaller pieces
+3. **Reusable Elements**: Create shared components for common patterns
+4. **Consistent Styling**: Use shadcn/ui design system tokens
 
-### Chart Design Philosophy
-- **Clarity Over Complexity**: Simple, clear charts that answer specific questions
-- **Data Integrity**: Chart totals always match actual data counts
-- **Actionable Insights**: Charts help users understand keyword performance and scanning activity
+### Data Flow Best Practices
+1. **Hook First**: Use logic hooks for all data operations
+2. **Convex Direct**: Access Convex data via hooks, not intermediate stores
+3. **Real-time Updates**: Leverage Convex real-time capabilities
+4. **Loading Management**: Consistent loading state handling
 
-## 🔄 Data Synchronization
-
-### Real-time Updates
-- **Convex Integration**: Charts automatically update when new scan data arrives
-- **Live Progress**: Users see charts update in real-time during scan execution
-- **Atomic Updates**: Data consistency maintained through proper Convex mutations
-
-### Cross-Feature Integration
-- **Keyword Management**: Analytics reflect changes from keyword management operations
-- **Scan Operations**: New scan results automatically update analytics charts
-- **Project Updates**: Any project changes are reflected across all components
-
-## 🚀 Future Enhancements
-
-### Planned Improvements
-- **Time Range Selection**: User-configurable time filters for trend analysis
-- **Comparative Analytics**: Keyword performance comparisons and trends
-- **Export Functionality**: Chart export for reporting purposes
-- **Advanced Filters**: Filter by search engine, keyword groups, or performance tiers
-
-### Technical Roadmap
-- **Chart Interactivity**: Clickable chart elements for drill-down analysis
-- **Performance Optimization**: Chart virtualization for large datasets
-- **Accessibility**: Enhanced screen reader support and keyboard navigation
-
-## 📁 File Structure
+## 📁 Updated File Structure
 
 ```
 app/dashboard/projects/[id]/
 ├── components/
-│   ├── AnalyticsSection.tsx     # Main analytics charts component
-│   ├── ProjectHeader.tsx        # Real-time project information
-│   ├── StatsOverview.tsx       # Key metrics cards
-│   └── ...
-├── logic/
-│   ├── useAnalyticsData.ts     # Centralized analytics data hook
-│   ├── useRankingTrends.ts     # Overview ranking trends (different from analytics)
-│   └── ...
-├── page.tsx                    # Main page orchestrator
-└── README.md                   # This documentation
+│   ├── scan-list/ (New modular structure)
+│   │   ├── ScanListItem.tsx
+│   │   ├── UpcomingScanItem.tsx  
+│   │   ├── ScanStatusBadge.tsx
+│   │   ├── ScanTypeBadge.tsx
+│   │   └── ScanAverageDisplay.tsx
+│   ├── CompactScansList.tsx (Simplified)
+│   ├── StatsOverview.tsx (Updated)
+│   ├── KeywordTab.tsx (Updated)
+│   └── [other components]
+├── logic/ (Consolidated to 4 hooks)
+│   ├── useProjectData.ts (Single source of truth)
+│   ├── useProjectKeywords.ts (Keyword operations)
+│   ├── useScanFormatting.ts (Pure functions)
+│   └── useScanOperations.ts (Scan management)
+├── page.tsx (Updated to use new hooks)
+└── README.md (This documentation)
 ```
 
-### Component Relationships
-- **AnalyticsSection**: Uses `useAnalyticsData` hook for live data
-- **useAnalyticsData**: Calls Convex queries and transforms data for charts
-- **Convex Queries**: `getProjectRankingDistribution` and `getProjectKeywordsGrowth`
+## 🎯 Success Metrics
 
-## 🔍 Debugging & Troubleshooting
+### Code Quality Improvements
+- **File Count**: Reduced from 8+ logic files to 4 focused hooks
+- **Component Size**: CompactScansList: 375 lines → 78 lines (79% reduction)
+- **Code Reusability**: Badge components reused across multiple contexts
+- **Maintainability**: Clear separation of concerns throughout
 
-### Common Issues
-1. **Chart Shows Wrong Data Count**: Ensure ranking distribution calculation uses keyword-level averages
-2. **Empty Charts**: Check if project has keywords and completed scans
-3. **Loading States**: Verify Convex connection and query parameters
+### Performance Benefits
+- **Query Efficiency**: Consolidated data fetching reduces server load
+- **Loading Speed**: Single hook provides all data with optimized queries
+- **UI Responsiveness**: Smaller components with focused re-render scope
+- **Memory Usage**: Eliminated redundant state management
 
-### Development Tips
-- **Test with Real Data**: Analytics make most sense with actual scan results
-- **Check Query Parameters**: Ensure projectId and userId are correctly passed
-- **Monitor Convex Dashboard**: Use Convex dashboard to debug query execution
+### Developer Experience
+- **Clearer Architecture**: Logic layer purpose is immediately obvious
+- **Easier Debugging**: Single source of truth simplifies issue tracking
+- **Better Testing**: Modular components are easier to unit test
+- **Faster Development**: Reusable components speed up feature development
 
-This analytics implementation provides a solid foundation for data-driven insights while maintaining simplicity and clarity for end users.
+## 🔄 Future Enhancements
+
+### Planned Features
+- **Advanced Analytics**: More sophisticated performance metrics
+- **Export Functionality**: Chart and data export for reporting
+- **Comparative Analysis**: Multi-project comparison capabilities
+- **Time Range Filtering**: User-configurable date range selection
+
+### Architecture Evolution
+- **Performance Monitoring**: Add performance metrics to consolidated hooks
+- **Advanced Caching**: Implement intelligent data caching strategies
+- **Real-time Collaboration**: Multi-user project management features
+
+This simplified architecture represents a major advancement in code quality, maintainability, and developer experience while providing a solid foundation for future enhancements.

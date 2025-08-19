@@ -193,20 +193,17 @@ app/
 │   ├── components/          # AuthForm, AuthHero components
 │   └── page.tsx            # Login/registration page
 ├── dashboard/               # Main application dashboard
-│   ├── brands/             # Brand management feature
-│   │   ├── [id]/           # Individual brand details
-│   │   │   └── components/ # Modular brand detail components
-│   │   ├── new/            # Brand creation
-│   │   └── page.tsx        # Brands listing
-│   ├── keywords/           # Keywords tracking feature
-│   │   ├── [id]/           # Individual keyword analysis
-│   │   ├── groups/         # Keyword groups management
-│   │   ├── upload/         # CSV upload system
-│   │   └── page.tsx        # Keywords overview
-│   ├── scans/              # Scan management feature
-│   │   ├── [id]/           # Scan details and results
-│   │   ├── new/            # Scan creation and scheduling
-│   │   └── page.tsx        # Scans overview
+│   ├── projects/           # Project management feature (renamed from brands)
+│   │   ├── [id]/           # Individual project details
+│   │   │   ├── components/ # Modular project detail components
+│   │   │   │   └── scan-list/  # Specialized scan list components
+│   │   │   └── logic/      # Consolidated logic hooks (4 total)
+│   │   │       ├── useProjectData.ts      # Single source of truth
+│   │   │       ├── useProjectKeywords.ts  # Keyword operations
+│   │   │       ├── useScanFormatting.ts   # Pure formatting functions
+│   │   │       └── useScanOperations.ts   # Scan management
+│   │   ├── new/            # Project creation
+│   │   └── page.tsx        # Projects listing
 │   ├── components/         # Shared dashboard components
 │   └── layout.tsx          # Dashboard layout with sidebar
 ├── components/ui/          # shadcn/ui component library
@@ -241,7 +238,7 @@ buildfast-core/            # Django backend for authentication and billing
 - **Page Components**: Route handlers that orchestrate data and layout
 - **Feature Components**: Reusable components specific to features (brands, keywords, scans)
 - **UI Components**: shadcn/ui components for consistent design system
-- **Logic Hooks**: Custom hooks that separate business logic from presentation
+- **Logic Layer**: Consolidated hooks that separate business logic from presentation
 
 #### 📊 Data Flow Architecture
 1. **Frontend**: Next.js App Router with TypeScript
@@ -256,6 +253,36 @@ buildfast-core/            # Django backend for authentication and billing
 - **Tailwind CSS**: Utility-first styling with design tokens
 - **Color System**: Semantic color coding for rankings and status indicators
 - **Typography**: Light font weights for modern, clean appearance
+
+#### 🏗️ Logic Layer Simplification (August 2025)
+
+**Major Achievement**: Consolidated 8+ overlapping logic hooks into 4 focused, well-named hooks:
+
+1. **`useProjectData.ts`** - Single source of truth for all project-related data
+   - Consolidates: useAnalyticsData, useProjectStats, useRankingTrends, useProjectKeywordData
+   - Provides: Analytics, rankings, keywords, historical data in one efficient hook
+
+2. **`useProjectKeywords.ts`** - Keyword management operations (CRUD)
+   - Pure keyword management: add, remove, update operations
+   - CSV upload/download functionality
+   - Maintains single responsibility principle
+
+3. **`useScanFormatting.ts`** - Pure formatting functions for scan data
+   - Extracted from UI components to logic layer
+   - Stateless formatting utilities for consistent data presentation
+   - Reusable across multiple components
+
+4. **`useScanOperations.ts`** - Scan operations and management
+   - Scan lifecycle management
+   - Real-time scan monitoring
+   - Consolidated scan state handling
+
+**Benefits Delivered**:
+- **Code Reduction**: Eliminated 6 redundant hooks with overlapping functionality
+- **Better Naming**: Clear, descriptive hook names that indicate exact purpose
+- **Separation of Concerns**: UI components no longer perform calculations
+- **Maintainability**: Single source of truth reduces bug potential
+- **Performance**: Fewer redundant queries and calculations
 
 ## 🔄 Feature Relationships & Data Flow
 

@@ -1,99 +1,29 @@
 "use client";
 
-import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 // Removed tabs import - using single page layout
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ProjectHeader from "./components/ProjectHeader";
-import StatsOverview from "./components/StatsOverview";
-import RankingPerformanceChart from "./components/RankingPerformanceChart";
-import KeywordTab from "./components/KeywordTab";
-import AnalyticsSection from "./components/AnalyticsSection";
-import ScansHistorySection from "./components/ScansHistorySection";
+import KeywordsSection from "./components/KeywordsSection";
 import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
 import CompactScansList from "./components/CompactScansList";
-import { useRankingTrends } from "./logic/useRankingTrends";
-import { useAnalyticsData } from "./logic/useAnalyticsData";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { Keyword, Scan } from "./components/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CreditCard, Hash, Activity, ScanLine } from "lucide-react";
+import { CreditCard, Hash, Activity, ScanLine } from "lucide-react";
 
 
 
 
-const dummyKeywords: Keyword[] = [
-  {
-    id: "1",
-    keyword: "AI automation tools",
-    currentRanking: 1,
-    previousRanking: 3,
-    positionChange: 2,
-    searchEngines: { chatgpt: 1, perplexity: 2, claude: 1, gemini: 1 },
-    lastUpdated: "2 hours ago"
-  },
-  {
-    id: "2",
-    keyword: "enterprise software solutions",
-    currentRanking: 2,
-    previousRanking: 4,
-    positionChange: 2,
-    searchEngines: { chatgpt: 1, perplexity: 3, claude: 2, gemini: 2 },
-    lastUpdated: "2 hours ago"
-  },
-  {
-    id: "3",
-    keyword: "business process automation",
-    currentRanking: 1,
-    previousRanking: 5,
-    positionChange: 4,
-    searchEngines: { chatgpt: 2, perplexity: 1, claude: 1, gemini: 1 },
-    lastUpdated: "2 hours ago"
-  },
-  {
-    id: "4",
-    keyword: "workflow optimization",
-    currentRanking: 3,
-    previousRanking: 3,
-    positionChange: 0,
-    searchEngines: { chatgpt: 4, perplexity: 2, claude: 3, gemini: 3 },
-    lastUpdated: "2 hours ago"
-  },
-  {
-    id: "5",
-    keyword: "digital transformation",
-    currentRanking: 1,
-    previousRanking: 2,
-    positionChange: 1,
-    searchEngines: { chatgpt: 1, perplexity: 1, claude: 2, gemini: 1 },
-    lastUpdated: "2 hours ago"
-  }
-];
-
-// Removed dummy scans - using real Convex data via useProjectScans hook in ScansHistorySection
-
-// Dummy data removed - using live data from Convex
-
-const searchEngineData = [
-  { engine: 'ChatGPT', ranking: 2.1, color: '#10b981' },
-  { engine: 'Perplexity', ranking: 2.8, color: '#3b82f6' },
-  { engine: 'Claude', ranking: 2.0, color: '#f59e0b' },
-  { engine: 'Gemini', ranking: 2.3, color: '#8b5cf6' },
-];
-
-// Removed dummy ranking distribution data - now using live data from useAnalyticsData hook
 
 export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();
-  const [keywords] = useState(dummyKeywords);
-  const [timeFilter, setTimeFilter] = useState("30d");
 
   // Fetch real project data from Convex
   const project = useQuery(
@@ -107,18 +37,6 @@ export default function ProjectDetailPage() {
     user?._id ? { projectId, userId: user._id } : "skip"
   );
 
-  // Get live ranking trends data
-  const { chartData, availableEngines, yAxisRange, isLoading: trendsLoading, hasData: trendsHasData } = useRankingTrends(projectId, timeFilter);
-
-  // Get live analytics data
-  const {
-    rankingDistributionData,
-    keywordsGrowthData,
-    growthYAxisRange,
-    isLoading: analyticsLoading,
-    distributionHasData,
-    growthHasData
-  } = useAnalyticsData(projectId, timeFilter);
 
   // Loading state
   if (project === undefined) {
@@ -195,7 +113,7 @@ export default function ProjectDetailPage() {
       {/* New layout: Keywords table at top, 2-column layout below */}
       <div className="space-y-6">
         {/* Keywords Table - Main focus at the top */}
-        <KeywordTab 
+        <KeywordsSection 
           isOverviewMode={false}
         />
         

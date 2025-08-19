@@ -11,7 +11,7 @@ import { TrendingUp, Calendar, X } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
-import { useProjectKeywordData, useKeywordHistoricalData } from "../logic/useProjectKeywordData";
+import { useKeywordHistory, useProjectData } from "../logic/useProjectData";
 
 interface KeywordHistoricalChartProps {
   keyword: string;
@@ -56,11 +56,11 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
   );
 
   // Get all keyword data and find this specific keyword
-  const allKeywordData = useProjectKeywordData(actualProjectId);
+  const { keywordDataWithRankings: allKeywordData } = useProjectData(actualProjectId);
   const keywordMetrics = allKeywordData?.find(k => k.keyword === keyword);
   
   // Use simple historical data system  
-  const historicalData = useKeywordHistoricalData(actualProjectId, keyword);
+  const historicalData = useKeywordHistory(actualProjectId, keyword);
   
   // Filter historical data for chart display
   const chartData = React.useMemo(() => {

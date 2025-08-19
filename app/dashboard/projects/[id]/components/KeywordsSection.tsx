@@ -4,35 +4,41 @@ import { useState, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Filter, TrendingUp, TrendingDown, Edit3, Upload, AlertCircle } from "lucide-react";
+import { Edit3, Upload, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getRankingColor } from "@/lib/ranking-utils";
 import KeywordsTable from "./KeywordsTable";
-import { useProjectKeywordData } from "../logic/useProjectKeywordData";
+import { useProjectData } from "../logic/useProjectData";
 import { useProjectKeywords } from "../logic/useProjectKeywords";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useQuery } from "convex/react";
+import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
 
-interface KeywordTabProps {
+interface KeywordsSectionProps {
   isOverviewMode?: boolean;
 }
 
 
-export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) {
+export default function KeywordsSection({ isOverviewMode = false }: KeywordsSectionProps) {
   const params = useParams();
   const projectId = params.id as Id<"projects">;
+  const user = useCurrentConvexUser();
   
-  // Use simple keyword data system (latest vs previous scan comparison)
-  const keywordData = useProjectKeywordData(projectId);
+  // Get live project data directly for immediate keyword updates
+  const project = useQuery(
+    api.projects.getProject,
+    user?._id ? { projectId, userId: user._id } : "skip"
+  );
+  
+  // Get ranking data from consolidated hook
+  const { keywordDataWithRankings } = useProjectData(projectId);
   
   // Still need the mutations from useProjectKeywords
   const { 
-    addKeywords, 
     removeKeywords, 
     updateKeywords, 
     parseCSVKeywords,
@@ -47,7 +53,7 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
 
   // Populate textarea with existing keywords when modal opens
   const handleOpenModal = () => {
-    const existingKeywords = keywordData?.map(item => item.keyword).join('\n') || '';
+    const existingKeywords = project?.keywords?.join('\n') || '';
     setKeywordText(existingKeywords);
     setEditingKeywords(true);
     setError(null);
@@ -105,38 +111,27 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
     }
   };
 
-  const handleRemoveKeyword = async (keyword: string) => {
-    try {
-      await removeKeywords([keyword]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to remove keyword");
-    }
-  };
 
-  const getChangeIndicator = (change: number) => {
-    // In ranking context: negative change = improvement (lower rank number is better)
-    // But for display, we want to show positive numbers as good and negative as bad  
-    if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `${Math.abs(change)}` }; // Improvement - show as positive
-    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `+${change}` }; // Decline
-    return { icon: null, color: "text-muted-foreground", text: "—" };
-  };
-
-  // Transform simple data to match the expected format and sort by ranking
+  // Transform data by merging live project keywords with ranking data for real-time updates
   const transformedKeywords = useMemo(() => {
-    if (!keywordData) return [];
+    if (!project?.keywords) return [];
     
-    return keywordData.map((data, index) => {
+    // Use live project keywords as the source of truth for immediate updates
+    return project.keywords.map((keyword, index) => {
+      // Find matching ranking data for this keyword
+      const rankingData = keywordDataWithRankings?.find(data => data.keyword === keyword);
+      
       return {
         id: `${projectId}-${index}`,
-        keyword: data.keyword,
-        currentRanking: data.currentScanAverage, // Current scan average
-        averageRanking: data.currentScanAverage, // For KeywordsTable compatibility
-        previousRanking: data.previousScanAverage,
-        positionChange: data.positionChange, // Keep original: negative = improvement (lower rank number)
-        rankings: data.currentRankings,
-        searchEngines: data.currentRankings,
-        lastUpdated: data.lastScanned ? new Date(data.lastScanned).toLocaleDateString() : "No data",
-        hasRankingData: data.currentScanAverage !== null
+        keyword: keyword,
+        currentRanking: rankingData?.currentScanAverage || null, // Current scan average
+        averageRanking: rankingData?.currentScanAverage || null, // For KeywordsTable compatibility
+        previousRanking: rankingData?.previousScanAverage || null,
+        positionChange: rankingData?.positionChange || 0, // Keep original: negative = improvement (lower rank number)
+        rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
+        searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
+        lastUpdated: rankingData?.lastScanned ? new Date(rankingData.lastScanned).toLocaleDateString() : "No data",
+        hasRankingData: (rankingData?.currentScanAverage !== null) || false
       };
     }).sort((a, b) => {
       // Sort by ranking: best rank (lowest number) first
@@ -146,10 +141,10 @@ export default function KeywordTab({ isOverviewMode = false }: KeywordTabProps) 
       if (!b.currentRanking) return -1;
       return a.currentRanking - b.currentRanking;
     });
-  }, [keywordData, projectId]);
+  }, [project?.keywords, keywordDataWithRankings, projectId]);
 
   const displayedKeywords = isOverviewMode ? transformedKeywords.slice(0, 10) : transformedKeywords;
-  const isLoading = keywordData === undefined;
+  const isLoading = project === undefined;
 
   if (isLoading) {
     return (
