@@ -31,7 +31,7 @@ export default function ScanDetailPage() {
   const [isTriggering, setIsTriggering] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
   
-  const { deleteScan, triggerExistingScan } = useScanOperations();
+  const { deleteScan, triggerExistingScan, createAndTriggerScan } = useScanOperations();
   
   // Get live scan data (skip if deleting or deleted)
   const {
@@ -113,11 +113,45 @@ export default function ScanDetailPage() {
   const handleTriggerScan = async () => {
     setIsTriggering(true);
     try {
-      const result = await triggerExistingScan(scanId);
-      if (result.success) {
-        toast.success(result.message || "Scan triggered successfully!");
+      if (scan.type === "one-time") {
+        // For one-time scans, delete the old scan and create a new one
+        if (!user) {
+          toast.error("User not authenticated");
+          return;
+        }
+        
+        // First delete the current failed scan
+        const deleteResult = await deleteScan(user._id, scanId);
+        if (!deleteResult.success) {
+          toast.error(deleteResult.error || "Failed to clean up old scan");
+          return;
+        }
+        
+        // Then create a new scan with the same configuration
+        const result = await createAndTriggerScan(user._id, {
+          projectId: projectId,
+          keywords: scan.keywords,
+          type: "one-time",
+          testMode: scan.testMode,
+        });
+        
+        if (result.success) {
+          toast.success("New scan created and started successfully!");
+          // Navigate to the new scan
+          if (result.scanId) {
+            router.push(`/dashboard/projects/${projectId}/scans/${result.scanId}`);
+          }
+        } else {
+          toast.error(result.error || "Failed to create new scan");
+        }
       } else {
-        toast.error(result.error || "Failed to trigger scan");
+        // For recurring scans, just trigger another run
+        const result = await triggerExistingScan(scanId);
+        if (result.success) {
+          toast.success(result.message || "Scan triggered successfully!");
+        } else {
+          toast.error(result.error || "Failed to trigger scan");
+        }
       }
     } catch (error) {
       toast.error("An unexpected error occurred");
@@ -430,6 +464,33 @@ export default function ScanDetailPage() {
                 className="bg-primary h-2 rounded-full transition-all duration-300" 
                 style={{ width: `${progress}%` }}
               ></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Debug info - Always show to diagnose issue */}
+      {/* <Card className="border-yellow-500/20 bg-yellow-500/5">
+        <CardContent className="p-4">
+          <div className="text-sm text-yellow-700 dark:text-yellow-400">
+            <strong>DEBUG INFO:</strong>
+            <br />Latest run: {latestRun ? "exists" : "null"}
+            <br />Latest run status: {latestRun?.status || "none"}
+            <br />Latest run ID: {latestRun?._id || "none"}
+            <br />Scan status: {scan.status}
+            <br />Scan runs length: {scanRuns?.length || 0}
+            <br />Has error message: {latestRun?.errorMessage ? "yes" : "no"}
+            <br />Error message: {latestRun?.errorMessage || "none"}
+          </div>
+        </CardContent>
+      </Card> */}
+
+      {/* Error Message Display for Failed Scans */}
+      {(latestRun?.status === "failed" || scan.status === "failed") && (
+        <Card className="border-red-500/20 bg-red-500/5">
+          <CardContent className="p-4">
+            <div className="text-sm text-red-700 dark:text-red-400">
+              <strong>Scan Failed:</strong> {latestRun?.errorMessage || "No error message available"}
             </div>
           </CardContent>
         </Card>

@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useScanFormatting } from "../logic/useScanFormatting";
 import { useScanOperations } from "../logic/useScanOperations";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { ScanListItem } from "./scan-list/ScanListItem";
 import { UpcomingScanItem } from "./scan-list/UpcomingScanItem";
@@ -25,18 +26,51 @@ interface CompactScansListProps {
 
 export default function CompactScansList({ scans, projectId }: CompactScansListProps) {
   const { sortScans, getUpcomingRuns } = useScanFormatting();
-  const { triggerExistingScan } = useScanOperations();
+  const { triggerExistingScan, createAndTriggerScan, deleteScan } = useScanOperations();
+  const user = useCurrentConvexUser();
 
   const sortedScans = sortScans(scans);
   const upcomingRuns = getUpcomingRuns(scans);
 
-  const handleRetryScan = async (scanId: Id<"projectScans">) => {
+  const handleRetryScan = async (scanId: Id<"projectScans">, scanType: "recurring" | "one-time") => {
     try {
-      const result = await triggerExistingScan(scanId);
-      if (result.success) {
-        toast.success(result.message || "Scan retried successfully!");
+      if (scanType === "one-time") {
+        // For one-time scans, delete the old scan and create a new one
+        // Get the failed scan details to recreate it
+        const failedScan = scans.find(s => s._id === scanId);
+        if (!failedScan || !user) {
+          toast.error("Failed to find scan details or user not authenticated");
+          return;
+        }
+        
+        // First delete the failed scan
+        const deleteResult = await deleteScan(user._id, scanId);
+        if (!deleteResult.success) {
+          toast.error(deleteResult.error || "Failed to clean up old scan");
+          return;
+        }
+        
+        // Then create a new scan with the same configuration
+        const result = await createAndTriggerScan(user._id, {
+          projectId: projectId,
+          keywords: failedScan.keywords,
+          type: "one-time",
+          testMode: failedScan.testMode,
+        });
+        
+        if (result.success) {
+          toast.success("New scan created and started successfully!");
+        } else {
+          toast.error(result.error || "Failed to create new scan");
+        }
       } else {
-        toast.error(result.error || "Failed to retry scan");
+        // For recurring scans, just trigger another run
+        const result = await triggerExistingScan(scanId);
+        if (result.success) {
+          toast.success(result.message || "Scan retried successfully!");
+        } else {
+          toast.error(result.error || "Failed to retry scan");
+        }
       }
     } catch (error) {
       toast.error("Failed to retry scan");

@@ -24,12 +24,12 @@ interface ScanListItemProps {
     testMode?: boolean;
   };
   projectId: Id<"projects">;
-  onRetry?: (scanId: Id<"projectScans">) => void;
+  onRetry?: (scanId: Id<"projectScans">, scanType: "recurring" | "one-time") => void;
 }
 
 export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
   const user = useCurrentConvexUser();
-  const { keywordResults } = useLiveScanData(scan._id, user?._id as Id<"users">);
+  const { keywordResults, latestRun } = useLiveScanData(scan._id, user?._id as Id<"users">);
   const { formatScanDescription, formatTimeAgo } = useScanFormatting();
 
   const handleScanClick = () => {
@@ -38,7 +38,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
 
   const handleRetryClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onRetry?.(scan._id);
+    onRetry?.(scan._id, scan.type);
   };
 
   return (
@@ -61,6 +61,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
             <ScanAverageDisplay 
               status={scan.status}
               keywordResults={keywordResults}
+              errorMessage={latestRun?.errorMessage}
             />
           </div>
         </div>
@@ -95,6 +96,13 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
             </Button>
           )}
         </div>
+
+        {/* Error Message Display */}
+        {scan.status === "failed" && latestRun?.errorMessage && (
+          <div className="mt-2 text-xs text-red-600 dark:text-red-400">
+            <strong>Error:</strong> {latestRun.errorMessage}
+          </div>
+        )}
       </div>
     </div>
   );

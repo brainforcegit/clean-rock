@@ -5,9 +5,10 @@ import { useMemo } from "react";
 interface ScanAverageDisplayProps {
   status: "completed" | "running" | "failed" | "scheduled" | "paused" | "pending";
   keywordResults?: Array<{ averageRank: number | null }>;
+  errorMessage?: string;
 }
 
-export function ScanAverageDisplay({ status, keywordResults }: ScanAverageDisplayProps) {
+export function ScanAverageDisplay({ status, keywordResults, errorMessage }: ScanAverageDisplayProps) {
   const realAverage = useMemo(() => {
     if (!keywordResults || keywordResults.length === 0) return null;
     
@@ -39,9 +40,21 @@ export function ScanAverageDisplay({ status, keywordResults }: ScanAverageDispla
   }
 
   if (status === "failed") {
+    // Get the error type for display
+    let errorType = "Failed";
+    if (errorMessage) {
+      if (errorMessage.toLowerCase().includes("insufficient credits")) {
+        errorType = "No Credits";
+      } else if (errorMessage.toLowerCase().includes("api")) {
+        errorType = "API Error";
+      } else if (errorMessage.toLowerCase().includes("network")) {
+        errorType = "Network Error";
+      }
+    }
+    
     return (
       <div className="text-right">
-        <p className="text-xs text-red-600">Failed</p>
+        <p className="text-xs text-red-600">{errorType}</p>
         <p className="text-sm text-muted-foreground">—</p>
       </div>
     );
