@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RotateCcw, ExternalLink, Zap } from "lucide-react";
+import { RotateCcw, ExternalLink, Zap, Trash2 } from "lucide-react";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 import { ScanStatusBadge } from "./ScanStatusBadge";
 import { ScanTypeBadge } from "./ScanTypeBadge";
@@ -33,10 +33,12 @@ interface ScanRunItemProps {
   };
   projectId: Id<"projects">;
   onRetry?: (scanId: Id<"projectScans">, scanType: "recurring" | "one-time") => Promise<void>;
+  onDelete?: (scanId: Id<"projectScans">) => Promise<void>;
 }
 
-export function ScanRunItem({ scanRun, projectId, onRetry }: ScanRunItemProps) {
+export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunItemProps) {
   const [isRetrying, setIsRetrying] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
   const user = useCurrentConvexUser();
 
@@ -113,6 +115,17 @@ export function ScanRunItem({ scanRun, projectId, onRetry }: ScanRunItemProps) {
     }
   };
 
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    
+    setIsDeleting(true);
+    try {
+      await onDelete(scanRun.projectScanId);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleViewResults = () => {
     // Navigate to specific scan run details
     router.push(`/dashboard/projects/${projectId}/scans/${scanRun.projectScanId}/runs/${scanRun._id}`);
@@ -170,20 +183,38 @@ export function ScanRunItem({ scanRun, projectId, onRetry }: ScanRunItemProps) {
             </div>
           )}
           
-          {scanRun.status === "failed" && onRetry && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-6 text-xs px-2 text-red-600 hover:text-red-700"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRetry();
-              }}
-              disabled={isRetrying}
-            >
-              <RotateCcw className="h-3 w-3 mr-1" />
-              Retry
-            </Button>
+          {scanRun.status === "failed" && (
+            <div className="flex gap-1">
+              {onRetry && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 text-xs px-2 hover:bg-white hover:text-black"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRetry();
+                  }}
+                  disabled={isRetrying}
+                >
+                  <RotateCcw className="h-3 w-3 mr-1" />
+                  Retry
+                </Button>
+              )}
+              {onDelete && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 text-xs px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete();
+                  }}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
           )}
         </div>
 

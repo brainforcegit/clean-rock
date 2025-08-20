@@ -4,10 +4,10 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-// Recurring scan management - runs every hour
+// Recurring scan management - runs every 15 minutes
 crons.cron(
   "processRecurringScans",
-  "* * * * *", // Every minute for testing (TEMPORARY)
+  "*/15 * * * *", // Every 15 minutes
   internal.crons.processRecurringScansAction
 );
 

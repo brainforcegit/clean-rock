@@ -65,6 +65,25 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
     return (b.completedAt || b.startedAt) - (a.completedAt || a.startedAt);
   });
 
+  const handleDeleteScan = async (scanId: Id<"projectScans">) => {
+    try {
+      if (!user) {
+        toast.error("User not authenticated");
+        return;
+      }
+      
+      const result = await deleteScan(user._id, scanId);
+      if (result.success) {
+        toast.success("Scan deleted successfully!");
+      } else {
+        toast.error(result.error || "Failed to delete scan");
+      }
+    } catch (error) {
+      toast.error("Failed to delete scan");
+      console.error("Delete scan error:", error);
+    }
+  };
+
   const handleRetryScan = async (scanId: Id<"projectScans">, scanType: "recurring" | "one-time") => {
     try {
       if (scanType === "one-time") {
@@ -155,7 +174,8 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
                   key={scanRun._id} 
                   scanRun={scanRun} 
                   projectId={projectId} 
-                  onRetry={handleRetryScan} 
+                  onRetry={handleRetryScan}
+                  onDelete={handleDeleteScan}
                 />
               ))}
             </div>
