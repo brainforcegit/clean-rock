@@ -12,11 +12,11 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
 
   useEffect(() => {
-    // Check for saved theme preference or default to 'dark'
-    const savedTheme = localStorage.getItem('theme') as Theme || 'dark';
+    // Check for saved theme preference or default to 'light'
+    const savedTheme = localStorage.getItem('theme') as Theme || 'light';
     setTheme(savedTheme);
     applyTheme(savedTheme);
   }, []);
@@ -25,10 +25,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
     
-    if (newTheme === 'light') {
-      root.classList.add('light');
+    if (newTheme === 'dark') {
+      root.classList.add('dark');
     }
-    // Dark theme is the default, no class needed
+    // Light theme is the default, no class needed
   };
 
   const toggleTheme = () => {
