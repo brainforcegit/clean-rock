@@ -6,38 +6,38 @@
 
 @layer base {
   :root {
-    --background: 235 20% 4%;
-    --foreground: 0 0% 95%;
-    --card: 235 15% 8%;
-    --card-foreground: 0 0% 95%;
-    --popover: 235 15% 8%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 267 85% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 235 10% 12%;
-    --secondary-foreground: 0 0% 90%;
-    --muted: 235 10% 12%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 95%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 235 8% 18%;
-    --input: 235 10% 12%;
-    --ring: 0 0% 95%;
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: 235 15% 8%;
-    --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 267 85% 45%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 235 10% 12%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 235 8% 18%;
-    --sidebar-ring: 0 0% 95%;
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --sidebar: 0 0% 3.9%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 0 0% 98%;
+    --sidebar-primary-foreground: 0 0% 9%;
+    --sidebar-accent: 0 0% 14.9%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 0 0% 14.9%;
+    --sidebar-ring: 0 0% 83.1%;
     --verification-bg: 0 0% 10%;
     --verification-text: 158 64% 52%;
     --verification-border: 0 0% 20%;
@@ -50,32 +50,32 @@
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 267 85% 40%;
+    --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
     --muted-foreground: 0 0% 45.1%;
-    --accent: 267 85% 40%;
+    --accent: 0 0% 96.1%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
-    --ring: 267 85% 40%;
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.988 0.003 247.858);
-    --sidebar-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.988 0.003 247.858);
-    --sidebar-accent: oklch(0.961 0.006 267.5);
-    --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-border: oklch(0 0 0 / 10%);
-    --sidebar-ring: oklch(0.551 0.027 264.364);
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 0 0% 3.9%;
+    --sidebar-primary: 0 0% 9%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 0 0% 96.1%;
+    --sidebar-accent-foreground: 0 0% 9%;
+    --sidebar-border: 0 0% 89.8%;
+    --sidebar-ring: 0 0% 3.9%;
     --verification-bg: 0 0% 96%;
     --verification-text: 158 64% 40%;
     --verification-border: 0 0% 89%;
@@ -397,36 +397,36 @@ body {
 
   /* Promotional/Discount banner styling */
   .promo-banner {
-    background-color: hsl(267 85% 45%);
-    color: white;
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
   
   .promo-banner .promo-banner-timer {
-    background-color: rgba(255, 255, 255, 0.2);
-    color: white;
+    background-color: hsl(var(--primary-foreground) / 0.2);
+    color: hsl(var(--primary-foreground));
   }
   
   .promo-banner .promo-banner-code {
-    background-color: rgba(255, 255, 255, 0.9);
-    color: hsl(267 85% 45%);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: hsl(var(--primary-foreground) / 0.9);
+    color: hsl(var(--primary));
+    border: 1px solid hsl(var(--primary-foreground) / 0.3);
   }
   
   /* Light mode promo banner */
   .light .promo-banner {
-    background-color: hsl(267 85% 40%);
-    color: white;
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
   
   .light .promo-banner .promo-banner-timer {
-    background-color: rgba(255, 255, 255, 0.25);
-    color: white;
+    background-color: hsl(var(--primary-foreground) / 0.25);
+    color: hsl(var(--primary-foreground));
   }
   
   .light .promo-banner .promo-banner-code {
-    background-color: rgba(255, 255, 255, 0.95);
-    color: hsl(267 85% 40%);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    background-color: hsl(var(--primary-foreground) / 0.95);
+    color: hsl(var(--primary));
+    border: 1px solid hsl(var(--primary-foreground) / 0.4);
   }
 
   /* Verification badge variations */
@@ -504,233 +504,4 @@ body {
     color: hsl(0 84% 60%);
   }
 
-  /* 3D Gradient Button Effects */
-  .btn-3d {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 42%) 50%, hsl(267 85% 40%) 100%);
-    box-shadow: 
-      0 12px 24px hsl(var(--primary) / 0.12),
-      0 6px 12px hsl(var(--primary) / 0.08),
-      0 2px 4px hsl(var(--primary) / 0.06),
-      inset 0 1px 0 hsl(267 85% 50%);
-    border: 1px solid hsl(267 85% 38%);
-    transition: all 0.2s ease;
-    transform: translateY(0);
-  }
-
-  .btn-3d:hover {
-    background: linear-gradient(135deg, hsl(267 85% 48%) 0%, hsl(267 85% 38%) 50%, hsl(267 85% 33%) 100%);
-    box-shadow: 
-      0 6px 12px hsl(var(--primary) / 0.4),
-      0 3px 6px hsl(var(--primary) / 0.3),
-      inset 0 1px 0 hsl(267 85% 58%);
-    transform: translateY(-1px);
-  }
-
-  .btn-3d:active {
-    background: linear-gradient(135deg, hsl(267 85% 35%) 0%, hsl(267 85% 30%) 50%, hsl(267 85% 25%) 100%);
-    box-shadow: 
-      0 2px 4px hsl(var(--primary) / 0.3),
-      0 1px 2px hsl(var(--primary) / 0.2),
-      inset 0 2px 4px hsl(267 85% 20%);
-    transform: translateY(1px);
-  }
-
-  /* 3D Card Effects */
-  .card-3d {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(235 15% 10%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(235 20% 2% / 0.4),
-      0 4px 8px hsl(235 20% 2% / 0.3),
-      inset 0 1px 0 hsl(235 15% 12%);
-    border: 1px solid hsl(var(--border));
-    transition: all 0.3s ease;
-  }
-
-  .card-3d:hover {
-    background: linear-gradient(135deg, hsl(235 15% 9%) 0%, hsl(235 15% 11%) 100%);
-    box-shadow: 
-      0 12px 24px hsl(235 20% 2% / 0.5),
-      0 6px 12px hsl(235 20% 2% / 0.4),
-      inset 0 1px 0 hsl(235 15% 14%);
-    transform: translateY(-2px);
-  }
-
-  /* Gradient Text Effects */
-  .text-gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 55%) 50%, hsl(267 85% 40%) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* Glass Effect */
-  .glass-effect {
-    background: hsl(var(--card) / 0.7);
-    backdrop-filter: blur(12px);
-    border: 1px solid hsl(var(--border) / 0.3);
-    box-shadow: 
-      0 8px 16px hsl(235 20% 2% / 0.3),
-      inset 0 1px 0 hsl(235 15% 20% / 0.5);
-  }
-
-  /* Elevated Surface */
-  .surface-elevated {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(235 15% 9%) 100%);
-    box-shadow: 
-      0 4px 8px hsl(235 20% 2% / 0.3),
-      0 2px 4px hsl(235 20% 2% / 0.2),
-      inset 0 1px 0 hsl(235 15% 12%);
-    border: 1px solid hsl(var(--border));
-  }
-
-  /* Gradient Borders */
-  .border-gradient {
-    position: relative;
-    background: hsl(var(--card));
-    border: 1px solid transparent;
-  }
-
-  .border-gradient::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 35%) 50%, transparent 100%);
-    border-radius: inherit;
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: xor;
-    -webkit-mask-composite: xor;
-  }
-
-  /* Light mode adjustments for 3D effects */
-  .light .btn-3d {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 35%) 50%, hsl(267 85% 30%) 100%);
-    box-shadow: 
-      0 4px 8px hsl(var(--primary) / 0.2),
-      0 2px 4px hsl(var(--primary) / 0.1),
-      inset 0 1px 0 hsl(267 85% 50%);
-  }
-
-  .light .card-3d {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(0 0% 98%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(0 0% 0% / 0.08),
-      0 4px 8px hsl(0 0% 0% / 0.06),
-      inset 0 1px 0 hsl(0 0% 100%);
-  }
-
-  /* Sidebar selection styling - subtle, not button-like */
-  .sidebar-item-selected {
-    background-color: hsl(var(--accent) / 0.08);
-    border-left: 3px solid hsl(var(--accent));
-    color: hsl(0 0% 100%);
-    border-radius: 0;
-  }
-
-  .light .sidebar-item-selected {
-    background-color: hsl(var(--accent) / 0.08);
-    border-left: 3px solid hsl(var(--accent));
-    color: hsl(var(--foreground));
-    border-radius: 0;
-  }
-
-  /* Sidebar item hover state */
-  .sidebar-item-hover {
-    background-color: hsl(var(--muted) / 0.5);
-    transition: background-color 0.2s ease;
-  }
-
-  .light .sidebar-item-hover {
-    background-color: hsl(var(--muted) / 0.3);
-  }
-
-  /* Enhanced 3D button with more pronounced depth */
-  .btn-3d-enhanced {
-    background: linear-gradient(145deg, hsl(var(--primary)) 0%, hsl(267 85% 42%) 30%, hsl(267 85% 40%) 70%, hsl(267 85% 38%) 100%);
-    box-shadow: 
-      0 20px 40px hsl(var(--primary) / 0.15),
-      0 10px 20px hsl(var(--primary) / 0.1),
-      0 4px 8px hsl(var(--primary) / 0.08),
-      inset 0 2px 0 hsl(267 85% 55%),
-      inset 0 -1px 0 hsl(267 85% 35%);
-    border: 1px solid hsl(267 85% 35%);
-    transition: all 0.2s ease;
-    transform: translateY(0);
-    position: relative;
-  }
-
-  .btn-3d-enhanced::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    background: linear-gradient(180deg, hsl(267 85% 55% / 0.3) 0%, transparent 100%);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  .btn-3d-enhanced:hover {
-    background: linear-gradient(145deg, hsl(267 85% 48%) 0%, hsl(267 85% 45%) 30%, hsl(267 85% 43%) 70%, hsl(267 85% 40%) 100%);
-    box-shadow: 
-      0 25px 50px hsl(var(--primary) / 0.2),
-      0 15px 30px hsl(var(--primary) / 0.15),
-      0 6px 12px hsl(var(--primary) / 0.1),
-      inset 0 2px 0 hsl(267 85% 58%),
-      inset 0 -1px 0 hsl(267 85% 38%);
-    transform: translateY(-2px);
-  }
-
-  .btn-3d-enhanced:active {
-    background: linear-gradient(145deg, hsl(267 85% 38%) 0%, hsl(267 85% 35%) 30%, hsl(267 85% 33%) 70%, hsl(267 85% 30%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(var(--primary) / 0.2),
-      0 4px 8px hsl(var(--primary) / 0.15),
-      inset 0 3px 6px hsl(267 85% 25%),
-      inset 0 1px 0 hsl(267 85% 45%);
-    transform: translateY(2px);
-  }
-
-  /* Floating button effect */
-  .btn-floating {
-    box-shadow: 
-      0 10px 20px hsl(var(--primary) / 0.3),
-      0 6px 6px hsl(var(--primary) / 0.2),
-      0 0 0 1px hsl(var(--primary) / 0.1);
-    animation: float 3s ease-in-out infinite;
-  }
-
-  @keyframes float {
-    0%, 100% { 
-      transform: translateY(0);
-      box-shadow: 
-        0 10px 20px hsl(var(--primary) / 0.3),
-        0 6px 6px hsl(var(--primary) / 0.2);
-    }
-    50% { 
-      transform: translateY(-5px);
-      box-shadow: 
-        0 15px 25px hsl(var(--primary) / 0.4),
-        0 8px 8px hsl(var(--primary) / 0.3);
-    }
-  }
-
-  /* Pressed/Embossed button effect */
-  .btn-embossed {
-    background: linear-gradient(145deg, hsl(235 15% 12%) 0%, hsl(235 15% 8%) 100%);
-    box-shadow: 
-      inset 0 4px 8px hsl(235 20% 2% / 0.6),
-      inset 0 2px 4px hsl(235 20% 2% / 0.4),
-      0 1px 0 hsl(235 15% 15%);
-    border: 1px solid hsl(235 10% 6%);
-  }
-
-  .btn-embossed:hover {
-    background: linear-gradient(145deg, hsl(235 15% 10%) 0%, hsl(235 15% 6%) 100%);
-    box-shadow: 
-      inset 0 6px 12px hsl(235 20% 2% / 0.7),
-      inset 0 3px 6px hsl(235 20% 2% / 0.5),
-      0 1px 0 hsl(235 15% 17%);
-  }
 }
