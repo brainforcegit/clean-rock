@@ -18,7 +18,7 @@ interface ScanRunItemProps {
     _id: Id<"projectScanRuns">;
     projectScanId: Id<"projectScans">;
     runNumber: number;
-    status: "completed" | "running" | "failed" | "pending";
+    status: "completed" | "running" | "failed" | "pending" | "scheduled";
     startedAt: number;
     completedAt?: number;
     progress?: number;
@@ -166,8 +166,8 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
         </div>
         
         <div className="flex items-center gap-2 flex-wrap">
-          <ScanStatusBadge status={scanRun.status} progress={scanRun.progress} />
-          <ScanTypeBadge type={parentScan.type} interval={parentScan.recurringInterval} />
+          <ScanStatusBadge status={scanRun.status} />
+          <ScanTypeBadge type={parentScan.type} recurringInterval={parentScan.recurringInterval} />
           
           {parentScan.testMode && (
             <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">

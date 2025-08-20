@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -16,6 +17,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { getAllCountries, getPopularCountries, getCountryDisplayName } from "../../../lib/countries";
 
 interface NewProjectForm {
   name: string;
@@ -24,12 +26,21 @@ interface NewProjectForm {
   description: string;
   keywords: string[];
   testMode: boolean;
+  country: string;
+  city: string;
 }
 
 export default function NewProjectPage() {
   const router = useRouter();
   const user = useCurrentConvexUser();
   const createProject = useMutation(api.projects.createProject);
+  
+  // Get country data
+  const popularCountries = getPopularCountries();
+  const allCountriesData = getAllCountries();
+  
+  // Remove popular countries from all countries list to avoid duplication
+  const otherCountries = allCountriesData.filter(countryName => !popularCountries.includes(countryName));
   
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
@@ -46,7 +57,9 @@ export default function NewProjectPage() {
     logo: "",
     description: "",
     keywords: [],
-    testMode: false
+    testMode: false,
+    country: "United States",
+    city: "New York"
   });
 
   // Debounced website metadata fetching
@@ -146,7 +159,9 @@ export default function NewProjectPage() {
         logo: "https://ahrefs.com/favicon.ico",
         description: "Ahrefs is a comprehensive SEO toolset that helps marketers grow their search traffic, research their competitors and dominate their niche.",
         keywords: ["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"],
-        testMode: true
+        testMode: true,
+        country: "United States",
+        city: "New York"
       }));
       setManuallyEdited({ name: false, description: false });
       toast.success("Test mode enabled - Ahrefs data prefilled");
@@ -160,7 +175,9 @@ export default function NewProjectPage() {
         logo: "",
         description: "",
         keywords: [],
-        testMode: false
+        testMode: false,
+        country: "United States",
+        city: "New York"
       }));
       setManuallyEdited({ name: false, description: false });
     }
@@ -214,7 +231,9 @@ export default function NewProjectPage() {
         logo: form.logo || undefined,
         description: form.description || `AI search ranking tracking for ${form.name}`,
         keywords: form.keywords,
-        testMode: form.testMode || undefined
+        testMode: form.testMode || undefined,
+        country: form.country,
+        city: form.city
       });
 
       toast.success('Project created successfully!');
@@ -240,7 +259,9 @@ export default function NewProjectPage() {
         logo: form.logo || undefined,
         description: form.description || `AI search ranking tracking for ${form.name}`,
         keywords: form.keywords,
-        testMode: true
+        testMode: true,
+        country: form.country,
+        city: form.city
       });
 
       // Close the demo modal
@@ -391,6 +412,78 @@ export default function NewProjectPage() {
                 <p className="text-xs text-muted-foreground font-light">
                   {form.description && websiteInput ? 'Auto-filled from website meta description' : 'Helps AI engines understand your brand better'}
                 </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="countryCode" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                    Country <span className="text-primary">*</span>
+                  </Label>
+                  <Select value={form.country} onValueChange={(value) => handleInputChange('country', value)}>
+                    <SelectTrigger className="h-9 text-sm font-light overflow-hidden">
+                      <SelectValue placeholder="Select country" className="truncate w-full">
+                        {form.country ? (
+                          <span className="truncate block w-full" title={getCountryDisplayName(form.country)}>
+                            {getCountryDisplayName(form.country)}
+                          </span>
+                        ) : (
+                          "Select country"
+                        )}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px] w-[var(--radix-select-trigger-width)] min-w-[200px] max-w-[400px]">
+                      {/* Popular countries first */}
+                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
+                      {popularCountries.map((countryName: string) => (
+                        <SelectItem 
+                          key={countryName} 
+                          value={countryName}
+                          className="truncate"
+                        >
+                          <span className="truncate" title={countryName}>
+                            {getCountryDisplayName(countryName)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                      
+                      {/* Separator */}
+                      <div className="border-t my-1"></div>
+                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">All Countries</div>
+                      
+                      {/* All countries */}
+                      {otherCountries.map((countryName: string) => (
+                        <SelectItem 
+                          key={countryName} 
+                          value={countryName}
+                          className="truncate"
+                        >
+                          <span className="truncate" title={countryName}>
+                            {getCountryDisplayName(countryName)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground font-light">
+                    Country for region-specific AI search results
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="city" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                    City
+                  </Label>
+                  <Input
+                    id="city"
+                    placeholder="e.g., New York, London, Tokyo"
+                    value={form.city}
+                    onChange={(e) => handleInputChange('city', e.target.value)}
+                    className="h-9 text-sm font-light"
+                  />
+                  <p className="text-xs text-muted-foreground font-light">
+                    City for localized search results (optional)
+                  </p>
+                </div>
               </div>
 
               {/* Preview */}

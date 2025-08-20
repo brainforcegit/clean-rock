@@ -26,7 +26,7 @@ interface CompactScansListProps {
     _id: Id<"projectScanRuns">;
     projectScanId: Id<"projectScans">;
     runNumber: number;
-    status: "completed" | "running" | "failed" | "pending";
+    status: "completed" | "running" | "failed" | "pending" | "scheduled";
     startedAt: number;
     completedAt?: number;
     progress?: number;

@@ -59,6 +59,8 @@ export const createProject = mutation({
     description: projectsTableFields.description,
     keywords: projectsTableFields.keywords,
     testMode: projectsTableFields.testMode,
+    country: projectsTableFields.country,
+    city: projectsTableFields.city,
   },
   handler: async (ctx, args): Promise<Id<"projects">> => {
     const currentTime = Date.now();
@@ -71,6 +73,8 @@ export const createProject = mutation({
       description: args.description,
       keywords: args.keywords,
       testMode: args.testMode,
+      country: args.country,
+      city: args.city,
       createdAt: currentTime,
       updatedAt: currentTime,
     });
@@ -100,6 +104,8 @@ export const updateProject = mutation({
     description: v.optional(projectsTableFields.description),
     keywords: v.optional(projectsTableFields.keywords),
     testMode: v.optional(projectsTableFields.testMode),
+    country: v.optional(projectsTableFields.country),
+    city: v.optional(projectsTableFields.city),
   },
   handler: async (ctx, { projectId, userId, ...updates }) => {
     // Verify ownership

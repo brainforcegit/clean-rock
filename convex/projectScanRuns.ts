@@ -12,37 +12,49 @@ const DATAFORSEO_CONFIG = {
 };
 
 // AI Engine configurations for DataForSEO
+// EXHAUSTIVE TESTING RESULTS (Documentation vs Reality):
+// - ChatGPT: ✅ DOCS + REALITY: Both web_search_country_iso_code AND web_search_city work perfectly
+// - Claude: ❌ DOCS LIE: ALL models fail (claude-3-5-sonnet-latest, claude-3-5-sonnet-20241022, claude-3-7-sonnet-latest, claude-sonnet-4-0)
+// - Gemini: ✅ DOCS + REALITY: Only basic web_search boolean (no country/city parameters)  
+// - Perplexity: ✅ DOCS + REALITY: web_search_country_iso_code works, excellent localized results!
 const AI_ENGINE_CONFIGS = {
   chatgpt: {
-    model_name: "gpt-4o-mini",
+    model_name: "gpt-4o-mini" as const,
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,
     force_web_search: true,
-    web_search_country_iso_code: "US",
-    web_search_city: "New York",
+    supportsCountry: true,
+    supportsCity: true,
   },
   claude: {
-    model_name: "claude-3-5-sonnet-latest",
+    model_name: "claude-3-5-sonnet-latest" as const, // Revert to stable model
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,
     force_web_search: true,
-    web_search_country_iso_code: "US",
+    // CONCLUSIVE: Claude models DO NOT support country/city parameters despite docs claiming they do
+    supportsCountry: false,
+    supportsCity: false,
   },
   gemini: {
-    model_name: "gemini-2.5-flash",
+    model_name: "gemini-2.5-flash" as const,
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,
+    supportsCountry: false,
+    supportsCity: false,
   },
   perplexity: {
-    model_name: "sonar-pro",
+    model_name: "sonar-pro" as const,
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,
+    // Confirmed working with country parameter, shows localized results
+    supportsCountry: true,
+    supportsCity: false,
   },
-} as const;
+};
 
 // Rate limiting configuration
 const RATE_LIMITS = {
@@ -398,14 +410,41 @@ export const processKeywordForEngine = internalAction({
   handler: async (ctx, { scanRunId, keyword, engine, projectName, totalOperations }) => {
     try {
       const aiEngine = engine as AIEngine;
-      const config = AI_ENGINE_CONFIGS[aiEngine];
       
-      // Build prompt for ranking analysis
+      // Get scan run and project details to access country/city settings
+      const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
+        runId: scanRunId,
+      });
+      if (!scanRunDetails) {
+        throw new Error("Scan run not found");
+      }
+
+      const project = await ctx.runQuery(internal.projects.getProjectInternal, {
+        projectId: scanRunDetails.projectId,
+      });
+      if (!project) {
+        throw new Error("Project not found");
+      }
+
+      // Get base config for API call (no region parameters needed since we use prompt-based localization)
+      const baseConfig = AI_ENGINE_CONFIGS[aiEngine];
+      const { supportsCountry, supportsCity, ...apiConfig } = baseConfig;
+      
+      // Build prompt for ranking analysis with location injection
       const currentYear = new Date().getFullYear();
-      const prompt = `Do a search for the top 20 companies/websites/apps/tools/services for "${keyword}" in ${currentYear}? Please provide a numbered list of companies. Make the company names/websites bolded so they appear bold.`;
+      let locationContext = "";
+      if (project.city && project.country) {
+        // Use both city and country
+        locationContext = ` in ${project.city}, ${project.country}`;
+      } else if (project.country) {
+        // Use country only
+        locationContext = ` in ${project.country}`;
+      }
+      
+      const prompt = `Do a search for the top 20 companies/websites/apps/tools/services/places/products for "${keyword}"${locationContext} in ${currentYear}. Please provide a numbered list of companies/places/services/products/tools etc based on the user's query. Make the company names/websites bolded so they appear bold.`;
 
       // Call DataForSEO API
-      const apiResponse = await callDataForSEOAPI(aiEngine, prompt, config);
+      const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);
       
       if (!apiResponse.success) {
         throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
@@ -416,14 +455,6 @@ export const processKeywordForEngine = internalAction({
       
       // Find project's rank in the results using LLM-based detection
       const rankResult = await findProjectRank(rankings, projectName);
-      
-      // Get scan run details for the mutation
-      const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
-        runId: scanRunId,
-      });
-      if (!scanRunDetails) {
-        throw new Error("Scan run not found");
-      }
 
       // Create keyword engine scan result - SIMPLE INSERT, NO MERGING
       const keywordEngineId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
@@ -610,7 +641,7 @@ const updateParentScanStatus = async (ctx: any, scanId: Id<"projectScans">) => {
 const callDataForSEOAPI = async (
   engine: AIEngine,
   prompt: string,
-  config: typeof AI_ENGINE_CONFIGS[AIEngine]
+  config: any
 ): Promise<{ success: boolean; data?: any; error?: string; cost?: number }> => {
   try {
     const enginePaths = {
@@ -912,6 +943,12 @@ export const populateTestModeData = internalMutation({
   handler: async (ctx, { scanRunId, keywords, projectName, totalOperations }) => {
     const now = Date.now();
     
+    // Get scan run details once at the beginning
+    const scanRunDetails = await ctx.db.get(scanRunId);
+    if (!scanRunDetails) {
+      throw new Error("Scan run not found");
+    }
+    
     // Sample company rankings that rotate based on keyword
     const sampleCompanies = [
       "OpenAI", "Anthropic", "Google", "Microsoft", "Meta",
@@ -922,6 +959,7 @@ export const populateTestModeData = internalMutation({
 
     const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
     let completedOperations = 0;
+    const keywordEngineIds: Id<"keywordEngineScans">[] = [];
 
     // Create keyword engine scan records for each keyword and engine
     for (let i = 0; i < keywords.length; i++) {
@@ -950,11 +988,11 @@ export const populateTestModeData = internalMutation({
           { title: "Technology Company Rankings", url: "https://example.com/rankings" }
         ];
 
-        // Insert the keyword engine scan record
-        await ctx.db.insert("keywordEngineScans", {
-          userId: (await ctx.db.get(scanRunId))!.userId,
-          projectId: (await ctx.db.get(scanRunId))!.projectId,
-          projectScanId: (await ctx.db.get(scanRunId))!.projectScanId,
+        // Direct database insert (since we're already in an internalMutation context)
+        const keywordEngineId = await ctx.db.insert("keywordEngineScans", {
+          userId: scanRunDetails.userId,
+          projectId: scanRunDetails.projectId,
+          projectScanId: scanRunDetails.projectScanId,
           projectScanRunId: scanRunId,
           keyword,
           engine,
@@ -967,6 +1005,9 @@ export const populateTestModeData = internalMutation({
           completedAt: now,
         });
 
+        // Add to scan run results array
+        keywordEngineIds.push(keywordEngineId);
+
         completedOperations++;
         
         // Update progress
@@ -977,11 +1018,12 @@ export const populateTestModeData = internalMutation({
       }
     }
 
-    // Mark scan run as completed
+    // Mark scan run as completed and update keywordEngineResults
     await ctx.db.patch(scanRunId, {
       status: "completed",
       progress: 100,
       completedAt: now,
+      keywordEngineResults: keywordEngineIds,
     });
 
     // Update parent scan status to completed

@@ -31,6 +31,8 @@ export const projectsTableFields = {
     description: v.string(), // Business description for LLM context
     keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
     testMode: v.optional(v.boolean()), // Whether this is a test mode project (uses sample data, no credits)
+    country: v.optional(v.string()), // Country name for prompt-based localization (e.g., "United States", "France")
+    city: v.optional(v.string()), // City name for prompt-based localization (e.g., "New York", "Paris")
     createdAt: v.number(), // Project creation timestamp
     updatedAt: v.number(), // Last modification timestamp
 }

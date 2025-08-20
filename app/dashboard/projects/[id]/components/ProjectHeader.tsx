@@ -11,11 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2, Zap, Share2 } from "lucide-react";
 import CreateScanForm from "./CreateScanForm";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
 import { toast } from "sonner";
+import { getAllCountries, getPopularCountries, getCountryDisplayName } from "../../../../lib/countries";
 
 import { Doc, Id } from "../../../../../convex/_generated/dataModel";
 
@@ -32,11 +34,20 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   
+  // Get country data
+  const popularCountries = getPopularCountries();
+  const allCountriesData = getAllCountries();
+  
+  // Remove popular countries from all countries list to avoid duplication
+  const otherCountries = allCountriesData.filter(countryName => !popularCountries.includes(countryName));
+  
   // Form state
   const [editForm, setEditForm] = useState({
     name: project.name || "",
     website: project.website || "",
     description: project.description || "",
+    country: project.country || "United States",
+    city: project.city || "New York",
   });
 
   const updateProject = useMutation(api.projects.updateProject);
@@ -54,6 +65,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         name: editForm.name.trim() || undefined,
         website: editForm.website.trim() || undefined,
         description: editForm.description.trim() || undefined,
+        country: editForm.country,
+        city: editForm.city.trim() || undefined,
       });
       
       toast.success("Project updated successfully!");
@@ -184,6 +197,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 name: project.name || "",
                 website: project.website || "",
                 description: project.description || "",
+                country: project.country || "United States",
+                city: project.city || "New York",
               });
               setIsEditOpen(true);
             }}
@@ -277,6 +292,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 name: project.name || "",
                 website: project.website || "",
                 description: project.description || "",
+                country: project.country || "United States",
+                city: project.city || "New York",
               });
               setIsEditOpen(true);
             }}
@@ -350,6 +367,78 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 placeholder="Brief description of your project"
                 rows={3}
               />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="countryCode" className="text-sm font-medium">
+                  Country <span className="text-primary">*</span>
+                </Label>
+                <Select value={editForm.country} onValueChange={(value) => setEditForm(prev => ({ ...prev, country: value }))}>
+                  <SelectTrigger className="h-9 text-sm font-light overflow-hidden">
+                    <SelectValue placeholder="Select country" className="truncate w-full">
+                      {editForm.country ? (
+                        <span className="truncate block w-full" title={getCountryDisplayName(editForm.country)}>
+                          {getCountryDisplayName(editForm.country)}
+                        </span>
+                      ) : (
+                        "Select country"
+                      )}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px] w-[var(--radix-select-trigger-width)] min-w-[200px] max-w-[400px]">
+                    {/* Popular countries first */}
+                    <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
+                    {popularCountries.map((countryName: string) => (
+                      <SelectItem 
+                        key={countryName} 
+                        value={countryName}
+                        className="truncate"
+                      >
+                        <span className="truncate" title={countryName}>
+                          {getCountryDisplayName(countryName)}
+                        </span>
+                      </SelectItem>
+                    ))}
+                    
+                    {/* Separator */}
+                    <div className="border-t my-1"></div>
+                    <div className="px-2 py-1 text-xs font-medium text-muted-foreground">All Countries</div>
+                    
+                    {/* All countries */}
+                    {otherCountries.map((countryName: string) => (
+                      <SelectItem 
+                        key={countryName} 
+                        value={countryName}
+                        className="truncate"
+                      >
+                        <span className="truncate" title={countryName}>
+                          {getCountryDisplayName(countryName)}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Country for region-specific AI search results
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="city" className="text-sm font-medium">
+                  City
+                </Label>
+                <Input
+                  id="city"
+                  placeholder="e.g., New York, London, Tokyo"
+                  value={editForm.city}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, city: e.target.value }))}
+                  className="h-9 text-sm font-light"
+                />
+                <p className="text-xs text-muted-foreground">
+                  City for localized search results (optional)
+                </p>
+              </div>
             </div>
             
             <div className="flex gap-3 pt-4">
