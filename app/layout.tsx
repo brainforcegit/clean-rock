@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "trackings.ai",
   description: "AI Search Engine ranking tracker for SEO agencies",
   icons: {
-    icon: '/icon.svg',
+    icon: '/favicon.ico',
   },
 };
 
