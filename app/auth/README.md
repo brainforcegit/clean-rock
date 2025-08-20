@@ -1,7 +1,7 @@
 # Authentication Feature Documentation
 
 ## Overview
-The Authentication feature provides secure email/password-based access to airank.so using JWT tokens. The system uses a hybrid architecture with BuildFast-core Django backend for authentication and Convex for real-time data.
+The Authentication feature provides secure email/password-based access to trackings.ai using JWT tokens. The system uses a hybrid architecture with BuildFast-core Django backend for authentication and Convex for real-time data.
 
 ## Current Implementation (January 2025)
 

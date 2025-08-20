@@ -1,7 +1,7 @@
 # Dashboard Feature Documentation
 
 ## Overview
-The dashboard is the main interface for airank.so, providing comprehensive AI search ranking tracking capabilities for SEO agencies managing multiple client brands.
+The dashboard is the main interface for trackings.ai, providing comprehensive AI search ranking tracking capabilities for SEO agencies managing multiple client brands.
 
 ## Architecture
 
@@ -26,7 +26,7 @@ dashboard/
 - **Quick Actions**: Direct access to run new scans and manage brands
 
 ### 🗂️ Sidebar Navigation
-- **Logo and Branding**: airank.so logo with clean typography
+- **Logo and Branding**: trackings.ai logo with clean typography
 - **Expandable Sections**: 
   - Brands (with "All Brands" and "Add Brand" sub-items)
   - Keywords (with "All Keywords" and "Upload CSV" sub-items)  

@@ -2,9 +2,11 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useScanFormatting } from "../logic/useScanFormatting";
+import { useScanOperations } from "../logic/useScanOperations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { ScanListItem } from "./scan-list/ScanListItem";
 import { UpcomingScanItem } from "./scan-list/UpcomingScanItem";
+import { toast } from "sonner";
 
 interface CompactScansListProps {
   scans: Array<{
@@ -23,9 +25,24 @@ interface CompactScansListProps {
 
 export default function CompactScansList({ scans, projectId }: CompactScansListProps) {
   const { sortScans, getUpcomingRuns } = useScanFormatting();
+  const { triggerExistingScan } = useScanOperations();
 
   const sortedScans = sortScans(scans);
   const upcomingRuns = getUpcomingRuns(scans);
+
+  const handleRetryScan = async (scanId: Id<"projectScans">) => {
+    try {
+      const result = await triggerExistingScan(scanId);
+      if (result.success) {
+        toast.success(result.message || "Scan retried successfully!");
+      } else {
+        toast.error(result.error || "Failed to retry scan");
+      }
+    } catch (error) {
+      toast.error("Failed to retry scan");
+      console.error("Retry scan error:", error);
+    }
+  };
 
   return (
     <Card>
@@ -67,7 +84,7 @@ export default function CompactScansList({ scans, projectId }: CompactScansListP
             )}
             <div className="space-y-2">
               {sortedScans.slice(0, 8).map((scan) => (
-                <ScanListItem key={scan._id} scan={scan} projectId={projectId} />
+                <ScanListItem key={scan._id} scan={scan} projectId={projectId} onRetry={handleRetryScan} />
               ))}
             </div>
           </div>

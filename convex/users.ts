@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { usersTableFields } from "./schema";
 
@@ -108,5 +108,59 @@ export const updateUserSubscriptionTier = mutation({
     });
     
     return { success: true, newTier: args.subscriptionTier };
+  },
+});
+
+// Internal function to check if user has sufficient credits
+export const checkUserCredits = internalQuery({
+  args: {
+    userId: v.id("users"),
+    creditsNeeded: v.number(),
+  },
+  handler: async (ctx, { userId, creditsNeeded }) => {
+    const user = await ctx.db.get(userId);
+    if (!user) {
+      return { hasCredits: false, error: "User not found" };
+    }
+
+    const availableCredits = user.currentCycleCreditsAvailable;
+    
+    return {
+      hasCredits: availableCredits >= creditsNeeded,
+      availableCredits,
+      creditsNeeded,
+    };
+  },
+});
+
+// Internal function to deduct credits from user account
+export const deductUserCredits = internalMutation({
+  args: {
+    userId: v.id("users"),
+    creditsToDeduct: v.number(),
+  },
+  handler: async (ctx, { userId, creditsToDeduct }) => {
+    const user = await ctx.db.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    if (user.currentCycleCreditsAvailable < creditsToDeduct) {
+      throw new Error("Insufficient credits");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(userId, {
+      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - creditsToDeduct,
+      currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + creditsToDeduct,
+      lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + creditsToDeduct,
+      updatedAt: now,
+    });
+
+    return {
+      success: true,
+      remainingCredits: user.currentCycleCreditsAvailable - creditsToDeduct,
+      creditsDeducted: creditsToDeduct,
+    };
   },
 });

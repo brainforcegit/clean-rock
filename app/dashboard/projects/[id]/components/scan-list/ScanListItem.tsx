@@ -24,9 +24,10 @@ interface ScanListItemProps {
     testMode?: boolean;
   };
   projectId: Id<"projects">;
+  onRetry?: (scanId: Id<"projectScans">) => void;
 }
 
-export function ScanListItem({ scan, projectId }: ScanListItemProps) {
+export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
   const user = useCurrentConvexUser();
   const { keywordResults } = useLiveScanData(scan._id, user?._id as Id<"users">);
   const { formatScanDescription, formatTimeAgo } = useScanFormatting();
@@ -37,7 +38,7 @@ export function ScanListItem({ scan, projectId }: ScanListItemProps) {
 
   const handleRetryClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // TODO: Add retry logic here
+    onRetry?.(scan._id);
   };
 
   return (

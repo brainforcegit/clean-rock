@@ -30,7 +30,7 @@ export default function Home() {
       <main className="max-w-4xl mx-auto text-center space-y-8">
         {/* Logo */}
         <div className="flex items-center justify-center mb-8">
-          <div className="text-3xl font-bold text-primary">airank.so</div>
+          <div className="text-3xl font-bold text-primary">trackings.ai</div>
         </div>
 
         {/* Hero Section */}

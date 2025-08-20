@@ -1,6 +1,6 @@
 # Scan Management System
 
-This directory contains the scan management functionality for airank.so, providing comprehensive AI search engine ranking tracking across ChatGPT, Claude, Gemini, and Perplexity.
+This directory contains the scan management functionality for trackings.ai, providing comprehensive AI search engine ranking tracking across ChatGPT, Claude, Gemini, and Perplexity.
 
 ## 🏗️ Architecture Overview
 

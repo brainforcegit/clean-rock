@@ -122,7 +122,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             <span className="inline-block animate-wave mr-2" style={{ transformOrigin: '70% 70%', animationDelay: '1s', animationFillMode: 'both' }}>👋</span>
-            Welcome to airank.so
+            Welcome to trackings.ai
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">AI Search Engine Ranking Tracker</p>
           <h1 className="text-3xl sm:text-4xl font-bold text-foreground mt-12">
@@ -146,7 +146,7 @@ export default function DashboardPage() {
             </Button>
             
             <CardHeader className="pb-4 sm:pb-6">
-              <CardTitle className="text-lg sm:text-xl">Get started with airank.so</CardTitle>
+              <CardTitle className="text-lg sm:text-xl">Get started with trackings.ai</CardTitle>
               <CardDescription className="text-sm sm:text-base">Complete these steps to start tracking AI search rankings</CardDescription>
               
               <div className="mt-2">
@@ -297,7 +297,7 @@ export default function DashboardPage() {
                   className="inline-flex items-center gap-1.5"
                   asChild
                 >
-                  <Link href="mailto:support@airank.so">
+                  <Link href="mailto:support@trackings.ai">
                     <MessageSquareText className="h-3.5 w-3.5" />
                     Contact Support
                   </Link>

@@ -154,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ 
           email, 
           password,
-          app_source: 'AIRANK'
+          app_source: 'TRACKINGS'
         }),
       });
 
@@ -201,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           first_name: '',
           last_name: '',
-          app_source: 'AIRANK'
+          app_source: 'TRACKINGS'
         }),
       });
 
@@ -247,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
         body: JSON.stringify({ 
           token: credentialResponse.credential,
-          app_source: 'AIRANK'
+          app_source: 'TRACKINGS'
         }),
       });
 

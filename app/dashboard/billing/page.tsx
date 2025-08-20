@@ -205,7 +205,7 @@ export default function BillingPage() {
 
   const copyCode = async () => {
     try {
-      await navigator.clipboard.writeText('AIRANK30');
+      await navigator.clipboard.writeText('TRACKINGS30');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -319,7 +319,7 @@ export default function BillingPage() {
                 onClick={copyCode}
                 className="flex items-center gap-1 bg-background/20 border border-background/30 rounded px-3 py-1 cursor-pointer hover:bg-background/30 transition-colors"
               >
-                <span className="font-mono font-bold text-sm">AIRANK30</span>
+                <span className="font-mono font-bold text-sm">TRACKINGS30</span>
                 {copied ? (
                   <Check className="h-3 w-3" />
                 ) : (
@@ -454,7 +454,7 @@ export default function BillingPage() {
       <div className="text-center mt-8 mb-4">
         <p className="text-sm text-muted-foreground">
           Need a custom solution? <a 
-            href="mailto:support@airank.so"
+            href="mailto:support@trackings.ai"
             className="text-primary hover:text-primary/80 underline"
           >
             Contact us

@@ -229,10 +229,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       <div className="hidden lg:block p-4 border-b">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 flex items-center justify-center">
-            <Image src="/icon.svg" alt="airank.so" width={32} height={32} className="w-8 h-8" />
+            <Image src="/icon.svg" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
-            <h1 className="text-lg font-light">airank.so</h1>
+            <h1 className="text-lg font-light">trackings.ai</h1>
             <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
           </div>
         </div>
@@ -242,10 +242,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       <div className="lg:hidden p-4 border-b">
         <div className="flex items-center gap-3">
           <div className="w-6 h-6 flex items-center justify-center">
-            <Image src="/icon.svg" alt="airank.so" width={24} height={24} className="w-6 h-6" />
+            <Image src="/icon.svg" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-base font-light">airank.so</h1>
+            <h1 className="text-base font-light">trackings.ai</h1>
             <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
           </div>
         </div>

@@ -1,6 +1,6 @@
-# Convex Backend Architecture - airank.so
+# Convex Backend Architecture - trackings.ai
 
-This folder contains the complete Convex backend implementation for airank.so, providing real-time AI search engine ranking tracking across ChatGPT, Claude, Gemini, and Perplexity.
+This folder contains the complete Convex backend implementation for trackings.ai, providing real-time AI search engine ranking tracking across ChatGPT, Claude, Gemini, and Perplexity.
 
 ## 🚀 Major Architecture Simplification (August 2025)
 

@@ -153,7 +153,7 @@ export function AuthForm() {
 
           {mode === 'signup' && (
             <div className="mt-4 text-[10px] font-light text-muted-foreground leading-relaxed">
-              This is a 30-day Free Trial of airank.so Platform. By clicking "Start free trial", 
+              This is a 30-day Free Trial of trackings.ai Platform. By clicking "Start free trial", 
               you agree to our terms and conditions.
             </div>
           )}

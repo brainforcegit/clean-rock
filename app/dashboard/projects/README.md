@@ -1,7 +1,7 @@
 # Projects Feature Documentation
 
 ## Overview
-The Projects feature is the core of airank.so, allowing SEO agencies to manage and track their clients' websites (projects) across AI search engines. Each project represents a website that the agency wants to monitor for AI search rankings.
+The Projects feature is the core of trackings.ai, allowing SEO agencies to manage and track their clients' websites (projects) across AI search engines. Each project represents a website that the agency wants to monitor for AI search rankings.
 
 ## Terminology
 - **Project**: A website that the SEO agency wants to track rankings for (e.g., their client's website)

@@ -5,7 +5,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./contexts/ThemeContext";
 
 export const metadata: Metadata = {
-  title: "airank.so",
+  title: "trackings.ai",
   description: "AI Search Engine ranking tracker for SEO agencies",
   icons: {
     icon: '/icon.svg',

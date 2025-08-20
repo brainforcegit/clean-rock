@@ -3,6 +3,7 @@ import { mutation, query, action, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { projectScanRunsTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
+import { CREDITS_PER_SCAN } from "./const";
 
 // DataForSEO API configuration
 const DATAFORSEO_CONFIG = {
@@ -262,20 +263,50 @@ export const processScanRun = internalAction({
         throw new Error("Scan run not found");
       }
 
-      // Initialize scan run as running
-      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgress, {
-        runId: scanRunId,
-        progress: 0,
-        status: "running",
-      });
-
-      // Get project details for context
+      // Get project details to check for test mode
       const project = await ctx.runQuery(internal.projects.getProjectInternal, {
         projectId: scanRun.projectId,
       });
       if (!project) {
         throw new Error("Project not found");
       }
+
+      // Check user credits before starting scan (skip for test mode projects)
+      if (!project.testMode) {
+        const creditsCheck = await ctx.runQuery(internal.users.checkUserCredits, {
+          userId: scanRun.userId,
+          creditsNeeded: CREDITS_PER_SCAN,
+        });
+
+        if (!creditsCheck.hasCredits) {
+          const errorMessage = `Insufficient credits. Need ${CREDITS_PER_SCAN} credits, have ${creditsCheck.availableCredits || 0}`;
+          
+          // Mark scan run as failed with error message
+          await ctx.runMutation(internal.projectScanRuns.updateScanRunProgress, {
+            runId: scanRunId,
+            progress: 0,
+            status: "failed",
+            errorMessage,
+            completedAt: Date.now(),
+          });
+
+          // Update parent scan status with error message
+          await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
+            scanId: scanRun.projectScanId,
+            status: "failed",
+          });
+
+          console.log(`Scan ${scanRunId} failed due to insufficient credits: ${errorMessage}`);
+          return; // Exit gracefully instead of throwing
+        }
+      }
+
+      // Initialize scan run as running
+      await ctx.runMutation(internal.projectScanRuns.updateScanRunProgress, {
+        runId: scanRunId,
+        progress: 0,
+        status: "running",
+      });
 
       // Get parent scan to get keywords
       const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
@@ -516,6 +547,21 @@ export const checkScanRunCompletion = internalMutation({
         progress: 100,
         completedAt: Date.now(),
       });
+
+      // Deduct credits for successful scan completion (skip for test mode projects)
+      const project = await ctx.db.get(scanRun.projectId);
+      if (project && !project.testMode) {
+        try {
+          await ctx.runMutation(internal.users.deductUserCredits, {
+            userId: scanRun.userId,
+            creditsToDeduct: CREDITS_PER_SCAN,
+          });
+          console.log(`Deducted ${CREDITS_PER_SCAN} credits from user ${scanRun.userId} for completed scan ${scanRunId}`);
+        } catch (creditError) {
+          console.error(`Failed to deduct credits for scan ${scanRunId}:`, creditError);
+          // Don't fail the scan completion if credit deduction fails
+        }
+      }
 
       // Update parent scan status - SIMPLIFIED
       await updateParentScanStatus(ctx, scanRun.projectScanId);

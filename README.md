@@ -1,10 +1,10 @@
-# airank.so
+# trackings.ai
 
 A comprehensive AI Search Engine ranking tracker designed for SEO agencies to monitor client brand visibility across major AI-powered search platforms.
 
 ## 🎯 Purpose & Vision
 
-airank.so addresses the critical shift in search behavior where 30-40% of search activity is moving to AI-driven engines. This platform enables SEO agencies to:
+trackings.ai addresses the critical shift in search behavior where 30-40% of search activity is moving to AI-driven engines. This platform enables SEO agencies to:
 
 - **Track AI Rankings**: Monitor how client brands rank across ChatGPT, Perplexity, Claude, and Gemini
 - **Manage Multiple Clients**: Centralized dashboard for agency workflow management
@@ -119,7 +119,7 @@ The AI search landscape represents a massive opportunity:
 
 ### 🎯 Competitive Advantages
 
-airank.so differentiates from existing AI tracking tools through:
+trackings.ai differentiates from existing AI tracking tools through:
 - **Agency-centric Design**: Built specifically for SEO agencies managing multiple clients
 - **Direct API Integration**: Leveraging DataForSEO's proven infrastructure for reliable data
 - **Transparent Architecture**: Open, modular codebase vs. black-box solutions
@@ -758,7 +758,7 @@ The DataForSEO integration is fully self-contained within the Convex backend and
 3. No database schema changes (uses existing tables)
 4. Zero downtime deployment capability
 
-This implementation provides a solid foundation for airank.so's core value proposition: comprehensive AI search engine ranking tracking at scale.
+This implementation provides a solid foundation for trackings.ai's core value proposition: comprehensive AI search engine ranking tracking at scale.
 
 ## 🌐 Environment Configuration & Deployment
 
@@ -820,7 +820,7 @@ NEXT_PUBLIC_BUILDFAST_API_URL=https://buildfastlabs.com
 
 ### Overview
 
-The `localrank-reference/` folder contains UI patterns, components, and design systems from LocalRank (a successful local SEO platform) that serve as inspiration and reference for airank.so's UI/UX development.
+The `localrank-reference/` folder contains UI patterns, components, and design systems from LocalRank (a successful local SEO platform) that serve as inspiration and reference for trackings.ai's UI/UX development.
 
 ### Purpose & Strategic Value
 
@@ -860,7 +860,7 @@ The `localrank-reference/` folder contains UI patterns, components, and design s
 
 #### 🎨 Adaptation Strategy
 - **Inspire, Don't Copy**: Extract patterns and principles rather than direct copying
-- **Brand Alignment**: Adapt LocalRank patterns to airank.so's AI search focus
+- **Brand Alignment**: Adapt LocalRank patterns to trackings.ai's AI search focus
 - **Component Evolution**: Use reference as starting point, then customize for our specific needs
 - **User Context**: Consider our agency users' specific AI ranking tracking workflows
 
@@ -897,7 +897,7 @@ localrank-reference/
 #### ⚠️ Important Considerations
 - **Code Reference Only**: These files are for inspiration, not direct implementation
 - **Incomplete Dependencies**: Reference code may have missing imports or dependencies
-- **Context Differences**: Adapt patterns to fit airank.so's AI search focus
+- **Context Differences**: Adapt patterns to fit trackings.ai's AI search focus
 - **Licensing Respect**: Use for inspiration and learning, not direct copying
 
 #### 📖 How to Use This Reference
@@ -916,13 +916,13 @@ The LocalRank reference has already contributed to significant UI improvements:
 
 ### Future Reference Usage
 
-As airank.so evolves, the LocalRank reference will continue to provide:
+As trackings.ai evolves, the LocalRank reference will continue to provide:
 - **Scaling Patterns**: How to organize features as the platform grows
 - **Advanced Workflows**: Complex multi-step processes for agency users
 - **Enterprise Features**: Team management, white-labeling, and client portals
 - **Monetization UX**: Proven patterns for subscription upgrades and billing
 
-This reference implementation represents a valuable asset for maintaining design quality and user experience excellence as airank.so continues to evolve and scale.
+This reference implementation represents a valuable asset for maintaining design quality and user experience excellence as trackings.ai continues to evolve and scale.
 
 ---
 

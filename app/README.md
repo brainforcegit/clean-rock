@@ -1,4 +1,4 @@
-# airank.so Frontend Application
+# trackings.ai Frontend Application
 
 The main Next.js application directory containing all frontend components, pages, and client-side logic for the AI search ranking tracker.
 
