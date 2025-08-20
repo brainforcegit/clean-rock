@@ -287,18 +287,24 @@ export default function NewProjectPage() {
     <div className="p-6 space-y-6">
       {/* No Credits Banner */}
       {user && user.currentCycleCreditsAvailable === 0 && !form.testMode && (
-        <div className="p-4 rounded-md no-credits-banner">
-          <div className="flex flex-row items-center justify-start gap-3">
-            <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0 no-credits-icon" />
-            <div className="flex-1">
-              <h3 className="text-md font-medium">No credits remaining</h3>
-              <p className="text-sm mt-0">
-                You don't have any credits in your account. Enable Test Mode to create projects with sample data, or 
-                <Button variant="outline" className="px-2 h-6 text-sm rounded-xl mx-2" onClick={() => router.push('/dashboard/billing')}>
-                  upgrade your plan
-                </Button>
-              </p>
+        <div className="rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h3 className="font-medium text-orange-900 dark:text-orange-100">No credits remaining</h3>
+                <p className="text-sm text-orange-700 dark:text-orange-300">Enable Test Mode or upgrade to create projects</p>
+              </div>
             </div>
+            <Button 
+              size="sm"
+              className="bg-orange-600 hover:bg-orange-700 text-white dark:bg-orange-500 dark:hover:bg-orange-600"
+              onClick={() => router.push('/dashboard/billing')}
+            >
+              Upgrade Plan
+            </Button>
           </div>
         </div>
       )}
@@ -617,7 +623,7 @@ export default function NewProjectPage() {
             </Button>
             <Button
               type="submit"
-              disabled={isLoading || !form.name || isFetchingMetadata}
+              disabled={isLoading || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
               className="h-9 text-sm font-light"
             >
               {isLoading ? (
@@ -677,24 +683,6 @@ export default function NewProjectPage() {
             </CardContent>
           </Card>
 
-          {form.name && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-light">What's Next?</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-2">
-                  <p className="text-sm font-light text-muted-foreground">After creating this project:</p>
-                  <ul className="text-sm font-light space-y-1 text-muted-foreground">
-                    <li>• Run your first scan to establish baseline rankings</li>
-                    <li>• Set up recurring scans for continuous monitoring</li>
-                    <li>• Upload additional keywords via CSV</li>
-                    <li>• Track competitor performance</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
 
