@@ -286,18 +286,18 @@ export default function BillingPage() {
   return (
     <>
       {/* Full-width Discount Ticker Banner - Top of page */}
-      <div className="w-full promo-banner py-4 border-b">
+      <div className="w-full promo-banner py-3 border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
             <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 animate-pulse" />
+            <Sparkles className="h-4 w-4 animate-pulse" />
             <span className="text-sm font-medium">
               🎉 <strong>Limited Time Offer:</strong> 30% off your first 3 months!
             </span>
-            <Sparkles className="h-5 w-5 animate-pulse" />
+            <Sparkles className="h-4 w-4 animate-pulse" />
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
             {/* Countdown Timer */}
             <div className="flex items-center gap-1 text-xs font-mono promo-banner-timer rounded px-2 py-1">
               <span>⏰</span>
@@ -336,6 +336,10 @@ export default function BillingPage() {
       <div className="mb-4 text-center flex flex-col justify-center items-center max-w-4xl mx-auto relative">
         <h1 className="text-2xl md:text-3xl font-bold mb-3 md:mt-0 mt-10 text-foreground">Choose Your Plan</h1>
         
+        <p className="text-muted-foreground text-sm md:text-base mb-6 md:mb-8 text-center">
+          <span className="text-foreground font-bold">Track AI rankings or money back · 90-day guarantee</span>
+        </p>
+        
         {/* Monthly/Yearly Toggle */}
         <div className="flex justify-center mb-6">
           <div className="flex gap-2 p-1 bg-muted rounded-lg">
@@ -368,10 +372,6 @@ export default function BillingPage() {
             </Button>
           </div>
         </div>
-        
-        <p className="text-muted-foreground text-sm md:text-base mb-6 md:mb-8 text-center">
-          <span className="text-foreground font-bold">Track AI rankings or money back · 90-day guarantee</span>
-        </p>
       </div>
 
       {/* Pricing Plans */}

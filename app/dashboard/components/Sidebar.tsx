@@ -254,7 +254,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
           <Button className="w-full" size="sm">
             <Plus className="h-4 w-4 mr-2" />
-            Create New Project
+            Create New Scan
           </Button>
         </Link>
       </div>
