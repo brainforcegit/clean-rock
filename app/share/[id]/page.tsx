@@ -97,14 +97,14 @@ export default function ShareProjectPage() {
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <CardTitle className="text-2xl font-light mb-2">{project.name}</CardTitle>
-                <p className="text-muted-foreground text-sm mb-3">{project.description}</p>
+                <CardTitle className="text-2xl font-light mb-0">{project.name}</CardTitle>
+                <p className="text-muted-foreground text-sm mb-0">{project.description}</p>
                 {project.website && (
                   <a 
                     href={project.website} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="text-sm text-primary hover:underline"
+                    className="text-sm text-white hover:underline"
                   >
                     {project.website}
                   </a>
