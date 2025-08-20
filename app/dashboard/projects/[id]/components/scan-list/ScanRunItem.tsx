@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RotateCcw, ExternalLink, AlertCircle, CheckCircle, Loader2, Clock } from "lucide-react";
+import { RotateCcw, ExternalLink, Zap } from "lucide-react";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 import { ScanStatusBadge } from "./ScanStatusBadge";
 import { ScanTypeBadge } from "./ScanTypeBadge";
+import { ScanAverageDisplay } from "./ScanAverageDisplay";
+import { useQuery } from "convex/react";
+import { api } from "../../../../../../convex/_generated/api";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRouter } from "next/navigation";
 
 interface ScanRunItemProps {
@@ -35,12 +38,32 @@ interface ScanRunItemProps {
 export function ScanRunItem({ scanRun, projectId, onRetry }: ScanRunItemProps) {
   const [isRetrying, setIsRetrying] = useState(false);
   const router = useRouter();
+  const user = useCurrentConvexUser();
 
   if (!scanRun.parentScan) {
     return null; // Skip if no parent scan data
   }
 
   const { parentScan } = scanRun;
+
+  // Fetch keyword results for this specific scan run (only for completed scans)
+  const keywordResults = useQuery(
+    api.keywordEngineScans.getConsolidatedKeywordResults,
+    user?._id && scanRun.status === "completed" ? { 
+      scanRunId: scanRun._id,
+      userId: user._id 
+    } : "skip"
+  );
+
+  // Transform keyword results for ScanAverageDisplay
+  const transformedKeywordResults = keywordResults?.map(result => ({
+    averageRank: result.engines ? 
+      Object.values(result.engines).reduce((acc, engine) => {
+        if (engine?.projectRank) acc.push(engine.projectRank);
+        return acc;
+      }, [] as number[]).reduce((sum, rank, _, arr) => sum + rank / arr.length, 0) || null
+      : null
+  })) || [];
   
   // Format scan run description
   const getScanDescription = () => {
@@ -91,71 +114,86 @@ export function ScanRunItem({ scanRun, projectId, onRetry }: ScanRunItemProps) {
   };
 
   const handleViewResults = () => {
-    // Navigate to the parent scan configuration, not the run
-    router.push(`/dashboard/projects/${projectId}/scans/${scanRun.projectScanId}`);
+    // Navigate to specific scan run details
+    router.push(`/dashboard/projects/${projectId}/scans/${scanRun.projectScanId}/runs/${scanRun._id}`);
+  };
+
+  const handleScanClick = () => {
+    // Navigate to specific scan run details
+    router.push(`/dashboard/projects/${projectId}/scans/${scanRun.projectScanId}/runs/${scanRun._id}`);
   };
 
   return (
-    <Card className="p-3 hover:bg-muted/30 transition-colors border-l-2 border-l-transparent hover:border-l-primary/20">
-      <div className="flex items-center justify-between">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-sm font-medium truncate">{getScanDescription()}</span>
-            <ScanTypeBadge type={parentScan.type} interval={parentScan.recurringInterval} />
-            {parentScan.testMode && (
-              <Badge variant="outline" className="text-xs">Test</Badge>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{parentScan.keywords.length} keywords</span>
-            <span>{getTimeInfo()}</span>
-            {scanRun.status === "running" && scanRun.progress && (
-              <span>{scanRun.progress}% complete</span>
-            )}
-          </div>
-          
-          {scanRun.status === "failed" && scanRun.errorMessage && (
-            <div className="mt-1 text-xs text-destructive flex items-center gap-1">
-              <AlertCircle className="h-3 w-3" />
-              <span className="truncate">{scanRun.errorMessage}</span>
+    <div 
+      className="p-3 rounded-lg bg-muted/20 hover:bg-gradient-to-br hover:from-muted/30 hover:to-muted/50 border border-border/30 hover:border-border/60 transition-all duration-200 cursor-pointer group hover:shadow-sm"
+      onClick={handleScanClick}
+    >
+      <div className="space-y-3">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <p className="text-sm font-medium text-foreground">
+              {getScanDescription()}
+            </p>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+              <span>{parentScan.keywords.length} keywords</span>
+              <span>{getTimeInfo()}</span>
+              {scanRun.status === "running" && scanRun.progress && (
+                <span>{scanRun.progress}% complete</span>
+              )}
             </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 ml-3">
-          <ScanStatusBadge status={scanRun.status} progress={scanRun.progress} />
+          </div>
           
-          {scanRun.status === "completed" && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={handleViewResults}
-              className="text-xs h-7 px-2"
-            >
-              <ExternalLink className="h-3 w-3 mr-1" />
-              View
-            </Button>
+          <div className="text-right ml-4">
+            <ScanAverageDisplay 
+              status={scanRun.status}
+              keywordResults={transformedKeywordResults}
+              errorMessage={scanRun.errorMessage}
+            />
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2 flex-wrap">
+          <ScanStatusBadge status={scanRun.status} progress={scanRun.progress} />
+          <ScanTypeBadge type={parentScan.type} interval={parentScan.recurringInterval} />
+          
+          {parentScan.testMode && (
+            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+              <Zap className="h-3 w-3" />
+              Test
+            </Badge>
+          )}
+          
+          {scanRun.status === "running" && (
+            <div className="text-xs text-muted-foreground flex items-center gap-1">
+              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              Processing...
+            </div>
           )}
           
           {scanRun.status === "failed" && onRetry && (
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={handleRetry}
+              className="h-6 text-xs px-2 text-red-600 hover:text-red-700"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRetry();
+              }}
               disabled={isRetrying}
-              className="text-xs h-7 px-2"
             >
-              {isRetrying ? (
-                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              ) : (
-                <RotateCcw className="h-3 w-3 mr-1" />
-              )}
+              <RotateCcw className="h-3 w-3 mr-1" />
               Retry
             </Button>
           )}
         </div>
+
+        {/* Error Message Display */}
+        {scanRun.status === "failed" && scanRun.errorMessage && (
+          <div className="mt-2 text-xs text-red-600 dark:text-red-400">
+            <strong>Error:</strong> {scanRun.errorMessage}
+          </div>
+        )}
       </div>
-    </Card>
+    </div>
   );
 }
