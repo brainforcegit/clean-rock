@@ -56,6 +56,7 @@ export const createUserFromDjango = mutation({
       djangoUserId: args.djangoUserId,
       email: args.email,
       subscriptionTier: "free", // Default tier
+      subscriptionInterval: "annual", // Default to annual
       subscriptionStatus: "active", // Default status
       currentCycleCreditsAvailable: 1000, // Default credits for free tier
       currentCycleCreditsConsumed: 0,
@@ -65,5 +66,47 @@ export const createUserFromDjango = mutation({
     });
     
     return userId;
+  },
+});
+
+// Update user subscription tier - for testing billing flow
+export const updateUserSubscriptionTier = mutation({
+  args: {
+    djangoUserId: usersTableFields.djangoUserId,
+    subscriptionTier: v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise")),
+    subscriptionInterval: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
+  },
+  handler: async (ctx, args) => {
+    // Find user by Django ID (our authentication system)
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", args.djangoUserId))
+      .first();
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Update subscription tier and related fields
+    const now = Date.now();
+    let creditsForTier = 1000; // Default free tier credits
+    
+    // Set credits based on tier
+    if (args.subscriptionTier === "pro") {
+      creditsForTier = 5500;
+    } else if (args.subscriptionTier === "enterprise") {
+      creditsForTier = 69000;
+    }
+
+    await ctx.db.patch(user._id, {
+      subscriptionTier: args.subscriptionTier,
+      subscriptionInterval: args.subscriptionInterval,
+      subscriptionStatus: "active",
+      currentCycleCreditsAvailable: creditsForTier,
+      currentCycleCreditsConsumed: 0, // Reset consumed credits
+      updatedAt: now,
+    });
+    
+    return { success: true, newTier: args.subscriptionTier };
   },
 });
