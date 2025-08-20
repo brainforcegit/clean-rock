@@ -18,13 +18,13 @@
     --secondary-foreground: 0 0% 90%;
     --muted: 235 10% 12%;
     --muted-foreground: 0 0% 65%;
-    --accent: 267 85% 45%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 0 0% 95%;
+    --accent-foreground: 0 0% 9%;
     --destructive: 0 63% 31%;
     --destructive-foreground: 0 0% 100%;
     --border: 235 8% 18%;
     --input: 235 10% 12%;
-    --ring: 267 85% 45%;
+    --ring: 0 0% 95%;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
@@ -37,7 +37,7 @@
     --sidebar-accent: 235 10% 12%;
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 235 8% 18%;
-    --sidebar-ring: 267 85% 45%;
+    --sidebar-ring: 0 0% 95%;
     --verification-bg: 0 0% 10%;
     --verification-text: 158 64% 52%;
     --verification-border: 0 0% 20%;
@@ -397,7 +397,7 @@ body {
 
   /* Promotional/Discount banner styling */
   .promo-banner {
-    background-color: hsl(var(--accent));
+    background-color: hsl(267 85% 45%);
     color: white;
   }
   
@@ -408,13 +408,13 @@ body {
   
   .promo-banner .promo-banner-code {
     background-color: rgba(255, 255, 255, 0.9);
-    color: hsl(var(--accent));
+    color: hsl(267 85% 45%);
     border: 1px solid rgba(255, 255, 255, 0.3);
   }
   
   /* Light mode promo banner */
   .light .promo-banner {
-    background-color: hsl(var(--accent));
+    background-color: hsl(267 85% 40%);
     color: white;
   }
   
@@ -425,7 +425,7 @@ body {
   
   .light .promo-banner .promo-banner-code {
     background-color: rgba(255, 255, 255, 0.95);
-    color: hsl(var(--accent));
+    color: hsl(267 85% 40%);
     border: 1px solid rgba(255, 255, 255, 0.4);
   }
 
