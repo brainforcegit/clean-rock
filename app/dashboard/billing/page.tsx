@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useDjangoUserId } from '../../store/djangoUserIdStore';
+import Link from 'next/link';
+import Image from 'next/image';
 
 type PlanType = {
   product_name: string;
@@ -287,6 +289,16 @@ export default function BillingPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
+      
+      {/* Top Navigation */}
+      <div className="flex items-center gap-3 mb-6">
+        <Link href="/dashboard" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          <div className="w-8 h-8 flex items-center justify-center">
+            <Image src="/icon.svg" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
+          </div>
+          <h1 className="text-lg font-light text-foreground">trackings.ai</h1>
+        </Link>
+      </div>
       
       {/* Discount Ticker Banner */}
       <div className="w-full bg-accent/80 text-accent-foreground py-3 mb-8 rounded-lg shadow-lg border border-accent/50">
