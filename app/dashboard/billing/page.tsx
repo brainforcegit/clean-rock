@@ -343,33 +343,33 @@ export default function BillingPage() {
         {/* Monthly/Yearly Toggle */}
         <div className="flex justify-center mb-6">
           <div className="flex gap-2 p-1 bg-muted rounded-lg">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIntervalState('monthly')}
-              className={`transition-all duration-200 ${
-                interval === 'monthly' 
-                  ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-              }`}
-            >
-              Monthly
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIntervalState('annual')}
-              className={`transition-all duration-200 relative ${
-                interval === 'annual' 
-                  ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90' 
-                  : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-              }`}
-            >
-              Yearly
-              <Badge variant="secondary" className="ml-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs">
-                2 Months Free
-              </Badge>
-            </Button>
+<Button
+  variant="ghost"
+  size="sm"
+  onClick={() => setIntervalState('annual')}
+  className={`transition-all duration-200 relative ${
+    interval === 'annual'
+      ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90'
+      : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+  }`}
+>
+  Yearly
+  <Badge variant="secondary" className="ml-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs">
+    2 Months Free
+  </Badge>
+</Button>
+<Button
+  variant="ghost"
+  size="sm"
+  onClick={() => setIntervalState('monthly')}
+  className={`transition-all duration-200 ${
+    interval === 'monthly'
+      ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90'
+      : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+  }`}
+>
+  Monthly
+</Button>
           </div>
         </div>
       </div>
