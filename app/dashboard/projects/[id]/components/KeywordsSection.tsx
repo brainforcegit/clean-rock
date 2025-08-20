@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Edit3, Upload, AlertCircle } from "lucide-react";
+import { Edit3, Upload, AlertCircle, Clock } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import KeywordsTable from "./KeywordsTable";
 import { useProjectData } from "../logic/useProjectData";
@@ -36,7 +36,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   );
   
   // Get ranking data from consolidated hook
-  const { keywordDataWithRankings } = useProjectData(projectId);
+  const { keywordDataWithRankings, lastScanDate } = useProjectData(projectId);
   
   // Still need the mutations from useProjectKeywords
   const { 
@@ -178,9 +178,17 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-4">
-            <CardTitle className="text-lg font-light whitespace-nowrap">
-              Project Keywords ({transformedKeywords.length})
-            </CardTitle>
+            <div className="flex flex-col gap-2">
+              <CardTitle className="text-lg font-light whitespace-nowrap">
+                Project Keywords ({transformedKeywords.length})
+              </CardTitle>
+              {isShareMode && lastScanDate && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="h-4 w-4" />
+                  <span>Last scan: {lastScanDate}</span>
+                </div>
+              )}
+            </div>
             <div className="flex gap-2 shrink-0">
               {!isOverviewMode && !isShareMode && (
                 <>
