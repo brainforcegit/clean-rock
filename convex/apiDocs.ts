@@ -4,13 +4,45 @@ import { httpAction } from "./_generated/server";
  * HTTP Action to serve OpenAPI/Swagger documentation
  * GET /api/docs
  */
-export const getApiDocs = httpAction(async (ctx, request) => {
+export const getApiDocs = httpAction(async () => {
   const openApiSpec = {
     openapi: "3.0.0",
     info: {
       title: "LLM Tracker User API",
       version: "1.0.0",
-      description: "API endpoints for managing user subscriptions, credits, and retrieving user information",
+      description: `API endpoints for managing user subscriptions, credits, and retrieving user information.
+
+## Setup Requirements
+
+For HTTP actions to work, ensure your Convex project has:
+
+1. **HTTP Router Setup** (convex/http.ts):
+\`\`\`typescript
+import { httpRouter } from "convex/server";
+import { updateUserSubscription, getUserInfo } from "./userApi";
+
+const http = httpRouter();
+http.route({
+  path: "/api/user/update-subscription",
+  method: "POST",
+  handler: updateUserSubscription,
+});
+http.route({
+  path: "/api/user/info", 
+  method: "GET",
+  handler: getUserInfo,
+});
+export default http;
+\`\`\`
+
+2. **Deploy Functions**: Run \`npx convex dev\` to enable HTTP actions
+
+## Troubleshooting
+
+**"This Convex deployment does not have HTTP actions enabled"**
+- Ensure convex/http.ts exists with proper routing
+- Run npx convex dev to deploy  
+- Check for TypeScript errors preventing deployment`,
       contact: {
         name: "API Support",
         url: "https://trackings.ai"
@@ -18,7 +50,7 @@ export const getApiDocs = httpAction(async (ctx, request) => {
     },
     servers: [
       {
-        url: "https://your-convex-site.convex.site",
+        url: "https://small-salmon-942.convex.site",
         description: "Production server"
       }
     ],
@@ -69,9 +101,9 @@ export const getApiDocs = httpAction(async (ctx, request) => {
                 },
                 examples: {
                   fullUpdate: {
-                    summary: "Full subscription update",
+                    summary: "Full subscription update (tested)",
                     value: {
-                      djangoUserId: "user_123456",
+                      djangoUserId: "test_user_123",
                       currentCycleCreditsAvailable: 5500,
                       subscriptionTier: "pro",
                       subscriptionInterval: "monthly",
@@ -79,10 +111,10 @@ export const getApiDocs = httpAction(async (ctx, request) => {
                     }
                   },
                   creditsOnly: {
-                    summary: "Update credits only",
+                    summary: "Update credits only (tested)",
                     value: {
-                      djangoUserId: "user_123456",
-                      currentCycleCreditsAvailable: 1000
+                      djangoUserId: "test_user_123",
+                      currentCycleCreditsAvailable: 2000
                     }
                   }
                 }
@@ -162,7 +194,7 @@ export const getApiDocs = httpAction(async (ctx, request) => {
                 type: "string"
               },
               description: "The Django user ID from your auth system",
-              example: "user_123456"
+              example: "test_user_123"
             }
           ],
           responses: {
@@ -327,7 +359,7 @@ export const getApiDocs = httpAction(async (ctx, request) => {
  * HTTP Action to serve Swagger UI for API documentation
  * GET /api/docs/ui
  */
-export const getSwaggerUI = httpAction(async (ctx, request) => {
+export const getSwaggerUI = httpAction(async () => {
   const swaggerHTML = `
 <!DOCTYPE html>
 <html lang="en">

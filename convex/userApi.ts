@@ -2,14 +2,42 @@ import { httpAction } from "./_generated/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
 
-// Validation schemas for input
-const updateSubscriptionSchema = v.object({
-  djangoUserId: v.string(),
-  currentCycleCreditsAvailable: v.optional(v.number()),
-  subscriptionTier: v.optional(v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise"))),
-  subscriptionInterval: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
-  subscriptionStatus: v.optional(v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired"))),
-});
+// Helper function to validate update subscription input
+const validateUpdateSubscriptionInput = (input: any) => {
+  if (!input || typeof input !== 'object') {
+    return { isValid: false, error: "Request body must be a JSON object" };
+  }
+  
+  if (!input.djangoUserId || typeof input.djangoUserId !== 'string') {
+    return { isValid: false, error: "djangoUserId is required and must be a string" };
+  }
+  
+  if (input.currentCycleCreditsAvailable !== undefined) {
+    if (typeof input.currentCycleCreditsAvailable !== 'number' || input.currentCycleCreditsAvailable < 0) {
+      return { isValid: false, error: "currentCycleCreditsAvailable must be a non-negative number" };
+    }
+  }
+  
+  if (input.subscriptionTier !== undefined) {
+    if (!["free", "pro", "enterprise"].includes(input.subscriptionTier)) {
+      return { isValid: false, error: "subscriptionTier must be 'free', 'pro', or 'enterprise'" };
+    }
+  }
+  
+  if (input.subscriptionInterval !== undefined) {
+    if (!["monthly", "annual"].includes(input.subscriptionInterval)) {
+      return { isValid: false, error: "subscriptionInterval must be 'monthly' or 'annual'" };
+    }
+  }
+  
+  if (input.subscriptionStatus !== undefined) {
+    if (!["active", "cancelled", "expired"].includes(input.subscriptionStatus)) {
+      return { isValid: false, error: "subscriptionStatus must be 'active', 'cancelled', or 'expired'" };
+    }
+  }
+  
+  return { isValid: true, data: input };
+};
 
 // Helper function to format error responses
 const formatErrorResponse = (message: string, statusCode: number = 400, details?: string) => {
@@ -35,17 +63,6 @@ const formatSuccessResponse = (data: any, message?: string) => {
   });
 };
 
-// Helper function to validate input against schema
-const validateInput = (input: any, schema: any) => {
-  try {
-    return { isValid: true, data: schema.parse(input) };
-  } catch (error) {
-    return { 
-      isValid: false, 
-      error: error instanceof Error ? error.message : "Invalid input format"
-    };
-  }
-};
 
 /**
  * HTTP Action to update user credits, plan, and subscription interval
@@ -119,9 +136,9 @@ export const updateUserSubscription = httpAction(async (ctx, request) => {
     }
 
     // Validate input structure
-    const validation = validateInput(requestBody, updateSubscriptionSchema);
+    const validation = validateUpdateSubscriptionInput(requestBody);
     if (!validation.isValid) {
-      return formatErrorResponse("Invalid input format", 400, validation.error);
+      return formatErrorResponse(validation.error || "Invalid input", 400);
     }
 
     const { djangoUserId, currentCycleCreditsAvailable, subscriptionTier, subscriptionInterval, subscriptionStatus } = validation.data;
