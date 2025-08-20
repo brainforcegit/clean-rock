@@ -140,11 +140,11 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
         ref={buttonRef}
         variant="ghost"
         size="sm"
-        className="h-6 w-6 p-0 hover:bg-muted"
+        className="h-6 w-6 p-0 bg-white/20 hover:bg-white/70 text-white hover:text-black cursor-pointer"
         title={`View historical trend for "${keyword}"`}
         onClick={() => setIsOpen(!isOpen)}
       >
-        <TrendingUp className="h-3 w-3 text-muted-foreground" />
+        <TrendingUp className="h-3 w-3" />
       </Button>
 
       {isOpen && (
@@ -152,7 +152,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
           ref={tooltipRef}
           className="fixed z-50 w-96 bg-background border border-border rounded-lg shadow-xl"
           style={{
-            top: position.top,
+            top: position.top + 48,
             left: position.left,
           }}
         >
@@ -231,25 +231,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
                           <p className="text-xs text-muted-foreground">lowest rank</p>
                         </div>
                       </div>
-                      
-                      {keywordMetrics && (calculations.currentScanAverage || calculations.previousScanAverage) && (
-                        <div className="grid grid-cols-2 gap-3 mt-2">
-                          <div className="text-center p-2 bg-muted/10 rounded">
-                            <p className="text-xs text-muted-foreground">Previous Scan</p>
-                            <p className="text-sm font-medium text-blue-600">
-                              {calculations.previousScanAverage ? `#${Math.round(calculations.previousScanAverage * 10) / 10}` : '—'}
-                            </p>
-                            <p className="text-xs text-muted-foreground">baseline</p>
-                          </div>
-                          <div className="text-center p-2 bg-muted/10 rounded">
-                            <p className="text-xs text-muted-foreground">Current Scan</p>
-                            <p className="text-sm font-medium text-orange-600">
-                              {calculations.currentScanAverage ? `#${Math.round(calculations.currentScanAverage * 10) / 10}` : '—'}
-                            </p>
-                            <p className="text-xs text-muted-foreground">latest</p>
-                          </div>
-                        </div>
-                      )}
+                     
                     </>
                   )}
 

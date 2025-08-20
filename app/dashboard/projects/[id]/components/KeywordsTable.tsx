@@ -99,7 +99,7 @@ export default function KeywordsTable({
               
               return (
                 <TableRow key={item.id || index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
-                  <TableCell className="font-medium">
+                  <TableCell className="font-medium flex justify-start items-center">
                     <div className="flex items-center gap-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
