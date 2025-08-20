@@ -51,9 +51,6 @@ export function CreditCardComponent() {
             <span className="font-medium">{creditsUsed} / {totalCredits}</span>
           </div>
           <Progress value={progressPercentage} className="h-2" />
-          <p className="text-xs text-muted-foreground">
-            {creditsAvailable} credits remaining this cycle
-          </p>
         </div>
 
         {/* CTA Button */}

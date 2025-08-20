@@ -36,7 +36,7 @@ export default function Home() {
         {/* Hero Section */}
         <div className="space-y-6">
           <h1 className="text-5xl font-bold tracking-tight">
-            AI Search Rankings,
+            Rankings,
             <span className="text-primary block">Simplified</span>
           </h1>
           

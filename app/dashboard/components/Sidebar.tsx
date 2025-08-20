@@ -233,7 +233,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           </div>
           <div>
             <h1 className="text-lg font-light">trackings.ai</h1>
-            <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
           </div>
         </div>
       </div>
@@ -246,7 +245,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           </div>
           <div>
             <h1 className="text-base font-light">trackings.ai</h1>
-            <p className="text-xs text-muted-foreground font-light">AI Search Ranking</p>
           </div>
         </div>
       </div>
