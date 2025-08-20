@@ -71,11 +71,11 @@ export default function ShareProjectPage() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Test Mode Banner */}
         {project.testMode && (
-          <div className="relative rounded-lg border border-amber-500/80 bg-gradient-to-r from-amber-500/30 via-orange-500/30 to-amber-600/30 backdrop-blur-sm overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-200/10 via-transparent to-amber-900/10 pointer-events-none"></div>
+          <div className="relative rounded-lg border border-primary/80 bg-gradient-to-r from-primary/30 via-accent/30 to-primary/40 backdrop-blur-sm overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/20 pointer-events-none"></div>
             <div className="relative p-4">
               <div className="flex items-center justify-center">
-                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm">
+                <Badge variant="outline" className="test-mode">
                   ✨ Test Mode Project - Sample Data
                 </Badge>
               </div>
@@ -104,7 +104,7 @@ export default function ShareProjectPage() {
                     href={project.website} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="text-sm text-white hover:underline"
+                    className="text-sm dark:text-white underline hover:underline"
                   >
                     {project.website}
                   </a>

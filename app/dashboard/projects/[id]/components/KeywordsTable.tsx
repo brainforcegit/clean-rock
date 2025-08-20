@@ -58,8 +58,8 @@ export default function KeywordsTable({
   const getChangeIndicator = (change: number) => {
     // In ranking context: negative change = improvement (lower rank number is better)  
     // But for display, we want to show positive numbers as good and negative as bad
-    if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "text-emerald-500", text: `${Math.abs(change)}` }; // Improvement - show as positive
-    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "text-rose-500", text: `+${change}` }; // Decline
+    if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "status-positive", text: `${Math.abs(change)}` }; // Improvement - show as positive
+    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "status-negative", text: `+${change}` }; // Decline
     return { icon: null, color: "text-muted-foreground", text: "—" };
   };
 
@@ -105,7 +105,7 @@ export default function KeywordsTable({
                         <TooltipTrigger asChild>
                           <button
                             onClick={() => openDrawer(item.keyword)}
-                            className="text-left hover:text-orange-500 transition-colors cursor-pointer flex-1"
+                            className="text-left hover-accent transition-colors cursor-pointer flex-1"
                           >
                             {item.keyword}
                           </button>

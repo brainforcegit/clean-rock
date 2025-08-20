@@ -54,7 +54,7 @@ export function ScanAverageDisplay({ status, keywordResults, errorMessage }: Sca
     
     return (
       <div className="text-right">
-        <p className="text-xs text-red-600">{errorType}</p>
+        <p className="text-xs status-negative">{errorType}</p>
         <p className="text-sm text-muted-foreground">—</p>
       </div>
     );

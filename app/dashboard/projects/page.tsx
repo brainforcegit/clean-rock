@@ -55,7 +55,7 @@ export default function ProjectsPage() {
             Manage and track your client projects
           </p>
         </div>
-        <Button asChild variant="accent" className="h-9 text-sm font-light">
+        <Button asChild className="h-9 text-sm font-light">
           <Link href="/dashboard/projects/new">
             <Plus className="h-4 w-4 mr-2" />
             Add Project
@@ -78,7 +78,7 @@ export default function ProjectsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredProjects.map((project) => (
           <Link key={project._id} href={`/dashboard/projects/${project._id}`}>
-            <Card className="cursor-pointer transition-all hover:shadow-md hover:bg-accent/5 h-full flex flex-col">
+            <Card className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30 h-full flex flex-col">
               <CardHeader className="pb-3">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -105,7 +105,7 @@ export default function ProjectsPage() {
                     {project.testMode ? (
                       <Badge 
                         variant="outline" 
-                        className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm shrink-0 flex items-center gap-1"
+                        className="text-xs font-light test-mode shrink-0 flex items-center gap-1"
                       >
                         <Zap className="h-3 w-3" />
                         Test Mode
@@ -113,7 +113,7 @@ export default function ProjectsPage() {
                     ) : (
                       <Badge 
                         variant="outline" 
-                        className="text-xs font-light bg-green-500/10 text-green-600 border-green-500/20 shrink-0"
+                        className="text-xs font-light status-completed shrink-0"
                       >
                         active
                       </Badge>
@@ -168,7 +168,7 @@ export default function ProjectsPage() {
           <p className="text-sm text-muted-foreground font-light mb-4">
             {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first project'}
           </p>
-          <Button asChild variant="accent" className="h-9 text-sm font-light">
+          <Button asChild className="h-9 text-sm font-light">
             <Link href="/dashboard/projects/new">
               <Plus className="h-4 w-4 mr-2" />
               Add Project

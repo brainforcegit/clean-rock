@@ -148,7 +148,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm shrink-0 flex items-center gap-1"
+                  className="text-xs font-light test-mode shrink-0 flex items-center gap-1"
                 >
                   <Zap className="h-3 w-3" />
                   Test
@@ -245,7 +245,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-sm font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1"
+                  className="text-sm font-light test-mode flex items-center gap-1"
                 >
                   <Zap className="h-4 w-4" />
                   Test Mode
@@ -304,7 +304,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           {!project.testMode && (
             <Button 
               variant="accent" 
-              className="h-9 text-sm font-light"
+              className="h-9 text-sm font-light text-primary-foreground"
               onClick={() => setIsCreateScanOpen(true)}
               disabled={!user?._id}
             >

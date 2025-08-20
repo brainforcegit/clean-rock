@@ -226,16 +226,16 @@ export default function DashboardPage() {
             href="/dashboard/projects/new" 
             className="block h-full"
           >
-            <Card className="border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
+            <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
               <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center h-full">
-                <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-orange-600/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-orange-600/30 transition-colors">
-                  <Zap className="h-5 w-5 sm:h-7 sm:w-7 text-orange-400" />
+                <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-primary/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-primary/30 transition-colors">
+                  <Zap className="h-5 w-5 sm:h-7 sm:w-7 text-primary" />
                 </div>
                 <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-foreground">Create New Project</h3>
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
                   Set up a new client project and start tracking their AI search visibility across all major platforms.
                 </p>
-                <Button className="bg-orange-600 hover:bg-orange-700 text-white w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
+                <Button variant="3d-enhanced" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
                   Create Project
                   <ArrowUpRight className="h-4 w-4" />
                 </Button>
@@ -252,16 +252,16 @@ export default function DashboardPage() {
             href="/dashboard/projects" 
             className="block h-full"
           >
-            <Card className="border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
+            <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
               <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center h-full">
-                <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-green-600/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-green-600/30 transition-colors">
-                  <BarChart3 className="h-5 w-5 sm:h-7 sm:w-7 text-green-400" />
+                <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-accent/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-accent/30 transition-colors">
+                  <BarChart3 className="h-5 w-5 sm:h-7 sm:w-7 text-accent" />
                 </div>
                 <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-foreground">Track AI Rankings</h3>
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
                   Monitor your existing projects and rankings across ChatGPT, Perplexity, Claude, and Gemini search results.
                 </p>
-                <Button className="bg-green-600 hover:bg-green-700 text-white w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
+                <Button variant="3d-enhanced" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
                   Track Rankings
                   <ArrowUpRight className="h-4 w-4" />
                 </Button>

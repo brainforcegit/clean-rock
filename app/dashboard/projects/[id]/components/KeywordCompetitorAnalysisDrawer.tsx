@@ -36,9 +36,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
   const getRankTrend = (rank: number | null) => {
     if (!rank) return null;
-    if (rank <= 3) return <TrendingUp className="h-3 w-3 text-green-500" />;
-    if (rank <= 7) return <Minus className="h-3 w-3 text-yellow-500" />;
-    return <TrendingDown className="h-3 w-3 text-red-500" />;
+    if (rank <= 3) return <TrendingUp className="h-3 w-3 status-positive" />;
+    if (rank <= 7) return <Minus className="h-3 w-3 status-warning" />;
+    return <TrendingDown className="h-3 w-3 status-negative" />;
   };
 
   return (

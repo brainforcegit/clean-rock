@@ -229,19 +229,19 @@ export default function ScanDetailPage() {
   
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "completed": return "bg-green-500/10 text-green-600 border-green-500/20";
-      case "running": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
-      case "failed": return "bg-red-500/10 text-red-600 border-red-500/20";
-      case "scheduled": return "bg-yellow-500/10 text-yellow-600 border-yellow-500/20";
-      case "pending": return "bg-gray-500/10 text-gray-600 border-gray-500/20";
+      case "completed": return "status-completed";
+      case "running": return "status-running";
+      case "failed": return "status-failed";
+      case "scheduled": return "status-scheduled";
+      case "pending": return "status-pending";
       default: return "bg-muted text-muted-foreground";
     }
   };
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case "recurring": return "bg-purple-500/10 text-purple-600 border-purple-500/20";
-      case "one-time": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+      case "recurring": return "type-recurring";
+      case "one-time": return "type-one-time";
       default: return "bg-muted text-muted-foreground";
     }
   };
@@ -260,8 +260,8 @@ export default function ScanDetailPage() {
   };
 
   const getPositionChangeColor = (change: number) => {
-    if (change > 0) return "text-emerald-500";
-    if (change < 0) return "text-rose-500";
+    if (change > 0) return "status-positive";
+    if (change < 0) return "status-negative";
     return "text-muted-foreground";
   };
 
@@ -296,7 +296,7 @@ export default function ScanDetailPage() {
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1">
+                <Badge variant="outline" className="text-xs font-light test-mode flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
@@ -333,7 +333,7 @@ export default function ScanDetailPage() {
             
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-xs flex-1 text-red-600 hover:text-red-700">
+                <Button variant="outline" size="sm" className="h-8 text-xs flex-1 text-destructive hover:text-destructive">
                   <Trash2 className="h-3 w-3 mr-1" />
                   Delete
                 </Button>
@@ -350,7 +350,7 @@ export default function ScanDetailPage() {
                   <AlertDialogAction
                     onClick={handleDeleteScan}
                     disabled={isDeleting}
-                    className="bg-red-600 hover:bg-red-700"
+                    className="bg-destructive hover:bg-destructive/90"
                   >
                     {isDeleting ? (
                       <>
@@ -384,7 +384,7 @@ export default function ScanDetailPage() {
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1">
+                <Badge variant="outline" className="text-xs font-light test-mode flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
@@ -416,7 +416,7 @@ export default function ScanDetailPage() {
             
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-red-600 hover:text-red-700">
+                <Button variant="outline" size="sm" className="h-8 text-destructive hover:text-destructive">
                   <Trash2 className="h-4 w-4 mr-1" />
                   Delete
                 </Button>
@@ -433,7 +433,7 @@ export default function ScanDetailPage() {
                   <AlertDialogAction
                     onClick={handleDeleteScan}
                     disabled={isDeleting}
-                    className="bg-red-600 hover:bg-red-700"
+                    className="bg-destructive hover:bg-destructive/90"
                   >
                     {isDeleting ? (
                       <>
@@ -487,9 +487,9 @@ export default function ScanDetailPage() {
 
       {/* Error Message Display for Failed Scans */}
       {(latestRun?.status === "failed" || scan.status === "failed") && (
-        <Card className="border-red-500/20 bg-red-500/5">
+        <Card className="status-failed">
           <CardContent className="p-4">
-            <div className="text-sm text-red-700 dark:text-red-400">
+            <div className="text-sm">
               <strong>Scan Failed:</strong> {latestRun?.errorMessage || "No error message available"}
             </div>
           </CardContent>

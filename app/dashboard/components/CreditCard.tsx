@@ -19,21 +19,18 @@ export function CreditCardComponent() {
   const progressPercentage = totalCredits > 0 ? (creditsUsed / totalCredits) * 100 : 0;
   
   const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
-  const tierName = convexUser.subscriptionTier === "pro" ? "Pro" : 
-                   convexUser.subscriptionTier === "enterprise" ? "Enterprise" : "Free";
 
   return (
-    <Card className="border-border bg-card py-0">
-      <CardContent className="p-3 pb-0 space-y-2">
+    <Card className="rounded-2xl border border-accent/50 bg-gradient-to-br from-accent/10 to-muted/5 shadow-lg shadow-accent/10 hover:shadow-md transition-shadow duration-200">
+      <CardContent className="p-4 py-3 space-y-3">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex items-start justify-start">
+          <div className="flex items-center">
             <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
               <CreditCard className="h-4 w-4 text-primary" />
             </div>
             <div>
               <p className="text-sm font-medium">Credits</p>
-              <p className="text-xs text-muted-foreground">{tierName} Plan</p>
             </div>
           </div>
           {isFreeTier && (
@@ -57,7 +54,6 @@ export function CreditCardComponent() {
         {isFreeTier ? (
           <Link href="/dashboard/billing" className="block">
             <Button size="sm" className="w-full">
-              <ArrowUpRight className="h-3 w-3 mr-1" />
               Upgrade Plan
             </Button>
           </Link>

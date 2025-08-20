@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play, Zap } from "lucide-react";
+import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play, Zap, AlertCircle } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
@@ -285,6 +285,30 @@ export default function NewProjectPage() {
 
   return (
     <div className="p-6 space-y-6">
+      {/* No Credits Banner */}
+      {user && user.currentCycleCreditsAvailable === 0 && !form.testMode && (
+        <div className="rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h3 className="font-medium text-orange-900 dark:text-orange-100">No credits remaining</h3>
+                <p className="text-sm text-orange-700 dark:text-orange-300">Enable Test Mode or upgrade to create projects</p>
+              </div>
+            </div>
+            <Button 
+              size="sm"
+              className="bg-orange-600 hover:bg-orange-700 text-white dark:bg-orange-500 dark:hover:bg-orange-600"
+              onClick={() => router.push('/dashboard/billing')}
+            >
+              Upgrade Plan
+            </Button>
+          </div>
+        </div>
+      )}
+      
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button 
@@ -303,24 +327,23 @@ export default function NewProjectPage() {
           </div>
         </div>
         
-        <div className="flex flex-col items-end">
-          <div className="flex items-center space-x-2 p-3 rounded-lg bg-card border-2 border-border shadow-sm">
-            <Switch
-              id="testModeToggle"
-              checked={form.testMode}
-              onCheckedChange={handleTestModeToggle}
-              className="data-[state=checked]:bg-white data-[state=unchecked]:bg-muted-foreground/30"
-            />
-            <Label 
-              htmlFor="testModeToggle" 
-              className={`text-sm font-medium ${form.testMode ? "text-white" : "text-foreground"}`}
-            >
-              <Zap className="h-4 w-4 inline mr-1" />
-              Test Mode
-            </Label>
-          </div>
+          <div className="flex flex-col items-end">
+            <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm test-mode-toggle ${form.testMode ? 'active' : ''}`}>
+              <Switch
+                id="testModeToggle"
+                checked={form.testMode}
+                onCheckedChange={handleTestModeToggle}
+              />
+              <Label 
+                htmlFor="testModeToggle" 
+                className="text-sm font-medium test-mode-toggle-label"
+              >
+                <Zap className="h-4 w-4 inline mr-1 test-mode-toggle-icon" />
+                Test Mode
+              </Label>
+            </div>
           {form.testMode && (
-            <span className="text-xs text-orange-600 dark:text-orange-400 mt-1 font-medium">
+            <span className="text-xs mt-1 font-medium test-mode-text-primary">
               (Sample data, no credits used)
             </span>
           )}
@@ -331,13 +354,13 @@ export default function NewProjectPage() {
         <div className="lg:col-span-2">
           <form onSubmit={handleSubmit} className="space-y-6">
           {form.testMode && (
-            <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
+            <div className="mb-4 p-3 rounded-md test-mode-banner">
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+                <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
-                <span className="text-sm text-orange-900 dark:text-white">Using Ahrefs sample data - no credits will be used for scans</span>
+                <span className="text-sm">Using Ahrefs sample data - no credits will be used for scans</span>
               </div>
             </div>
           )}
@@ -600,8 +623,8 @@ export default function NewProjectPage() {
             </Button>
             <Button
               type="submit"
-              variant="accent"
-              disabled={isLoading || !form.name || isFetchingMetadata}
+              variant="3d-enhanced"
+              disabled={isLoading || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
               className="h-9 text-sm font-light"
             >
               {isLoading ? (
@@ -661,24 +684,6 @@ export default function NewProjectPage() {
             </CardContent>
           </Card>
 
-          {form.name && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-light">What's Next?</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-2">
-                  <p className="text-sm font-light text-muted-foreground">After creating this project:</p>
-                  <ul className="text-sm font-light space-y-1 text-muted-foreground">
-                    <li>• Run your first scan to establish baseline rankings</li>
-                    <li>• Set up recurring scans for continuous monitoring</li>
-                    <li>• Upload additional keywords via CSV</li>
-                    <li>• Track competitor performance</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
 
@@ -690,13 +695,13 @@ export default function NewProjectPage() {
           </DialogHeader>
           <div className="space-y-6">
             {/* Test Mode Notification */}
-            <div className="p-3 bg-orange-50 border border-orange-200 rounded-md dark:bg-orange-950 dark:border-orange-800">
+            <div className="p-3 rounded-md test-mode-banner">
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+                <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
-                <span className="text-sm text-orange-900 dark:text-white">Demo scan - no real data or credits used</span>
+                <span className="text-sm">Demo scan - no real data or credits used</span>
               </div>
             </div>
 
@@ -766,7 +771,6 @@ export default function NewProjectPage() {
                 onClick={handleTestScanDemo}
                 disabled={isLoading}
                 className="flex-1"
-                variant="accent"
               >
                 {isLoading ? (
                   <>

@@ -85,31 +85,31 @@ const SidebarItemComponent = memo(({
         <Link 
           href={item.href}
           onClick={onLinkClick}
-          className={cn(
-            "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-all duration-200",
-            isActive 
-              ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-lg text-white" 
-              : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-md"
-          )}
+            className={cn(
+              "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light transition-all duration-200",
+              isActive 
+                ? "sidebar-item-selected" 
+                : "text-muted-foreground hover:text-foreground sidebar-item-hover"
+            )}
         >
           <item.icon className="h-4 w-4" />
           <span className="flex-1">{item.title}</span>
           {item.badge && (
             <Badge 
               variant="secondary" 
-              className="h-5 text-[10px] font-light bg-muted/50 text-muted-foreground"
+              className="h-5 text-[10px] font-light"
             >
               {item.badge}
             </Badge>
           )}
         </Link>
         {hasChildren && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => toggleExpanded(item.href)}
-            className="h-8 w-8 p-0 hover:bg-accent/30"
-          >
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => toggleExpanded(item.href)}
+              className="h-8 w-8 p-0 hover:bg-primary/10"
+            >
             {isExpanded ? (
               <ChevronDown className="h-3 w-3" />
             ) : (
@@ -139,12 +139,12 @@ const SidebarItemComponent = memo(({
                     key={project._id}
                     href={project.href}
                     onClick={onLinkClick}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-2 text-xs font-light rounded-md transition-all duration-200",
-                      pathname === project.href
-                        ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-md text-white"
-                        : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-sm"
-                    )}
+                      className={cn(
+                        "flex items-center gap-2 px-3 py-2 text-xs font-light transition-all duration-200",
+                        pathname === project.href
+                          ? "sidebar-item-selected"
+                          : "text-muted-foreground hover:text-foreground sidebar-item-hover"
+                      )}
                   >
                     <FolderOpen className="h-3 w-3" />
                     {project.name}
@@ -252,9 +252,9 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       {/* CTA Button */}
       <div className="p-3 pb-2">
         <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
-          <Button className="w-full" size="sm">
+          <Button variant="3d" className="w-full" size="sm">
             <Plus className="h-4 w-4 mr-2" />
-            Create New Project
+            Create New Scan
           </Button>
         </Link>
       </div>
@@ -291,8 +291,8 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             className={cn(
               "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-all duration-200",
               pathname === item.href
-                ? "bg-gradient-to-r from-primary/40 via-primary/30 to-primary/40 border border-primary/50 shadow-lg text-white"
-                : "text-white/90 hover:text-white hover:bg-white/10 hover:shadow-md"
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "text-muted-foreground hover:text-foreground hover:bg-primary/10 hover:shadow-sm"
             )}
           >
             <item.icon className="h-4 w-4" />
