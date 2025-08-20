@@ -21,19 +21,19 @@ interface KeywordHistoricalChartProps {
 const chartConfig = {
   chatgpt: {
     label: "ChatGPT",
-    color: "hsl(var(--primary))",
+    color: "#fb6f92",
   },
   perplexity: {
     label: "Perplexity", 
-    color: "hsl(var(--secondary))",
+    color: "#4ade80",
   },
   claude: {
     label: "Claude",
-    color: "hsl(var(--accent))",
+    color: "#f97316",
   },
   gemini: {
     label: "Gemini",
-    color: "hsl(var(--muted-foreground))",
+    color: "#8b5cf6",
   },
 };
 
@@ -315,7 +315,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
               </div>
               
                   <p className="text-xs text-muted-foreground text-center">
-                    Trends across {chartData.length} scans • Lower on chart = better rank
+                    Trends across {chartData.length} scans • Higher on chart = better rank
                   </p>
                 </>
               )}
