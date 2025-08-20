@@ -623,6 +623,7 @@ export default function NewProjectPage() {
             </Button>
             <Button
               type="submit"
+              variant="3d-enhanced"
               disabled={isLoading || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
               className="h-9 text-sm font-light"
             >

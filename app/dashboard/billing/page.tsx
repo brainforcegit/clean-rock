@@ -429,7 +429,7 @@ export default function BillingPage() {
                       }
                     }}
                     disabled={isCurrentPlan || isGrantingPlan} 
-                    variant={isCurrentPlan ? "outline" : "default"} 
+                    variant={isCurrentPlan ? "outline" : "3d-enhanced"} 
                     className="w-full mt-2 py-2 sm:py-3 shadow-md"
                   >
                     {isCurrentPlan ? "Current Plan" : isGrantingPlan ? "Processing..." : "Subscribe"}
