@@ -20,10 +20,11 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 
 interface KeywordsSectionProps {
   isOverviewMode?: boolean;
+  isShareMode?: boolean;
 }
 
 
-export default function KeywordsSection({ isOverviewMode = false }: KeywordsSectionProps) {
+export default function KeywordsSection({ isOverviewMode = false, isShareMode = false }: KeywordsSectionProps) {
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();
@@ -181,7 +182,7 @@ export default function KeywordsSection({ isOverviewMode = false }: KeywordsSect
               Project Keywords ({transformedKeywords.length})
             </CardTitle>
             <div className="flex gap-2 shrink-0">
-              {!isOverviewMode && (
+              {!isOverviewMode && !isShareMode && (
                 <>
                   <Dialog open={editingKeywords} onOpenChange={setEditingKeywords}>
                     <DialogTrigger asChild>

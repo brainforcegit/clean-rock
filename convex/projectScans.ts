@@ -86,6 +86,20 @@ export const getProjectScanInternal = internalQuery({
   },
 });
 
+// Public function for share access (no auth check)
+export const getPublicProjectScans = query({
+  args: {
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, { projectId }): Promise<Doc<"projectScans">[]> => {
+    return await ctx.db
+      .query("projectScans")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .order("desc")
+      .collect();
+  },
+});
+
 // Update scan status
 export const updateScanStatus = mutation({
   args: {

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2, Zap } from "lucide-react";
+import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2, Zap, Share2 } from "lucide-react";
 import CreateScanForm from "./CreateScanForm";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
@@ -93,6 +93,12 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     }
   };
 
+  const handleShareProject = () => {
+    const shareUrl = `${window.location.origin}/share/${project._id}`;
+    navigator.clipboard.writeText(shareUrl);
+    toast.success("Share link copied to clipboard!");
+  };
+
   return (
     <div className="space-y-4">
       {/* Back Button - Above content */}
@@ -160,6 +166,15 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         )}
         
         <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="h-8 text-xs font-light"
+            onClick={handleShareProject}
+          >
+            <Share2 className="h-3 w-3 mr-1" />
+            Share
+          </Button>
           <Button 
             variant="outline" 
             size="sm"
@@ -244,6 +259,15 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="h-9 text-sm font-light"
+            onClick={handleShareProject}
+          >
+            <Share2 className="h-4 w-4 mr-2" />
+            Share
+          </Button>
           <Button 
             variant="outline" 
             size="sm"

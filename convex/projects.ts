@@ -41,6 +41,14 @@ export const getProjectInternal = internalQuery({
   },
 });
 
+// Public function for share access (no auth check)
+export const getPublicProject = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, { projectId }): Promise<Doc<"projects"> | null> => {
+    return await ctx.db.get(projectId);
+  },
+});
+
 // Create a new project
 export const createProject = mutation({
   args: {
