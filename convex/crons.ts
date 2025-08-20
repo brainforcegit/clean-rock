@@ -7,7 +7,7 @@ const crons = cronJobs();
 // Recurring scan management - runs every hour
 crons.cron(
   "processRecurringScans",
-  "0 * * * *", // Every hour at minute 0
+  "* * * * *", // Every minute for testing (TEMPORARY)
   internal.crons.processRecurringScansAction
 );
 

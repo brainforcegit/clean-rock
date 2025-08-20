@@ -31,9 +31,15 @@ export default function ProjectDetailPage() {
     user?._id ? { projectId, userId: user._id } : "skip"
   );
 
-  // Fetch project scans for the compact list
+  // Fetch project scans for upcoming scheduled scans
   const scans = useQuery(
     api.projectScans.getProjectScans,
+    user?._id ? { projectId, userId: user._id } : "skip"
+  );
+
+  // Fetch project scan runs for recent activity
+  const scanRuns = useQuery(
+    api.projectScanRuns.getProjectScanRuns,
     user?._id ? { projectId, userId: user._id } : "skip"
   );
 
@@ -121,9 +127,10 @@ export default function ProjectDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: Compact Scans List (2/3 width) */}
           <div className="lg:col-span-2">
-            {scans ? (
+            {scans && scanRuns ? (
               <CompactScansList 
                 scans={scans}
+                scanRuns={scanRuns}
                 projectId={projectId}
               />
             ) : (

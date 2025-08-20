@@ -1,11 +1,8 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Zap } from "lucide-react";
-import { useScanFormatting } from "../../logic/useScanFormatting";
+import { Zap, Clock, History } from "lucide-react";
 import { Id } from "../../../../../../convex/_generated/dataModel";
-import { ScanStatusBadge } from "./ScanStatusBadge";
-import { ScanTypeBadge } from "./ScanTypeBadge";
 
 interface UpcomingScanItemProps {
   scan: {
@@ -15,15 +12,27 @@ interface UpcomingScanItemProps {
     recurringInterval?: "daily" | "weekly" | "monthly";
     nextRunAt: number;
     testMode?: boolean;
+    runs?: Id<"projectScanRuns">[];
   };
   projectId: Id<"projects">;
 }
 
 export function UpcomingScanItem({ scan, projectId }: UpcomingScanItemProps) {
-  const { formatUpcomingTime } = useScanFormatting();
-  
   const keywordCount = scan.keywords?.length || 0;
-  const timeText = formatUpcomingTime(scan.nextRunAt);
+  const previousRunsCount = scan.runs?.length || 0;
+  
+  // Calculate time until next run
+  const getTimeUntilNextRun = () => {
+    const now = Date.now();
+    const timeDiff = scan.nextRunAt - now;
+    const hoursDiff = Math.round(timeDiff / (1000 * 60 * 60));
+    const daysDiff = Math.round(hoursDiff / 24);
+    
+    if (hoursDiff < 1) return "Less than 1 hour";
+    if (hoursDiff < 24) return `${hoursDiff} hours`;
+    if (daysDiff === 1) return "1 day";
+    return `${daysDiff} days`;
+  };
 
   const handleClick = () => {
     window.location.href = `/dashboard/projects/${projectId}/scans/${scan._id}`;
@@ -38,28 +47,49 @@ export function UpcomingScanItem({ scan, projectId }: UpcomingScanItemProps) {
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <p className="text-sm font-medium text-foreground">
-              Recurring {scan.recurringInterval} scan • {keywordCount} keywords
+              {scan.recurringInterval?.charAt(0).toUpperCase()}{scan.recurringInterval?.slice(1)} recurring scan
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {timeText}
-            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs text-muted-foreground">{keywordCount} keywords</span>
+              {previousRunsCount > 0 && (
+                <>
+                  <span className="text-xs text-muted-foreground">•</span>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <History className="h-3 w-3" />
+                    {previousRunsCount} previous runs
+                  </span>
+                </>
+              )}
+            </div>
           </div>
           
           <div className="text-right ml-4">
-            <p className="text-xs text-muted-foreground">Next Run</p>
-            <p className="text-sm text-muted-foreground">Scheduled</p>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+              <Clock className="h-3 w-3" />
+              Next in {getTimeUntilNextRun()}
+            </div>
+            <Badge variant="outline" className="text-xs">
+              Scheduled
+            </Badge>
           </div>
         </div>
         
         <div className="flex items-center gap-2 flex-wrap">
-          <ScanStatusBadge status="scheduled" />
-          <ScanTypeBadge type={scan.type} recurringInterval={scan.recurringInterval} />
+          <Badge variant="secondary" className="text-xs">
+            {scan.recurringInterval} schedule
+          </Badge>
           
           {scan.testMode && (
             <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />
-              Test
+              Test Mode
             </Badge>
+          )}
+          
+          {previousRunsCount > 0 && (
+            <span className="text-xs text-muted-foreground">
+              Click to view run history
+            </span>
           )}
         </div>
       </div>

@@ -6,6 +6,7 @@ import { useScanOperations } from "../logic/useScanOperations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { ScanListItem } from "./scan-list/ScanListItem";
+import { ScanRunItem } from "./scan-list/ScanRunItem";
 import { UpcomingScanItem } from "./scan-list/UpcomingScanItem";
 import { toast } from "sonner";
 
@@ -21,16 +22,48 @@ interface CompactScansListProps {
     lastRunCompletedAt?: number;
     testMode?: boolean;
   }>;
+  scanRuns: Array<{
+    _id: Id<"projectScanRuns">;
+    projectScanId: Id<"projectScans">;
+    runNumber: number;
+    status: "completed" | "running" | "failed" | "pending";
+    startedAt: number;
+    completedAt?: number;
+    progress?: number;
+    errorMessage?: string;
+  }>;
   projectId: Id<"projects">;
 }
 
-export default function CompactScansList({ scans, projectId }: CompactScansListProps) {
+export default function CompactScansList({ scans, scanRuns, projectId }: CompactScansListProps) {
   const { sortScans, getUpcomingRuns } = useScanFormatting();
   const { triggerExistingScan, createAndTriggerScan, deleteScan } = useScanOperations();
   const user = useCurrentConvexUser();
 
-  const sortedScans = sortScans(scans);
+  // Use scan configurations for upcoming runs
   const upcomingRuns = getUpcomingRuns(scans);
+  
+  // Process scan runs for recent activity
+  const enrichedScanRuns = scanRuns.map(run => {
+    const parentScan = scans.find(scan => scan._id === run.projectScanId);
+    return {
+      ...run,
+      parentScan
+    };
+  }).filter(run => run.parentScan); // Only include runs with valid parent scans
+  
+  // Sort scan runs by most recent first
+  const sortedScanRuns = enrichedScanRuns.sort((a, b) => {
+    // Prioritize by status: running > completed > failed > pending
+    const statusOrder = { running: 0, completed: 1, failed: 2, pending: 3 };
+    const aOrder = statusOrder[a.status as keyof typeof statusOrder] ?? 4;
+    const bOrder = statusOrder[b.status as keyof typeof statusOrder] ?? 4;
+    
+    if (aOrder !== bOrder) return aOrder - bOrder;
+    
+    // Then by time (most recent first)
+    return (b.completedAt || b.startedAt) - (a.completedAt || a.startedAt);
+  });
 
   const handleRetryScan = async (scanId: Id<"projectScans">, scanType: "recurring" | "one-time") => {
     try {
@@ -101,11 +134,11 @@ export default function CompactScansList({ scans, projectId }: CompactScansListP
           </div>
         )}
 
-        {/* Recent Scans Section */}
-        {sortedScans.length === 0 ? (
+        {/* Recent Activity Section - Show Scan Runs */}
+        {sortedScanRuns.length === 0 ? (
           <div className="text-center py-8">
             <div className="text-muted-foreground space-y-2">
-              <p className="text-sm font-light">No scans yet</p>
+              <p className="text-sm font-light">No scan runs yet</p>
               <p className="text-xs">Create your first scan to start tracking rankings</p>
             </div>
           </div>
@@ -117,8 +150,13 @@ export default function CompactScansList({ scans, projectId }: CompactScansListP
               </h4>
             )}
             <div className="space-y-2">
-              {sortedScans.slice(0, 8).map((scan) => (
-                <ScanListItem key={scan._id} scan={scan} projectId={projectId} onRetry={handleRetryScan} />
+              {sortedScanRuns.slice(0, 8).map((scanRun) => (
+                <ScanRunItem 
+                  key={scanRun._id} 
+                  scanRun={scanRun} 
+                  projectId={projectId} 
+                  onRetry={handleRetryScan} 
+                />
               ))}
             </div>
           </div>

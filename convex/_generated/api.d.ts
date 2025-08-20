@@ -13,6 +13,7 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as apiDocs from "../apiDocs.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
 import type * as debugEngines from "../debugEngines.js";
@@ -20,6 +21,7 @@ import type * as keywordEngineScans from "../keywordEngineScans.js";
 import type * as projectScanRuns from "../projectScanRuns.js";
 import type * as projectScans from "../projectScans.js";
 import type * as projects from "../projects.js";
+import type * as userApi from "../userApi.js";
 import type * as users from "../users.js";
 
 /**
@@ -31,6 +33,7 @@ import type * as users from "../users.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  apiDocs: typeof apiDocs;
   const: typeof const_;
   crons: typeof crons;
   debugEngines: typeof debugEngines;
@@ -38,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   projectScanRuns: typeof projectScanRuns;
   projectScans: typeof projectScans;
   projects: typeof projects;
+  userApi: typeof userApi;
   users: typeof users;
 }>;
 export declare const api: FilterApi<

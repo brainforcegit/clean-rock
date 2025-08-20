@@ -164,3 +164,48 @@ export const deductUserCredits = internalMutation({
     };
   },
 });
+
+// Update user subscription - for API endpoint use
+export const updateUserSubscription = mutation({
+  args: {
+    djangoUserId: usersTableFields.djangoUserId,
+    currentCycleCreditsAvailable: v.optional(usersTableFields.currentCycleCreditsAvailable),
+    subscriptionTier: v.optional(usersTableFields.subscriptionTier),
+    subscriptionInterval: v.optional(usersTableFields.subscriptionInterval),
+    subscriptionStatus: v.optional(usersTableFields.subscriptionStatus),
+  },
+  handler: async (ctx, args) => {
+    // Find user by Django ID
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", args.djangoUserId))
+      .first();
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Build update object with only provided fields
+    const updateFields: any = {
+      updatedAt: Date.now(),
+    };
+
+    if (args.currentCycleCreditsAvailable !== undefined) {
+      updateFields.currentCycleCreditsAvailable = args.currentCycleCreditsAvailable;
+    }
+    if (args.subscriptionTier !== undefined) {
+      updateFields.subscriptionTier = args.subscriptionTier;
+    }
+    if (args.subscriptionInterval !== undefined) {
+      updateFields.subscriptionInterval = args.subscriptionInterval;
+    }
+    if (args.subscriptionStatus !== undefined) {
+      updateFields.subscriptionStatus = args.subscriptionStatus;
+    }
+
+    await ctx.db.patch(user._id, updateFields);
+    
+    // Return updated user
+    return await ctx.db.get(user._id);
+  },
+});
