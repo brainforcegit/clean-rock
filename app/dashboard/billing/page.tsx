@@ -4,12 +4,10 @@ import React, { useState, useEffect } from "react";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
 import { 
   CheckIcon,
-  Calendar,
   Sparkles,
   Copy,
   Check
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -286,22 +284,22 @@ export default function BillingPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
-      
-      {/* Discount Ticker Banner */}
-      <div className="w-full bg-accent/80 text-accent-foreground py-3 mb-8 rounded-lg shadow-lg border border-accent/50">
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center px-4">
-          <div className="flex items-center gap-2">
+    <>
+      {/* Full-width Discount Ticker Banner - Top of page */}
+      <div className="w-full promo-banner py-4 border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+            <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 animate-pulse" />
             <span className="text-sm font-medium">
               🎉 <strong>Limited Time Offer:</strong> 30% off your first 3 months!
             </span>
             <Sparkles className="h-5 w-5 animate-pulse" />
-          </div>
-          
-          <div className="flex items-center gap-4">
+            </div>
+            
+            <div className="flex items-center gap-4">
             {/* Countdown Timer */}
-            <div className="flex items-center gap-1 text-xs font-mono bg-background/20 rounded px-2 py-1">
+            <div className="flex items-center gap-1 text-xs font-mono promo-banner-timer rounded px-2 py-1">
               <span>⏰</span>
               <span>{String(timeLeft.days).padStart(2, '0')}d</span>
               <span>:</span>
@@ -317,7 +315,7 @@ export default function BillingPage() {
               <span className="text-xs font-medium">Code:</span>
               <div 
                 onClick={copyCode}
-                className="flex items-center gap-1 bg-background/20 border border-background/30 rounded px-3 py-1 cursor-pointer hover:bg-background/30 transition-colors"
+                className="flex items-center gap-1 promo-banner-code rounded px-3 py-1 cursor-pointer hover:opacity-90 transition-opacity"
               >
                 <span className="font-mono font-bold text-sm">TRACKINGS30</span>
                 {copied ? (
@@ -327,11 +325,14 @@ export default function BillingPage() {
                 )}
               </div>
             </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Header */}
+      {/* Main content container */}
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
+        {/* Header */}
       <div className="mb-4 text-center flex flex-col justify-center items-center max-w-4xl mx-auto relative">
         <h1 className="text-2xl md:text-3xl font-bold mb-3 md:mt-0 mt-10 text-foreground">Choose Your Plan</h1>
         
@@ -344,7 +345,7 @@ export default function BillingPage() {
               onClick={() => setIntervalState('monthly')}
               className={`transition-all duration-200 ${
                 interval === 'monthly' 
-                  ? 'bg-accent text-accent-foreground shadow-sm hover:bg-accent/90' 
+                  ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90' 
                   : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
               }`}
             >
@@ -356,12 +357,12 @@ export default function BillingPage() {
               onClick={() => setIntervalState('annual')}
               className={`transition-all duration-200 relative ${
                 interval === 'annual' 
-                  ? 'bg-accent text-accent-foreground shadow-sm hover:bg-accent/90' 
+                  ? 'bg-accent text-primary-foreground shadow-sm dark:hover:bg-accent/90' 
                   : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
               }`}
             >
               Yearly
-              <Badge variant="secondary" className="ml-2 bg-orange-500 text-white hover:bg-orange-600 text-xs">
+              <Badge variant="secondary" className="ml-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs">
                 2 Months Free
               </Badge>
             </Button>
@@ -390,13 +391,13 @@ export default function BillingPage() {
                 isCurrentPlan
                   ? "border-2 border-border shadow-lg bg-card/50"
                   : plan.isPopular 
-                    ? "shadow-lg bg-card/50 border border-gray-200 " 
+                    ? "shadow-lg bg-card/50 border border-border " 
                     : "border-2 border-border shadow-lg bg-card/50"
               } rounded-lg sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-300 hover:scale-[1.02]`}
             >
               
               {plan.isPopular && !isCurrentPlan && (
-                <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[2px] absolute bg-gray-200 text-black/90 border border-border tracking-normal flex justify-center items-center text-xs font-bold py-1">
+                <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[2px] absolute bg-primary text-primary-foreground border border-primary/20 tracking-normal flex justify-center items-center text-xs font-bold py-1">
                   Most Popular
                 </div>
               )}
@@ -411,7 +412,7 @@ export default function BillingPage() {
                     <span className="text-muted-foreground text-base sm:text-lg">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
                   </h1>
                   {plan.savings && (
-                    <Badge variant="secondary" className="bg-white/15 text-white text-xs mt-1">
+                    <Badge variant="secondary" className="dark:text-primary-foreground text-xs mt-1">
                       {plan.savings}
                     </Badge>
                   )}
@@ -512,6 +513,7 @@ export default function BillingPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

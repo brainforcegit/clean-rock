@@ -11,32 +11,32 @@ export function ScanStatusBadge({ status }: ScanStatusBadgeProps) {
   const statusConfig = {
     completed: { 
       label: "Completed", 
-      className: "bg-green-500/10 text-green-600 border-green-500/20", 
+      className: "status-completed", 
       icon: <CheckCircle className="h-3 w-3" /> 
     },
     running: { 
       label: "Running", 
-      className: "bg-blue-500/10 text-blue-600 border-blue-500/20", 
+      className: "status-running", 
       icon: <Clock className="h-3 w-3 animate-pulse" /> 
     },
     failed: { 
       label: "Failed", 
-      className: "bg-red-500/10 text-red-600 border-red-500/20", 
+      className: "status-failed", 
       icon: <XCircle className="h-3 w-3" /> 
     },
     scheduled: { 
       label: "Scheduled", 
-      className: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20", 
+      className: "status-scheduled", 
       icon: <Calendar className="h-3 w-3" /> 
     },
     pending: { 
       label: "Pending", 
-      className: "bg-gray-500/10 text-gray-600 border-gray-500/20", 
+      className: "status-pending", 
       icon: <Clock className="h-3 w-3" /> 
     },
     paused: { 
       label: "Paused", 
-      className: "bg-orange-500/10 text-orange-600 border-orange-500/20", 
+      className: "status-paused", 
       icon: <Clock className="h-3 w-3" /> 
     }
   };

@@ -85,30 +85,27 @@ export default function ProjectDetailPage() {
     <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Test Mode Banner - Above everything */}
       {project.testMode && (
-        <div className="relative rounded-lg border border-amber-500/80 bg-gradient-to-r from-amber-500/30 via-orange-500/30 to-amber-600/30 backdrop-blur-sm overflow-hidden">
-          {/* 3D gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-amber-200/10 via-transparent to-amber-900/10 pointer-events-none"></div>
-          <div className="relative p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm">
-                  ✨ Test Mode Project
-                </Badge>
-                <div>
-                  <p className="text-sm font-medium text-amber-50">
-                    You're viewing sample data - no real API calls or credits used
-                  </p>
-                  <p className="text-xs text-amber-100/80 mt-1">
-                    This project contains demo rankings to help you explore the platform features
-                  </p>
-                </div>
+        <div className="p-4 rounded-md test-mode-banner">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
+                <span className="text-sm">✨</span>
+                Test Mode Project
+              </Badge>
+              <div>
+                <p className="text-sm font-medium">
+                  You're viewing sample data - no real API calls or credits used
+                </p>
+                <p className="text-xs opacity-80 mt-1">
+                  This project contains demo rankings to help you explore the platform features
+                </p>
               </div>
-              <div className="flex gap-2">
-                <Button size="sm" className="bg-amber-600/60 border-amber-600/80 text-white hover:bg-amber-600/80 backdrop-blur-sm font-medium shadow-sm" onClick={() => router.push('/dashboard/billing')}>
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Upgrade Plan
-                </Button>
-              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/billing')}>
+                <CreditCard className="h-4 w-4 mr-2" />
+                Upgrade Plan
+              </Button>
             </div>
           </div>
         </div>

@@ -80,7 +80,7 @@ export function UpcomingScanItem({ scan, projectId }: UpcomingScanItemProps) {
           </Badge>
           
           {scan.testMode && (
-            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+            <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />
               Test Mode
             </Badge>

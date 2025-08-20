@@ -71,7 +71,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
           <ScanTypeBadge type={scan.type} recurringInterval={scan.recurringInterval} />
           
           {scan.testMode && (
-            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+            <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />
               Test
             </Badge>
@@ -79,7 +79,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
           
           {scan.status === "running" && (
             <div className="text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
               Processing...
             </div>
           )}
@@ -88,7 +88,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
             <Button 
               variant="ghost" 
               size="sm" 
-              className="h-6 text-xs px-2 text-red-600 hover:text-red-700"
+              className="h-6 text-xs px-2 text-destructive hover:text-destructive"
               onClick={handleRetryClick}
             >
               <RotateCcw className="h-3 w-3 mr-1" />
@@ -99,7 +99,7 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
 
         {/* Error Message Display */}
         {scan.status === "failed" && latestRun?.errorMessage && (
-          <div className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <div className="mt-2 text-xs text-destructive">
             <strong>Error:</strong> {latestRun.errorMessage}
           </div>
         )}

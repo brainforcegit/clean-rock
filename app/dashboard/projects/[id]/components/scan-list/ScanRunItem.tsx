@@ -170,7 +170,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
           <ScanTypeBadge type={parentScan.type} recurringInterval={parentScan.recurringInterval} />
           
           {parentScan.testMode && (
-            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+            <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />
               Test
             </Badge>
@@ -178,7 +178,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
           
           {scanRun.status === "running" && (
             <div className="text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
               Processing...
             </div>
           )}
@@ -204,7 +204,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 text-xs px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="h-6 text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDelete();
@@ -220,7 +220,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
 
         {/* Error Message Display */}
         {scanRun.status === "failed" && scanRun.errorMessage && (
-          <div className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <div className="mt-2 text-xs text-destructive">
             <strong>Error:</strong> {scanRun.errorMessage}
           </div>
         )}

@@ -21,19 +21,19 @@ interface KeywordHistoricalChartProps {
 const chartConfig = {
   chatgpt: {
     label: "ChatGPT",
-    color: "hsl(210 40% 75%)",
+    color: "hsl(var(--primary))",
   },
   perplexity: {
     label: "Perplexity", 
-    color: "hsl(270 30% 65%)",
+    color: "hsl(var(--secondary))",
   },
   claude: {
     label: "Claude",
-    color: "hsl(45 50% 70%)",
+    color: "hsl(var(--accent))",
   },
   gemini: {
     label: "Gemini",
-    color: "hsl(340 35% 65%)",
+    color: "hsl(var(--muted-foreground))",
   },
 };
 
@@ -140,7 +140,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
         ref={buttonRef}
         variant="ghost"
         size="sm"
-        className="h-6 w-6 p-0 bg-white/20 hover:bg-white/70 text-white hover:text-black cursor-pointer"
+        className="h-6 w-6 p-0 hover:bg-accent/20 dark:bg-white/20 dark:hover:bg-white/70 dark:text-white dark:hover:text-black cursor-pointer"
         title={`View historical trend for "${keyword}"`}
         onClick={() => setIsOpen(!isOpen)}
       >
@@ -199,7 +199,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
                   <div className="grid grid-cols-2 gap-3">
                     <div className="text-center p-2 bg-muted/20 rounded">
                       <p className="text-xs text-muted-foreground">Change</p>
-                      <p className={`text-sm font-semibold ${calculations.change < 0 ? 'text-green-600' : calculations.change > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>
+                      <p className={`text-sm font-semibold ${calculations.change < 0 ? 'status-positive' : calculations.change > 0 ? 'status-negative' : 'text-muted-foreground'}`}>
                         {calculations.change < 0 ? Math.abs(calculations.change) : calculations.change > 0 ? `+${calculations.change}` : '—'}
                       </p>
                       <p className="text-xs text-muted-foreground">vs previous scan</p>
@@ -225,7 +225,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
                         </div>
                         <div className="text-center p-2 bg-muted/10 rounded">
                           <p className="text-xs text-muted-foreground">Best Ever</p>
-                          <p className="text-sm font-medium text-green-600">
+                          <p className="text-sm font-medium status-positive">
                             #{calculations.bestRank}
                           </p>
                           <p className="text-xs text-muted-foreground">lowest rank</p>

@@ -129,10 +129,10 @@ export default function ScanRunDetailPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "completed": return "bg-green-500/10 text-green-600 border-green-500/20";
-      case "running": return "bg-blue-500/10 text-blue-600 border-blue-500/20";
-      case "failed": return "bg-red-500/10 text-red-600 border-red-500/20";
-      case "pending": return "bg-gray-500/10 text-gray-600 border-gray-500/20";
+      case "completed": return "status-completed";
+      case "running": return "status-running";
+      case "failed": return "status-failed";
+      case "pending": return "status-pending";
       default: return "bg-muted text-muted-foreground";
     }
   };
@@ -177,7 +177,7 @@ export default function ScanRunDetailPage() {
                 {parentScan.recurringInterval && ` (${parentScan.recurringInterval})`}
               </Badge>
               {parentScan.testMode && (
-                <Badge variant="outline" className="text-xs font-light bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm flex items-center gap-1">
+                <Badge variant="outline" className="text-xs font-light test-mode flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
@@ -193,9 +193,9 @@ export default function ScanRunDetailPage() {
 
       {/* Error Message Display for Failed Runs */}
       {scanRun.status === "failed" && scanRun.errorMessage && (
-        <Card className="border-red-500/20 bg-red-500/5">
+        <Card className="status-failed">
           <CardContent className="p-4">
-            <div className="text-sm text-red-700 dark:text-red-400">
+            <div className="text-sm">
               <strong>Run Failed:</strong> {scanRun.errorMessage}
             </div>
           </CardContent>

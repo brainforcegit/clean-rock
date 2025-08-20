@@ -95,7 +95,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
         
         <DropdownMenuItem 
           onClick={handleThemeToggle}
-          className="flex items-center gap-2 text-foreground hover:text-foreground focus:text-foreground"
+          className="flex items-center gap-2"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           <span>Switch to {theme === 'dark' ? 'Light' : 'Dark'} Mode</span>

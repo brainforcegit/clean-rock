@@ -9,13 +9,13 @@ export function AuthHero() {
       <div className="bg-card rounded-lg p-8 mb-8 max-w-md mx-auto lg:mx-0">
         {/* Profile Section */}
         <div className="flex items-center space-x-4 mb-6">
-          <div className="w-16 h-16 rounded-full bg-blue-500 flex items-center justify-center overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center overflow-hidden">
             <Image 
               src="/jacky.png" 
               alt="Jacky Chou" 
               width={64} 
               height={64}
-              className="object-cover"
+              className="object-cover dark:invert"
             />
           </div>
           <div>
@@ -27,14 +27,14 @@ export function AuthHero() {
         {/* Rating */}
         <div className="flex items-center space-x-1 mb-4">
           {[1, 2, 3, 4, 5].map((star) => (
-            <Star key={star} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+            <Star key={star} className="w-4 h-4 status-warning fill-current" />
           ))}
           <span className="text-sm font-medium text-foreground ml-2">5.0</span>
         </div>
 
         {/* Testimonial Quote */}
         <blockquote className="text-foreground text-sm leading-relaxed">
-          "Trackings.ai has helped over <span className="text-green-400 font-medium">500+</span> businesses track & improve their local LLM search rankings. Our proven system makes local SEO simple and effective."
+          "Trackings.ai has helped over <span className="text-primary font-medium">500+</span> businesses track & improve their local LLM search rankings. Our proven system makes local SEO simple and effective."
         </blockquote>
       </div>
 
@@ -57,7 +57,7 @@ export function AuthHero() {
                 alt="Anthropic" 
                 width={500} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
             <div className="h-16 w-24 mx-4 flex items-center justify-center">
@@ -75,7 +75,7 @@ export function AuthHero() {
                 alt="Perplexity" 
                 width={36} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
             <div className="h-16 w-36 mx-4 flex items-center justify-center">
@@ -84,7 +84,7 @@ export function AuthHero() {
                 alt="Claude" 
                 width={140} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
           </div>

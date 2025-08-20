@@ -98,13 +98,13 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
     <div className="space-y-6">
       {/* Test Mode Notification */}
       {isTestMode && (
-        <div className="p-3 bg-orange-50 border border-orange-200 rounded-md">
+        <div className="p-3 rounded-md test-mode-banner">
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="bg-amber-400/20 text-amber-100 border-amber-400/60 backdrop-blur-sm text-xs flex items-center gap-1">
+            <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />
               Test Mode
             </Badge>
-            <span className="text-sm text-orange-600">This scan will use zero credits and sample data</span>
+            <span className="text-sm">This scan will use zero credits and sample data</span>
           </div>
         </div>
       )}
