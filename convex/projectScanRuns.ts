@@ -450,8 +450,8 @@ export const processKeywordForEngine = internalAction({
         throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
       }
       
-      // Parse company rankings from response
-      const { rankings, sources } = parseCompanyRankings(apiResponse.data);
+      // Parse company rankings from response (with inline URL resolution)
+      const { rankings, sources } = await parseCompanyRankings(apiResponse.data);
       
       // Find project's rank in the results using LLM-based detection
       const rankResult = await findProjectRank(rankings, projectName);
@@ -723,16 +723,17 @@ const callDataForSEOAPI = async (
   }
 };
 
-// Parse company rankings from DataForSEO response (unchanged from original)
-const parseCompanyRankings = (apiResponse: any) => {
-  const sections = apiResponse.tasks[0].result[0].items[0].sections;
+// Parse company rankings from DataForSEO response with inline URL resolution (defensive)
+const parseCompanyRankings = async (apiResponse: any) => {
+  const rawSections = apiResponse?.tasks?.[0]?.result?.[0]?.items?.[0]?.sections;
+  const sections = Array.isArray(rawSections) ? rawSections : [];
   
   const responseText = sections
-    .map((section: any) => section.text)
+    .map((section: any) => section?.text || '')
     .join('');
   
   const annotations = sections
-    .flatMap((section: any) => section.annotations || []);
+    .flatMap((section: any) => section?.annotations || []);
   
   const rankings: string[] = [];
   
@@ -758,12 +759,69 @@ const parseCompanyRankings = (apiResponse: any) => {
     if (rankings.filter(Boolean).length > 0) break;
   }
   
+  // Helpers kept local to avoid another action/file
+  const isHttpUrl = (url: unknown): url is string =>
+    typeof url === 'string' && /^https?:\/\//i.test(url);
+
+  const isVertexRedirect = (url: unknown) =>
+    isHttpUrl(url) && (url.includes('grounding-api-redirect') || url.includes('vertexaisearch.cloud.google.com'));
+
+  const resolveRedirect = async (url: string) => {
+    // Try HEAD first (cheap); if not allowed, fallback to GET
+    const attempt = async (method: 'HEAD' | 'GET') => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(url, {
+          method,
+          redirect: 'follow',
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TrackingsAI-URLResolver/1.0)' },
+          signal: controller.signal,
+        });
+        // If server disallows HEAD, try GET
+        if (method === 'HEAD' && res.status === 405) {
+          return attempt('GET');
+        }
+        return res.url || url;
+      } catch {
+        if (method === 'HEAD') return attempt('GET');
+        return url; // graceful fallback
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+    return attempt('HEAD');
+  };
+
+  // Guard against missing or malformed annotations
+  const sourceAnnotations: any[] = Array.isArray(annotations) ? annotations : [];
+  const MAX_TO_RESOLVE = 25; // avoid storms on huge responses
+
+  // Resolve sources concurrently; each item handles its own failure
+  const rawSources = await Promise.all(
+    sourceAnnotations.slice(0, MAX_TO_RESOLVE).map(async (a: any) => {
+      const title = typeof a?.title === 'string' ? a.title : '';
+      const rawUrl = a?.url;
+      if (!isHttpUrl(rawUrl)) {
+        return { title, url: undefined as string | undefined };
+      }
+      const finalUrl = isVertexRedirect(rawUrl) ? await resolveRedirect(rawUrl) : rawUrl;
+      return { title, url: finalUrl };
+    })
+  );
+
+  // De-duplicate while preserving order
+  const seen = new Set<string>();
+  const sources = rawSources.filter((s) => {
+    const key = `${s.title}|${s.url ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  
   return {
     rankings: rankings.filter(Boolean),
-    sources: annotations.map((annotation: any) => ({
-      title: annotation.title,
-      url: annotation.url,
-    })),
+    sources,
   };
 };
 
