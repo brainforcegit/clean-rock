@@ -33,12 +33,6 @@ export function CreditCardComponent() {
               <p className="text-sm font-medium">Credits</p>
             </div>
           </div>
-          {isFreeTier && (
-            <Badge variant="secondary" className="text-xs">
-              <Sparkles className="h-3 w-3 mr-1" />
-              Upgrade
-            </Badge>
-          )}
         </div>
 
         {/* Credits Progress */}

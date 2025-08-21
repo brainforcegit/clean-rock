@@ -24,6 +24,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { formatDistanceToNow } from "date-fns";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import ProjectsPreview from "./components/ProjectsPreview";
 
 export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -55,7 +56,7 @@ export default function ProjectsPage() {
             Manage and track your client projects
           </p>
         </div>
-        <Button asChild className="h-9 text-sm font-light">
+        <Button variant={"3d-enhanced"} asChild className="h-9 text-sm font-light">
           <Link href="/dashboard/projects/new">
             <Plus className="h-4 w-4 mr-2" />
             Add Project
@@ -162,19 +163,25 @@ export default function ProjectsPage() {
       </div>
 
       {filteredProjects.length === 0 && (
-        <div className="text-center py-12">
-          <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-light text-muted-foreground">No projects found</h3>
-          <p className="text-sm text-muted-foreground font-light mb-4">
-            {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first project'}
-          </p>
-          <Button asChild className="h-9 text-sm font-light">
-            <Link href="/dashboard/projects/new">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Project
-            </Link>
-          </Button>
-        </div>
+        <>
+          {searchQuery ? (
+            <div className="text-center py-12">
+              <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-light text-muted-foreground">No projects found</h3>
+              <p className="text-sm text-muted-foreground font-light mb-4">
+                Try adjusting your search terms
+              </p>
+              <Button variant={"3d"} asChild className="h-9 text-sm font-light">
+                <Link href="/dashboard/projects/new">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Project
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <ProjectsPreview />
+          )}
+        </>
       )}
     </div>
   );

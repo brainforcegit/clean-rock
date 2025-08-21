@@ -8,6 +8,7 @@ import ProjectHeader from "./components/ProjectHeader";
 import KeywordsSection from "./components/KeywordsSection";
 import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
 import CompactScansList from "./components/CompactScansList";
+import ScansPreview from "./components/ScansPreview";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -125,11 +126,15 @@ export default function ProjectDetailPage() {
           {/* Left Column: Compact Scans List (2/3 width) */}
           <div className="lg:col-span-2">
             {scans && scanRuns ? (
-              <CompactScansList 
-                scans={scans}
-                scanRuns={scanRuns}
-                projectId={projectId}
-              />
+              scans.length === 0 ? (
+                <ScansPreview projectId={projectId} />
+              ) : (
+                <CompactScansList 
+                  scans={scans}
+                  scanRuns={scanRuns}
+                  projectId={projectId}
+                />
+              )
             ) : (
               <Card>
                 <CardContent className="p-6">

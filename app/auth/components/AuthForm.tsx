@@ -96,7 +96,7 @@ export function AuthForm() {
                 justify-content: center !important;
               }
             `}</style>
-            <div className="w-full google-oauth-button">
+            <div className="w-full h-8 google-oauth-button">
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
