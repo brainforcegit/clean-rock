@@ -86,7 +86,7 @@ const SidebarItemComponent = memo(({
           href={item.href}
           onClick={onLinkClick}
             className={cn(
-              "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light transition-all duration-200",
+              "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
               isActive 
                 ? "sidebar-item-selected" 
                 : "text-muted-foreground hover:text-foreground sidebar-item-hover"
@@ -97,7 +97,7 @@ const SidebarItemComponent = memo(({
           {item.badge && (
             <Badge 
               variant="secondary" 
-              className="h-5 text-[10px] font-light"
+              className="h-5 text-xs"
             >
               {item.badge}
             </Badge>
@@ -140,7 +140,7 @@ const SidebarItemComponent = memo(({
                     href={project.href}
                     onClick={onLinkClick}
                       className={cn(
-                        "flex items-center gap-2 px-3 py-2 text-xs font-light transition-all duration-200",
+                        "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200",
                         pathname === project.href
                           ? "sidebar-item-selected"
                           : "text-muted-foreground hover:text-foreground sidebar-item-hover"
@@ -232,7 +232,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             <Image src="/icon.svg" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
-            <h1 className="text-lg font-light">trackings.ai</h1>
+            <h1 className="text-lg font-medium">trackings.ai</h1>
           </div>
         </div>
       </div>
@@ -244,7 +244,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             <Image src="/icon.svg" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-base font-light">trackings.ai</h1>
+            <h1 className="text-base font-medium">trackings.ai</h1>
           </div>
         </div>
       </div>
@@ -252,7 +252,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       {/* CTA Button */}
       <div className="p-3 pb-2">
         <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
-          <Button variant="3d" className="w-full" size="sm">
+          <Button variant="default" className="w-full" size="sm">
             <Plus className="h-4 w-4 mr-2" />
             Create New Scan
           </Button>
@@ -289,7 +289,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             href={item.href}
             onClick={handleLinkClick}
             className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm font-light rounded-md transition-all duration-200",
+              "flex items-center gap-3 px-3 py-2.5 text-sm rounded-md transition-all duration-200",
               pathname === item.href
                 ? "bg-primary text-primary-foreground shadow-md"
                 : "text-muted-foreground hover:text-foreground hover:bg-primary/10 hover:shadow-sm"

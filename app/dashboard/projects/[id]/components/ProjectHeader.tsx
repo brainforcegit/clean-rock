@@ -137,18 +137,18 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
           ) : (
             <Avatar className="h-10 w-10 shrink-0 rounded-lg">
-              <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+              <AvatarFallback className="text-sm font-normal bg-primary/10 text-primary rounded-lg">
                 {project.name.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-light truncate">{project.name}</h1>
+              <h1 className="text-lg font-normal truncate">{project.name}</h1>
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-xs font-light test-mode shrink-0 flex items-center gap-1"
+                  className="text-xs font-normal test-mode shrink-0 flex items-center gap-1"
                 >
                   <Zap className="h-3 w-3" />
                   Test
@@ -156,7 +156,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               )}
             </div>
             {project.website && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
                 <Globe className="h-3 w-3 shrink-0" />
                 <a 
                   href={project.website.startsWith('http') ? project.website : `https://${project.website}`} 
@@ -173,7 +173,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         </div>
         
         {project.description && (
-          <p className="text-sm text-muted-foreground font-light">
+          <p className="text-sm text-muted-foreground font-normal">
             {project.description}
           </p>
         )}
@@ -182,7 +182,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           <Button 
             variant="outline" 
             size="sm"
-            className="h-8 text-xs font-light"
+            className="h-8 text-xs font-normal"
             onClick={handleShareProject}
           >
             <Share2 className="h-3 w-3 mr-1" />
@@ -191,7 +191,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           <Button 
             variant="outline" 
             size="sm"
-            className="h-8 text-xs font-light flex-1"
+            className="h-8 text-xs font-normal flex-1"
             onClick={() => {
               setEditForm({
                 name: project.name || "",
@@ -210,7 +210,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             <Button 
               variant="default" 
               size="sm"
-              className="h-8 text-xs font-light flex-1"
+              className="h-8 text-xs font-normal flex-1"
               onClick={() => setIsCreateScanOpen(true)}
               disabled={!user?._id}
             >
@@ -234,18 +234,18 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
           ) : (
             <Avatar className="h-12 w-12 rounded-lg">
-              <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+              <AvatarFallback className="text-sm font-normal bg-primary/10 text-primary rounded-lg">
                 {project.name.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
           )}
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-light">{project.name}</h1>
+              <h1 className="text-2xl font-normal">{project.name}</h1>
               {project.testMode && (
                 <Badge 
                   variant="outline" 
-                  className="text-sm font-light test-mode flex items-center gap-1"
+                  className="text-sm font-normal test-mode flex items-center gap-1"
                 >
                   <Zap className="h-4 w-4" />
                   Test Mode
@@ -253,7 +253,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               )}
             </div>
             {project.website && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground font-light">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground font-normal">
                 <Globe className="h-4 w-4" />
                 <a 
                   href={project.website.startsWith('http') ? project.website : `https://${project.website}`} 
@@ -267,7 +267,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               </div>
             )}
             {project.description && (
-              <p className="text-sm text-muted-foreground font-light mt-1 max-w-md">
+              <p className="text-sm text-muted-foreground font-normal mt-1 max-w-md">
                 {project.description}
               </p>
             )}
@@ -277,7 +277,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           <Button 
             variant="outline" 
             size="sm"
-            className="h-9 text-sm font-light"
+            className="h-9 text-sm font-normal"
             onClick={handleShareProject}
           >
             <Share2 className="h-4 w-4 mr-2" />
@@ -286,7 +286,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           <Button 
             variant="outline" 
             size="sm"
-            className="h-9 text-sm font-light"
+            className="h-9 text-sm font-normal"
             onClick={() => {
               setEditForm({
                 name: project.name || "",
@@ -304,7 +304,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           {!project.testMode && (
             <Button 
               variant="default" 
-              className="h-9 text-sm font-light"
+              className="h-9 text-sm font-normal"
               onClick={() => setIsCreateScanOpen(true)}
               disabled={!user?._id}
             >
@@ -375,7 +375,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                   Country <span className="text-primary">*</span>
                 </Label>
                 <Select value={editForm.country} onValueChange={(value) => setEditForm(prev => ({ ...prev, country: value }))}>
-                  <SelectTrigger className="h-9 text-sm font-light overflow-hidden">
+                  <SelectTrigger className="h-9 text-sm font-normal overflow-hidden">
                     <SelectValue placeholder="Select country" className="truncate w-full">
                       {editForm.country ? (
                         <span className="truncate block w-full" title={getCountryDisplayName(editForm.country)}>
@@ -386,7 +386,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                       )}
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent className="max-h-[300px] w-[var(--radix-select-trigger-width)] min-w-[200px] max-w-[400px]">
+                  <SelectContent className="max-h-72">
                     {/* Popular countries first */}
                     <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
                     {popularCountries.map((countryName: string) => (
@@ -433,7 +433,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                   placeholder="e.g., New York, London, Tokyo"
                   value={editForm.city}
                   onChange={(e) => setEditForm(prev => ({ ...prev, city: e.target.value }))}
-                  className="h-9 text-sm font-light"
+                  className="h-9 text-sm font-normal"
                 />
                 <p className="text-xs text-muted-foreground">
                   City for localized search results (optional)

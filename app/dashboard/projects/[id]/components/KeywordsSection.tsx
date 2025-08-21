@@ -152,7 +152,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-light">Loading Keywords...</CardTitle>
+            <CardTitle className="text-lg font-normal">Loading Keywords...</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="animate-pulse space-y-2">
@@ -179,7 +179,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         <CardHeader>
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
-              <CardTitle className="text-lg font-light whitespace-nowrap">
+              <CardTitle className="text-lg font-normal whitespace-nowrap">
                 Project Keywords ({transformedKeywords.length})
               </CardTitle>
               {isShareMode && lastScanDate && (
@@ -194,14 +194,14 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                 <>
                   <Dialog open={editingKeywords} onOpenChange={setEditingKeywords}>
                     <DialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-8 text-xs font-light" onClick={handleOpenModal}>
+                      <Button variant="outline" size="sm" className="h-8 text-xs" onClick={handleOpenModal}>
                         <Edit3 className="h-3 w-3 mr-1" />
                         Edit Keywords
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                    <DialogContent className="max-w-2xl max-h-screen overflow-y-auto">
                       <DialogHeader>
-                        <DialogTitle className="text-xl font-light">Edit Keywords</DialogTitle>
+                        <DialogTitle className="text-xl font-normal">Edit Keywords</DialogTitle>
                       </DialogHeader>
                       
                       <div className="space-y-6">
@@ -317,7 +317,7 @@ digital transformation`}
           {transformedKeywords.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-muted-foreground space-y-2">
-                <p className="text-lg font-light">No keywords added yet</p>
+                <p className="text-lg font-normal">No keywords added yet</p>
                 <p className="text-sm">Add keywords to start tracking your rankings across AI search engines</p>
                 {!isOverviewMode && (
                   <Button 

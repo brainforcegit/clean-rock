@@ -235,7 +235,7 @@ export default function DashboardPage() {
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
                   Set up a new client project and start tracking their AI search visibility across all major platforms.
                 </p>
-                <Button variant="3d-enhanced" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
+                <Button variant="default" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
                   Create Project
                   <ArrowUpRight className="h-4 w-4" />
                 </Button>
@@ -261,7 +261,7 @@ export default function DashboardPage() {
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
                   Monitor your existing projects and rankings across ChatGPT, Perplexity, Claude, and Gemini search results.
                 </p>
-                <Button variant="3d-enhanced" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
+                <Button variant="default" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
                   Track Rankings
                   <ArrowUpRight className="h-4 w-4" />
                 </Button>

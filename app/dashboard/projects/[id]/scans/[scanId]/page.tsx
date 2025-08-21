@@ -282,27 +282,27 @@ export default function ScanDetailPage() {
         {/* Mobile Layout */}
         <div className="block sm:hidden space-y-4">
           <div>
-            <h1 className="text-lg font-light">Scan Details</h1>
+            <h1 className="text-lg font-normal">Scan Details</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <Badge 
                 variant="outline" 
-                className={`text-xs font-light ${getStatusColor(latestRun?.status || scan.status)}`}
+                className={`text-xs font-normal ${getStatusColor(latestRun?.status || scan.status)}`}
               >
                 {latestRun?.status || scan.status}
               </Badge>
-              <Badge variant="outline" className={`text-xs font-light ${getTypeColor(scan.type)} flex items-center gap-1`}>
+              <Badge variant="outline" className={`text-xs font-normal ${getTypeColor(scan.type)} flex items-center gap-1`}>
                 {getTypeIcon(scan.type)}
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light test-mode flex items-center gap-1">
+                <Badge variant="outline" className="text-xs font-normal test-mode flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground font-light mt-2">
+            <p className="text-xs text-muted-foreground font-normal mt-2">
               Created {formatDate(new Date(scan._creationTime).toISOString())}
               {latestRun?.startedAt && (
                 <>
@@ -371,26 +371,26 @@ export default function ScanDetailPage() {
         <div className="hidden sm:flex items-center justify-between">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-2xl font-light">Scan Details</h1>
+              <h1 className="text-2xl font-normal">Scan Details</h1>
               <Badge 
                 variant="outline" 
-                className={`text-xs font-light ${getStatusColor(latestRun?.status || scan.status)}`}
+                className={`text-xs font-normal ${getStatusColor(latestRun?.status || scan.status)}`}
               >
                 {latestRun?.status || scan.status}
               </Badge>
-              <Badge variant="outline" className={`text-xs font-light ${getTypeColor(scan.type)} flex items-center gap-1`}>
+              <Badge variant="outline" className={`text-xs font-normal ${getTypeColor(scan.type)} flex items-center gap-1`}>
                 {getTypeIcon(scan.type)}
                 {scan.type}
                 {scan.recurringInterval && ` (${scan.recurringInterval})`}
               </Badge>
               {scan.testMode && (
-                <Badge variant="outline" className="text-xs font-light test-mode flex items-center gap-1">
+                <Badge variant="outline" className="text-xs font-normal test-mode flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground font-light">
+            <p className="text-sm text-muted-foreground font-normal">
               Created {formatDate(new Date(scan._creationTime).toISOString())}
               {latestRun?.startedAt && ` • Last run ${formatDate(new Date(latestRun.startedAt).toISOString())}`}
             </p>
@@ -501,8 +501,8 @@ export default function ScanDetailPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Keywords</p>
-              <p className="text-lg font-light mt-1">{totalKeywords}</p>
+              <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Keywords</p>
+              <p className="text-lg font-normal mt-1">{totalKeywords}</p>
             </div>
             <Hash className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -511,8 +511,8 @@ export default function ScanDetailPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Scan Runs</p>
-              <p className="text-lg font-light mt-1">{scanRuns.length}</p>
+              <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Scan Runs</p>
+              <p className="text-lg font-normal mt-1">{scanRuns.length}</p>
             </div>
             <Play className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -521,8 +521,8 @@ export default function ScanDetailPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Duration</p>
-              <p className="text-lg font-light mt-1">
+              <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Duration</p>
+              <p className="text-lg font-normal mt-1">
                 {duration || (latestRun?.status === "running" ? "Running..." : "--")}
               </p>
             </div>
@@ -533,16 +533,16 @@ export default function ScanDetailPage() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Avg Ranking</p>
+              <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Avg Ranking</p>
               {avgRanking > 0 ? (
                 <Badge 
                   variant="outline" 
-                  className={`text-sm font-light mt-1 ${getRankingColor(Math.round(avgRanking))}`}
+                  className={`text-sm font-normal mt-1 ${getRankingColor(Math.round(avgRanking))}`}
                 >
                   #{Math.round(avgRanking)}
                 </Badge>
               ) : (
-                <p className="text-lg font-light mt-1 text-muted-foreground">--</p>
+                <p className="text-lg font-normal mt-1 text-muted-foreground">--</p>
               )}
             </div>
             <Target className="h-4 w-4 text-muted-foreground" />
@@ -553,8 +553,8 @@ export default function ScanDetailPage() {
       {/* Detailed Results */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-light">Keyword Rankings</CardTitle>
-          <p className="text-sm text-muted-foreground font-light">
+          <CardTitle className="text-lg font-normal">Keyword Rankings</CardTitle>
+          <p className="text-sm text-muted-foreground font-normal">
             {keywordResults.length > 0 
               ? `Detailed results for ${keywordResults.length} keywords across all AI search engines`
               : isRunning 

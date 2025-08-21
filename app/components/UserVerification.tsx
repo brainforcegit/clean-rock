@@ -44,7 +44,7 @@ export function UserVerification({ children }: UserVerificationProps) {
                   logout();
                   router.push('/auth');
                 }}
-                variant="accent"
+                variant="default"
                 className="flex-1"
               >
                 Go to Sign Up

@@ -155,8 +155,8 @@ export default function ProjectDetailPage() {
                 <Card className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Keywords</p>
-                      <p className="text-lg font-light">{project.keywords.length}</p>
+                      <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Keywords</p>
+                      <p className="text-lg font-normal">{project.keywords.length}</p>
                     </div>
                     <Hash className="h-4 w-4 text-muted-foreground" />
                   </div>
@@ -165,8 +165,8 @@ export default function ProjectDetailPage() {
                 <Card className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Total Scans</p>
-                      <p className="text-lg font-light">{scans?.length || 0}</p>
+                      <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Total Scans</p>
+                      <p className="text-lg font-normal">{scans?.length || 0}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         Since {new Date(project.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
@@ -178,8 +178,8 @@ export default function ProjectDetailPage() {
                 <Card className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground font-light uppercase tracking-wide">Last Scan</p>
-                      <p className="text-sm font-light">
+                      <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Last Scan</p>
+                      <p className="text-sm font-normal">
                         {scans && scans.length > 0 
                           ? (() => {
                               const lastScan = scans.reduce((latest, scan) => 

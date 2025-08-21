@@ -329,7 +329,7 @@ export default function BillingPage() {
 
                 <div className="flex flex-col justify-start items-start gap-y-2 w-full p-6 flex-1">
 
-                  <div className="w-full space-y-2 min-h-[140px]">
+                  <div className="w-full space-y-2 min-h-36">
                     <p className="font-bold text-lg sm:text-xl leading-tight text-foreground">{plan.displayName}</p>
 
                     <h1 className="text-3xl sm:text-4xl font-bold text-foreground">
@@ -353,7 +353,7 @@ export default function BillingPage() {
                         }
                       }}
                       disabled={isCurrentPlan}
-                      variant={isCurrentPlan ? "outline" : "3d"}
+                      variant={isCurrentPlan ? "outline" : "default"}
                       className="w-full mt-2 py-2 sm:py-3 shadow-md"
                     >
                       {isCurrentPlan ? "Current Plan" : "Subscribe"}

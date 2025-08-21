@@ -133,8 +133,8 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg font-light">Recent Scans</CardTitle>
-        <p className="text-sm text-muted-foreground font-light">
+        <CardTitle className="text-lg font-normal">Recent Scans</CardTitle>
+        <p className="text-sm text-muted-foreground font-normal">
           Latest scan activity and upcoming scheduled runs
         </p>
       </CardHeader>
@@ -142,7 +142,7 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
         {/* Upcoming Recurring Runs Section */}
         {upcomingRuns.length > 0 && (
           <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wide">
+            <h4 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-normal">
               Upcoming Scans
             </h4>
             <div className="space-y-2">
@@ -157,14 +157,14 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
         {sortedScanRuns.length === 0 ? (
           <div className="text-center py-8">
             <div className="text-muted-foreground space-y-2">
-              <p className="text-sm font-light">No scan runs yet</p>
+              <p className="text-sm font-normal">No scan runs yet</p>
               <p className="text-xs">Create your first scan to start tracking rankings</p>
             </div>
           </div>
         ) : (
           <div>
             {upcomingRuns.length > 0 && (
-              <h4 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wide">
+              <h4 className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-normal">
                 Recent Activity
               </h4>
             )}

@@ -124,7 +124,7 @@ export default function KeywordsTable({
                   {showAvgColumn && (
                     <TableCell className="text-center">
                       {item.averageRanking ? (
-                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(Math.round(item.averageRanking))}`}>
+                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(Math.round(item.averageRanking))}`}>
                           #{Math.round(item.averageRanking)}
                         </Badge>
                       ) : (
@@ -138,7 +138,7 @@ export default function KeywordsTable({
                       {item.positionChange !== undefined && change ? (
                         <div className={`flex items-center justify-center gap-1 ${change.color}`}>
                           {change.icon}
-                          <span className="text-xs font-light">{change.text}</span>
+                          <span className="text-xs font-normal">{change.text}</span>
                         </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
@@ -149,7 +149,7 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.chatgpt ? (
-                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.chatgpt)}`}>
+                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.chatgpt)}`}>
                           #{item.rankings.chatgpt}
                         </Badge>
                       ) : (
@@ -166,7 +166,7 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.perplexity ? (
-                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.perplexity)}`}>
+                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.perplexity)}`}>
                           #{item.rankings.perplexity}
                         </Badge>
                       ) : (
@@ -183,7 +183,7 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.claude ? (
-                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.claude)}`}>
+                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.claude)}`}>
                           #{item.rankings.claude}
                         </Badge>
                       ) : (
@@ -200,7 +200,7 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.gemini ? (
-                        <Badge variant="outline" className={`text-xs font-light ${getRankingColor(item.rankings.gemini)}`}>
+                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.gemini)}`}>
                           #{item.rankings.gemini}
                         </Badge>
                       ) : (

@@ -320,8 +320,8 @@ export default function NewProjectPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-light">Add New Project</h1>
-            <p className="text-sm text-muted-foreground font-light">
+            <h1 className="text-2xl font-normal">Add New Project</h1>
+            <p className="text-sm text-muted-foreground font-normal">
               Add a project to start tracking its AI search rankings
             </p>
           </div>
@@ -366,11 +366,11 @@ export default function NewProjectPage() {
           )}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-light">Project Information</CardTitle>
+              <CardTitle className="text-lg font-normal">Project Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="website" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                <Label htmlFor="website" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                   Website URL
                 </Label>
                 <div className="relative">
@@ -380,7 +380,7 @@ export default function NewProjectPage() {
                     placeholder="e.g., techcorp.com or https://techcorp.com"
                     value={websiteInput}
                     onChange={(e) => setWebsiteInput(e.target.value)}
-                    className="pl-10 pr-10 h-9 text-sm font-light"
+                    className="pl-10 pr-10 h-9 text-sm font-normal"
                   />
                   {isFetchingMetadata && (
                     <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
@@ -398,13 +398,13 @@ export default function NewProjectPage() {
                     </Button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground font-light">
+                <p className="text-xs text-muted-foreground font-normal">
                   Enter a website URL to automatically fetch project information
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                <Label htmlFor="name" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                   Project Name <span className="text-primary">*</span>
                 </Label>
                 <Input
@@ -412,16 +412,16 @@ export default function NewProjectPage() {
                   placeholder="e.g., TechCorp"
                   value={form.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
-                  className="h-9 text-sm font-light"
+                  className="h-9 text-sm font-normal"
                   required
                 />
-                <p className="text-xs text-muted-foreground font-light">
+                <p className="text-xs text-muted-foreground font-normal">
                   {form.name ? 'You can customize the project name' : 'Auto-filled from website or enter manually'}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                <Label htmlFor="description" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                   Description
                 </Label>
                 <Textarea
@@ -429,21 +429,21 @@ export default function NewProjectPage() {
                   placeholder="Brief description of the project..."
                   value={form.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
-                  className="text-sm font-light resize-none"
+                  className="text-sm font-normal resize-none"
                   rows={3}
                 />
-                <p className="text-xs text-muted-foreground font-light">
+                <p className="text-xs text-muted-foreground font-normal">
                   {form.description && websiteInput ? 'Auto-filled from website meta description' : 'Helps AI engines understand your brand better'}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="countryCode" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                  <Label htmlFor="countryCode" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                     Country <span className="text-primary">*</span>
                   </Label>
                   <Select value={form.country} onValueChange={(value) => handleInputChange('country', value)}>
-                    <SelectTrigger className="h-9 text-sm font-light overflow-hidden">
+                    <SelectTrigger className="h-9 text-sm font-normal overflow-hidden">
                       <SelectValue placeholder="Select country" className="truncate w-full">
                         {form.country ? (
                           <span className="truncate block w-full" title={getCountryDisplayName(form.country)}>
@@ -454,7 +454,7 @@ export default function NewProjectPage() {
                         )}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent className="max-h-[300px] w-[var(--radix-select-trigger-width)] min-w-[200px] max-w-[400px]">
+                    <SelectContent className="max-h-72">
                       {/* Popular countries first */}
                       <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
                       {popularCountries.map((countryName: string) => (
@@ -487,13 +487,13 @@ export default function NewProjectPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground font-light">
+                  <p className="text-xs text-muted-foreground font-normal">
                     Country for region-specific AI search results
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="city" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                  <Label htmlFor="city" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                     City
                   </Label>
                   <Input
@@ -501,9 +501,9 @@ export default function NewProjectPage() {
                     placeholder="e.g., New York, London, Tokyo"
                     value={form.city}
                     onChange={(e) => handleInputChange('city', e.target.value)}
-                    className="h-9 text-sm font-light"
+                    className="h-9 text-sm font-normal"
                   />
-                  <p className="text-xs text-muted-foreground font-light">
+                  <p className="text-xs text-muted-foreground font-normal">
                     City for localized search results (optional)
                   </p>
                 </div>
@@ -512,7 +512,7 @@ export default function NewProjectPage() {
               {/* Preview */}
               {(form.name || form.logo) && (
                 <div className="p-4 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground font-light mb-2">Preview:</p>
+                  <p className="text-xs text-muted-foreground font-normal mb-2">Preview:</p>
                   <div className="flex items-center gap-3">
                     {form.logo ? (
                       <div className="h-10 shrink-0 flex items-center">
@@ -524,15 +524,15 @@ export default function NewProjectPage() {
                       </div>
                     ) : (
                       <Avatar className="h-10 w-10 rounded-lg">
-                        <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+                        <AvatarFallback className="text-sm font-normal bg-primary/10 text-primary rounded-lg">
                           {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
                         </AvatarFallback>
                       </Avatar>
                     )}
                     <div>
-                      <p className="text-sm font-light">{form.name || 'Project Name'}</p>
+                      <p className="text-sm font-normal">{form.name || 'Project Name'}</p>
                       {form.website && (
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
                           <Globe className="h-3 w-3" />
                           {form.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                         </div>
@@ -540,7 +540,7 @@ export default function NewProjectPage() {
                     </div>
                   </div>
                   {form.description && (
-                    <p className="text-xs text-muted-foreground font-light mt-2 line-clamp-2">
+                    <p className="text-xs text-muted-foreground font-normal mt-2 line-clamp-2">
                       {form.description}
                     </p>
                   )}
@@ -551,11 +551,11 @@ export default function NewProjectPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-light">Keywords to Track</CardTitle>
+              <CardTitle className="text-lg font-normal">Keywords to Track</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="keywords" className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+                <Label htmlFor="keywords" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
                   Add Keywords
                 </Label>
                 <div className="flex gap-2">
@@ -565,7 +565,7 @@ export default function NewProjectPage() {
                     value={keywordInput}
                     onChange={(e) => setKeywordInput(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    className="h-9 text-sm font-light"
+                    className="h-9 text-sm font-normal"
                   />
                   <Button
                     type="button"
@@ -577,14 +577,14 @@ export default function NewProjectPage() {
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground font-light">
+                <p className="text-xs text-muted-foreground font-normal">
                   Press Enter or click + to add keywords. You can also upload keywords from CSV later.
                 </p>
               </div>
 
               {form.keywords.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-light text-muted-foreground">
+                  <p className="text-xs font-normal text-muted-foreground">
                     Keywords ({form.keywords.length}):
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -592,7 +592,7 @@ export default function NewProjectPage() {
                       <Badge 
                         key={index} 
                         variant="secondary" 
-                        className="text-xs font-light pl-2 pr-1 py-1"
+                        className="text-xs font-normal pl-2 pr-1 py-1"
                       >
                         {keyword}
                         <Button
@@ -617,15 +617,15 @@ export default function NewProjectPage() {
               type="button"
               variant="outline"
               onClick={() => router.back()}
-              className="h-9 text-sm font-light"
+              className="h-9 text-sm font-normal"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              variant="3d-enhanced"
+              variant="default"
               disabled={isLoading || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
-              className="h-9 text-sm font-light"
+              className="h-9 text-sm font-normal"
             >
               {isLoading ? (
                 <>
@@ -649,10 +649,10 @@ export default function NewProjectPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-light">Quick Tips</CardTitle>
+              <CardTitle className="text-lg font-normal">Quick Tips</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-3 text-sm font-light">
+              <div className="space-y-3 text-sm font-normal">
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
                     <span className="text-xs font-medium text-primary">1</span>

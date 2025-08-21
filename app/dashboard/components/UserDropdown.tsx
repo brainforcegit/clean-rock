@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
-import { useTheme } from "../../contexts/ThemeContext";
+import { useTheme } from "next-themes";
 import Link from "next/link";
 
 interface UserDropdownProps {
@@ -32,7 +32,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   if (!convexUser) return null;
 
@@ -48,7 +48,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   };
 
   const handleThemeToggle = () => {
-    toggleTheme();
+    setTheme(theme === "light" ? "dark" : "light");
     setIsOpen(false);
     onClose?.();
   };

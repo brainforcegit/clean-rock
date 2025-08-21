@@ -97,7 +97,7 @@ export default function ShareProjectPage() {
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <CardTitle className="text-2xl font-light mb-0">{project.name}</CardTitle>
+                <CardTitle className="text-2xl font-normal mb-0">{project.name}</CardTitle>
                 <p className="text-muted-foreground text-sm mb-0">{project.description}</p>
                 {project.website && (
                   <a 

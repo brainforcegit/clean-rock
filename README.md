@@ -375,10 +375,22 @@ buildfast-core/            # Django backend for authentication and billing
 4. **External APIs**: DataForSEO integration for AI search ranking data
 
 #### 🎨 Design System
-- **shadcn/ui**: Base component library with consistent theming
-- **Tailwind CSS**: Utility-first styling with design tokens
+
+**Modern Tailwind v4 Implementation with Centralized Theming**
+
+- **shadcn/ui**: Base component library with consistent theming integration
+- **Tailwind CSS v4**: Latest utility-first framework with `@theme` syntax for CSS variables
+- **Centralized Theme System**: CSS variables defined in `globals.css` for consistent theming
+- **Light/Dark Mode Support**: Seamless theme switching using `next-themes` provider
+- **Design Tokens**: Semantic color system with `bg-primary`, `text-muted-foreground`, `border-border`
+- **Typography Standards**: Normal font weights and tracking for optimal readability across themes
 - **Color System**: Semantic color coding for rankings and status indicators
-- **Typography**: Light font weights for modern, clean appearance
+
+**Key Features:**
+- **Theme Variables**: All colors defined as CSS variables in `:root` and `.dark` selectors
+- **Component Consistency**: Never override shadcn/ui with custom classes - use design tokens
+- **Responsive Theming**: Automatic theme persistence and hydration-safe switching
+- **Accessibility**: High contrast ratios maintained in both light and dark themes
 
 #### 🏗️ Logic Layer Simplification (August 2025)
 

@@ -67,10 +67,10 @@ export function AuthForm() {
   };
 
   return (
-    <div className="flex flex-col justify-center min-h-screen p-2 sm:p-6 lg:p-8 xl:p-12">
-      <Card className="w-full max-w-md mx-auto border-[1px] border-dashed border-accent/50 py-6">
-        <CardHeader className="space-y-1 pb-4 text-center">
-          <CardTitle className="text-xl font-light">
+    <div className="flex flex-col justify-center min-h-screen p-6">
+      <Card className="w-full max-w-md mx-auto">
+        <CardHeader className="text-center">
+          <CardTitle>
             {mode === 'login' ? 'Welcome back' : 'Welcome - Signup for free'}
           </CardTitle>
         </CardHeader>
@@ -116,14 +116,14 @@ export function AuthForm() {
                 <span className="w-full border-t border-muted-foreground/20" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground font-light">or</span>
+                <span className="bg-background px-2 text-muted-foreground">or</span>
               </div>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-              <label className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+              <label className="text-sm text-muted-foreground">
                 Email <span className="text-primary">*</span>
               </label>
               <Input
@@ -131,13 +131,13 @@ export function AuthForm() {
                 placeholder="alex@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-8 text-sm font-light"
+                className=""
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-light text-muted-foreground uppercase tracking-wide">
+              <label className="text-sm text-muted-foreground">
                 Password <span className="text-primary">*</span>
               </label>
               <Input
@@ -145,7 +145,7 @@ export function AuthForm() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-8 text-sm font-light"
+                className=""
                 required
               />
             </div>
@@ -153,8 +153,8 @@ export function AuthForm() {
             <Button 
               type="submit"
               disabled={isLoading}
-              variant="accent"
-              className="w-full h-9 text-sm font-normal"
+              variant="default"
+              className="w-full"
             >
               {isLoading 
                 ? (mode === 'login' ? "Logging in..." : "Creating account...") 
@@ -164,7 +164,7 @@ export function AuthForm() {
           </form>
 
           {mode === 'signup' && (
-            <div className="mt-4 text-[10px] font-light text-muted-foreground leading-relaxed">
+            <div className="mt-4 text-sm text-muted-foreground">
               This is a 30-day Free Trial of trackings.ai Platform. By clicking "Create Free Account", 
               you agree to our terms and conditions.
             </div>
@@ -172,12 +172,12 @@ export function AuthForm() {
 
           {/* Login/Signup toggle at the bottom */}
           <div className="mt-6 text-center">
-            <span className="text-sm font-light text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {mode === 'login' ? "Don't have an account? " : "Already have an account? "}
             </span>
             <button 
               onClick={toggleMode}
-              className="text-primary hover:underline font-normal text-sm"
+              className="text-primary hover:underline"
             >
               {mode === 'login' ? 'Sign up here' : 'Log in here'}
             </button>

@@ -1,147 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
-@layer base {
-  :root {
-    --background: 219 14% 11%;
-    --foreground: 0 0% 94%;
-    --card: 216 14% 13%;
-    --card-foreground: 0 0% 94%;
-    --popover: 216 14% 13%;
-    --popover-foreground: 0 0% 94%;
-    --primary: 248 100% 68%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 218 11% 18%;
-    --secondary-foreground: 0 0% 94%;
-    --muted: 218 11% 18%;
-    --muted-foreground: 0 0% 63%;
-    --accent: 212 27% 23%;
-    --accent-foreground: 203 100% 75%;
-    --destructive: 0 63% 70%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 218 12% 21%;
-    --input: 218 12% 21%;
-    --ring: 248 100% 68%;
-    --chart-1: 142 65% 58%;
-    --chart-2: 248 100% 68%;
-    --chart-3: 2 65% 76%;
-    --chart-4: 216 78% 57%;
-    --chart-5: 0 0% 63%;
-    --sidebar: 220 17% 9%;
-    --sidebar-foreground: 0 0% 94%;
-    --sidebar-primary: 248 100% 68%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 11% 18%;
-    --sidebar-accent-foreground: 248 100% 68%;
-    --sidebar-border: 218 12% 21%;
-    --sidebar-ring: 248 100% 68%;
-    --verification-bg: 0 0% 10%;
-    --verification-text: 158 64% 52%;
-    --verification-border: 0 0% 20%;
-  }
-  
-  .light {
-    --background: 0 0% 99%;
-    --foreground: 0 0% 0%;
-    --card: 0 0% 99%;
-    --card-foreground: 0 0% 0%;
-    --popover: 0 0% 99%;
-    --popover-foreground: 0 0% 0%;
-    --primary: 248 100% 56%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 16% 93%;
-    --secondary-foreground: 0 0% 3%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 32%;
-    --accent: 220 57% 91%;
-    --accent-foreground: 213 80% 43%;
-    --destructive: 2 77% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 225 8% 91%;
-    --input: 0 0% 92%;
-    --ring: 0 0% 0%;
-    --chart-1: 143 60% 53%;
-    --chart-2: 248 100% 56%;
-    --chart-3: 22 100% 59%;
-    --chart-4: 213 89% 56%;
-    --chart-5: 0 0% 45%;
-    --sidebar: 213 30% 96%;
-    --sidebar-foreground: 0 0% 0%;
-    --sidebar-primary: 0 0% 0%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 92%;
-    --sidebar-accent-foreground: 0 0% 0%;
-    --sidebar-border: 0 0% 92%;
-    --sidebar-ring: 0 0% 0%;
-    --verification-bg: 0 0% 96%;
-    --verification-text: 158 64% 40%;
-    --verification-border: 0 0% 89%;
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-/* Wave animation for emoji */
-@keyframes wave {
-  0% { transform: rotate(0deg); }
-  10% { transform: rotate(14deg); }
-  20% { transform: rotate(-8deg); }
-  30% { transform: rotate(14deg); }
-  40% { transform: rotate(-4deg); }
-  50% { transform: rotate(10deg); }
-  60% { transform: rotate(0deg); }
-  100% { transform: rotate(0deg); }
-}
-
-.animate-wave {
-  animation: wave 1.5s ease-in-out;
-}
-
-/* Shimmer animation for verification badge */
-@keyframes shimmer {
-  0% { transform: translateX(-100%); scale: 1.1; }
-  50% { transform: translateX(100%); scale: 4; }
-  100% { transform: translateX(200%); scale: 1.1; }
-}
-
-body {
-  font-family: 'Inter', system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 15px;
-}
-
-@theme {
+@theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -157,616 +41,80 @@ body {
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+:root {
+  --radius: 0.625rem;
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  html {
-    @apply bg-background;
-  }
   body {
     @apply bg-background text-foreground;
-  }
-  
-  /* Custom Scrollbar */
-  ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
-  }
-  
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border;
-    border-radius: 2px;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted;
-  }
-  
-  /* Firefox scrollbar */
-  html {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border)) transparent;
-  }
-  
-  /* Ranking color variations */
-  .ranking-excellent {
-    background-color: hsl(var(--primary) / 0.1);
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-  }
-  
-  .ranking-very-good {
-    background-color: hsl(var(--accent) / 0.1);
-    color: hsl(var(--accent));
-    border-color: hsl(var(--accent) / 0.2);
-  }
-  
-  .ranking-good {
-    background-color: hsl(var(--secondary) / 0.1);
-    color: hsl(var(--secondary));
-    border-color: hsl(var(--secondary) / 0.2);
-  }
-  
-  .ranking-fair {
-    background-color: hsl(var(--muted) / 0.1);
-    color: hsl(var(--muted-foreground));
-    border-color: hsl(var(--muted) / 0.2);
-  }
-  
-  .ranking-needs-work {
-    background-color: hsl(var(--destructive) / 0.1);
-    color: hsl(var(--destructive));
-    border-color: hsl(var(--destructive) / 0.2);
-  }
-  
-  /* Search engine color variations */
-  .engine-chatgpt {
-    background-color: hsl(var(--primary) / 0.1);
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-  }
-  
-  .engine-perplexity {
-    background-color: hsl(var(--secondary) / 0.1);
-    color: hsl(var(--secondary));
-    border-color: hsl(var(--secondary) / 0.2);
-  }
-  
-  .engine-claude {
-    background-color: hsl(var(--accent) / 0.1);
-    color: hsl(var(--accent));
-    border-color: hsl(var(--accent) / 0.2);
-  }
-  
-  .engine-gemini {
-    background-color: hsl(var(--muted) / 0.1);
-    color: hsl(var(--muted-foreground));
-    border-color: hsl(var(--muted) / 0.2);
-  }
-  
-  /* Status color variations */
-  .status-completed {
-    background-color: hsl(var(--primary) / 0.1);
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-  }
-  
-  .status-running {
-    background-color: hsl(var(--accent) / 0.1);
-    color: hsl(var(--accent));
-    border-color: hsl(var(--accent) / 0.2);
-  }
-  
-  .status-failed {
-    background-color: hsl(var(--destructive) / 0.1);
-    color: hsl(var(--destructive));
-    border-color: hsl(var(--destructive) / 0.2);
-  }
-  
-  .status-scheduled {
-    background-color: hsl(var(--secondary) / 0.1);
-    color: hsl(var(--secondary-foreground));
-    border-color: hsl(var(--secondary) / 0.2);
-  }
-  
-  .status-pending {
-    background-color: hsl(var(--muted) / 0.1);
-    color: hsl(var(--muted-foreground));
-    border-color: hsl(var(--muted) / 0.2);
-  }
-  
-  .status-paused {
-    background-color: hsl(var(--muted) / 0.1);
-    color: hsl(var(--muted-foreground));
-    border-color: hsl(var(--muted) / 0.2);
-  }
-  
-  /* Test mode variations */
-  .test-mode {
-    background-color: hsl(var(--primary) / 0.1);
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-  }
-  
-  /* Test mode banner styling for good contrast */
-  .test-mode-banner {
-    background-color: hsl(var(--primary) / 0.12);
-    border: 1px solid hsl(var(--primary) / 0.3);
-    color: hsl(var(--foreground));
-  }
-  
-  /* Test mode banner text styling */
-  .test-mode-banner .test-mode-text-primary {
-    color: hsl(var(--primary));
-  }
-  
-  /* Global test mode text - works outside banners too */
-  .test-mode-text-primary {
-    color: hsl(var(--primary));
-  }
-  
-  /* Dark mode test mode text */
-  .test-mode-text-primary {
-    color: hsl(var(--primary));
-  }
-  
-  /* Light mode test mode text */
-  .light .test-mode-text-primary {
-    color: hsl(var(--primary));
-  }
-  
-  /* Light mode test mode banner override */
-  .light .test-mode-banner {
-    background-color: hsl(var(--primary) / 0.15);
-    border: 1px solid hsl(var(--primary) / 0.4);
-    color: hsl(var(--foreground));
-  }
-  
-  .light .test-mode-banner .test-mode-text-primary {
-    color: hsl(var(--primary));
-  }
-  
-  /* Test mode toggle styling for better contrast */
-  .test-mode-toggle {
-    background-color: hsl(var(--card));
-    border: 2px solid hsl(var(--border));
-    color: hsl(var(--foreground));
-    transition: all 0.2s ease;
-  }
-  
-  .test-mode-toggle.active {
-    background: linear-gradient(135deg, hsl(var(--primary) / 0.1) 0%, hsl(var(--primary) / 0.05) 100%);
-    border-color: hsl(var(--primary));
-    color: hsl(var(--foreground));
-    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.1);
-  }
-  
-  .test-mode-toggle.active .test-mode-toggle-label {
-    color: hsl(var(--primary));
-    font-weight: 500;
-  }
-  
-  .test-mode-toggle .test-mode-toggle-icon {
-    color: hsl(var(--primary));
-  }
-  
-  /* Light mode test mode toggle */
-  .light .test-mode-toggle {
-    background-color: hsl(var(--card));
-    border-color: hsl(var(--border));
-    color: hsl(var(--foreground));
-  }
-  
-  .light .test-mode-toggle.active {
-    background: linear-gradient(135deg, hsl(var(--primary) / 0.08) 0%, hsl(var(--primary) / 0.03) 100%);
-    border-color: hsl(var(--primary));
-    color: hsl(var(--foreground));
-    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2);
-  }
-  
-  .light .test-mode-toggle.active .test-mode-toggle-label {
-    color: hsl(var(--primary));
-    font-weight: 500;
-  }
-  
-  .light .test-mode-toggle .test-mode-toggle-icon {
-    color: hsl(var(--primary));
-  }
-  
-  /* No credits banner styling */
-  .no-credits-banner {
-    background-color: hsl(var(--destructive) / 0.08);
-    border: 1px solid hsl(var(--destructive) / 0.25);
-    color: hsl(var(--foreground));
-  }
-  
-  .no-credits-banner .no-credits-icon {
-    color: hsl(var(--destructive));
-  }
-  
-  .light .no-credits-banner {
-    background-color: hsl(var(--destructive) / 0.1);
-    border-color: hsl(var(--destructive) / 0.3);
-    color: hsl(var(--foreground));
-  }
-  
-  .light .no-credits-banner .no-credits-icon {
-    color: hsl(var(--destructive));
-  }
-
-  /* Promotional/Discount banner styling */
-  .promo-banner {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 100%);
-    color: hsl(var(--primary-foreground));
-    border-bottom: 1px solid hsl(var(--primary) / 0.2);
-  }
-  
-  .promo-banner .promo-banner-timer {
-    background-color: hsl(var(--primary-foreground) / 0.15);
-    color: hsl(var(--primary-foreground));
-    border: 1px solid hsl(var(--primary-foreground) / 0.2);
-  }
-  
-  .promo-banner .promo-banner-code {
-    background-color: hsl(var(--primary-foreground));
-    color: hsl(var(--primary));
-    border: 1px solid hsl(var(--primary-foreground) / 0.3);
-    font-weight: 700;
-  }
-  
-  /* Light mode promo banner */
-  .light .promo-banner {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 50%) 100%);
-    color: hsl(var(--primary-foreground));
-    border-bottom: 1px solid hsl(var(--border));
-  }
-  
-  .light .promo-banner .promo-banner-timer {
-    background-color: hsl(var(--primary-foreground) / 0.2);
-    color: hsl(var(--primary-foreground));
-    border: 1px solid hsl(var(--primary-foreground) / 0.3);
-  }
-  
-  .light .promo-banner .promo-banner-code {
-    background-color: hsl(var(--primary-foreground));
-    color: hsl(var(--primary));
-    border: 1px solid hsl(var(--primary-foreground) / 0.4);
-    font-weight: 700;
-  }
-
-  /* Verification badge variations */
-  .verification-badge {
-    background-color: hsl(var(--verification-bg));
-    color: hsl(var(--verification-text));
-    border-color: hsl(var(--verification-border));
-  }
-  
-  /* Type variations */
-  .type-recurring {
-    background-color: hsl(var(--primary) / 0.1);
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-  }
-  
-  .type-one-time {
-    background-color: hsl(var(--muted) / 0.5);
-    color: hsl(var(--muted-foreground));
-    border-color: hsl(var(--border));
-  }
-  
-  /* Status indicator colors */
-  .status-positive {
-    color: hsl(var(--chart-1)); /* Green */
-  }
-  
-  .status-negative {
-    color: hsl(var(--destructive));
-  }
-  
-  .status-warning {
-    color: hsl(var(--chart-3)); /* Orange */
-  }
-  
-  .status-neutral {
-    color: hsl(var(--muted-foreground));
-  }
-  
-  /* Light mode adjustments */
-  .light .status-positive {
-    color: hsl(var(--chart-1)); /* Green */
-  }
-  
-  .light .status-negative {
-    color: hsl(var(--destructive));
-  }
-  
-  .light .status-warning {
-    color: hsl(var(--chart-3)); /* Orange */
-  }
-  
-  /* Hover states */
-  .hover-accent {
-    transition: color 0.2s ease;
-  }
-  
-  .hover-accent:hover {
-    color: hsl(var(--accent-foreground));
-  }
-  
-  .hover-primary {
-    transition: color 0.2s ease;
-  }
-  
-  .hover-primary:hover {
-    color: hsl(var(--primary));
-  }
-  
-  .hover-positive {
-    transition: color 0.2s ease;
-  }
-  
-  .hover-positive:hover {
-    color: hsl(var(--chart-1));
-  }
-  
-  .hover-negative {
-    transition: color 0.2s ease;
-  }
-  
-  .hover-negative:hover {
-    color: hsl(var(--destructive));
-  }
-
-  /* Enhanced 3D Gradient Button Effects */
-  .btn-3d-enhanced {
-    background: linear-gradient(145deg, hsl(var(--primary)) 0%, hsl(248 100% 65%) 30%, hsl(248 100% 63%) 70%, hsl(248 100% 60%) 100%);
-    box-shadow:
-      0 20px 40px hsl(var(--primary) / 0.15),
-      0 10px 20px hsl(var(--primary) / 0.1),
-      0 4px 8px hsl(var(--primary) / 0.08),
-      inset 0 2px 0 hsl(248 100% 75%),
-      inset 0 -1px 0 hsl(248 100% 55%);
-    border: 1px solid hsl(248 100% 55%);
-    transition: all 0.2s ease;
-    transform: translateY(0);
-    position: relative;
-  }
-
-  .btn-3d-enhanced::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    background: linear-gradient(180deg, hsl(248 100% 75% / 0.3) 0%, transparent 100%);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  .btn-3d-enhanced:hover {
-    background: linear-gradient(145deg, hsl(248 100% 70%) 0%, hsl(248 100% 67%) 30%, hsl(248 100% 65%) 70%, hsl(248 100% 63%) 100%);
-    box-shadow:
-      0 25px 50px hsl(var(--primary) / 0.2),
-      0 15px 30px hsl(var(--primary) / 0.15),
-      0 6px 12px hsl(var(--primary) / 0.1),
-      inset 0 2px 0 hsl(248 100% 78%),
-      inset 0 -1px 0 hsl(248 100% 60%);
-    transform: translateY(-2px);
-  }
-
-  .btn-3d-enhanced:active {
-    background: linear-gradient(145deg, hsl(248 100% 60%) 0%, hsl(248 100% 55%) 30%, hsl(248 100% 53%) 70%, hsl(248 100% 50%) 100%);
-    box-shadow:
-      0 8px 16px hsl(var(--primary) / 0.2),
-      0 4px 8px hsl(var(--primary) / 0.15),
-      inset 0 3px 6px hsl(248 100% 45%),
-      inset 0 1px 0 hsl(248 100% 67%);
-    transform: translateY(2px);
-  }
-
-  /* 3D Card Effects */
-  .card-3d {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(216 14% 15%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(219 14% 5% / 0.4),
-      0 4px 8px hsl(219 14% 5% / 0.3),
-      inset 0 1px 0 hsl(216 14% 16%);
-    border: 1px solid hsl(var(--border));
-    transition: all 0.3s ease;
-  }
-
-  .card-3d:hover {
-    background: linear-gradient(135deg, hsl(216 14% 12%) 0%, hsl(216 14% 14%) 100%);
-    box-shadow: 
-      0 12px 24px hsl(219 14% 5% / 0.5),
-      0 6px 12px hsl(219 14% 5% / 0.4),
-      inset 0 1px 0 hsl(216 14% 17%);
-    transform: translateY(-2px);
-  }
-
-  /* Gradient Text Effects */
-  .text-gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 75%) 50%, hsl(248 100% 63%) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* Glass Effect */
-  .glass-effect {
-    background: hsl(var(--card) / 0.7);
-    backdrop-filter: blur(12px);
-    border: 1px solid hsl(var(--border) / 0.3);
-    box-shadow: 
-      0 8px 16px hsl(219 14% 5% / 0.3),
-      inset 0 1px 0 hsl(218 12% 23% / 0.5);
-  }
-
-  /* Elevated Surface */
-  .surface-elevated {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(216 14% 12%) 100%);
-    box-shadow: 
-      0 4px 8px hsl(219 14% 5% / 0.3),
-      0 2px 4px hsl(219 14% 5% / 0.2),
-      inset 0 1px 0 hsl(216 14% 16%);
-    border: 1px solid hsl(var(--border));
-  }
-
-  /* Gradient Borders */
-  .border-gradient {
-    position: relative;
-    background: hsl(var(--card));
-    border: 1px solid transparent;
-  }
-
-  .border-gradient::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 55%) 50%, transparent 100%);
-    border-radius: inherit;
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: xor;
-    -webkit-mask-composite: xor;
-  }
-
-  /* Light mode adjustments for 3D effects */
-  .light .btn-3d {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 52%) 50%, hsl(248 100% 48%) 100%);
-    box-shadow: 
-      0 4px 8px hsl(var(--primary) / 0.2),
-      0 2px 4px hsl(var(--primary) / 0.1),
-      inset 0 1px 0 hsl(248 100% 70%);
-  }
-
-  .light .card-3d {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(0 0% 98%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(0 0% 0% / 0.08),
-      0 4px 8px hsl(0 0% 0% / 0.06),
-      inset 0 1px 0 hsl(0 0% 100%);
-  }
-
-  /* Sidebar selection styling - subtle, not button-like */
-  .sidebar-item-selected {
-    background-color: hsl(var(--accent) / 0.08);
-    border-left: 3px solid hsl(var(--accent));
-    color: hsl(0 0% 100%);
-    border-radius: 0;
-  }
-
-  .light .sidebar-item-selected {
-    background-color: hsl(var(--accent) / 0.08);
-    border-left: 3px solid hsl(var(--accent));
-    color: hsl(var(--foreground));
-    border-radius: 0;
-  }
-
-  /* Sidebar item hover state */
-  .sidebar-item-hover {
-    background-color: hsl(var(--muted) / 0.5);
-    transition: background-color 0.2s ease;
-  }
-
-  .light .sidebar-item-hover {
-    background-color: hsl(var(--muted) / 0.3);
-  }
-
-  /* Enhanced 3D button with more pronounced depth */
-  .btn-3d-enhanced {
-    background: linear-gradient(145deg, hsl(var(--primary)) 0%, hsl(248 100% 65%) 30%, hsl(248 100% 63%) 70%, hsl(248 100% 60%) 100%);
-    box-shadow: 
-      0 20px 40px hsl(var(--primary) / 0.15),
-      0 10px 20px hsl(var(--primary) / 0.1),
-      0 4px 8px hsl(var(--primary) / 0.08),
-      inset 0 2px 0 hsl(248 100% 75%),
-      inset 0 -1px 0 hsl(248 100% 55%);
-    border: 1px solid hsl(248 100% 55%);
-    transition: all 0.2s ease;
-    transform: translateY(0);
-    position: relative;
-  }
-
-  .btn-3d-enhanced::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    background: linear-gradient(180deg, hsl(248 100% 75% / 0.3) 0%, transparent 100%);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-
-  .btn-3d-enhanced:hover {
-    background: linear-gradient(145deg, hsl(248 100% 70%) 0%, hsl(248 100% 67%) 30%, hsl(248 100% 65%) 70%, hsl(248 100% 63%) 100%);
-    box-shadow: 
-      0 25px 50px hsl(var(--primary) / 0.2),
-      0 15px 30px hsl(var(--primary) / 0.15),
-      0 6px 12px hsl(var(--primary) / 0.1),
-      inset 0 2px 0 hsl(248 100% 78%),
-      inset 0 -1px 0 hsl(248 100% 60%);
-    transform: translateY(-2px);
-  }
-
-  .btn-3d-enhanced:active {
-    background: linear-gradient(145deg, hsl(248 100% 60%) 0%, hsl(248 100% 55%) 30%, hsl(248 100% 53%) 70%, hsl(248 100% 50%) 100%);
-    box-shadow: 
-      0 8px 16px hsl(var(--primary) / 0.2),
-      0 4px 8px hsl(var(--primary) / 0.15),
-      inset 0 3px 6px hsl(248 100% 45%),
-      inset 0 1px 0 hsl(248 100% 67%);
-    transform: translateY(2px);
-  }
-
-  /* Floating button effect */
-  .btn-floating {
-    box-shadow: 
-      0 10px 20px hsl(var(--primary) / 0.3),
-      0 6px 6px hsl(var(--primary) / 0.2),
-      0 0 0 1px hsl(var(--primary) / 0.1);
-    animation: float 3s ease-in-out infinite;
-  }
-
-  @keyframes float {
-    0%, 100% { 
-      transform: translateY(0);
-      box-shadow: 
-        0 10px 20px hsl(var(--primary) / 0.3),
-        0 6px 6px hsl(var(--primary) / 0.2);
-    }
-    50% { 
-      transform: translateY(-5px);
-      box-shadow: 
-        0 15px 25px hsl(var(--primary) / 0.4),
-        0 8px 8px hsl(var(--primary) / 0.3);
-    }
-  }
-
-  /* Pressed/Embossed button effect */
-  .btn-embossed {
-    background: linear-gradient(145deg, hsl(216 14% 16%) 0%, hsl(216 14% 11%) 100%);
-    box-shadow: 
-      inset 0 4px 8px hsl(219 14% 5% / 0.6),
-      inset 0 2px 4px hsl(219 14% 5% / 0.4),
-      0 1px 0 hsl(216 14% 18%);
-    border: 1px solid hsl(218 11% 8%);
-  }
-
-  .btn-embossed:hover {
-    background: linear-gradient(145deg, hsl(216 14% 13%) 0%, hsl(216 14% 9%) 100%);
-    box-shadow: 
-      inset 0 6px 12px hsl(219 14% 5% / 0.7),
-      inset 0 3px 6px hsl(219 14% 5% / 0.5),
-      0 1px 0 hsl(216 14% 20%);
   }
 }

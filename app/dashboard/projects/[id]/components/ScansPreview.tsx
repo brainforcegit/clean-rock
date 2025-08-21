@@ -102,12 +102,12 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-light">Recent Scans</CardTitle>
-            <p className="text-sm text-muted-foreground font-light">
+            <CardTitle className="text-lg ">Recent Scans</CardTitle>
+            <p className="text-sm text-muted-foreground ">
               Latest scan activity and upcoming scheduled runs
             </p>
           </div>
-          <Button asChild size="sm" className="h-8 text-sm font-light">
+          <Button asChild size="sm" className="h-8 text-sm ">
             <Link href={`/dashboard/projects/${projectId}/scans/new`}>
               <ScanLine className="h-4 w-4 mr-2" />
               Create Scan
@@ -123,8 +123,8 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
             <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 rounded-xl blur-2xl" />
             <div className="relative bg-gradient-to-br from-background/50 to-muted/30 border rounded-xl p-6">
               <Sparkles className="h-8 w-8 text-primary mx-auto mb-3" />
-              <h3 className="text-lg font-light mb-2">Start Your First Scan</h3>
-              <p className="text-sm text-muted-foreground font-light mb-4 max-w-sm mx-auto">
+              <h3 className="text-lg  mb-2">Start Your First Scan</h3>
+              <p className="text-sm text-muted-foreground  mb-4 max-w-sm mx-auto">
                 Create a scan to start tracking your keyword rankings and see data like this
               </p>
             </div>
@@ -134,12 +134,12 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
         {/* Preview Label */}
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <ScanLine className="h-3 w-3" />
-          <span className="font-light">Preview: Sample Scan Results</span>
+          <span className="">Preview: Sample Scan Results</span>
         </div>
 
         {/* Upcoming Scans Preview */}
         <div className="space-y-4">
-          <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-normal">
             Upcoming Scans
           </h4>
           <div className="space-y-2 relative" style={{ opacity: 0.6 }}>
@@ -149,7 +149,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
                   <Clock className="h-4 w-4 text-blue-500" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-light">{scan.type}</span>
+                      <span className="text-sm ">{scan.type}</span>
                       <Badge variant="outline" className="text-xs">
                         <Hash className="h-3 w-3 mr-1" />
                         {scan.keywords}
@@ -159,7 +159,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-light">{scan.nextRun}</p>
+                  <p className="text-sm ">{scan.nextRun}</p>
                 </div>
               </div>
             ))}
@@ -168,7 +168,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
 
         {/* Recent Activity Preview */}
         <div className="space-y-4">
-          <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-normal">
             Recent Activity
           </h4>
           <div className="space-y-2 relative" style={{ opacity: 0.6 }}>
@@ -178,7 +178,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
                   {getStatusIcon(run.status)}
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-light">Run #{run.runNumber}</span>
+                      <span className="text-sm ">Run #{run.runNumber}</span>
                       <Badge 
                         variant="outline" 
                         className={`text-xs ${getStatusColor(run.status)}`}
@@ -194,7 +194,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-light">{run.completedTime}</p>
+                  <p className="text-sm ">{run.completedTime}</p>
                   {run.status === "completed" && (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span>Avg: {run.avgPosition}</span>
@@ -213,17 +213,17 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
 
         {/* Call to Action */}
         <div className="text-center pt-4 border-t">
-          <p className="text-sm text-muted-foreground font-light mb-4">
+          <p className="text-sm text-muted-foreground  mb-4">
             Ready to start tracking your rankings?
           </p>
           <div className="flex gap-2 justify-center">
-            <Button asChild variant="outline" size="sm" className="h-8 text-sm font-light">
+            <Button asChild variant="outline" size="sm" className="h-8 text-sm ">
               <Link href={`/dashboard/projects/${projectId}/scans/new`}>
                 <ScanLine className="h-4 w-4 mr-2" />
                 Create Scan
               </Link>
             </Button>
-            <Button asChild variant="outline" size="sm" className="h-8 text-sm font-light">
+            <Button asChild variant="outline" size="sm" className="h-8 text-sm ">
               <Link href={`/dashboard/projects/${projectId}/scans/new?type=recurring`}>
                 <Calendar className="h-4 w-4 mr-2" />
                 Schedule Recurring

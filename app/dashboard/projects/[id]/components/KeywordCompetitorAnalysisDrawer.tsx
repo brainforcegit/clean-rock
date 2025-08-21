@@ -89,7 +89,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
           {/* Loading State */}
           {isLoading && (
             <div className="space-y-3 sm:space-y-4">
-              <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+              <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                 <Skeleton className="h-3 w-3 sm:h-4 sm:w-4 rounded-full" />
                 Loading competitor analysis...
               </div>
@@ -132,7 +132,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
           {/* Competitor Data */}
           {competitorData && competitorData.length > 0 && (
             <>
-              <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+              <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                 <Users className="h-3 w-3 sm:h-4 sm:w-4" />
                 {(() => {
                   // Deduplicate competitors by company name
@@ -155,7 +155,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                   return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
                 })()} 
               </div>
-              <div className="space-y-2 sm:space-y-3 max-h-[35vh] overflow-y-auto pr-1 sm:pr-2">
+              <div className="space-y-2 sm:space-y-3 max-h-80 overflow-y-auto pr-1 sm:pr-2">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -217,9 +217,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                       
                       <div className="grid grid-cols-4 gap-1 sm:gap-3 text-xs">
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">ChatGPT</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">ChatGPT</p>
                           {chatgptRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(chatgptRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(chatgptRank)}`}>
                               #{chatgptRank}
                             </Badge>
                           ) : (
@@ -227,9 +227,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Perplexity</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">Perplexity</p>
                           {perplexityRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(perplexityRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(perplexityRank)}`}>
                               #{perplexityRank}
                             </Badge>
                           ) : (
@@ -237,9 +237,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Claude</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">Claude</p>
                           {claudeRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(claudeRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(claudeRank)}`}>
                               #{claudeRank}
                             </Badge>
                           ) : (
@@ -247,9 +247,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           )}
                         </div>
                         <div className="text-center">
-                          <p className="text-muted-foreground mb-1 sm:mb-2 font-light text-xs">Gemini</p>
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">Gemini</p>
                           {geminiRank ? (
-                            <Badge variant="outline" className={`text-xs font-light px-1 sm:px-2 py-1 ${getRankingColor(geminiRank)}`}>
+                            <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(geminiRank)}`}>
                               #{geminiRank}
                             </Badge>
                           ) : (
@@ -266,7 +266,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
               {/* Sources Data Section */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
                 <div className="space-y-3 mt-6 pt-4 border-t flex-1 flex flex-col min-h-0">
-                  <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
+                  <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                     <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                     Data Sources ({(() => {
                       // Deduplicate sources across all engines

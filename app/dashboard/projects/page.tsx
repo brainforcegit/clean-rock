@@ -51,12 +51,12 @@ export default function ProjectsPage() {
     <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-light">Projects</h1>
-          <p className="text-sm text-muted-foreground font-light">
+          <h1 className="text-2xl ">Projects</h1>
+          <p className="text-sm text-muted-foreground ">
             Manage and track your client projects
           </p>
         </div>
-        <Button variant={"3d-enhanced"} asChild className="h-9 text-sm font-light">
+        <Button variant={"default"} asChild className="h-9 text-sm ">
           <Link href="/dashboard/projects/new">
             <Plus className="h-4 w-4 mr-2" />
             Add Project
@@ -71,7 +71,7 @@ export default function ProjectsPage() {
           placeholder="Search projects..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 h-9 text-sm font-light"
+          className="pl-10 h-9 text-sm "
         />
       </div>
 
@@ -94,19 +94,19 @@ export default function ProjectsPage() {
                         </div>
                       ) : (
                         <Avatar className="h-10 w-10 shrink-0 rounded-lg">
-                          <AvatarFallback className="text-sm font-light bg-primary/10 text-primary rounded-lg">
+                          <AvatarFallback className="text-sm  bg-primary/10 text-primary rounded-lg">
                             {project.name.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
                       )}
                       <div className="min-w-0 flex-1">
-                        <CardTitle className="text-base font-light line-clamp-1 pr-2">{project.name}</CardTitle>
+                        <CardTitle className="text-base  line-clamp-1 pr-2">{project.name}</CardTitle>
                       </div>
                     </div>
                     {project.testMode ? (
                       <Badge 
                         variant="outline" 
-                        className="text-xs font-light test-mode shrink-0 flex items-center gap-1"
+                        className="text-xs  test-mode shrink-0 flex items-center gap-1"
                       >
                         <Zap className="h-3 w-3" />
                         Test Mode
@@ -114,14 +114,14 @@ export default function ProjectsPage() {
                     ) : (
                       <Badge 
                         variant="outline" 
-                        className="text-xs font-light status-completed shrink-0"
+                        className="text-xs  status-completed shrink-0"
                       >
                         active
                       </Badge>
                     )}
                   </div>
                   {project.website && (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground font-light">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground ">
                       <Globe className="h-3 w-3 shrink-0" />
                       <span className="truncate">
                         {(() => {
@@ -137,13 +137,13 @@ export default function ProjectsPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
                     <Hash className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                    <span className="text-muted-foreground font-light whitespace-nowrap">Keywords:</span>
-                    <span className="font-light">{project.keywords.length}</span>
+                    <span className="text-muted-foreground  whitespace-nowrap">Keywords:</span>
+                    <span className="">{project.keywords.length}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <ScanLine className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                    <span className="text-muted-foreground font-light whitespace-nowrap">Created:</span>
-                    <span className="font-light truncate">
+                    <span className="text-muted-foreground  whitespace-nowrap">Created:</span>
+                    <span className=" truncate">
                       {formatDistanceToNow(new Date(project.createdAt), { addSuffix: true })}
                     </span>
                   </div>
@@ -151,7 +151,7 @@ export default function ProjectsPage() {
                 
                 {project.description && (
                   <div className="p-3 bg-muted/30 rounded-md mt-auto">
-                    <p className="text-xs text-muted-foreground font-light line-clamp-2">
+                    <p className="text-xs text-muted-foreground  line-clamp-2">
                       {project.description}
                     </p>
                   </div>
@@ -167,11 +167,11 @@ export default function ProjectsPage() {
           {searchQuery ? (
             <div className="text-center py-12">
               <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-light text-muted-foreground">No projects found</h3>
-              <p className="text-sm text-muted-foreground font-light mb-4">
+              <h3 className="text-lg  text-muted-foreground">No projects found</h3>
+              <p className="text-sm text-muted-foreground  mb-4">
                 Try adjusting your search terms
               </p>
-              <Button variant={"3d"} asChild className="h-9 text-sm font-light">
+              <Button variant={"default"} asChild className="h-9 text-sm ">
                 <Link href="/dashboard/projects/new">
                   <Plus className="h-4 w-4 mr-2" />
                   Add Project

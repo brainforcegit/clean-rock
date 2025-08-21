@@ -40,7 +40,7 @@ export function AuthHero() {
 
       {/* Integration Section */}
       <div className="w-full max-w-xl space-y-2">
-        <p className="text-sm font-light text-muted-foreground uppercase tracking-wide text-center flex flex-col justify-center items-center">
+        <p className="text-sm font-normal text-muted-foreground uppercase tracking-normal text-center flex flex-col justify-center items-center">
           KEEP TABS ON YOUR SEARCH VISIBILITY <br/> ACROSS ALL AI SEARCH ENGINES
         </p>
         <div className="overflow-hidden">

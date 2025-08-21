@@ -248,7 +248,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         <Button variant="outline" onClick={onClose} disabled={isCreating}>
           Cancel
         </Button>
-        <Button variant="3d-enhanced" onClick={handleSubmit} disabled={isCreating || finalKeywords.length === 0}>
+        <Button variant="default" onClick={handleSubmit} disabled={isCreating || finalKeywords.length === 0}>
           {isCreating ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
