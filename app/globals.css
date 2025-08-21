@@ -39,6 +39,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
 }
 
 :root {
@@ -74,6 +80,14 @@
   --sidebar-ring: oklch(0.708 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+  
+  /* Alert/Status Colors for Light Mode */
+  --warning: oklch(0.697 0.135 68.677);
+  --warning-foreground: oklch(0.145 0 0);
+  --success: oklch(0.507 0.168 142.493);
+  --success-foreground: oklch(0.985 0 0);
+  --info: oklch(0.531 0.197 252.848);
+  --info-foreground: oklch(0.985 0 0);
 }
 
 .dark {
@@ -108,6 +122,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  
+  /* Alert/Status Colors for Dark Mode */
+  --warning: oklch(0.816 0.135 68.677);
+  --warning-foreground: oklch(0.145 0 0);
+  --success: oklch(0.627 0.168 142.493);
+  --success-foreground: oklch(0.145 0 0);
+  --info: oklch(0.651 0.197 252.848);
+  --info-foreground: oklch(0.145 0 0);
 }
 
 @layer base {
@@ -116,5 +138,75 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  /* Status Classes */
+  .status-positive {
+    @apply text-success;
+  }
+  .status-negative {
+    @apply text-destructive;
+  }
+  .status-warning {
+    @apply text-warning;
+  }
+  .status-info {
+    @apply text-info;
+  }
+  .status-completed {
+    @apply text-success;
+  }
+  .status-failed {
+    @apply text-destructive;
+  }
+  .status-running {
+    @apply text-info;
+  }
+  .status-scheduled {
+    @apply text-warning;
+  }
+  .status-pending {
+    @apply text-muted-foreground;
+  }
+  .status-paused {
+    @apply text-warning;
+  }
+
+  /* Test Mode Classes */
+  .test-mode {
+    @apply bg-warning/10 text-warning border-warning/20;
+  }
+  .test-mode-banner {
+    @apply bg-warning/10 border border-warning/20 rounded-lg;
+  }
+  .test-mode-toggle {
+    @apply border border-warning/20 bg-background hover:bg-warning/5 transition-colors;
+  }
+  .test-mode-toggle.active {
+    @apply bg-warning/10 border-warning/30;
+  }
+  .test-mode-toggle-label {
+    @apply text-warning-foreground;
+  }
+  .test-mode-toggle-icon {
+    @apply text-warning;
+  }
+  .test-mode-text-primary {
+    @apply text-warning;
+  }
+
+  /* Sidebar Classes */
+  .sidebar-item-selected {
+    @apply bg-primary text-primary-foreground rounded-md shadow-sm;
+  }
+  .sidebar-item-hover {
+    @apply hover:bg-accent hover:text-accent-foreground rounded-md transition-colors;
+  }
+
+  /* Additional utility classes */
+  .card-3d {
+    @apply shadow-lg hover:shadow-xl transform transition-all duration-300;
   }
 }

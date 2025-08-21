@@ -333,7 +333,7 @@ export default function ScanDetailPage() {
             
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-xs flex-1 text-destructive hover:text-destructive">
+                <Button variant="destructive" size="sm" className="h-8 text-xs flex-1">
                   <Trash2 className="h-3 w-3 mr-1" />
                   Delete
                 </Button>
@@ -416,7 +416,7 @@ export default function ScanDetailPage() {
             
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-destructive hover:text-destructive">
+                <Button variant="destructive" size="sm" className="h-8">
                   <Trash2 className="h-4 w-4 mr-1" />
                   Delete
                 </Button>

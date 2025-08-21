@@ -108,7 +108,7 @@ const SidebarItemComponent = memo(({
               variant="ghost"
               size="sm"
               onClick={() => toggleExpanded(item.href)}
-              className="h-8 w-8 p-0 hover:bg-primary/10"
+              className="h-8 w-8 p-0"
             >
             {isExpanded ? (
               <ChevronDown className="h-3 w-3" />
@@ -289,10 +289,10 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             href={item.href}
             onClick={handleLinkClick}
             className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm rounded-md transition-all duration-200",
+              "flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
               pathname === item.href
-                ? "bg-primary text-primary-foreground shadow-md"
-                : "text-muted-foreground hover:text-foreground hover:bg-primary/10 hover:shadow-sm"
+                ? "sidebar-item-selected"
+                : "text-muted-foreground sidebar-item-hover"
             )}
           >
             <item.icon className="h-4 w-4" />

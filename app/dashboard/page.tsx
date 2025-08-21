@@ -261,7 +261,7 @@ export default function DashboardPage() {
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
                   Monitor your existing projects and rankings across ChatGPT, Perplexity, Claude, and Gemini search results.
                 </p>
-                <Button variant="default" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
+                <Button variant="secondary" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
                   Track Rankings
                   <ArrowUpRight className="h-4 w-4" />
                 </Button>

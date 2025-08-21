@@ -287,20 +287,20 @@ export default function NewProjectPage() {
     <div className="p-6 space-y-6">
       {/* No Credits Banner */}
       {user && user.currentCycleCreditsAvailable === 0 && !form.testMode && (
-        <div className="rounded-lg bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 p-4">
+        <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-4 h-4 text-white" />
+              <div className="flex-shrink-0 w-8 h-8 bg-warning rounded-full flex items-center justify-center">
+                <AlertCircle className="w-4 h-4 text-warning-foreground" />
               </div>
               <div>
-                <h3 className="font-medium text-orange-900 dark:text-orange-100">No credits remaining</h3>
-                <p className="text-sm text-orange-700 dark:text-orange-300">Enable Test Mode or upgrade to create projects</p>
+                <h3 className="font-medium text-warning-foreground">No credits remaining</h3>
+                <p className="text-sm text-warning-foreground/80">Enable Test Mode or upgrade to create projects</p>
               </div>
             </div>
             <Button 
               size="sm"
-              className="bg-orange-600 hover:bg-orange-700 text-white dark:bg-orange-500 dark:hover:bg-orange-600"
+              className="bg-warning hover:bg-warning/90 text-warning-foreground"
               onClick={() => router.push('/dashboard/billing')}
             >
               Upgrade Plan
