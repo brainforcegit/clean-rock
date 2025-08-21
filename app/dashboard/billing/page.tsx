@@ -353,7 +353,7 @@ export default function BillingPage() {
                         }
                       }}
                       disabled={isCurrentPlan}
-                      variant={isCurrentPlan ? "outline" : "3d-enhanced"}
+                      variant={isCurrentPlan ? "outline" : "3d"}
                       className="w-full mt-2 py-2 sm:py-3 shadow-md"
                     >
                       {isCurrentPlan ? "Current Plan" : "Subscribe"}

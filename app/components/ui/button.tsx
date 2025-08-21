@@ -24,9 +24,8 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-muted hover:text-foreground transition-colors",
         link: "text-primary underline-offset-4 hover:underline",
-        "3d": "btn-3d text-primary-foreground font-medium",
-        "3d-enhanced": "btn-3d-enhanced text-primary-foreground font-medium",
-        "floating": "btn-3d btn-floating text-primary-foreground font-medium",
+        "3d": "btn-3d-enhanced text-primary-foreground font-medium",
+        "floating": "btn-3d-enhanced btn-floating text-primary-foreground font-medium",
         "embossed": "btn-embossed text-foreground font-medium",
       },
       size: {
