@@ -290,8 +290,8 @@ export default function NewProjectPage() {
         <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-8 h-8 bg-warning rounded-full flex items-center justify-center">
-                <AlertCircle className="w-4 h-4 text-warning-foreground" />
+              <div className="flex-shrink-0 w-8 h-8 bg-warning/10 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-4 h-4 text-warning" />
               </div>
               <div>
                 <h3 className="font-medium text-warning-foreground">No credits remaining</h3>
@@ -299,8 +299,9 @@ export default function NewProjectPage() {
               </div>
             </div>
             <Button 
+              variant="outline"
               size="sm"
-              className="bg-warning hover:bg-warning/90 text-warning-foreground"
+              className="border-warning text-warning hover:bg-warning hover:text-warning-foreground"
               onClick={() => router.push('/dashboard/billing')}
             >
               Upgrade Plan

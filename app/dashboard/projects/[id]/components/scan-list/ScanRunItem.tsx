@@ -178,7 +178,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
           
           {scanRun.status === "running" && (
             <div className="text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
               Processing...
             </div>
           )}

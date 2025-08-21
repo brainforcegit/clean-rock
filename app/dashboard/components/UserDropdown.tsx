@@ -60,7 +60,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
       <DropdownMenuTrigger asChild>
         <Button 
           variant="ghost" 
-          className="w-full justify-between p-3 h-auto hover:bg-accent/30"
+          className="w-full justify-between p-3 h-auto hover:bg-muted/50"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">

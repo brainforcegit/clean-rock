@@ -29,12 +29,12 @@ export default function ShareProjectPage() {
             </CardHeader>
             <div className="p-6">
               <div className="animate-pulse space-y-4">
-                <div className="h-8 bg-muted rounded w-3/4"></div>
-                <div className="h-4 bg-muted rounded w-1/2"></div>
+                <div className="h-8 bg-gradient-to-r from-muted/50 to-muted/20 rounded w-3/4"></div>
+                <div className="h-4 bg-gradient-to-r from-muted/50 to-muted/20 rounded w-1/2"></div>
                 <div className="space-y-3 mt-6">
-                  <div className="h-10 bg-muted rounded"></div>
-                  <div className="h-10 bg-muted rounded"></div>
-                  <div className="h-10 bg-muted rounded"></div>
+                  <div className="h-10 bg-gradient-to-r from-muted/50 to-muted/20 rounded"></div>
+                  <div className="h-10 bg-gradient-to-r from-muted/50 to-muted/20 rounded"></div>
+                  <div className="h-10 bg-gradient-to-r from-muted/50 to-muted/20 rounded"></div>
                 </div>
               </div>
             </div>
@@ -68,14 +68,13 @@ export default function ShareProjectPage() {
   return (
     <>
       <VerificationBadge />
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="container bg-primary/5 mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Test Mode Banner */}
         {project.testMode && (
-          <div className="relative rounded-lg border border-primary/80 bg-gradient-to-r from-primary/30 via-accent/30 to-primary/40 backdrop-blur-sm overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/20 pointer-events-none"></div>
+          <div className="relative rounded-lg border border-warning/20 overflow-hidden">
             <div className="relative p-4">
               <div className="flex items-center justify-center">
-                <Badge variant="outline" className="test-mode">
+                <Badge variant="secondary" className="text-warning bg-primary/5 border-warning/20">
                   ✨ Test Mode Project - Sample Data
                 </Badge>
               </div>

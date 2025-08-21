@@ -150,7 +150,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
       {isOpen && (
         <div
           ref={tooltipRef}
-          className="fixed z-50 w-96 bg-background border border-border rounded-lg shadow-xl"
+          className="fixed z-50 w-96 bg-background border-2 border-primary/20 rounded-lg shadow-xl shadow-primary/10"
           style={{
             top: position.top + 48,
             left: position.left,

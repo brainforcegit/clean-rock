@@ -76,7 +76,7 @@ export default function ScansPreview({ projectId }: ScansPreviewProps) {
       case "completed":
         return <CheckCircle className="h-4 w-4 text-green-500" />;
       case "running":
-        return <Play className="h-4 w-4 text-blue-500 animate-pulse" />;
+        return <Play className="h-4 w-4 text-primary animate-pulse" />;
       case "failed":
         return <AlertCircle className="h-4 w-4 text-red-500" />;
       default:
