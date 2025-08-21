@@ -21,19 +21,19 @@ interface KeywordHistoricalChartProps {
 const chartConfig = {
   chatgpt: {
     label: "ChatGPT",
-    color: "oklch(var(--chart-1))",
+    color: "hsl(var(--chart-1))",
   },
   perplexity: {
     label: "Perplexity", 
-    color: "oklch(var(--chart-2))",
+    color: "hsl(var(--chart-2))",
   },
   claude: {
     label: "Claude",
-    color: "oklch(var(--chart-3))",
+    color: "hsl(var(--chart-3))",
   },
   gemini: {
     label: "Gemini",
-    color: "oklch(var(--chart-4))",
+    color: "hsl(var(--chart-4))",
   },
 };
 
