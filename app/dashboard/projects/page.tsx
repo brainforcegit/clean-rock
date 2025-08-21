@@ -25,6 +25,7 @@ import { api } from "../../../convex/_generated/api";
 import { formatDistanceToNow } from "date-fns";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import ProjectsPreview from "./components/ProjectsPreview";
+import { DiscountBanner } from "../../components/DiscountBanner";
 
 export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,7 +49,11 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="space-y-6">
+      {/* Discount Banner - always show for now */}
+      <DiscountBanner />
+      
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl ">Projects</h1>
@@ -183,6 +188,7 @@ export default function ProjectsPage() {
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

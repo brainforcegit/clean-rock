@@ -87,23 +87,23 @@ export default function ProjectDetailPage() {
       {/* Test Mode Banner - Above everything */}
       {project.testMode && (
         <div className="p-4 rounded-md test-mode-banner">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <Badge variant="outline" className="test-mode text-xs flex items-center gap-1 w-fit">
                 <span className="text-sm">✨</span>
                 Test Mode Project
               </Badge>
-              <div>
-                <p className="text-sm font-medium">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium break-words">
                   You're viewing sample data - no real API calls or credits used
                 </p>
-                <p className="text-xs opacity-80 mt-1">
+                <p className="text-xs opacity-80 mt-1 break-words">
                   This project contains demo rankings to help you explore the platform features
                 </p>
               </div>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => router.push('/dashboard/billing')}>
+              <Button size="sm" variant="default" onClick={() => router.push('/dashboard/billing')} className="whitespace-nowrap">
                 <CreditCard className="h-4 w-4 mr-2" />
                 Upgrade Plan
               </Button>

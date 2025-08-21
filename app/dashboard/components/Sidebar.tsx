@@ -172,7 +172,7 @@ interface SidebarProps {
 
 export function Sidebar({ onClose }: SidebarProps = {}) {
   const pathname = usePathname();
-  const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  const [expandedItems, setExpandedItems] = useState<string[]>(["/dashboard/projects"]); // Auto-expand Projects section
   const [searchQuery, setSearchQuery] = useState("");
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser(); // Real-time user data from Convex

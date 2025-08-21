@@ -18,6 +18,7 @@ import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { getAllCountries, getPopularCountries, getCountryDisplayName } from "../../../lib/countries";
+import { DiscountBanner } from "../../../components/DiscountBanner";
 
 interface NewProjectForm {
   name: string;
@@ -284,28 +285,59 @@ export default function NewProjectPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      {/* No Credits Banner */}
-      {user && user.currentCycleCreditsAvailable === 0 && !form.testMode && (
-        <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+    <div className="space-y-0 pb-24">
+      {/* Discount Banner - always show for now */}
+      {/* <DiscountBanner /> */}
+      
+      <div className="p-4 sm:p-6 md:px-10 space-y-6">
+        {/* Unified Banner - No Credits / Test Mode */}
+        {user && user.currentCycleCreditsAvailable === 0 && (
+          <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
               <div className="flex-shrink-0 w-8 h-8 bg-warning/10 rounded-full flex items-center justify-center">
                 <AlertCircle className="w-4 h-4 text-warning" />
               </div>
-              <div>
-                <h3 className="font-medium text-warning-foreground">No credits remaining</h3>
-                <p className="text-sm text-warning-foreground/80">Enable Test Mode or upgrade to create projects</p>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-medium text-warning-foreground">
+                  {form.testMode ? "Test Mode Active" : "No credits available"}
+                </h3>
+                <p className="text-xs md:text-sm text-warning-foreground/80 break-words">
+                  {form.testMode 
+                    ? "Using Ahrefs sample data - no credits will be used for scans" 
+                    : "Enable Test Mode or upgrade to create projects"
+                  }
+                </p>
               </div>
             </div>
-            <Button 
-              variant="outline"
-              size="sm"
-              className="border-warning text-warning hover:bg-warning hover:text-warning-foreground"
-              onClick={() => router.push('/dashboard/billing')}
-            >
-              Upgrade Plan
-            </Button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              {/* Test Mode Toggle */}
+              <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border border-primary/40'} min-w-0`}>
+                <Switch
+                  id="testModeToggle"
+                  checked={form.testMode}
+                  onCheckedChange={handleTestModeToggle}
+                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-primary/20 flex-shrink-0"
+                />
+                <Label 
+                  htmlFor="testModeToggle" 
+                  className="text-sm font-medium text-foreground whitespace-nowrap"
+                >
+                  <Zap className="h-4 w-4 inline mr-1 text-primary" />
+                  Test Mode
+                </Label>
+              </div>
+              
+              {/* Upgrade Plan Button - always show */}
+              <Button 
+                variant="default"
+                size="default"
+                className="h-10 px-6 whitespace-nowrap"
+                onClick={() => router.push('/dashboard/billing')}
+              >
+                Upgrade Plan
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -321,292 +353,147 @@ export default function NewProjectPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-normal">Add New Project</h1>
-            <p className="text-sm text-muted-foreground font-normal">
+            <h1 className="text-xl md:text-2xl font-normal">Add New Project</h1>
+            <p className="text-xs md:text-sm text-muted-foreground font-normal">
               Add a project to start tracking its AI search rankings
             </p>
           </div>
         </div>
-        
-          <div className="flex flex-col items-end">
-            <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm test-mode-toggle ${form.testMode ? 'active' : ''}`}>
-              <Switch
-                id="testModeToggle"
-                checked={form.testMode}
-                onCheckedChange={handleTestModeToggle}
-              />
-              <Label 
-                htmlFor="testModeToggle" 
-                className="text-sm font-medium test-mode-toggle-label"
-              >
-                <Zap className="h-4 w-4 inline mr-1 test-mode-toggle-icon" />
-                Test Mode
-              </Label>
-            </div>
-          {form.testMode && (
-            <span className="text-xs mt-1 font-medium test-mode-text-primary">
-              (Sample data, no credits used)
-            </span>
-          )}
-        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6">
+        <div className="w-full max-w-4xl mx-auto lg:mx-0">
           <form onSubmit={handleSubmit} className="space-y-6">
-          {form.testMode && (
-            <div className="mb-4 p-3 rounded-md test-mode-banner">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
-                  <Zap className="h-3 w-3" />
-                  Test Mode
-                </Badge>
-                <span className="text-sm">Using Ahrefs sample data - no credits will be used for scans</span>
-              </div>
-            </div>
-          )}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-normal">Project Information</CardTitle>
+              <CardTitle className="text-lg font-normal">Project Details</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
+              {/* Keywords Section - Compact */}
               <div className="space-y-2">
-                <Label htmlFor="website" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                  Website URL
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
+                    Keywords
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    {form.keywords.length} added
+                  </span>
+                </div>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="website"
-                    placeholder="e.g., techcorp.com or https://techcorp.com"
-                    value={websiteInput}
-                    onChange={(e) => setWebsiteInput(e.target.value)}
-                    className="pl-10 pr-10 h-9 text-sm font-normal"
-                  />
-                  {isFetchingMetadata && (
-                    <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
-                  )}
-                  {!isFetchingMetadata && websiteInput && (
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Add keywords..."
+                      value={keywordInput}
+                      onChange={(e) => setKeywordInput(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      className="h-10 text-sm font-normal"
+                    />
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      onClick={refetchMetadata}
-                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7 p-0"
-                      title="Refetch website information"
+                      onClick={addKeyword}
+                      className="h-10 px-3"
                     >
-                      <RefreshCw className="h-3 w-3" />
+                      <Plus className="h-4 w-4" />
                     </Button>
+                  </div>
+                  {/* Keywords displayed with wrapping */}
+                  {form.keywords.length > 0 && (
+                    <div className="my-3 flex flex-wrap gap-1">
+                      {form.keywords.map((keyword, index) => (
+                        <Badge 
+                          key={index} 
+                          variant="outline" 
+                          className="text-xs bg-accent/5 border-accent/40 font-normal pl-2 pr-1 py-0 h-6 inline-flex items-center"
+                        >
+                          {keyword}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeKeyword(keyword)}
+                            className="h-4 w-4 p-0 ml-1 hover:bg-transparen"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground font-normal">
-                  Enter a website URL to automatically fetch project information
-                </p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                  Project Name <span className="text-primary">*</span>
-                </Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., TechCorp"
-                  value={form.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  className="h-9 text-sm font-normal"
-                  required
-                />
-                <p className="text-xs text-muted-foreground font-normal">
-                  {form.name ? 'You can customize the project name' : 'Auto-filled from website or enter manually'}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                  Description
-                </Label>
-                <Textarea
-                  id="description"
-                  placeholder="Brief description of the project..."
-                  value={form.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  className="text-sm font-normal resize-none"
-                  rows={3}
-                />
-                <p className="text-xs text-muted-foreground font-normal">
-                  {form.description && websiteInput ? 'Auto-filled from website meta description' : 'Helps AI engines understand your brand better'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="countryCode" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                    Country <span className="text-primary">*</span>
-                  </Label>
-                  <Select value={form.country} onValueChange={(value) => handleInputChange('country', value)}>
-                    <SelectTrigger className="h-9 text-sm font-normal overflow-hidden">
-                      <SelectValue placeholder="Select country" className="truncate w-full">
-                        {form.country ? (
-                          <span className="truncate block w-full" title={getCountryDisplayName(form.country)}>
-                            {getCountryDisplayName(form.country)}
-                          </span>
-                        ) : (
-                          "Select country"
-                        )}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      {/* Popular countries first */}
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
-                      {popularCountries.map((countryName: string) => (
-                        <SelectItem 
-                          key={countryName} 
-                          value={countryName}
-                          className="truncate"
-                        >
-                          <span className="truncate" title={countryName}>
-                            {getCountryDisplayName(countryName)}
-                          </span>
-                        </SelectItem>
-                      ))}
-                      
-                      {/* Separator */}
-                      <div className="border-t my-1"></div>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">All Countries</div>
-                      
-                      {/* All countries */}
-                      {otherCountries.map((countryName: string) => (
-                        <SelectItem 
-                          key={countryName} 
-                          value={countryName}
-                          className="truncate"
-                        >
-                          <span className="truncate" title={countryName}>
-                            {getCountryDisplayName(countryName)}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground font-normal">
-                    Country for region-specific AI search results
-                  </p>
+              {/* Website URL and Project Name side by side */}
+              <div className="grid grid-cols-2 gap-2">
+                {/* Website URL */}
+                <div className="space-y-1">
+                  <div className="relative">
+                    <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Website URL"
+                      value={websiteInput}
+                      onChange={(e) => setWebsiteInput(e.target.value)}
+                      className="pl-10 pr-10 h-10 text-sm font-normal"
+                    />
+                    {isFetchingMetadata && (
+                      <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
+                    )}
+                    {!isFetchingMetadata && websiteInput && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={refetchMetadata}
+                        className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0"
+                        title="Refetch website information"
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="city" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                    City
-                  </Label>
+                {/* Project Name */}
+                <div className="space-y-1">
                   <Input
-                    id="city"
-                    placeholder="e.g., New York, London, Tokyo"
-                    value={form.city}
-                    onChange={(e) => handleInputChange('city', e.target.value)}
-                    className="h-9 text-sm font-normal"
+                    placeholder="Project Name *"
+                    value={form.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    className="h-10 text-sm font-normal"
+                    required
                   />
-                  <p className="text-xs text-muted-foreground font-normal">
-                    City for localized search results (optional)
-                  </p>
                 </div>
               </div>
 
-              {/* Preview */}
+              {/* Compact Preview */}
               {(form.name || form.logo) && (
-                <div className="p-4 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground font-normal mb-2">Preview:</p>
-                  <div className="flex items-center gap-3">
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <div className="flex items-center gap-2">
                     {form.logo ? (
-                      <div className="h-10 shrink-0 flex items-center">
+                      <div className="h-8 shrink-0 flex items-center">
                         <img 
                           src={form.logo} 
                           alt={form.name}
-                          className="h-10 max-w-[80px] object-contain rounded-lg"
+                          className="h-8 max-w-[60px] object-contain rounded"
                         />
                       </div>
                     ) : (
-                      <Avatar className="h-10 w-10 rounded-lg">
-                        <AvatarFallback className="text-sm font-normal bg-primary/10 text-primary rounded-lg">
+                      <Avatar className="h-8 w-8 rounded">
+                        <AvatarFallback className="text-xs font-normal bg-primary/10 text-primary rounded">
                           {form.name ? form.name.slice(0, 2).toUpperCase() : 'PR'}
                         </AvatarFallback>
                       </Avatar>
                     )}
-                    <div>
-                      <p className="text-sm font-normal">{form.name || 'Project Name'}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-normal truncate">{form.name || 'Project Name'}</p>
                       {form.website && (
                         <div className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
                           <Globe className="h-3 w-3" />
-                          {form.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                          <span className="truncate">{form.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
                         </div>
                       )}
                     </div>
-                  </div>
-                  {form.description && (
-                    <p className="text-xs text-muted-foreground font-normal mt-2 line-clamp-2">
-                      {form.description}
-                    </p>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-normal">Keywords to Track</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="keywords" className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                  Add Keywords
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="keywords"
-                    placeholder="e.g., AI automation tools"
-                    value={keywordInput}
-                    onChange={(e) => setKeywordInput(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className="h-9 text-sm font-normal"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={addKeyword}
-                    className="h-9 px-3"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground font-normal">
-                  Press Enter or click + to add keywords. You can also upload keywords from CSV later.
-                </p>
-              </div>
-
-              {form.keywords.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-normal text-muted-foreground">
-                    Keywords ({form.keywords.length}):
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {form.keywords.map((keyword, index) => (
-                      <Badge 
-                        key={index} 
-                        variant="outline" 
-                        className="text-xs font-normal pl-2 pr-1 py-1"
-                      >
-                        {keyword}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeKeyword(keyword)}
-                          className="h-4 w-4 p-0 ml-1 hover:bg-transparent"
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </Badge>
-                    ))}
                   </div>
                 </div>
               )}
@@ -645,150 +532,84 @@ export default function NewProjectPage() {
             </div>
           </form>
         </div>
-
-        {/* Preview/Help Section */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-normal">Quick Tips</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3 text-sm font-normal">
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-xs font-medium text-primary">1</span>
-                  </div>
-                  <div>
-                    <p className="font-medium">Enter Website URL</p>
-                    <p className="text-muted-foreground">We'll automatically fetch the logo, name, and description from the website.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-xs font-medium text-primary">2</span>
-                  </div>
-                  <div>
-                    <p className="font-medium">Customize Details</p>
-                    <p className="text-muted-foreground">Review and adjust the auto-filled information as needed.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-xs font-medium text-primary">3</span>
-                  </div>
-                  <div>
-                    <p className="font-medium">Add Keywords</p>
-                    <p className="text-muted-foreground">Start with 5-10 relevant keywords. You can always add more later or upload a CSV file.</p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-        </div>
       </div>
 
       {/* Test Mode Scan Demo Modal */}
       <Dialog open={isShowingScanDemo} onOpenChange={setIsShowingScanDemo}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Create Test Scan</DialogTitle>
+            <DialogTitle>Create Test Project</DialogTitle>
           </DialogHeader>
-          <div className="space-y-6">
-            {/* Test Mode Notification */}
-            <div className="p-3 rounded-md test-mode-banner">
+          
+          <div className="space-y-4 py-2">
+            {/* Test Mode Banner */}
+            <div className="p-3 test-mode-banner rounded-md">
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
                   <Zap className="h-3 w-3" />
                   Test Mode
                 </Badge>
-                <span className="text-sm">Demo scan - no real data or credits used</span>
+                <span className="text-sm text-primary dark:text-primary-foreground">Demo project - no real data or credits used</span>
               </div>
             </div>
 
-            {/* Demo Scan Details */}
-            <div className="space-y-4">
+            {/* Project Details */}
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="text-sm font-medium">Project</Label>
-                <div className="mt-1 p-2 bg-muted/30 rounded-md">
-                  <div className="flex items-center gap-2">
-                    {form.logo ? (
-                      <img src={form.logo} alt={form.name} className="h-6 w-6 rounded" />
-                    ) : (
-                      <div className="h-6 w-6 bg-primary/10 rounded flex items-center justify-center">
-                        <span className="text-xs font-medium text-primary">
-                          {form.name.slice(0, 2).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                    <span className="text-sm font-medium">{form.name}</span>
-                  </div>
-                </div>
+                <h4 className="font-medium text-sm">Project</h4>
+                <p className="text-sm text-gray-600">{form.name}</p>
               </div>
-
               <div>
-                <Label className="text-sm font-medium">Keywords to Scan ({form.keywords.length})</Label>
-                <div className="mt-1 p-2 bg-muted/30 rounded-md">
-                  <div className="flex flex-wrap gap-1">
-                    {form.keywords.slice(0, 5).map((keyword, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
-                        {keyword}
-                      </Badge>
-                    ))}
-                    {form.keywords.length > 5 && (
-                      <Badge variant="outline" className="text-xs">
-                        +{form.keywords.length - 5} more
-                      </Badge>
-                    )}
-                  </div>
-                </div>
+                <h4 className="font-medium text-sm">Keywords</h4>
+                <p className="text-sm text-gray-600">{form.keywords.length} keywords</p>
               </div>
-
               <div>
-                <Label className="text-sm font-medium">AI Engines</Label>
-                <div className="mt-1 p-2 bg-muted/30 rounded-md">
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="outline" className="text-xs">ChatGPT</Badge>
-                    <Badge variant="outline" className="text-xs">Claude</Badge>
-                    <Badge variant="outline" className="text-xs">Gemini</Badge>
-                    <Badge variant="outline" className="text-xs">Perplexity</Badge>
-                  </div>
-                </div>
+                <h4 className="font-medium text-sm">AI Search Engines</h4>
+                <p className="text-sm text-gray-600">ChatGPT, Perplexity, Claude, Gemini</p>
               </div>
-
+             
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setIsShowingScanDemo(false)}
-                disabled={isLoading}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleTestScanDemo}
-                disabled={isLoading}
-                className="flex-1"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-4 w-4 mr-2" />
-                    Create Test Scan
-                  </>
-                )}
-              </Button>
+            {/* Credits Section */}
+            <div className="border-t pt-4">
+              <div className="flex flex-row justify-end gap-x-2 items-end">
+                <div>
+                  <h4 className="font-medium text-sm mb-1">Credits Required:</h4>
+                </div>
+                <div className="text-right">
+                  <span className="text-2xl font-bold dark:text-primary-foreground">0</span>
+                </div>
+              </div>
             </div>
+          </div>
+
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setIsShowingScanDemo(false)}
+              disabled={isLoading}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleTestScanDemo}
+              disabled={isLoading}
+              className="flex-1"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Test Project"
+              )}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }

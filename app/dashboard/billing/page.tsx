@@ -16,14 +16,13 @@ import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useDjangoUserId } from '../../store/djangoUserIdStore';
 import { dynamicPricingService, ProcessedPlan } from '../../services/dynamicPricingService';
+import { DiscountBanner } from '../../components/DiscountBanner';
 
 // Dynamic plans will be loaded from Django BE API
 
 export default function BillingPage() {
   const convexUser = useCurrentConvexUser();
   const { djangoUserId } = useDjangoUserId();
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-  const [copied, setCopied] = useState(false);
   const [interval, setIntervalState] = useState<'monthly' | 'annual'>('annual');
   const [plans, setPlans] = useState<ProcessedPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,70 +64,6 @@ export default function BillingPage() {
     return () => clearTimeout(timeoutId);
   }, [convexUser]);
 
-  // Countdown timer (similar to LocalRank - resets weekly)
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date();
-
-      // Check if we have a stored end time, otherwise create one
-      const storedEndTime = localStorage.getItem('discountEndTime');
-      let targetDate;
-
-      if (storedEndTime) {
-        targetDate = new Date(parseInt(storedEndTime));
-        // If stored time has passed, create a new one
-        if (targetDate.getTime() <= now.getTime()) {
-          targetDate = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000)); // 7 days from now
-          localStorage.setItem('discountEndTime', targetDate.getTime().toString());
-        }
-      } else {
-        // Create new 7-day countdown
-        targetDate = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000));
-        localStorage.setItem('discountEndTime', targetDate.getTime().toString());
-      }
-
-      const distance = targetDate.getTime() - now.getTime();
-
-      if (distance > 0) {
-        return {
-          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
-          seconds: Math.floor((distance % (1000 * 60)) / 1000)
-        };
-      } else {
-        // Time expired, reset for another 7 days
-        const newTargetDate = new Date(now.getTime() + (7 * 24 * 60 * 60 * 1000));
-        localStorage.setItem('discountEndTime', newTargetDate.getTime().toString());
-        const newDistance = newTargetDate.getTime() - now.getTime();
-        return {
-          days: Math.floor(newDistance / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((newDistance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-          minutes: Math.floor((newDistance % (1000 * 60 * 60)) / (1000 * 60)),
-          seconds: Math.floor((newDistance % (1000 * 60)) / 1000)
-        };
-      }
-    };
-
-    // Initial calculation
-    setTimeLeft(calculateTimeLeft());
-
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText('TRACKINGS30');
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy code:', err);
-    }
-  };
 
   const handleSubscribe = async (plan: ProcessedPlan, intervalType: 'monthly' | 'annual') => {
     try {
@@ -210,50 +145,8 @@ export default function BillingPage() {
 
   return (
     <>
-      {/* Full-width Discount Ticker Banner - Top of page */}
-      <div className="w-full py-3 bg-gradient-to-r from-secondary/10 to-secondary/10 text-secondary border-b-2 border-primary/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 animate-pulse" />
-              <span className="text-sm font-medium">
-                🎉 <strong>Limited Time Offer:</strong> 30% off your first 3 months!
-              </span>
-              <Sparkles className="h-4 w-4 animate-pulse" />
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Countdown Timer */}
-              <div className="flex items-center gap-1 text-xs font-mono border border-primary/80 text-secondary rounded px-2 py-1">
-                <span>⏰</span>
-                <span>{String(timeLeft.days).padStart(2, '0')}d</span>
-                <span>:</span>
-                <span>{String(timeLeft.hours).padStart(2, '0')}h</span>
-                <span>:</span>
-                <span>{String(timeLeft.minutes).padStart(2, '0')}m</span>
-                <span>:</span>
-                <span>{String(timeLeft.seconds).padStart(2, '0')}s</span>
-              </div>
-
-              {/* Code Box */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium">Code:</span>
-                <div
-                  onClick={copyCode}
-                  className="flex items-center gap-1 bg-primary text-primary-foreground/80 rounded px-3 py-1 cursor-pointer hover:opacity-90 transition-opacity"
-                >
-                  <span className="font-mono font-bold text-sm">TRACKINGS30</span>
-                  {copied ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Discount Banner */}
+      <DiscountBanner />
 
       {/* Main content container */}
       <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
@@ -322,7 +215,7 @@ export default function BillingPage() {
               >
 
                 {plan.isPopular && !isCurrentPlan && (
-                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[2px] absolute bg-primary text-primary-foreground border border-primary/20 tracking-normal flex justify-center items-center text-xs font-bold py-1">
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[0px] absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
                     Most Popular
                   </div>
                 )}
@@ -337,7 +230,7 @@ export default function BillingPage() {
                       <span className="text-muted-foreground text-base sm:text-lg">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
                     </h1>
                     {interval === 'annual' && plan.yearly?.savings && (
-                      <Badge variant="outline" className="dark:text-primary-foreground bg-primary/90 text-xs mt-1">
+                      <Badge variant="outline" className="test-mode text-xs mt-1">
                         {plan.yearly.savings}
                       </Badge>
                     )}
@@ -373,6 +266,41 @@ export default function BillingPage() {
               </div>
             );
           })}
+        </div>
+
+        {/* Manage Subscription Component */}
+        <div className="my-16 text-center">
+          <div className="p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg inline-block w-full max-w-2xl border border-border">
+            <div className="flex items-center gap-8">
+              <div className="shrink-0">
+                <img
+                  src="/jacky.png"
+                  alt="Jacky"
+                  className="size-20 rounded-full object-cover border-2 border-background shadow-md"
+                />
+              </div>
+              <div className="flex-1 flex items-center justify-between gap-4">
+                <div className="text-left">
+                  <h3 className="text-lg font-semibold text-foreground mb-1">
+                    Need to Change Your Plan?
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Add more credits or change your plan anytime
+                  </p>
+                </div>
+                <Button
+                  onClick={() => {
+                    // You can add your manage subscription logic here
+                    // For now, this will be a placeholder
+                    console.log('Manage subscription clicked');
+                  }}
+                  className="px-4 py-2 text-sm font-medium whitespace-nowrap"
+                >
+                  Manage Subscription
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Custom Solutions Link */}
