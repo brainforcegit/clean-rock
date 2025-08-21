@@ -255,7 +255,7 @@ export default function DashboardPage() {
             <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
               <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center h-full">
                 <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-accent/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-accent/30 transition-colors">
-                  <BarChart3 className="h-5 w-5 sm:h-7 sm:w-7 text-accent" />
+                  <BarChart3 className="h-5 w-5 sm:h-7 sm:w-7 text-primary" />
                 </div>
                 <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-foreground">Track AI Rankings</h3>
                 <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
