@@ -124,9 +124,9 @@ export default function KeywordsTable({
                   {showAvgColumn && (
                     <TableCell className="text-center">
                       {item.averageRanking ? (
-                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(Math.round(item.averageRanking))}`}>
+                        <span className={`text-xs font-normal ${getRankingColor(Math.round(item.averageRanking))}`}>
                           #{Math.round(item.averageRanking)}
-                        </Badge>
+                        </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
@@ -149,9 +149,9 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.chatgpt ? (
-                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.chatgpt)}`}>
+                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.chatgpt)}`}>
                           #{item.rankings.chatgpt}
-                        </Badge>
+                        </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
@@ -166,9 +166,9 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.perplexity ? (
-                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.perplexity)}`}>
+                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.perplexity)}`}>
                           #{item.rankings.perplexity}
-                        </Badge>
+                        </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
@@ -183,9 +183,9 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.claude ? (
-                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.claude)}`}>
+                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.claude)}`}>
                           #{item.rankings.claude}
-                        </Badge>
+                        </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}
@@ -200,9 +200,9 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.gemini ? (
-                        <Badge variant="outline" className={`text-xs font-normal ${getRankingColor(item.rankings.gemini)}`}>
+                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.gemini)}`}>
                           #{item.rankings.gemini}
-                        </Badge>
+                        </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
                       )}

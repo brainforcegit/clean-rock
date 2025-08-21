@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { Copy, Check } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 export function DiscountBanner() {
+  const convexUser = useCurrentConvexUser();
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [copied, setCopied] = useState(false);
 
@@ -72,6 +74,13 @@ export function DiscountBanner() {
     }
   };
 
+  // Only show banner for free tier users
+  const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
+  
+  if (!isFreeTier) {
+    return null;
+  }
+
   return (
     <div className="w-full bg-primary/90 dark:bg-primary/80 text-primary-foreground px-4 py-3 sm:py-2">
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
@@ -79,7 +88,7 @@ export function DiscountBanner() {
           <span className="text-sm font-medium">
             🎉 <strong>Limited Time Offer:</strong> 30% off your first 3 months!
           </span>
-          <div className="flex items-center gap-1 text-xs font-mono bg-primary-foreground/20 dark:bg-primary-foreground/30 rounded px-2 py-1">
+          <div className="flex items-center gap-1 text-sm bg-primary-foreground dark:bg-white text-secondary font-medium rounded px-2 py-1">
             <span>⏰</span>
             <span>{String(timeLeft.days).padStart(2, '0')}d</span>
             <span>:</span>
@@ -94,7 +103,7 @@ export function DiscountBanner() {
           <span className="text-xs font-medium">Code:</span>
           <div
             onClick={copyCode}
-            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white/80 dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-sm font-medium px-3 py-1.5 cursor-pointer"
+            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-sm font-medium px-3 py-1.5 cursor-pointer"
           >
             <span className="font-mono font-bold">TRACKINGS30</span>
             {copied ? (
