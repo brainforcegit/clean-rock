@@ -54,8 +54,12 @@ class DynamicPricingService {
   private authToken: string | null = null;
 
   constructor() {
-    // Use environment variable or fallback to localhost for development
-    this.baseUrl = process.env.NEXT_PUBLIC_DJANGO_API_URL || 'http://localhost:8000';
+    // Use the same environment variable as AuthContext for consistency
+    this.baseUrl = process.env.NEXT_PUBLIC_BUILDFAST_API_URL || (
+      process.env.NODE_ENV === 'production'
+        ? 'https://buildfastlabs.com'  // Production BuildFast server
+        : 'http://localhost:8000'      // Local development
+    );
   }
 
   /**
