@@ -54,8 +54,9 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   };
 
   const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
-  const tierName = convexUser.subscriptionTier === "pro" ? "Pro" : 
-                   convexUser.subscriptionTier === "enterprise" ? "Enterprise" : "Free";
+  const tierName = convexUser.subscriptionTier === "STARTER" ? "Starter" :
+                   convexUser.subscriptionTier === "MID" ? "Mid" :
+                   convexUser.subscriptionTier === "ENTERPRISE" ? "Enterprise" : "Free";
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -112,7 +113,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
               <Crown className="h-4 w-4" />
               <span>Upgrade Plan</span>
               <Badge variant="secondary" className="ml-auto text-xs">
-                Pro
+                Starter
               </Badge>
             </Link>
           </DropdownMenuItem>

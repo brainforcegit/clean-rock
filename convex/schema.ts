@@ -15,7 +15,7 @@ export const usersTableFields = {
     currentCycleCreditsAvailable: v.number(), // Remaining credits for current billing period
     currentCycleCreditsConsumed: v.number(), // Credits used this billing period
     lifetimeCreditsUsed: v.optional(v.number()), // Total credits used across all time
-    subscriptionTier: v.optional(v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise"))), // User's plan: free/pro/enterprise
+      subscriptionTier: v.optional(v.string()), // User's plan: any string from Django BE
     subscriptionInterval: v.optional(v.union(v.literal("monthly"), v.literal("annual"))), // User's billing interval: monthly/annual
     subscriptionStatus: v.optional(v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired"))), // Subscription state
     createdAt: v.number(), // Account creation timestamp

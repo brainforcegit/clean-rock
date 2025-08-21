@@ -73,7 +73,7 @@ export const createUserFromDjango = mutation({
 export const updateUserSubscriptionTier = mutation({
   args: {
     djangoUserId: usersTableFields.djangoUserId,
-    subscriptionTier: v.union(v.literal("free"), v.literal("pro"), v.literal("enterprise")),
+      subscriptionTier: v.string(),
     subscriptionInterval: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
   },
   handler: async (ctx, args) => {
@@ -91,11 +91,13 @@ export const updateUserSubscriptionTier = mutation({
     const now = Date.now();
     let creditsForTier = 1000; // Default free tier credits
     
-    // Set credits based on tier
-    if (args.subscriptionTier === "pro") {
-      creditsForTier = 5500;
-    } else if (args.subscriptionTier === "enterprise") {
-      creditsForTier = 69000;
+    // Set credits based on tier (matching Django BE V2 products)
+    if (args.subscriptionTier === "STARTER") {
+      creditsForTier = 10000; // 10,000 RankTracker credits
+    } else if (args.subscriptionTier === "MID") {
+      creditsForTier = 50000; // 50,000 ALL credits
+    } else if (args.subscriptionTier === "ENTERPRISE") {
+      creditsForTier = 200000; // 200,000 ALL credits
     }
 
     await ctx.db.patch(user._id, {

@@ -15,95 +15,9 @@ import { toast } from "sonner";
 import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useDjangoUserId } from '../../store/djangoUserIdStore';
+import { dynamicPricingService, ProcessedPlan } from '../../services/dynamicPricingService';
 
-type PlanType = {
-  product_name: string;
-  amount: number;
-  credits: number;
-  description: string;
-  features: string[];
-  isPopular: boolean;
-  tier: string;
-  savings: string | null;
-};
-
-const monthlyPlans: PlanType[] = [
-  {
-    product_name: "Professional",
-    amount: 14700, // $147/month
-    credits: 5500,
-    description: "Ideal for 1-5 clients",
-    features: [
-      "5,500 AI ranking credits",
-      "Track up to 20 projects",
-      "All AI search platforms",
-      "Weekly reporting",
-      "Priority support",
-      "Advanced analytics"
-    ],
-    isPopular: false, // Will be set dynamically
-    tier: 'pro',
-    savings: null
-  },
-  {
-    product_name: "Enterprise",
-    amount: 194700, // $1947/month
-    credits: 69000,
-    description: "Ideal for 10+ clients",
-    features: [
-      "69,000 AI ranking credits",
-      "Unlimited projects",
-      "All AI search platforms",
-      "Daily reporting",
-      "Dedicated support",
-      "1 press release (manual)",
-      "5 upvoted Reddit comments",
-      "White-label reporting"
-    ],
-    isPopular: false, // Will be set dynamically
-    tier: 'enterprise',
-    savings: null
-  }
-];
-
-const yearlyPlans: PlanType[] = [
-  {
-    product_name: "Professional",
-    amount: 147000, // $1470/year (2 months free)
-    credits: 5500,
-    description: "Ideal for 1-5 clients",
-    features: [
-      "5,500 AI ranking credits",
-      "Track up to 20 projects",
-      "All AI search platforms",
-      "Weekly reporting",
-      "Priority support",
-      "Advanced analytics"
-    ],
-    isPopular: false, // Will be set dynamically
-    tier: 'pro',
-    savings: '2 months free'
-  },
-  {
-    product_name: "Enterprise",
-    amount: 1947000, // $19470/year (2 months free)
-    credits: 69000,
-    description: "Ideal for 10+ clients",
-    features: [
-      "69,000 AI ranking credits",
-      "Unlimited projects",
-      "All AI search platforms",
-      "Daily reporting",
-      "Dedicated support",
-      "1 press release (manual)",
-      "5 upvoted Reddit comments",
-      "White-label reporting"
-    ],
-    isPopular: false, // Will be set dynamically
-    tier: 'enterprise',
-    savings: '2 months free'
-  }
-];
+// Dynamic plans will be loaded from Django BE API
 
 export default function BillingPage() {
   const convexUser = useCurrentConvexUser();
@@ -111,40 +25,45 @@ export default function BillingPage() {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [copied, setCopied] = useState(false);
   const [interval, setIntervalState] = useState<'monthly' | 'annual'>('annual');
-  const [isGrantingPlan, setIsGrantingPlan] = useState(false);
+  const [plans, setPlans] = useState<ProcessedPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mutation to update user subscription tier
+  // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
 
-  // Always default to yearly on page load for better conversion
-  // Note: We don't sync with user's current interval because we want to promote yearly plans
+  // Load dynamic pricing data from Django BE
+  useEffect(() => {
+    const loadPricingData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Set auth token - only check the specific key used by AuthContext
+        const token = localStorage.getItem('authToken');
 
-  // Function to determine which plans should be "most popular" based on user's current plan
-  const getPlansWithUpsell = (basePlans: PlanType[]) => {
-    const userTier = convexUser?.subscriptionTier || 'free';
-    const userInterval = convexUser?.subscriptionInterval || 'annual';
-
-    return basePlans.map(plan => {
-      let isPopular = false;
-
-      if (userTier === 'free') {
-        // Free users: Professional plan (both monthly & yearly) should be most popular
-        isPopular = plan.tier === 'pro';
-      } else if (userTier === 'pro' && userInterval === 'monthly' && interval === 'annual') {
-        // Pro monthly users: Professional yearly should be most popular (upsell to yearly)
-        isPopular = plan.tier === 'pro';
-      } else if (userTier === 'pro' && userInterval === 'annual' && interval === 'annual') {
-        // Pro yearly users: Enterprise yearly should be most popular (upsell to next tier)
-        isPopular = plan.tier === 'enterprise';
+        if (!token) {
+          console.warn('No auth token found. User might not be logged in.');
+          setError('Authentication required. Please log in again.');
+          return;
+        }
+        
+        dynamicPricingService.setAuthToken(token);
+        
+        const processedPlans = await dynamicPricingService.getProcessedPlans();
+        setPlans(processedPlans);
+      } catch (err) {
+        console.error('Failed to load pricing data:', err);
+        setError('Failed to load pricing plans. Please try again later.');
+      } finally {
+        setLoading(false);
       }
+    };
 
-      return { ...plan, isPopular };
-    });
-  };
-
-  // Computed plans based on interval with dynamic upsell logic
-  const basePlans = interval === 'annual' ? yearlyPlans : monthlyPlans;
-  const plans = getPlansWithUpsell(basePlans);
+    // Wait a bit to ensure user and auth token are available
+    const timeoutId = setTimeout(loadPricingData, 500);
+    return () => clearTimeout(timeoutId);
+  }, [convexUser]);
 
   // Countdown timer (similar to LocalRank - resets weekly)
   useEffect(() => {
@@ -211,32 +130,20 @@ export default function BillingPage() {
     }
   };
 
-  const handleSubscribe = async (planName: string, tier: string) => {
-    if (!djangoUserId) {
-      toast.error('User not authenticated. Please login again.');
-      return;
-    }
-
-    setIsGrantingPlan(true);
+  const handleSubscribe = async (plan: ProcessedPlan, intervalType: 'monthly' | 'annual') => {
     try {
-      await updateUserSubscriptionTier({
-        djangoUserId: djangoUserId,
-        subscriptionTier: tier as any,
-        subscriptionInterval: interval
-      });
+      const planData = intervalType === 'annual' ? plan.yearly : plan.monthly;
+      
+      if (!planData) {
+        toast.error('Selected plan is not available for this interval.');
+        return;
+      }
 
-      toast.success(`Successfully subscribed to ${planName}!`);
-
-      // Optional: Redirect to dashboard after successful subscription
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 1500);
-
+      // Redirect to Stripe checkout
+      await dynamicPricingService.processCheckout(planData.checkoutUrl);
     } catch (error: any) {
       console.error('Subscription error:', error);
-      toast.error('Failed to subscribe. Please try again.');
-    } finally {
-      setIsGrantingPlan(false);
+      toast.error('Failed to initiate checkout. Please try again.');
     }
   };
 
@@ -267,7 +174,7 @@ export default function BillingPage() {
     );
   };
 
-  if (!convexUser) {
+  if (!convexUser || loading) {
     return (
       <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
         <div className="text-center mb-8">
@@ -278,6 +185,24 @@ export default function BillingPage() {
           <Skeleton className="h-96" />
           <Skeleton className="h-96" />
           <Skeleton className="h-96" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold text-destructive mb-2">Error Loading Plans</h2>
+          <p className="text-muted-foreground">{error}</p>
+          <Button 
+            onClick={() => window.location.reload()} 
+            variant="outline" 
+            className="mt-4"
+          >
+            Try Again
+          </Button>
         </div>
       </div>
     );
@@ -374,17 +299,20 @@ export default function BillingPage() {
 
         {/* Pricing Plans */}
         <div
-          className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl mx-auto mt-16"
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl mx-auto mt-16"
           id="pricing-section"
           data-pricing
         >
           {plans.map((plan) => {
-            const isCurrentPlan = convexUser.subscriptionTier === plan.tier &&
-              convexUser.subscriptionInterval === interval;
+            const currentPlanData = interval === 'annual' ? plan.yearly : plan.monthly;
+              const isCurrentPlan = convexUser.subscriptionTier === plan.productName;
+              const intervalType = interval === 'annual' ? 'yearly' : 'monthly';
+            
+            if (!currentPlanData) return null; // Skip plans without data for current interval
 
             return (
               <div
-                key={plan.product_name}
+                key={`${plan.productName}-${interval}`}
                 className={`card-lift relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
                     ? "border-2 border-border shadow-lg bg-card/50"
                     : plan.isPopular
@@ -402,34 +330,33 @@ export default function BillingPage() {
                 <div className="flex flex-col justify-start items-start gap-y-2 w-full p-6 flex-1">
 
                   <div className="w-full space-y-2 min-h-[140px]">
-                    <p className="font-bold text-lg sm:text-xl leading-tight text-foreground">{plan.product_name}</p>
+                    <p className="font-bold text-lg sm:text-xl leading-tight text-foreground">{plan.displayName}</p>
 
                     <h1 className="text-3xl sm:text-4xl font-bold text-foreground">
-                      ${plan.amount / 100}
+                      {dynamicPricingService.formatPrice(currentPlanData.amount, currentPlanData.currency)}
                       <span className="text-muted-foreground text-base sm:text-lg">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
                     </h1>
-                    {plan.savings && (
+                    {interval === 'annual' && plan.yearly?.savings && (
                       <Badge variant="secondary" className="dark:text-primary-foreground text-xs mt-1">
-                        {plan.savings}
+                        {plan.yearly.savings}
                       </Badge>
                     )}
 
                     <p className="text-foreground font-medium text-sm leading-snug">{plan.description}</p>
-                    <p className="text-muted-foreground text-sm">{plan.credits.toLocaleString()} credits included</p>
                   </div>
 
                   <div className="mt-auto w-full">
                     <Button
                       onClick={() => {
                         if (!isCurrentPlan) {
-                          handleSubscribe(plan.product_name, plan.tier);
+                          handleSubscribe(plan, interval);
                         }
                       }}
-                      disabled={isCurrentPlan || isGrantingPlan}
+                      disabled={isCurrentPlan}
                       variant={isCurrentPlan ? "outline" : "3d-enhanced"}
                       className="w-full mt-2 py-2 sm:py-3 shadow-md"
                     >
-                      {isCurrentPlan ? "Current Plan" : isGrantingPlan ? "Processing..." : "Subscribe"}
+                      {isCurrentPlan ? "Current Plan" : "Subscribe"}
                     </Button>
                   </div>
 
