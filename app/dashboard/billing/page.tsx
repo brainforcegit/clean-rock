@@ -211,7 +211,7 @@ export default function BillingPage() {
   return (
     <>
       {/* Full-width Discount Ticker Banner - Top of page */}
-      <div className="w-full promo-banner py-3 border-b">
+      <div className="w-full py-3 bg-gradient-to-r from-secondary/10 to-secondary/10 text-secondary border-b-2 border-primary/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
             <div className="flex items-center gap-2">
@@ -224,7 +224,7 @@ export default function BillingPage() {
 
             <div className="flex items-center gap-3">
               {/* Countdown Timer */}
-              <div className="flex items-center gap-1 text-xs font-mono promo-banner-timer rounded px-2 py-1">
+              <div className="flex items-center gap-1 text-xs font-mono border border-primary/80 text-secondary rounded px-2 py-1">
                 <span>⏰</span>
                 <span>{String(timeLeft.days).padStart(2, '0')}d</span>
                 <span>:</span>
@@ -240,7 +240,7 @@ export default function BillingPage() {
                 <span className="text-xs font-medium">Code:</span>
                 <div
                   onClick={copyCode}
-                  className="flex items-center gap-1 promo-banner-code rounded px-3 py-1 cursor-pointer hover:opacity-90 transition-opacity"
+                  className="flex items-center gap-1 bg-primary text-primary-foreground/80 rounded px-3 py-1 cursor-pointer hover:opacity-90 transition-opacity"
                 >
                   <span className="font-mono font-bold text-sm">TRACKINGS30</span>
                   {copied ? (
@@ -267,18 +267,18 @@ export default function BillingPage() {
 
           {/* Monthly/Yearly Toggle */}
           <div className="flex justify-center mb-6">
-            <div className="flex gap-2 p-1 bg-muted rounded-lg">
+            <div className="flex gap-2 bg-muted rounded-lg">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setIntervalState('annual')}
                 className={`transition-all duration-200 relative ${interval === 'annual'
-                    ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90'
+                    ? 'bg-primary hover:text-primary-foreground text-primary-foreground shadow-sm hover:bg-primary/90'
                     : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
                   }`}
               >
                 Yearly
-                <Badge variant="secondary" className="ml-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs">
+                <Badge variant="outline" className="ml-2 text-xs">
                   2 Months Free
                 </Badge>
               </Button>
@@ -287,7 +287,7 @@ export default function BillingPage() {
                 size="sm"
                 onClick={() => setIntervalState('monthly')}
                 className={`transition-all duration-200 ${interval === 'monthly'
-                    ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90'
+                    ? 'bg-primary text-primary-foreground hover:text-primary-foreground shadow-sm hover:bg-primary/90'
                     : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
                   }`}
               >
@@ -337,7 +337,7 @@ export default function BillingPage() {
                       <span className="text-muted-foreground text-base sm:text-lg">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
                     </h1>
                     {interval === 'annual' && plan.yearly?.savings && (
-                      <Badge variant="secondary" className="dark:text-primary-foreground text-xs mt-1">
+                      <Badge variant="outline" className="dark:text-primary-foreground bg-primary/90 text-xs mt-1">
                         {plan.yearly.savings}
                       </Badge>
                     )}

@@ -106,7 +106,7 @@ export default function ProjectsPage() {
                     {project.testMode ? (
                       <Badge 
                         variant="outline" 
-                        className="text-xs  test-mode shrink-0 flex items-center gap-1"
+                        className="test-mode text-xs shrink-0 flex items-center gap-1"
                       >
                         <Zap className="h-3 w-3" />
                         Test Mode
