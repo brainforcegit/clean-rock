@@ -27,9 +27,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     
     if (newTheme === 'light') {
       root.classList.add('light');
-    } else {
-      root.classList.add('dark');
     }
+    // Dark theme is the default, no class needed
   };
 
   const toggleTheme = () => {
