@@ -227,26 +227,34 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
       {/* Desktop header */}
       <div className="hidden lg:block p-4 border-b">
-        <div className="flex items-center gap-3 mb-2">
+        <Link 
+          href="/dashboard" 
+          onClick={handleLinkClick}
+          className="flex items-center gap-3 mb-2 hover:opacity-80 transition-opacity cursor-pointer"
+        >
           <div className="w-8 h-8 flex items-center justify-center">
-            <Image src="/icon.svg" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
+            <Image src="/favicon.ico" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
             <h1 className="text-lg font-light">trackings.ai</h1>
           </div>
-        </div>
+        </Link>
       </div>
       
       {/* Mobile header */}
       <div className="lg:hidden p-4 border-b">
-        <div className="flex items-center gap-3">
+        <Link 
+          href="/dashboard" 
+          onClick={handleLinkClick}
+          className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer"
+        >
           <div className="w-6 h-6 flex items-center justify-center">
-            <Image src="/icon.svg" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
+            <Image src="/favicon.ico" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-base font-light">trackings.ai</h1>
           </div>
-        </div>
+        </Link>
       </div>
       
       {/* CTA Button */}
