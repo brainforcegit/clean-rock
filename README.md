@@ -417,6 +417,45 @@ buildfast-core/            # Django backend for authentication and billing
 - **Performance**: CSS variables are more performant than inline styles
 - **Accessibility**: Centralized control ensures consistent contrast ratios
 
+**🌓 Light/Dark Theme Design Requirements:**
+
+**CRITICAL:** Every component and design element MUST work perfectly in both light AND dark themes.
+
+✅ **Theme Centralization for ALL Components:**
+```css
+/* globals.css - Define both themes */
+:root {
+  --primary: oklch(0.205 0 0);        /* Dark color for light theme */
+  --background: oklch(1 0 0);         /* Light background */
+}
+
+.dark {
+  --primary: oklch(0.922 0 0);        /* Light color for dark theme */
+  --background: oklch(0.145 0 0);     /* Dark background */
+}
+```
+
+🚫 **NEVER: Theme-specific hardcoded values**
+```tsx
+// ❌ BAD - Breaks in opposite theme
+<div className="bg-white dark:bg-gray-900 text-black dark:text-white">
+<Chart strokeColor="#000000" /> {/* Only works in light theme */}
+```
+
+✅ **ALWAYS: Universal design tokens**
+```tsx
+// ✅ GOOD - Works in both themes automatically
+<div className="bg-background text-foreground">
+<Chart stroke="hsl(var(--foreground))" />
+```
+
+**Design System Requirements:**
+- **Test Both Themes**: Every component must be tested in light AND dark modes
+- **Centralized Variables**: ALL color definitions must exist in both `:root` and `.dark` selectors
+- **Semantic Naming**: Use `--foreground`/`--background`, not `--light-text`/`--dark-text`
+- **Contrast Ratios**: Maintain WCAG AA compliance in both themes
+- **Component Universality**: No component should have theme-specific logic or styling
+
 #### 🏗️ Logic Layer Simplification (August 2025)
 
 **Major Achievement**: Consolidated 8+ overlapping logic hooks into 4 focused, well-named hooks:
