@@ -54,12 +54,9 @@ const config = {
         },
       },
       borderRadius: {
-        lg: "0.75rem",
-        md: "0.5rem", 
-        sm: "0.25rem",
-        "button-lg": "0.75rem",
-        "button-md": "0.5rem",
-        "button-sm": "0.375rem"
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
         "accordion-down": {
@@ -70,41 +67,10 @@ const config = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "fadeIn": {
-          from: {
-            opacity: "0",
-            transform: "translateY(8px)"
-          },
-          to: {
-            opacity: "1",
-            transform: "translateY(0)"
-          }
-        },
-        "scaleUp": {
-          "0%, 100%": {
-            transform: "scale(1)"
-          },
-          "50%": {
-            transform: "scale(1.05)"
-          }
-        },
-        "pulse-subtle": {
-          "0%, 100%": {
-            opacity: "1",
-            transform: "scale(1)"
-          },
-          "50%": {
-            opacity: "0.97",
-            transform: "scale(1.03)"
-          }
-        }
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fadeIn": "fadeIn 200ms ease-out",
-        "scaleUp": "scaleUp 200ms ease-out",
-        "pulse-subtle": "pulse-subtle 3s ease-in-out infinite"
       },
     },
   },

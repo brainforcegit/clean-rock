@@ -86,11 +86,10 @@ const SidebarItemComponent = memo(({
           href={item.href}
           onClick={onLinkClick}
             className={cn(
-              "flex-1 flex items-center gap-3 px-3 py-1.5 text-sm font-medium transition-colors rounded-lg",
-              "hover:bg-accent hover:text-accent-foreground",
+              "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm font-light transition-all duration-200",
               isActive 
-                ? "bg-accent text-accent-foreground" 
-                : "text-gray-800 dark:text-gray-200"
+                ? "sidebar-item-selected" 
+                : "text-muted-foreground hover:text-foreground sidebar-item-hover"
             )}
         >
           <item.icon className="h-4 w-4" />
@@ -141,11 +140,10 @@ const SidebarItemComponent = memo(({
                     href={project.href}
                     onClick={onLinkClick}
                       className={cn(
-                        "flex items-center gap-2 px-3 py-1.5 text-xs font-medium transition-colors rounded-lg",
-                        "hover:bg-accent hover:text-accent-foreground",
+                        "flex items-center gap-2 px-3 py-2 text-xs font-light transition-all duration-200",
                         pathname === project.href
-                          ? "bg-accent text-accent-foreground"
-                          : "text-gray-600 dark:text-gray-400"
+                          ? "sidebar-item-selected"
+                          : "text-muted-foreground hover:text-foreground sidebar-item-hover"
                       )}
                   >
                     <FolderOpen className="h-3 w-3" />
@@ -226,7 +224,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   };
 
   return (
-    <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col animate-fadeIn">
+    <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
       {/* Desktop header */}
       <div className="hidden lg:block p-4 border-b">
         <div className="flex items-center gap-3 mb-2">
@@ -234,7 +232,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             <Image src="/icon.svg" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
-            <h1 className="text-lg font-medium">trackings.ai</h1>
+            <h1 className="text-lg font-light">trackings.ai</h1>
           </div>
         </div>
       </div>
@@ -246,19 +244,19 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
             <Image src="/icon.svg" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-base font-medium">trackings.ai</h1>
+            <h1 className="text-base font-light">trackings.ai</h1>
           </div>
         </div>
       </div>
       
       {/* CTA Button */}
-      <div className="p-4 pb-2">
-        <Button asChild variant="secondary" className="w-full h-8 font-semibold">
-          <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
+      <div className="p-3 pb-2">
+        <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
+          <Button variant="3d" className="w-full" size="sm">
             <Plus className="h-4 w-4 mr-2" />
-            Create
-          </Link>
-        </Button>
+            Create New Scan
+          </Button>
+        </Link>
       </div>
       
       <div className="flex-1 p-3 pt-1 space-y-1">
