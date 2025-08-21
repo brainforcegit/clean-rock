@@ -592,7 +592,7 @@ export default function NewProjectPage() {
                     {form.keywords.map((keyword, index) => (
                       <Badge 
                         key={index} 
-                        variant="secondary" 
+                        variant="outline" 
                         className="text-xs font-normal pl-2 pr-1 py-1"
                       >
                         {keyword}
@@ -731,7 +731,7 @@ export default function NewProjectPage() {
                 <div className="mt-1 p-2 bg-muted/30 rounded-md">
                   <div className="flex flex-wrap gap-1">
                     {form.keywords.slice(0, 5).map((keyword, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs">
+                      <Badge key={index} variant="outline" className="text-xs">
                         {keyword}
                       </Badge>
                     ))}
