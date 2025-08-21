@@ -392,6 +392,31 @@ buildfast-core/            # Django backend for authentication and billing
 - **Responsive Theming**: Automatic theme persistence and hydration-safe switching
 - **Accessibility**: High contrast ratios maintained in both light and dark themes
 
+**Centralized Theming Guidelines:**
+
+🚫 **AVOID: Inline Custom Tailwind Styling**
+```tsx
+// ❌ BAD - Custom inline colors, hardcoded values
+<div className="bg-[#fb6f92] text-white border-[#e55d85]">
+<Button className="bg-blue-500 hover:bg-blue-600">
+<Chart strokeColor="#ff6b6b" fillColor="#4ecdc4">
+```
+
+✅ **PREFER: Centralized CSS Variables in globals.css**
+```tsx
+// ✅ GOOD - Use design system tokens
+<div className="bg-primary text-primary-foreground border-primary">
+<Button variant="default">
+<Chart stroke="hsl(var(--chart-1))" fill="hsl(var(--chart-2))">
+```
+
+**Benefits of Centralized Theming:**
+- **Consistent Colors**: All components use the same color palette across light/dark modes
+- **Easy Maintenance**: Update colors in one place (`globals.css`) rather than scattered across components
+- **Theme Compatibility**: Automatic support for light/dark mode switching
+- **Performance**: CSS variables are more performant than inline styles
+- **Accessibility**: Centralized control ensures consistent contrast ratios
+
 #### 🏗️ Logic Layer Simplification (August 2025)
 
 **Major Achievement**: Consolidated 8+ overlapping logic hooks into 4 focused, well-named hooks:
