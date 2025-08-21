@@ -12,17 +12,17 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
-          "border bg-background shadow-xs hover:border-accent dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border border-input bg-background shadow-xs hover:bg-accent/10 hover:border-accent-foreground/20 dark:bg-input/30 dark:border-input dark:hover:bg-accent/10",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         accent:
-          "bg-accent text-accent-foreground shadow-xs hover:bg-accent/90",
+          "bg-accent/10 text-accent-foreground border border-accent/20 shadow-xs hover:bg-accent/20",
         white:
           "bg-background text-foreground shadow-xs hover:bg-muted border border-border",
         ghost:
-          "hover:bg-accent hover:text-foreground dark:hover:bg-accent/50",
+          "hover:bg-muted hover:text-foreground transition-colors",
         link: "text-primary underline-offset-4 hover:underline",
         "3d": "btn-3d text-primary-foreground font-medium",
         "3d-enhanced": "btn-3d-enhanced text-primary-foreground font-medium",

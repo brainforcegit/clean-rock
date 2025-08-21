@@ -316,7 +316,7 @@ export default function ScanDetailPage() {
           <div className="flex gap-2">
             {!isRunning && !scan.testMode && (
               <Button
-                variant="outline"
+                variant="default"
                 size="sm"
                 onClick={handleTriggerScan}
                 disabled={isTriggering}
@@ -399,7 +399,7 @@ export default function ScanDetailPage() {
           <div className="flex items-center gap-2">
             {!isRunning && !scan.testMode && (
               <Button
-                variant="outline"
+                variant="default"
                 size="sm"
                 onClick={handleTriggerScan}
                 disabled={isTriggering}
@@ -581,7 +581,7 @@ export default function ScanDetailPage() {
                 {scan.testMode ? "This is a test mode scan with sample data" : "No keyword results available"}
               </p>
               {!scan.testMode && (
-                <Button variant="outline" size="sm" onClick={handleTriggerScan} disabled={isTriggering}>
+                <Button variant="default" size="sm" onClick={handleTriggerScan} disabled={isTriggering}>
                   {isTriggering ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-1" />
                   ) : (

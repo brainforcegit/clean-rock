@@ -21,19 +21,19 @@ interface KeywordHistoricalChartProps {
 const chartConfig = {
   chatgpt: {
     label: "ChatGPT",
-    color: "#fb6f92",
+    color: "hsl(var(--chart-1))",
   },
   perplexity: {
     label: "Perplexity", 
-    color: "#4ade80",
+    color: "hsl(var(--chart-2))",
   },
   claude: {
     label: "Claude",
-    color: "#f97316",
+    color: "hsl(var(--chart-3))",
   },
   gemini: {
     label: "Gemini",
-    color: "#8b5cf6",
+    color: "hsl(var(--chart-4))",
   },
 };
 
@@ -140,7 +140,7 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
         ref={buttonRef}
         variant="ghost"
         size="sm"
-        className="h-6 w-6 p-0 hover:bg-accent/20 dark:bg-white/20 dark:hover:bg-white/70 dark:text-white dark:hover:text-black cursor-pointer"
+        className="h-6 w-6 p-0 hover:bg-accent hover:text-accent-foreground cursor-pointer"
         title={`View historical trend for "${keyword}"`}
         onClick={() => setIsOpen(!isOpen)}
       >

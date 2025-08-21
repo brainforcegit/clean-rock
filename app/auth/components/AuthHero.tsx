@@ -6,7 +6,7 @@ export function AuthHero() {
   return (
     <div className="flex flex-col justify-center items-center h-full w-full min-h-screen p-4 sm:p-6 lg:p-8 xl:p-16 py-8 lg:py-0 border-r border-border bg-muted/30">
       {/* Testimonial Card */}
-      <div className="bg-card border-zinc-600/50 border rounded-2xl p-10 mb-10 max-w-xl w-full">
+      <div className="bg-card border-border border rounded-2xl p-10 mb-10 max-w-xl w-full">
         {/* Profile Section */}
         <div className="flex items-center space-x-5 mb-8">
           <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center overflow-hidden">
@@ -47,7 +47,7 @@ export function AuthHero() {
           <Marquee 
             speed={30}
             gradient={true}
-            gradientColor="#0e0e14"
+            gradientColor="hsl(var(--background))"
             autoFill={true}
             className="py-2 mt-0 overflow-hidden"
           >

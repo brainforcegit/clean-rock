@@ -104,7 +104,7 @@ export default function ShareProjectPage() {
                     href={project.website} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="text-sm dark:text-white underline hover:underline"
+                    className="text-sm text-foreground underline hover:underline"
                   >
                     {project.website}
                   </a>

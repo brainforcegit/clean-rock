@@ -189,7 +189,7 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 text-xs px-2 hover:bg-white hover:text-black"
+                  className="h-6 text-xs px-2 hover:bg-accent hover:text-accent-foreground"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleRetry();

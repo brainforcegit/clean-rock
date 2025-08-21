@@ -208,7 +208,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           </Button>
           {!project.testMode && (
             <Button 
-              variant="accent" 
+              variant="default" 
               size="sm"
               className="h-8 text-xs font-light flex-1"
               onClick={() => setIsCreateScanOpen(true)}
@@ -303,8 +303,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
           </Button>
           {!project.testMode && (
             <Button 
-              variant="accent" 
-              className="h-9 text-sm font-light text-primary-foreground"
+              variant="default" 
+              className="h-9 text-sm font-light"
               onClick={() => setIsCreateScanOpen(true)}
               disabled={!user?._id}
             >

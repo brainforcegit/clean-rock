@@ -6,76 +6,76 @@
 
 @layer base {
   :root {
-    --background: 235 20% 4%;
-    --foreground: 0 0% 95%;
-    --card: 235 15% 8%;
-    --card-foreground: 0 0% 95%;
-    --popover: 235 15% 8%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 267 85% 45%;
+    --background: 219 14% 11%;
+    --foreground: 0 0% 94%;
+    --card: 216 14% 13%;
+    --card-foreground: 0 0% 94%;
+    --popover: 216 14% 13%;
+    --popover-foreground: 0 0% 94%;
+    --primary: 248 100% 68%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 235 10% 12%;
-    --secondary-foreground: 0 0% 90%;
-    --muted: 235 10% 12%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 267 85% 45%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 63% 31%;
+    --secondary: 218 11% 18%;
+    --secondary-foreground: 0 0% 94%;
+    --muted: 218 11% 18%;
+    --muted-foreground: 0 0% 63%;
+    --accent: 212 27% 23%;
+    --accent-foreground: 203 100% 75%;
+    --destructive: 0 63% 70%;
     --destructive-foreground: 0 0% 100%;
-    --border: 235 8% 18%;
-    --input: 235 10% 12%;
-    --ring: 267 85% 45%;
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: 235 15% 8%;
-    --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 267 85% 45%;
+    --border: 218 12% 21%;
+    --input: 218 12% 21%;
+    --ring: 248 100% 68%;
+    --chart-1: 142 65% 58%;
+    --chart-2: 248 100% 68%;
+    --chart-3: 2 65% 76%;
+    --chart-4: 216 78% 57%;
+    --chart-5: 0 0% 63%;
+    --sidebar: 220 17% 9%;
+    --sidebar-foreground: 0 0% 94%;
+    --sidebar-primary: 248 100% 68%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 235 10% 12%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 235 8% 18%;
-    --sidebar-ring: 267 85% 45%;
+    --sidebar-accent: 218 11% 18%;
+    --sidebar-accent-foreground: 248 100% 68%;
+    --sidebar-border: 218 12% 21%;
+    --sidebar-ring: 248 100% 68%;
     --verification-bg: 0 0% 10%;
     --verification-text: 158 64% 52%;
     --verification-border: 0 0% 20%;
   }
   
   .light {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 267 85% 40%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 267 85% 40%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 267 85% 40%;
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.988 0.003 247.858);
-    --sidebar-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.988 0.003 247.858);
-    --sidebar-accent: oklch(0.961 0.006 267.5);
-    --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-    --sidebar-border: oklch(0 0 0 / 10%);
-    --sidebar-ring: oklch(0.551 0.027 264.364);
+    --background: 0 0% 99%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 99%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 99%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 248 100% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 93%;
+    --secondary-foreground: 0 0% 3%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 32%;
+    --accent: 220 57% 91%;
+    --accent-foreground: 213 80% 43%;
+    --destructive: 2 77% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 8% 91%;
+    --input: 0 0% 92%;
+    --ring: 0 0% 0%;
+    --chart-1: 143 60% 53%;
+    --chart-2: 248 100% 56%;
+    --chart-3: 22 100% 59%;
+    --chart-4: 213 89% 56%;
+    --chart-5: 0 0% 45%;
+    --sidebar: 213 30% 96%;
+    --sidebar-foreground: 0 0% 0%;
+    --sidebar-primary: 0 0% 0%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 92%;
+    --sidebar-accent-foreground: 0 0% 0%;
+    --sidebar-border: 0 0% 92%;
+    --sidebar-ring: 0 0% 0%;
     --verification-bg: 0 0% 96%;
     --verification-text: 158 64% 40%;
     --verification-border: 0 0% 89%;
@@ -336,21 +336,24 @@ body {
   .test-mode-toggle {
     background-color: hsl(var(--card));
     border: 2px solid hsl(var(--border));
-    color: hsl(0 0% 100%);
+    color: hsl(var(--foreground));
+    transition: all 0.2s ease;
   }
   
   .test-mode-toggle.active {
-    background-color: hsl(var(--card));
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.1) 0%, hsl(var(--primary) / 0.05) 100%);
     border-color: hsl(var(--primary));
-    color: hsl(0 0% 100%);
+    color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.1);
   }
   
   .test-mode-toggle.active .test-mode-toggle-label {
-    color: hsl(0 0% 100%);
+    color: hsl(var(--primary));
+    font-weight: 500;
   }
   
   .test-mode-toggle .test-mode-toggle-icon {
-    color: hsl(0 0% 100%);
+    color: hsl(var(--primary));
   }
   
   /* Light mode test mode toggle */
@@ -361,13 +364,15 @@ body {
   }
   
   .light .test-mode-toggle.active {
-    background-color: hsl(var(--primary) / 0.1);
-    border-color: hsl(var(--primary) / 0.3);
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.08) 0%, hsl(var(--primary) / 0.03) 100%);
+    border-color: hsl(var(--primary));
     color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2);
   }
   
   .light .test-mode-toggle.active .test-mode-toggle-label {
-    color: hsl(var(--foreground));
+    color: hsl(var(--primary));
+    font-weight: 500;
   }
   
   .light .test-mode-toggle .test-mode-toggle-icon {
@@ -397,36 +402,42 @@ body {
 
   /* Promotional/Discount banner styling */
   .promo-banner {
-    background-color: hsl(var(--accent));
-    color: white;
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 100%);
+    color: hsl(var(--primary-foreground));
+    border-bottom: 1px solid hsl(var(--primary) / 0.2);
   }
   
   .promo-banner .promo-banner-timer {
-    background-color: rgba(255, 255, 255, 0.2);
-    color: white;
+    background-color: hsl(var(--primary-foreground) / 0.15);
+    color: hsl(var(--primary-foreground));
+    border: 1px solid hsl(var(--primary-foreground) / 0.2);
   }
   
   .promo-banner .promo-banner-code {
-    background-color: rgba(255, 255, 255, 0.9);
-    color: hsl(var(--accent));
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: hsl(var(--primary-foreground));
+    color: hsl(var(--primary));
+    border: 1px solid hsl(var(--primary-foreground) / 0.3);
+    font-weight: 700;
   }
   
   /* Light mode promo banner */
   .light .promo-banner {
-    background-color: hsl(var(--accent));
-    color: white;
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 50%) 100%);
+    color: hsl(var(--primary-foreground));
+    border-bottom: 1px solid hsl(var(--border));
   }
   
   .light .promo-banner .promo-banner-timer {
-    background-color: rgba(255, 255, 255, 0.25);
-    color: white;
+    background-color: hsl(var(--primary-foreground) / 0.2);
+    color: hsl(var(--primary-foreground));
+    border: 1px solid hsl(var(--primary-foreground) / 0.3);
   }
   
   .light .promo-banner .promo-banner-code {
-    background-color: rgba(255, 255, 255, 0.95);
-    color: hsl(var(--accent));
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    background-color: hsl(var(--primary-foreground));
+    color: hsl(var(--primary));
+    border: 1px solid hsl(var(--primary-foreground) / 0.4);
+    font-weight: 700;
   }
 
   /* Verification badge variations */
@@ -438,28 +449,28 @@ body {
   
   /* Type variations */
   .type-recurring {
-    background-color: hsl(var(--accent) / 0.1);
-    color: hsl(var(--accent));
-    border-color: hsl(var(--accent) / 0.2);
+    background-color: hsl(var(--primary) / 0.1);
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.2);
   }
   
   .type-one-time {
-    background-color: hsl(var(--secondary) / 0.1);
-    color: hsl(var(--secondary-foreground));
-    border-color: hsl(var(--secondary) / 0.2);
+    background-color: hsl(var(--muted) / 0.5);
+    color: hsl(var(--muted-foreground));
+    border-color: hsl(var(--border));
   }
   
   /* Status indicator colors */
   .status-positive {
-    color: hsl(142 76% 36%);
+    color: hsl(var(--chart-1)); /* Green */
   }
   
   .status-negative {
-    color: hsl(0 84% 60%);
+    color: hsl(var(--destructive));
   }
   
   .status-warning {
-    color: hsl(38 92% 50%);
+    color: hsl(var(--chart-3)); /* Orange */
   }
   
   .status-neutral {
@@ -468,15 +479,15 @@ body {
   
   /* Light mode adjustments */
   .light .status-positive {
-    color: hsl(142 76% 36%);
+    color: hsl(var(--chart-1)); /* Green */
   }
   
   .light .status-negative {
-    color: hsl(0 84% 60%);
+    color: hsl(var(--destructive));
   }
   
   .light .status-warning {
-    color: hsl(38 92% 50%);
+    color: hsl(var(--chart-3)); /* Orange */
   }
   
   /* Hover states */
@@ -485,7 +496,15 @@ body {
   }
   
   .hover-accent:hover {
-    color: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
+  
+  .hover-primary {
+    transition: color 0.2s ease;
+  }
+  
+  .hover-primary:hover {
+    color: hsl(var(--primary));
   }
   
   .hover-positive {
@@ -493,7 +512,7 @@ body {
   }
   
   .hover-positive:hover {
-    color: hsl(142 76% 36%);
+    color: hsl(var(--chart-1));
   }
   
   .hover-negative {
@@ -501,63 +520,63 @@ body {
   }
   
   .hover-negative:hover {
-    color: hsl(0 84% 60%);
+    color: hsl(var(--destructive));
   }
 
   /* 3D Gradient Button Effects */
   .btn-3d {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 42%) 50%, hsl(267 85% 40%) 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 65%) 50%, hsl(248 100% 63%) 100%);
     box-shadow: 
       0 12px 24px hsl(var(--primary) / 0.12),
       0 6px 12px hsl(var(--primary) / 0.08),
       0 2px 4px hsl(var(--primary) / 0.06),
-      inset 0 1px 0 hsl(267 85% 50%);
-    border: 1px solid hsl(267 85% 38%);
+      inset 0 1px 0 hsl(248 100% 73%);
+    border: 1px solid hsl(248 100% 60%);
     transition: all 0.2s ease;
     transform: translateY(0);
   }
 
   .btn-3d:hover {
-    background: linear-gradient(135deg, hsl(267 85% 48%) 0%, hsl(267 85% 38%) 50%, hsl(267 85% 33%) 100%);
+    background: linear-gradient(135deg, hsl(248 100% 70%) 0%, hsl(248 100% 60%) 50%, hsl(248 100% 55%) 100%);
     box-shadow: 
       0 6px 12px hsl(var(--primary) / 0.4),
       0 3px 6px hsl(var(--primary) / 0.3),
-      inset 0 1px 0 hsl(267 85% 58%);
+      inset 0 1px 0 hsl(248 100% 78%);
     transform: translateY(-1px);
   }
 
   .btn-3d:active {
-    background: linear-gradient(135deg, hsl(267 85% 35%) 0%, hsl(267 85% 30%) 50%, hsl(267 85% 25%) 100%);
+    background: linear-gradient(135deg, hsl(248 100% 55%) 0%, hsl(248 100% 50%) 50%, hsl(248 100% 45%) 100%);
     box-shadow: 
       0 2px 4px hsl(var(--primary) / 0.3),
       0 1px 2px hsl(var(--primary) / 0.2),
-      inset 0 2px 4px hsl(267 85% 20%);
+      inset 0 2px 4px hsl(248 100% 40%);
     transform: translateY(1px);
   }
 
   /* 3D Card Effects */
   .card-3d {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(235 15% 10%) 100%);
+    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(216 14% 15%) 100%);
     box-shadow: 
-      0 8px 16px hsl(235 20% 2% / 0.4),
-      0 4px 8px hsl(235 20% 2% / 0.3),
-      inset 0 1px 0 hsl(235 15% 12%);
+      0 8px 16px hsl(219 14% 5% / 0.4),
+      0 4px 8px hsl(219 14% 5% / 0.3),
+      inset 0 1px 0 hsl(216 14% 16%);
     border: 1px solid hsl(var(--border));
     transition: all 0.3s ease;
   }
 
   .card-3d:hover {
-    background: linear-gradient(135deg, hsl(235 15% 9%) 0%, hsl(235 15% 11%) 100%);
+    background: linear-gradient(135deg, hsl(216 14% 12%) 0%, hsl(216 14% 14%) 100%);
     box-shadow: 
-      0 12px 24px hsl(235 20% 2% / 0.5),
-      0 6px 12px hsl(235 20% 2% / 0.4),
-      inset 0 1px 0 hsl(235 15% 14%);
+      0 12px 24px hsl(219 14% 5% / 0.5),
+      0 6px 12px hsl(219 14% 5% / 0.4),
+      inset 0 1px 0 hsl(216 14% 17%);
     transform: translateY(-2px);
   }
 
   /* Gradient Text Effects */
   .text-gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 55%) 50%, hsl(267 85% 40%) 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 75%) 50%, hsl(248 100% 63%) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -569,17 +588,17 @@ body {
     backdrop-filter: blur(12px);
     border: 1px solid hsl(var(--border) / 0.3);
     box-shadow: 
-      0 8px 16px hsl(235 20% 2% / 0.3),
-      inset 0 1px 0 hsl(235 15% 20% / 0.5);
+      0 8px 16px hsl(219 14% 5% / 0.3),
+      inset 0 1px 0 hsl(218 12% 23% / 0.5);
   }
 
   /* Elevated Surface */
   .surface-elevated {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(235 15% 9%) 100%);
+    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(216 14% 12%) 100%);
     box-shadow: 
-      0 4px 8px hsl(235 20% 2% / 0.3),
-      0 2px 4px hsl(235 20% 2% / 0.2),
-      inset 0 1px 0 hsl(235 15% 12%);
+      0 4px 8px hsl(219 14% 5% / 0.3),
+      0 2px 4px hsl(219 14% 5% / 0.2),
+      inset 0 1px 0 hsl(216 14% 16%);
     border: 1px solid hsl(var(--border));
   }
 
@@ -595,7 +614,7 @@ body {
     position: absolute;
     inset: 0;
     padding: 1px;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 35%) 50%, transparent 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 55%) 50%, transparent 100%);
     border-radius: inherit;
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask-composite: xor;
@@ -604,11 +623,11 @@ body {
 
   /* Light mode adjustments for 3D effects */
   .light .btn-3d {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(267 85% 35%) 50%, hsl(267 85% 30%) 100%);
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(248 100% 52%) 50%, hsl(248 100% 48%) 100%);
     box-shadow: 
       0 4px 8px hsl(var(--primary) / 0.2),
       0 2px 4px hsl(var(--primary) / 0.1),
-      inset 0 1px 0 hsl(267 85% 50%);
+      inset 0 1px 0 hsl(248 100% 70%);
   }
 
   .light .card-3d {
@@ -646,14 +665,14 @@ body {
 
   /* Enhanced 3D button with more pronounced depth */
   .btn-3d-enhanced {
-    background: linear-gradient(145deg, hsl(var(--primary)) 0%, hsl(267 85% 42%) 30%, hsl(267 85% 40%) 70%, hsl(267 85% 38%) 100%);
+    background: linear-gradient(145deg, hsl(var(--primary)) 0%, hsl(248 100% 65%) 30%, hsl(248 100% 63%) 70%, hsl(248 100% 60%) 100%);
     box-shadow: 
       0 20px 40px hsl(var(--primary) / 0.15),
       0 10px 20px hsl(var(--primary) / 0.1),
       0 4px 8px hsl(var(--primary) / 0.08),
-      inset 0 2px 0 hsl(267 85% 55%),
-      inset 0 -1px 0 hsl(267 85% 35%);
-    border: 1px solid hsl(267 85% 35%);
+      inset 0 2px 0 hsl(248 100% 75%),
+      inset 0 -1px 0 hsl(248 100% 55%);
+    border: 1px solid hsl(248 100% 55%);
     transition: all 0.2s ease;
     transform: translateY(0);
     position: relative;
@@ -666,29 +685,29 @@ body {
     left: 0;
     right: 0;
     height: 50%;
-    background: linear-gradient(180deg, hsl(267 85% 55% / 0.3) 0%, transparent 100%);
+    background: linear-gradient(180deg, hsl(248 100% 75% / 0.3) 0%, transparent 100%);
     border-radius: inherit;
     pointer-events: none;
   }
 
   .btn-3d-enhanced:hover {
-    background: linear-gradient(145deg, hsl(267 85% 48%) 0%, hsl(267 85% 45%) 30%, hsl(267 85% 43%) 70%, hsl(267 85% 40%) 100%);
+    background: linear-gradient(145deg, hsl(248 100% 70%) 0%, hsl(248 100% 67%) 30%, hsl(248 100% 65%) 70%, hsl(248 100% 63%) 100%);
     box-shadow: 
       0 25px 50px hsl(var(--primary) / 0.2),
       0 15px 30px hsl(var(--primary) / 0.15),
       0 6px 12px hsl(var(--primary) / 0.1),
-      inset 0 2px 0 hsl(267 85% 58%),
-      inset 0 -1px 0 hsl(267 85% 38%);
+      inset 0 2px 0 hsl(248 100% 78%),
+      inset 0 -1px 0 hsl(248 100% 60%);
     transform: translateY(-2px);
   }
 
   .btn-3d-enhanced:active {
-    background: linear-gradient(145deg, hsl(267 85% 38%) 0%, hsl(267 85% 35%) 30%, hsl(267 85% 33%) 70%, hsl(267 85% 30%) 100%);
+    background: linear-gradient(145deg, hsl(248 100% 60%) 0%, hsl(248 100% 55%) 30%, hsl(248 100% 53%) 70%, hsl(248 100% 50%) 100%);
     box-shadow: 
       0 8px 16px hsl(var(--primary) / 0.2),
       0 4px 8px hsl(var(--primary) / 0.15),
-      inset 0 3px 6px hsl(267 85% 25%),
-      inset 0 1px 0 hsl(267 85% 45%);
+      inset 0 3px 6px hsl(248 100% 45%),
+      inset 0 1px 0 hsl(248 100% 67%);
     transform: translateY(2px);
   }
 
@@ -718,19 +737,19 @@ body {
 
   /* Pressed/Embossed button effect */
   .btn-embossed {
-    background: linear-gradient(145deg, hsl(235 15% 12%) 0%, hsl(235 15% 8%) 100%);
+    background: linear-gradient(145deg, hsl(216 14% 16%) 0%, hsl(216 14% 11%) 100%);
     box-shadow: 
-      inset 0 4px 8px hsl(235 20% 2% / 0.6),
-      inset 0 2px 4px hsl(235 20% 2% / 0.4),
-      0 1px 0 hsl(235 15% 15%);
-    border: 1px solid hsl(235 10% 6%);
+      inset 0 4px 8px hsl(219 14% 5% / 0.6),
+      inset 0 2px 4px hsl(219 14% 5% / 0.4),
+      0 1px 0 hsl(216 14% 18%);
+    border: 1px solid hsl(218 11% 8%);
   }
 
   .btn-embossed:hover {
-    background: linear-gradient(145deg, hsl(235 15% 10%) 0%, hsl(235 15% 6%) 100%);
+    background: linear-gradient(145deg, hsl(216 14% 13%) 0%, hsl(216 14% 9%) 100%);
     box-shadow: 
-      inset 0 6px 12px hsl(235 20% 2% / 0.7),
-      inset 0 3px 6px hsl(235 20% 2% / 0.5),
-      0 1px 0 hsl(235 15% 17%);
+      inset 0 6px 12px hsl(219 14% 5% / 0.7),
+      inset 0 3px 6px hsl(219 14% 5% / 0.5),
+      0 1px 0 hsl(216 14% 20%);
   }
 }
