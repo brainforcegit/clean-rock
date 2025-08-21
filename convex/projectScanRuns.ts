@@ -810,16 +810,14 @@ const parseCompanyRankings = async (apiResponse: any) => {
     })
   );
 
-  // De-duplicate while preserving order and filter out undefined URLs
+  // De-duplicate while preserving order
   const seen = new Set<string>();
-  const sources = rawSources
-    .filter((s) => s.url !== undefined) // Filter out undefined URLs
-    .filter((s) => {
-      const key = `${s.title}|${s.url}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }) as { title: string; url: string }[]; // Type assertion since we filtered out undefined URLs
+  const sources = rawSources.filter((s) => {
+    const key = `${s.title}|${s.url ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   
   return {
     rankings: rankings.filter(Boolean),
