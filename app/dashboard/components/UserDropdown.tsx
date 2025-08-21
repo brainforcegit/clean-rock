@@ -54,9 +54,6 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
   };
 
   const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
-  const tierName = convexUser.subscriptionTier === "STARTER" ? "Starter" :
-                   convexUser.subscriptionTier === "MID" ? "Mid" :
-                   convexUser.subscriptionTier === "ENTERPRISE" ? "Enterprise" : "Free";
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -75,7 +72,7 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
               <p className="text-sm font-medium truncate">{convexUser.email || 'User'}</p>
               <div className="flex items-center gap-1">
                 <p className="text-xs text-muted-foreground capitalize">
-                  {tierName} Plan
+                  {convexUser.subscriptionTier} Plan
                 </p>
                 {!isFreeTier && (
                   <Crown className="h-3 w-3 text-primary" />
