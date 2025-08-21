@@ -349,19 +349,32 @@ export const getKeywordCompetitorAnalysis = query({
     keyword: v.string(),
     projectId: v.id("projects"),
     userId: v.id("users"),
+    scanId: v.optional(v.id("projectScans")),
+    runId: v.optional(v.id("projectScanRuns")),
   },
-  handler: async (ctx, { keyword, projectId, userId }) => {
+  handler: async (ctx, { keyword, projectId, userId, scanId, runId }) => {
     // Verify project access
     const project = await ctx.db.get(projectId);
     if (!project || project.userId !== userId) {
       throw new Error("Project not found or access denied");
     }
 
-    // Get the most recent engine results for this keyword
-    const latestEngineResults = await ctx.db
+    // Get engine results for this keyword - filter by specific scan/run if provided
+    let engineResultsQuery = ctx.db
       .query("keywordEngineScans")
       .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
-      .filter((q) => q.eq(q.field("status"), "completed"))
+      .filter((q) => q.eq(q.field("status"), "completed"));
+
+    // If runId is specified, filter to that specific run
+    if (runId) {
+      engineResultsQuery = engineResultsQuery.filter((q) => q.eq(q.field("projectScanRunId"), runId));
+    }
+    // If scanId is specified (but no runId), filter to that specific scan
+    else if (scanId) {
+      engineResultsQuery = engineResultsQuery.filter((q) => q.eq(q.field("projectScanId"), scanId));
+    }
+
+    const latestEngineResults = await engineResultsQuery
       .order("desc")
       .take(4); // Get latest results for each engine
 
@@ -375,6 +388,7 @@ export const getKeywordCompetitorAnalysis = query({
       engines: Record<AIEngine, number | null>;
       averageRank: number;
       appearances: number;
+      competitiveScore: number;
     }>();
 
     const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
@@ -399,6 +413,7 @@ export const getKeywordCompetitorAnalysis = query({
             engines: { chatgpt: null, claude: null, gemini: null, perplexity: null },
             averageRank: 0,
             appearances: 0,
+            competitiveScore: 999,
           });
         }
         
@@ -408,21 +423,50 @@ export const getKeywordCompetitorAnalysis = query({
       });
     });
 
-    // Calculate average rankings
+    // Calculate competitive scores using weighted ranking system
     const competitors = Array.from(competitorMap.values()).map(competitor => {
       const validRanks = Object.values(competitor.engines).filter(rank => rank !== null) as number[];
+      
+      // Calculate simple average for display
       competitor.averageRank = validRanks.length > 0 
         ? validRanks.reduce((sum, rank) => sum + rank, 0) / validRanks.length
         : 0;
       
+      // Simpler approach: Direct competitive score calculation
+      let competitiveScore = 0;
+      
+      validRanks.forEach(rank => {
+        // Exponential scoring system - top positions get exponentially more points
+        // Rank 1 = 100 points, Rank 2 = 50 points, Rank 3 = 25 points, Rank 4 = 12.5 points, Rank 5 = 6.25 points
+        let points = 0;
+        if (rank === 1) {
+          points = 100; // Rank 1 is extremely valuable
+        } else if (rank <= 10) {
+          points = 100 / Math.pow(2, rank - 1); // Exponential decay
+        } else {
+          points = 1; // Minimal points for ranks 11+
+        }
+        competitiveScore += points;
+      });
+      
+      // Modest bonus for appearing in multiple engines (consistency matters but not as much as top rankings)
+      const consistencyBonus = Math.max(0, (validRanks.length - 1) * 2); // 2 bonus points per additional engine
+      
+      // Total competitive score (higher is better for sorting)
+      const totalScore = competitiveScore + consistencyBonus;
+      
+      // Convert to ranking score (lower is better, so invert)
+      competitor.competitiveScore = totalScore > 0 ? 1000 - totalScore : 999;
+      
       return competitor;
     });
 
-    // Sort by average ranking (lower is better)
+    // Sort by competitive score (lower is better)
     competitors.sort((a, b) => {
-      if (a.averageRank === 0) return 1;
-      if (b.averageRank === 0) return -1;
-      return a.averageRank - b.averageRank;
+      if (a.competitiveScore === 999 && b.competitiveScore === 999) return 0;
+      if (a.competitiveScore === 999) return 1;
+      if (b.competitiveScore === 999) return -1;
+      return a.competitiveScore - b.competitiveScore;
     });
 
     // Collect all sources from engine results

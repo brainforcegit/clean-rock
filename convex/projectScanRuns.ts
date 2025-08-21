@@ -441,7 +441,7 @@ export const processKeywordForEngine = internalAction({
         locationContext = ` in ${project.country}`;
       }
       
-      const prompt = `Do a search for the top 20 companies/websites/apps/tools/services/places/products for "${keyword}"${locationContext} in ${currentYear}. Please provide a numbered list of companies/places/services/products/tools etc based on the user's query. Make the company names/websites bolded so they appear bold.`;
+      const prompt = `Do a search for "${keyword}" in ${currentYear}. Please provide a numbered list of results like you were ranking etc based on the user's query. Make the results bolded so they appear bold.`;
 
       // Call DataForSEO API
       const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);

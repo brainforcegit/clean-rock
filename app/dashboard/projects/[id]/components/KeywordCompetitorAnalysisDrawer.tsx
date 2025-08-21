@@ -17,6 +17,8 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 export default function KeywordCompetitorAnalysisDrawer() {
   const params = useParams();
   const projectId = params.id as Id<"projects">;
+  const scanId = params.scanId as Id<"projectScans"> | undefined;
+  const runId = params.runId as Id<"projectScanRuns"> | undefined;
   const user = useCurrentConvexUser();
   const { isOpen, selectedKeyword, competitors, closeDrawer } = useKeywordDrawerStore();
 
@@ -24,7 +26,13 @@ export default function KeywordCompetitorAnalysisDrawer() {
   const competitorAnalysis = useQuery(
     api.keywordEngineScans.getKeywordCompetitorAnalysis,
     selectedKeyword && projectId && user?._id
-      ? { keyword: selectedKeyword, projectId, userId: user._id }
+      ? { 
+          keyword: selectedKeyword, 
+          projectId, 
+          userId: user._id,
+          scanId: scanId || undefined,
+          runId: runId || undefined
+        }
       : "skip"
   );
 
@@ -50,7 +58,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
             <span className="truncate">"{selectedKeyword}" Rankings</span>
           </SheetTitle>
         </SheetHeader>
-        <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6">
+        <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6 flex flex-col flex-1 min-h-0">
           {/* Project Ranking Summary */}
           {projectRank && (
             <Card className="p-3 sm:p-4 bg-primary/5 border-primary/20">
@@ -147,7 +155,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                   return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
                 })()} 
               </div>
-              <div className="space-y-2 sm:space-y-3 max-h-[60vh] overflow-y-auto pr-1 sm:pr-2">
+              <div className="space-y-2 sm:space-y-3 max-h-[35vh] overflow-y-auto pr-1 sm:pr-2">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -166,12 +174,8 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     }
                   });
                   
-                  // Convert to array and sort by average ranking
-                  const sortedCompetitors = Array.from(uniqueCompetitors.values()).sort((a, b) => {
-                    const avgA = a.avgRanking || a.averageRank || 999;
-                    const avgB = b.avgRanking || b.averageRank || 999;
-                    return avgA - avgB;
-                  });
+                  // Convert to array - already sorted by Convex based on competitive score
+                  const sortedCompetitors = Array.from(uniqueCompetitors.values());
                   
                   return sortedCompetitors.map((competitor: any, idx: number) => {
                     // Handle both store format and Convex format
@@ -261,7 +265,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
               {/* Sources Data Section */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
-                <div className="space-y-3 mt-6 pt-4 border-t">
+                <div className="space-y-3 mt-6 pt-4 border-t flex-1 flex flex-col min-h-0">
                   <div className="text-xs sm:text-sm text-muted-foreground font-light flex items-center gap-2">
                     <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                     Data Sources ({(() => {
@@ -276,7 +280,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     })()})
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto pr-1 sm:pr-2">
+                  <div className="grid grid-cols-1 gap-2 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0">
                     {(() => {
                       // Deduplicate sources by URL across all engines
                       const uniqueSources = new Map();
