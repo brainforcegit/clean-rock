@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
 import {
   CheckIcon,
-  Sparkles,
   Copy,
   Check,
   Loader2

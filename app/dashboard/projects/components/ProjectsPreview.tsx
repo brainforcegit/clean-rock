@@ -11,8 +11,7 @@ import {
   Plus,
   TrendingUp,
   TrendingDown,
-  Building2,
-  Sparkles
+  Building2
 } from "lucide-react";
 import Link from "next/link";
 
@@ -72,7 +71,7 @@ export default function ProjectsPreview() {
         <div className="relative">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 rounded-2xl blur-3xl" />
           <div className="relative bg-gradient-to-br from-background/90 to-muted/50 border rounded-2xl p-8">
-            <Sparkles className="h-12 w-12 text-primary mx-auto mb-4" />
+            <Plus className="h-12 w-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl font-normal mb-2">Start Tracking Your Rankings</h2>
             <p className="text-muted-foreground font-normal mb-6 max-w-md mx-auto">
               Create your first project and start monitoring keyword rankings to see results like these

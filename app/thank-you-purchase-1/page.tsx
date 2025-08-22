@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent } from "../components/ui/card";
-import { CheckIcon, Sparkles, Plus, GraduationCap, Quote } from "lucide-react";
+import { CheckIcon, Plus, GraduationCap, Quote } from "lucide-react";
 import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
 import { Sidebar } from "../dashboard/components/Sidebar";
 
@@ -44,7 +44,6 @@ export default function ThankYouPurchasePage() {
             {convexUser && (
               <div className="flex items-center justify-center space-x-2">
                 <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 px-4 py-2">
-                  <Sparkles className="w-4 h-4 mr-2" />
                   {convexUser.subscriptionTier} Plan Active
                 </Badge>
               </div>

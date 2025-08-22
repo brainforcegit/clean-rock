@@ -75,7 +75,7 @@ export default function ShareProjectPage() {
             <div className="relative p-4">
               <div className="flex items-center justify-center">
                 <Badge variant="secondary" className="text-warning bg-primary/5 border-warning/20">
-                  ✨ Test Mode Project - Sample Data
+                  Test Mode Project - Sample Data
                 </Badge>
               </div>
             </div>

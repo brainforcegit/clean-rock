@@ -99,7 +99,6 @@ export default function ProjectDetailPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <Badge variant="outline" className="test-mode text-xs flex items-center gap-1 w-fit">
-                <span className="text-sm">✨</span>
                 Test Mode Project
               </Badge>
               <div className="min-w-0 flex-1">
