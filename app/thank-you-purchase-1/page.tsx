@@ -41,13 +41,6 @@ export default function ThankYouPurchasePage() {
               </p>
             </div>
 
-            {convexUser && (
-              <div className="flex items-center justify-center space-x-2">
-                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 px-4 py-2">
-                  {convexUser.subscriptionTier} Plan Active
-                </Badge>
-              </div>
-            )}
           </div>
 
           {/* Primary CTA */}
@@ -83,14 +76,23 @@ export default function ThankYouPurchasePage() {
                 
                 <div className="flex-1 text-center md:text-left space-y-4">
                   <blockquote className="text-lg text-muted-foreground italic leading-relaxed">
-                    "AI search is transforming how people discover businesses. As the founder of trackings.ai, 
-                    I'm excited to help you stay ahead of this revolution and ensure your brand gets found 
-                    across ChatGPT, Claude, Gemini, and Perplexity."
+                    "I started trackings.ai after watching countless local businesses struggle to get found online. 
+                    Traditional SEO was already complex, and now AI search engines like ChatGPT and Claude are 
+                    changing everything again. I'm genuinely excited to help you navigate this new landscape and 
+                    ensure your business thrives in the age of AI discovery. Your success is my mission."
                   </blockquote>
                   
                   <div className="space-y-1">
                     <p className="font-semibold text-foreground text-lg">Jacky Chou</p>
                     <p className="text-sm text-muted-foreground">Founder & CEO, trackings.ai</p>
+                  </div>
+                  
+                  <div className="pt-4">
+                    <Button variant="outline" size="sm" className="text-sm px-6 py-3 hover:bg-primary hover:text-primary-foreground transition-all duration-300" asChild>
+                      <a href="https://localrank.so/academy" target="_blank" rel="noopener noreferrer">
+                        Master Local SEO →
+                      </a>
+                    </Button>
                   </div>
                 </div>
               </div>
