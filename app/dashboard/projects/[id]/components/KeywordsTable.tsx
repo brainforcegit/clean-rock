@@ -62,7 +62,7 @@ export default function KeywordsTable({
     // But for display, we want to show positive numbers as good and negative as bad
     if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "status-positive", text: `${Math.abs(change)}` }; // Improvement - show as positive
     if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "status-negative", text: `+${change}` }; // Decline
-    return { icon: null, color: "text-muted-foreground", text: "—" };
+    return { icon: null, color: "text-muted-foreground line-through", text: "No change" };
   };
 
   const getPositionChange = (current: number, previous?: number) => {
@@ -134,7 +134,7 @@ export default function KeywordsTable({
                           #{Math.round(item.averageRanking)}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                     </TableCell>
                   )}
@@ -147,7 +147,7 @@ export default function KeywordsTable({
                           <span className="text-xs font-normal">{change.text}</span>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                     </TableCell>
                   )}
@@ -159,7 +159,7 @@ export default function KeywordsTable({
                           #{item.rankings.chatgpt}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                       {item.previousRankings?.chatgpt && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.chatgpt || 0, item.previousRankings.chatgpt)).color}`}>
@@ -176,7 +176,7 @@ export default function KeywordsTable({
                           #{item.rankings.perplexity}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                       {item.previousRankings?.perplexity && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.perplexity || 0, item.previousRankings.perplexity)).color}`}>
@@ -193,7 +193,7 @@ export default function KeywordsTable({
                           #{item.rankings.claude}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                       {item.previousRankings?.claude && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.claude || 0, item.previousRankings.claude)).color}`}>
@@ -210,7 +210,7 @@ export default function KeywordsTable({
                           #{item.rankings.gemini}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground line-through">Not found</span>
                       )}
                       {item.previousRankings?.gemini && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.gemini || 0, item.previousRankings.gemini)).color}`}>

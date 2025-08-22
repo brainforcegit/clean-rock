@@ -182,6 +182,9 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
               <CardTitle className="text-lg font-normal whitespace-nowrap">
                 Project Keywords ({transformedKeywords.length})
               </CardTitle>
+              <div className="text-sm text-muted-foreground">
+                (latest scan)
+              </div>
               {isShareMode && lastScanDate && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" />
