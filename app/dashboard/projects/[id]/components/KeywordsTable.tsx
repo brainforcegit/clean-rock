@@ -44,14 +44,16 @@ interface KeywordsTableProps {
   showAvgColumn?: boolean;
   maxRows?: number;
   className?: string;
+  isShareMode?: boolean;
 }
 
-export default function KeywordsTable({ 
+export default function KeywordsTable({
   data,
-  showChangeColumn = true, 
+  showChangeColumn = true,
   showAvgColumn = true,
   maxRows,
-  className = ""
+  className = "",
+  isShareMode = false
 }: KeywordsTableProps) {
   const { openDrawer } = useKeywordDrawerStore();
   
@@ -101,22 +103,26 @@ export default function KeywordsTable({
                 <TableRow key={item.id || index} className={index % 2 === 0 ? "bg-muted/10" : ""}>
                   <TableCell className="font-medium flex justify-start items-center">
                     <div className="flex items-center gap-2">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() => openDrawer(item.keyword)}
-                            className="text-left hover-accent transition-colors cursor-pointer flex-1"
-                          >
-                            {item.keyword}
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <div className="text-xs space-y-1">
-                            <p className="font-medium">Click to see all competitors</p>
-                            <p>Companies ranking for this keyword</p>
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
+                      {isShareMode ? (
+                        <span className="text-left flex-1">{item.keyword}</span>
+                      ) : (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              onClick={() => openDrawer(item.keyword)}
+                              className="text-left hover-accent transition-colors cursor-pointer flex-1"
+                            >
+                              {item.keyword}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="text-xs space-y-1">
+                              <p className="font-medium">Click to see all competitors</p>
+                              <p>Companies ranking for this keyword</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
                       <KeywordHistoricalChart keyword={item.keyword} />
                     </div>
                   </TableCell>

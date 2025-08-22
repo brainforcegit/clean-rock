@@ -332,9 +332,10 @@ digital transformation`}
               </div>
             </div>
           ) : (
-            <KeywordsTable 
+            <KeywordsTable
               data={displayedKeywords}
               maxRows={isOverviewMode ? 10 : undefined}
+              isShareMode={isShareMode}
             />
           )}
         </CardContent>
