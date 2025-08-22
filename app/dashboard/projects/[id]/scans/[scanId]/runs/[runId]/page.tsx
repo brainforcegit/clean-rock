@@ -139,8 +139,8 @@ export default function ScanRunDetailPage() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "recurring": return "🔄";
-      case "one-time": return "▶️";
+      case "recurring": return "";
+      case "one-time": return "";
       default: return "";
     }
   };
