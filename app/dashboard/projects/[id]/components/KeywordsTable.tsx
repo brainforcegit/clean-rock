@@ -134,7 +134,9 @@ export default function KeywordsTable({
                           #{Math.round(item.averageRanking)}
                         </span>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                     </TableCell>
                   )}
@@ -147,7 +149,9 @@ export default function KeywordsTable({
                           <span className="text-xs font-normal">{change.text}</span>
                         </div>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                     </TableCell>
                   )}
@@ -159,7 +163,9 @@ export default function KeywordsTable({
                           #{item.rankings.chatgpt}
                         </span>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                       {item.previousRankings?.chatgpt && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.chatgpt || 0, item.previousRankings.chatgpt)).color}`}>
@@ -176,7 +182,9 @@ export default function KeywordsTable({
                           #{item.rankings.perplexity}
                         </span>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                       {item.previousRankings?.perplexity && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.perplexity || 0, item.previousRankings.perplexity)).color}`}>
@@ -193,7 +201,9 @@ export default function KeywordsTable({
                           #{item.rankings.claude}
                         </span>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                       {item.previousRankings?.claude && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.claude || 0, item.previousRankings.claude)).color}`}>
@@ -210,7 +220,9 @@ export default function KeywordsTable({
                           #{item.rankings.gemini}
                         </span>
                       ) : (
-                        <X className="h-3 w-3 text-muted-foreground" />
+                        <div className="flex items-center justify-center">
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </div>
                       )}
                       {item.previousRankings?.gemini && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.gemini || 0, item.previousRankings.gemini)).color}`}>
