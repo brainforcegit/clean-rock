@@ -3,7 +3,7 @@ import { mutation, query, action, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { projectScanRunsTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
-import { CREDITS_PER_SCAN } from "./const";
+import { CREDITS_PER_KEYWORD } from "./const";
 
 // DataForSEO API configuration
 const DATAFORSEO_CONFIG = {
@@ -285,13 +285,22 @@ export const processScanRun = internalAction({
 
       // Check user credits before starting scan (skip for test mode projects)
       if (!project.testMode) {
+        // Get keywords from parent scan
+        const parentScan = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
+          scanId: scanRun.projectScanId,
+        });
+        if (!parentScan) {
+          throw new Error("Parent scan not found");
+        }
+        
+        const creditsNeeded = parentScan.keywords.length * CREDITS_PER_KEYWORD;
         const creditsCheck = await ctx.runQuery(internal.users.checkUserCredits, {
           userId: scanRun.userId,
-          creditsNeeded: CREDITS_PER_SCAN,
+          creditsNeeded,
         });
 
         if (!creditsCheck.hasCredits) {
-          const errorMessage = `Insufficient credits. Need ${CREDITS_PER_SCAN} credits, have ${creditsCheck.availableCredits || 0}`;
+          const errorMessage = `Insufficient credits. Need ${creditsNeeded} credits (${parentScan.keywords.length} keywords × ${CREDITS_PER_KEYWORD} credits), have ${creditsCheck.availableCredits || 0}`;
           
           // Mark scan run as failed with error message
           await ctx.runMutation(internal.projectScanRuns.updateScanRunProgress, {
@@ -583,11 +592,18 @@ export const checkScanRunCompletion = internalMutation({
       const project = await ctx.db.get(scanRun.projectId);
       if (project && !project.testMode) {
         try {
+          // Get keywords from parent scan
+          const parentScan = await ctx.db.get(scanRun.projectScanId);
+          if (!parentScan) {
+            throw new Error("Parent scan not found for credit deduction");
+          }
+          
+          const creditsToDeduct = parentScan.keywords.length * CREDITS_PER_KEYWORD;
           await ctx.runMutation(internal.users.deductUserCredits, {
             userId: scanRun.userId,
-            creditsToDeduct: CREDITS_PER_SCAN,
+            creditsToDeduct,
           });
-          console.log(`Deducted ${CREDITS_PER_SCAN} credits from user ${scanRun.userId} for completed scan ${scanRunId}`);
+          console.log(`Deducted ${creditsToDeduct} credits from user ${scanRun.userId} for completed scan ${scanRunId} (${parentScan.keywords.length} keywords × ${CREDITS_PER_KEYWORD} credits)`);
         } catch (creditError) {
           console.error(`Failed to deduct credits for scan ${scanRunId}:`, creditError);
           // Don't fail the scan completion if credit deduction fails

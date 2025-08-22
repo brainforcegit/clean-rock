@@ -45,37 +45,40 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
 
   const isTestMode = project?.testMode || false;
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
-  const SCAN_COST = 10; // Each scan costs 10 credits
+  const CREDITS_PER_KEYWORD = 10; // Credits per keyword per scan
 
   // Format number for display
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
 
+  // Calculate keywords first
+  const customKeywordsList = customKeywords
+    .split('\n')
+    .map(k => k.trim())
+    .filter(k => k.length > 0);
+
+  const finalKeywords = useProjectKeywords ? (project?.keywords || []) : customKeywordsList;
+  
+  // Calculate dynamic scan cost based on keywords
+  const SCAN_COST = finalKeywords.length * CREDITS_PER_KEYWORD;
+
   const handleSubmit = async () => {
     if (!project || !userId) return;
 
+    // Use finalKeywords for consistency
+    const keywords = finalKeywords;
+    const finalScanCost = keywords.length * CREDITS_PER_KEYWORD;
+    
     // Check credits first (unless in test mode)
-    if (!isTestMode && availableCredits < SCAN_COST) {
-      toast.error(`Insufficient credits. You need ${SCAN_COST} credits but only have ${availableCredits}.`);
+    if (!isTestMode && availableCredits < finalScanCost) {
+      toast.error(`Insufficient credits. You need ${finalScanCost} credits (${keywords.length} keywords × ${CREDITS_PER_KEYWORD}) but only have ${availableCredits}.`);
       return;
     }
 
     setIsCreating(true);
 
     try {
-      // Determine keywords to use
-      let keywords: string[] = [];
-
-      if (useProjectKeywords) {
-        keywords = project.keywords || [];
-      } else {
-        keywords = customKeywords
-          .split('\n')
-          .map(k => k.trim())
-          .filter(k => k.length > 0);
-      }
-
       if (keywords.length === 0) {
         toast.error("Please add some keywords or use project keywords.");
         setIsCreating(false);
@@ -92,7 +95,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       });
 
       if (result.success) {
-        const creditsLeft = isTestMode ? availableCredits : availableCredits - SCAN_COST;
+        const creditsLeft = isTestMode ? availableCredits : availableCredits - finalScanCost;
         toast.success(result.message || "Scan created successfully!");
         if (!isTestMode) {
           toast.success(`Credits remaining: ${formatNumber(creditsLeft)}`);
@@ -107,13 +110,6 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       setIsCreating(false);
     }
   };
-
-  const customKeywordsList = customKeywords
-    .split('\n')
-    .map(k => k.trim())
-    .filter(k => k.length > 0);
-
-  const finalKeywords = useProjectKeywords ? (project?.keywords || []) : customKeywordsList;
 
   return (
     <div className="space-y-4">
@@ -278,7 +274,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
                 {isTestMode ? 'Test mode' : 'Scan cost'}
               </span>
               <span className={`text-sm font-medium ${isTestMode ? 'text-orange-600' : 'text-foreground'}`}>
-                {isTestMode ? 'Free' : `${SCAN_COST} credits`}
+                {isTestMode ? 'Free' : finalKeywords.length === 0 ? '0 credits' : `${SCAN_COST} credits (${finalKeywords.length} keywords × ${CREDITS_PER_KEYWORD})`}
               </span>
             </div>
             
@@ -290,12 +286,12 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
             </div>
           </div>
 
-          {!isTestMode && availableCredits < SCAN_COST && (
+          {!isTestMode && finalKeywords.length > 0 && availableCredits < SCAN_COST && (
             <div className="mt-3 p-2 bg-destructive/10 border border-destructive/20 rounded-md">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-destructive" />
                 <span className="text-sm text-destructive">
-                  Insufficient credits. You need {SCAN_COST} but only have {availableCredits}.
+                  Insufficient credits. You need {SCAN_COST} credits ({finalKeywords.length} keywords × {CREDITS_PER_KEYWORD}) but only have {availableCredits}.
                 </span>
               </div>
             </div>
@@ -311,7 +307,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={isCreating || finalKeywords.length === 0 || (!isTestMode && availableCredits < SCAN_COST)}
+          disabled={isCreating || finalKeywords.length === 0 || (!isTestMode && finalKeywords.length > 0 && availableCredits < SCAN_COST)}
         >
           {isCreating ? (
             <>
