@@ -215,6 +215,16 @@ export default function NewProjectPage() {
       toast.error('Please log in to create a project');
       return;
     }
+
+    if (!websiteInput) {
+      toast.error('Please enter a website URL');
+      return;
+    }
+
+    if (!form.name) {
+      toast.error('Unable to fetch project name from website. Please try again or use test mode.');
+      return;
+    }
     
     // If test mode, show the scan creation demo instead of creating project immediately
     if (form.testMode) {
@@ -228,7 +238,7 @@ export default function NewProjectPage() {
       const projectId = await createProject({
         userId: user._id,
         name: form.name,
-        website: form.website || undefined,
+        website: form.website || websiteInput,
         logo: form.logo || undefined,
         description: form.description || `AI search ranking tracking for ${form.name}`,
         keywords: form.keywords,
@@ -382,7 +392,7 @@ export default function NewProjectPage() {
                 <div className="relative">
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Add keywords..."
+                      placeholder="Add keywords... (Press Enter to Add)"
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
                       onKeyPress={handleKeyPress}
@@ -424,45 +434,32 @@ export default function NewProjectPage() {
                 </div>
               </div>
 
-              {/* Website URL and Project Name - responsive layout */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {/* Website URL */}
-                <div className="space-y-1">
-                  <div className="relative">
-                    <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Website URL"
-                      value={websiteInput}
-                      onChange={(e) => setWebsiteInput(e.target.value)}
-                      className="pl-10 pr-10 h-10 text-sm font-normal"
-                    />
-                    {isFetchingMetadata && (
-                      <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
-                    )}
-                    {!isFetchingMetadata && websiteInput && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={refetchMetadata}
-                        className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0"
-                        title="Refetch website information"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Project Name */}
-                <div className="space-y-1">
+              {/* Website URL */}
+              <div className="space-y-1">
+                <div className="relative">
+                  <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Project Name *"
-                    value={form.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    className="h-10 text-sm font-normal"
+                    placeholder="Website URL *"
+                    value={websiteInput}
+                    onChange={(e) => setWebsiteInput(e.target.value)}
+                    className="pl-10 pr-10 h-10 text-sm font-normal"
                     required
                   />
+                  {isFetchingMetadata && (
+                    <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
+                  )}
+                  {!isFetchingMetadata && websiteInput && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={refetchMetadata}
+                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0"
+                      title="Refetch website information"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -512,7 +509,7 @@ export default function NewProjectPage() {
             <Button
               type="submit"
               variant="default"
-              disabled={isLoading || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
+              disabled={isLoading || !websiteInput || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
               className="h-9 text-sm font-normal"
             >
               {isLoading ? (
