@@ -58,7 +58,7 @@ export const createUserFromDjango = mutation({
       subscriptionTier: "free", // Default tier
       subscriptionInterval: "annual", // Default to annual
       subscriptionStatus: "active", // Default status
-      currentCycleCreditsAvailable: 1000, // Default credits for free tier
+      currentCycleCreditsAvailable: 0, // No default credits for free tier
       currentCycleCreditsConsumed: 0,
       lifetimeCreditsUsed: 0,
       createdAt: now,
@@ -89,7 +89,7 @@ export const updateUserSubscriptionTier = mutation({
 
     // Update subscription tier and related fields
     const now = Date.now();
-    let creditsForTier = 1000; // Default free tier credits
+    let creditsForTier = 0; // No default credits for free tier
     
     // Set credits based on tier (matching Django BE V2 products)
     if (args.subscriptionTier === "STARTER") {

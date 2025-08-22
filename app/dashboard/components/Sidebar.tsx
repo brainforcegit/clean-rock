@@ -95,12 +95,9 @@ const SidebarItemComponent = memo(({
           <item.icon className="h-4 w-4" />
           <span className="flex-1">{item.title}</span>
           {item.badge && (
-            <Badge 
-              variant="secondary" 
-              className="h-5 text-xs"
-            >
+            <span className="text-xs text-primary-foreground">
               {item.badge}
-            </Badge>
+            </span>
           )}
         </Link>
         {hasChildren && (

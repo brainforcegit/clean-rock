@@ -525,6 +525,8 @@ export default function NewProjectPage() {
                   <Play className="h-4 w-4 mr-2" />
                   Run Test Scan
                 </>
+              ) : user?.currentCycleCreditsAvailable === 0 ? (
+                'No Credits Available'
               ) : (
                 'Create Project'
               )}
