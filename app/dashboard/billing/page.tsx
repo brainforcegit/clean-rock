@@ -198,8 +198,39 @@ export default function BillingPage() {
         >
           {plans.map((plan) => {
             const currentPlanData = interval === 'annual' ? plan.yearly : plan.monthly;
-              const isCurrentPlan = convexUser.subscriptionTier === plan.productName;
+              // Check if this is the user's current plan based on tier and interval
+            const isCurrentPlan = convexUser.subscriptionTier === plan.productName && 
+                                 convexUser.subscriptionInterval === interval &&
+                                 convexUser.subscriptionStatus === "active";
               const intervalType = interval === 'annual' ? 'yearly' : 'monthly';
+            
+            // Smart upsell logic: find next higher-priced plan to mark as popular
+            const getUserCurrentPlanPrice = () => {
+              if (!convexUser.subscriptionTier) return 0;
+              const userCurrentPlan = plans.find(p => p.productName === convexUser.subscriptionTier);
+              if (!userCurrentPlan) return 0;
+              const userCurrentInterval = convexUser.subscriptionInterval === 'annual' ? userCurrentPlan.yearly : userCurrentPlan.monthly;
+              return userCurrentInterval?.amount || 0;
+            };
+            
+            const userCurrentPrice = getUserCurrentPlanPrice();
+            const currentPlanPrice = currentPlanData?.amount || 0;
+            
+            // Find the next tier up: lowest price that's higher than current user's plan
+            const getNextTierUp = () => {
+              const availablePlans = plans.filter(p => {
+                const planData = interval === 'annual' ? p.yearly : p.monthly;
+                return planData && planData.amount > userCurrentPrice;
+              }).sort((a, b) => {
+                const aPrice = (interval === 'annual' ? a.yearly : a.monthly)?.amount || 0;
+                const bPrice = (interval === 'annual' ? b.yearly : b.monthly)?.amount || 0;
+                return aPrice - bPrice;
+              });
+              return availablePlans[0]; // Return the cheapest plan that's more expensive than current
+            };
+            
+            const nextTierUp = getNextTierUp();
+            const shouldBePopular = nextTierUp && nextTierUp.productName === plan.productName;
             
             if (!currentPlanData) return null; // Skip plans without data for current interval
 
@@ -207,14 +238,20 @@ export default function BillingPage() {
               <div
                 key={`${plan.productName}-${interval}`}
                 className={`card-lift relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
-                    ? "border-2 border-border shadow-lg bg-card/50"
-                    : plan.isPopular
+                    ? "border-2 border-primary bg-card/30 shadow-md opacity-75"
+                    : shouldBePopular
                       ? "shadow-lg bg-card/50 border border-border "
                       : "border-2 border-border shadow-lg bg-card/50"
-                  } rounded-lg sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-300 hover:scale-[1.02]`}
+                  } rounded-lg sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-300 ${!isCurrentPlan ? 'hover:scale-[1.02]' : ''}`}
               >
 
-                {plan.isPopular && !isCurrentPlan && (
+                {isCurrentPlan && (
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[0px] absolute bg-primary text-primary-foreground border border-primary border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
+                    Current Plan
+                  </div>
+                )}
+
+                {shouldBePopular && !isCurrentPlan && (
                   <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[0px] absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
                     Most Popular
                   </div>
