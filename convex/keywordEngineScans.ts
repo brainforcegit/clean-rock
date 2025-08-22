@@ -423,8 +423,120 @@ export const getKeywordCompetitorAnalysis = query({
       });
     });
 
+    // Company name deduplication with similarity matching
+    const deduplicateCompanies = (competitorMap: Map<string, any>) => {
+      const companies = Array.from(competitorMap.values());
+      const merged = new Map<string, any>();
+      const processed = new Set<string>();
+
+      // String similarity function using multiple approaches
+      const calculateSimilarity = (str1: string, str2: string): number => {
+        const normalize = (s: string) => s.toLowerCase().trim();
+        const a = normalize(str1);
+        const b = normalize(str2);
+        
+        if (a === b) return 1.0;
+        
+        // Approach 1: Word-based Jaccard similarity (handles "Perplexity AI" vs "Perplexity Inc")
+        const getWords = (s: string) => s.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(word => word.length > 0);
+        const wordsA = new Set(getWords(a));
+        const wordsB = new Set(getWords(b));
+        
+        const wordIntersection = new Set([...wordsA].filter(x => wordsB.has(x)));
+        const wordUnion = new Set([...wordsA, ...wordsB]);
+        const wordSimilarity = wordUnion.size === 0 ? 0 : wordIntersection.size / wordUnion.size;
+        
+        // Approach 2: Character-based similarity (handles "Perplexity.ai" vs "Perplexity AI")
+        const cleanA = a.replace(/[^\w]/g, '');
+        const cleanB = b.replace(/[^\w]/g, '');
+        
+        if (cleanA === cleanB) return 1.0;
+        
+        // Simple character overlap
+        const charSetA = new Set(cleanA);
+        const charSetB = new Set(cleanB);
+        const charIntersection = new Set([...charSetA].filter(x => charSetB.has(x)));
+        const charUnion = new Set([...charSetA, ...charSetB]);
+        const charSimilarity = charUnion.size === 0 ? 0 : charIntersection.size / charUnion.size;
+        
+        // Approach 3: Edit distance for similar length strings
+        const editDistance = (s1: string, s2: string): number => {
+          const dp = Array(s1.length + 1).fill(null).map(() => Array(s2.length + 1).fill(0));
+          
+          for (let i = 0; i <= s1.length; i++) dp[i][0] = i;
+          for (let j = 0; j <= s2.length; j++) dp[0][j] = j;
+          
+          for (let i = 1; i <= s1.length; i++) {
+            for (let j = 1; j <= s2.length; j++) {
+              if (s1[i-1] === s2[j-1]) {
+                dp[i][j] = dp[i-1][j-1];
+              } else {
+                dp[i][j] = Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]) + 1;
+              }
+            }
+          }
+          return dp[s1.length][s2.length];
+        };
+        
+        const maxLen = Math.max(cleanA.length, cleanB.length);
+        const editSimilarity = maxLen === 0 ? 1 : 1 - (editDistance(cleanA, cleanB) / maxLen);
+        
+        // Return the maximum similarity from all approaches
+        return Math.max(wordSimilarity, charSimilarity, editSimilarity);
+      };
+
+      companies.forEach(company => {
+        if (processed.has(company.company)) return;
+
+        let bestMatch = company;
+        let mergedCompany = { ...company };
+        
+        // Look for similar companies to merge
+        companies.forEach(otherCompany => {
+          if (company.company === otherCompany.company || processed.has(otherCompany.company)) return;
+          
+          const similarity = calculateSimilarity(company.company, otherCompany.company);
+          
+          if (similarity >= 0.5) { // 50% similarity threshold
+            processed.add(otherCompany.company);
+            
+            // Merge rankings from both companies
+            Object.keys(otherCompany.engines).forEach(engine => {
+              const engineKey = engine as keyof typeof otherCompany.engines;
+              if (otherCompany.engines[engineKey] !== null) {
+                // If we don't have a ranking for this engine, use the other company's ranking
+                if (mergedCompany.engines[engineKey] === null) {
+                  mergedCompany.engines[engineKey] = otherCompany.engines[engineKey];
+                }
+                // If both have rankings, use the better (lower) one
+                else if (otherCompany.engines[engineKey]! < mergedCompany.engines[engineKey]!) {
+                  mergedCompany.engines[engineKey] = otherCompany.engines[engineKey];
+                }
+              }
+            });
+            
+            mergedCompany.appearances += otherCompany.appearances;
+            
+            // Use the shorter, cleaner name (usually the canonical one)
+            if (otherCompany.company.length < mergedCompany.company.length || 
+                otherCompany.company.toLowerCase().indexOf(mergedCompany.company.toLowerCase()) === 0) {
+              mergedCompany.company = otherCompany.company;
+            }
+          }
+        });
+
+        processed.add(company.company);
+        merged.set(mergedCompany.company, mergedCompany);
+      });
+
+      return merged;
+    };
+
+    // Apply deduplication
+    const deduplicatedMap = deduplicateCompanies(competitorMap);
+
     // Calculate competitive scores using weighted ranking system
-    const competitors = Array.from(competitorMap.values()).map(competitor => {
+    const competitors = Array.from(deduplicatedMap.values()).map(competitor => {
       const validRanks = Object.values(competitor.engines).filter(rank => rank !== null) as number[];
       
       // Calculate simple average for display

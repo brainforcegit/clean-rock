@@ -908,7 +908,7 @@ ${rankings.map((company, index) => `${index + 1}. ${company}`).join('\n')}
 
 Target company to find: "${projectName}"
 
-Look for exact matches, partial matches, abbreviations, or any reasonable variation of the company name.`;
+Look ideally for exact matches, partial matches, abbreviations but be flexibly for example if my company is "Dia Browser" and it's mentioned as "Dia" you should still pick it up, also if my company is "SurferSEO" and its mentioned as "Surfer SEO Solutions" you should still pick it up or any reasonable variation of the company name.`;
 
     const tools = [
       {
