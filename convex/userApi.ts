@@ -19,8 +19,8 @@ const validateUpdateSubscriptionInput = (input: any) => {
   }
   
   if (input.subscriptionTier !== undefined) {
-    if (!["free", "pro", "enterprise"].includes(input.subscriptionTier)) {
-      return { isValid: false, error: "subscriptionTier must be 'free', 'pro', or 'enterprise'" };
+    if (typeof input.subscriptionTier !== 'string' || input.subscriptionTier.trim() === '') {
+      return { isValid: false, error: "subscriptionTier must be a non-empty string" };
     }
   }
   

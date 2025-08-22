@@ -10,7 +10,10 @@ export interface PricingPlan {
   currency: string;
   interval: 'month' | 'year';
   product_id: string;
-  product_name: 'STARTER' | 'MID' | 'ENTERPRISE';
+  product_name: string; // Dynamic from backend
+  display_name: string; // Dynamic from backend
+  description: string; // Dynamic from backend  
+  features: string[]; // Dynamic from backend
 }
 
 export interface CurrentPlan {
@@ -30,14 +33,14 @@ export interface V2SubscriptionResponse {
 
 export interface ProcessedPlan {
   productName: string; // Dynamic product name from BE
-  displayName: string;
-  description: string;
-  features: string[];
+  displayName: string; // Dynamic from BE
+  description: string; // Dynamic from BE
   monthly: {
     amount: number;
     priceId: string;
     checkoutUrl: string;
     currency: string;
+    features: string[]; // Monthly-specific features
   } | null;
   yearly: {
     amount: number;
@@ -45,6 +48,7 @@ export interface ProcessedPlan {
     checkoutUrl: string;
     currency: string;
     savings?: string | null;
+    features: string[]; // Yearly-specific features
   } | null;
   isPopular: boolean;
 }
@@ -101,73 +105,6 @@ class DynamicPricingService {
     return response.json();
   }
 
-  /**
-   * Get hardcoded feature mapping for each plan
-   */
-  private getFeatures(productName: string): string[] {
-    const features: Record<string, string[]> = {
-      'STARTER': [
-        '10,000 RankTracker credits',
-        '1 business profile',
-        'Unlimited citations',
-        'All AI search platforms',
-        'Weekly reporting',
-        'Email support'
-      ],
-      'MID': [
-        '50,000 ALL credits',
-        'Unlimited business profiles',
-        'Unlimited citations',
-        'All AI search platforms',
-        'Daily reporting',
-        'Priority support',
-        'Advanced analytics'
-      ],
-      'ENTERPRISE': [
-        '200,000 ALL credits',
-        'Unlimited business profiles',
-        'Unlimited citations',
-        '5 free LocalBoost campaigns',
-        'All AI search platforms',
-        'Real-time reporting',
-        'Dedicated support',
-        'Advanced analytics',
-        'White-label reporting'
-      ]
-    };
-
-    return features[productName] || [
-      'Dynamic features based on your plan',
-      'Contact support for full feature list'
-    ];
-  }
-
-  /**
-   * Get display name for each plan - using BE names with proper capitalization
-   */
-  private getDisplayName(productName: string): string {
-    const displayNames: Record<string, string> = {
-      'STARTER': 'Starter',
-      'MID': 'Mid',
-      'ENTERPRISE': 'Enterprise'
-    };
-
-    // For known plans, use display name; for unknown, capitalize first letter
-    return displayNames[productName] || productName.charAt(0).toUpperCase() + productName.slice(1).toLowerCase();
-  }
-
-  /**
-   * Get description for each plan
-   */
-  private getDescription(productName: string): string {
-    const descriptions: Record<string, string> = {
-      'STARTER': 'Perfect for getting started with AI rankings',
-      'MID': 'Ideal for growing agencies and businesses',
-      'ENTERPRISE': 'For large agencies and enterprises'
-    };
-
-    return descriptions[productName] || 'Advanced AI ranking tracking plan';
-  }
 
   /**
    * Calculate savings percentage for yearly plans
@@ -217,30 +154,35 @@ class DynamicPricingService {
     // Process each product into structured format
     const processedPlans: ProcessedPlan[] = [];
 
-    Object.entries(plansByProduct).forEach(([productName, plans]) => {
+    Object.entries(plansByProduct).forEach(([_, plans]) => {
       // Process ANY product name returned by BE - no hardcoded filtering
       const monthlyPlan = plans.find(p => p.interval === 'month');
       const yearlyPlan = plans.find(p => p.interval === 'year');
 
+      // Use the first plan to get the backend-provided data (monthly or yearly, doesn't matter)
+      const planWithData = monthlyPlan || yearlyPlan;
+      if (!planWithData) return; // Skip if no plans found
+
       const processedPlan: ProcessedPlan = {
-        productName: productName, // Use whatever BE returns
-        displayName: this.getDisplayName(productName), // Simple capitalization
-        description: this.getDescription(productName), // Generic or BE-specific
-        features: this.getFeatures(productName), // Fallback to generic features
+        productName: planWithData.product_name, // From BE
+        displayName: planWithData.display_name, // From BE  
+        description: planWithData.description, // From BE
         monthly: monthlyPlan ? {
           amount: monthlyPlan.amount,
           priceId: monthlyPlan.price_id,
           checkoutUrl: monthlyPlan.url,
-          currency: monthlyPlan.currency
+          currency: monthlyPlan.currency,
+          features: monthlyPlan.features // Monthly-specific features
         } : null,
         yearly: yearlyPlan ? {
           amount: yearlyPlan.amount,
           priceId: yearlyPlan.price_id,
           checkoutUrl: yearlyPlan.url,
           currency: yearlyPlan.currency,
-          savings: this.calculateSavings(monthlyPlan?.amount || 0, yearlyPlan.amount)
+          savings: this.calculateSavings(monthlyPlan?.amount || 0, yearlyPlan.amount),
+          features: yearlyPlan.features // Yearly-specific features
         } : null,
-        isPopular: this.shouldMarkAsPopular(productName, rawData.current_plan.status)
+        isPopular: this.shouldMarkAsPopular(planWithData.product_name, rawData.current_plan.status)
       };
 
       processedPlans.push(processedPlan);
@@ -273,19 +215,6 @@ class DynamicPricingService {
     window.location.href = checkoutUrl;
   }
 
-      /**
-       * Get plan display name - using BE names directly for simplicity
-       */
-      getPlanDisplayName(productName: string): string {
-        // Use BE names directly with proper formatting
-        const nameMapping: Record<string, string> = {
-          'STARTER': 'Starter',
-          'MID': 'Mid',
-          'ENTERPRISE': 'Enterprise',
-        };
-
-        return nameMapping[productName] || productName;
-      }
 }
 
 // Export singleton instance

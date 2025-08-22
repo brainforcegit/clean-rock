@@ -223,7 +223,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   return (
     <Card className="w-64 h-full rounded-none border-r border-l-0 border-t-0 border-b-0 flex flex-col">
       {/* Desktop header */}
-      <div className="hidden lg:block p-4 border-b">
+      <div className="hidden lg:block p-4 py-2 border-b">
         <Link 
           href="/dashboard" 
           onClick={handleLinkClick}
@@ -255,7 +255,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       </div>
       
       {/* CTA Button */}
-      <div className="p-3 pb-2">
+      <div className="p-3 pb-0">
         <Link href="/dashboard/projects/new" onClick={handleLinkClick}>
           <Button variant="default" className="w-full" size="sm">
             <Plus className="h-4 w-4 mr-2" />
@@ -264,7 +264,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         </Link>
       </div>
       
-      <div className="flex-1 p-3 pt-1 space-y-1">
+      <div className="flex-1 p-3 pt-0 space-y-1">
         {sidebarItemsWithBadge.map((item) => (
           <SidebarItemComponent 
             key={item.href} 

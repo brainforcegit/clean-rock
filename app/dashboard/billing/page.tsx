@@ -6,7 +6,8 @@ import {
   CheckIcon,
   Sparkles,
   Copy,
-  Check
+  Check,
+  Loader2
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -27,6 +28,8 @@ export default function BillingPage() {
   const [plans, setPlans] = useState<ProcessedPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [manageLoading, setManageLoading] = useState(false);
+  const [subscribingPlan, setSubscribingPlan] = useState<string | null>(null);
 
   // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
@@ -74,11 +77,18 @@ export default function BillingPage() {
         return;
       }
 
-      // Redirect to Stripe checkout
-      await dynamicPricingService.processCheckout(planData.checkoutUrl);
+      const planKey = `${plan.productName}-${intervalType}`;
+      setSubscribingPlan(planKey);
+
+      // Open Stripe checkout in new tab instead of redirecting
+      window.open(planData.checkoutUrl, '_blank');
+      
+      // Reset loading state after a short delay (since we're opening in new tab)
+      setTimeout(() => setSubscribingPlan(null), 2000);
     } catch (error: any) {
       console.error('Subscription error:', error);
       toast.error('Failed to initiate checkout. Please try again.');
+      setSubscribingPlan(null);
     }
   };
 
@@ -203,6 +213,8 @@ export default function BillingPage() {
                                  convexUser.subscriptionInterval === interval &&
                                  convexUser.subscriptionStatus === "active";
               const intervalType = interval === 'annual' ? 'yearly' : 'monthly';
+            const planKey = `${plan.productName}-${interval}`;
+            const isLoading = subscribingPlan === planKey;
             
             // Smart upsell logic: find next higher-priced plan to mark as popular
             const getUserCurrentPlanPrice = () => {
@@ -278,21 +290,30 @@ export default function BillingPage() {
                   <div className="mt-auto w-full">
                     <Button
                       onClick={() => {
-                        if (!isCurrentPlan) {
+                        if (!isCurrentPlan && !isLoading) {
                           handleSubscribe(plan, interval);
                         }
                       }}
-                      disabled={isCurrentPlan}
+                      disabled={isCurrentPlan || isLoading}
                       variant={isCurrentPlan ? "outline" : "default"}
                       className="w-full mt-2 py-2 sm:py-3 shadow-md"
                     >
-                      {isCurrentPlan ? "Current Plan" : "Subscribe"}
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Opening checkout...
+                        </>
+                      ) : isCurrentPlan ? (
+                        "Current Plan"
+                      ) : (
+                        "Subscribe"
+                      )}
                     </Button>
                   </div>
 
                   <div className="flex flex-row justify-start items-start gap-x-2 mt-6 flex-1">
                     <div className="text-foreground font-medium text-sm leading-snug flex flex-col justify-start items-start gap-y-2 w-full">
-                      {plan.features?.map((feature, featureIndex) => (
+                      {currentPlanData?.features?.map((feature, featureIndex) => (
                         <div key={featureIndex}>
                           {renderFeature(feature)}
                         </div>
@@ -308,7 +329,7 @@ export default function BillingPage() {
         {/* Manage Subscription Component - Only show for paid users */}
         {convexUser.subscriptionTier && convexUser.subscriptionTier !== "free" && convexUser.subscriptionStatus === "active" && (
           <div className="my-8 sm:my-16 text-center px-4">
-            <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg w-full max-w-2xl mx-auto border border-border">
+            <div className="p-4 sm:p-6 bg-gradient-to-t from-primary/10 via-secondary/15 to-primary/10 border border-secondary/40 rounded-lg w-full max-w-2xl mx-auto">
               <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
                 <div className="shrink-0">
                   <img
@@ -327,14 +348,34 @@ export default function BillingPage() {
                     </p>
                   </div>
                   <Button
-                    onClick={() => {
-                      // You can add your manage subscription logic here
-                      // For now, this will be a placeholder
-                      console.log('Manage subscription clicked');
+                    onClick={async () => {
+                      try {
+                        setManageLoading(true);
+                        // Get the plan change URL from the current subscription data
+                        const rawData = await dynamicPricingService.fetchRawPricingData();
+                        if (rawData.plan_change_url) {
+                          window.open(rawData.plan_change_url, '_blank');
+                        } else {
+                          toast.error('Unable to access subscription management. Please contact support.');
+                        }
+                      } catch (error) {
+                        console.error('Failed to open subscription management:', error);
+                        toast.error('Failed to open subscription management. Please try again.');
+                      } finally {
+                        setManageLoading(false);
+                      }
                     }}
+                    disabled={manageLoading}
                     className="px-4 py-2 text-sm font-medium whitespace-nowrap w-full sm:w-auto"
                   >
-                    Manage Subscription
+                    {manageLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Loading...
+                      </>
+                    ) : (
+                      'Manage Subscription'
+                    )}
                   </Button>
                 </div>
               </div>
