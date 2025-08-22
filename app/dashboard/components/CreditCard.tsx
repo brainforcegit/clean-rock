@@ -21,7 +21,7 @@ export function CreditCardComponent() {
   const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
 
   return (
-    <Card className="rounded-2xl border border-muted bg-gradient-to-br from-muted/30 to-muted/10 shadow-lg hover:shadow-md transition-shadow duration-200">
+    <Card className="rounded-2xl border border-muted bg-gradient-to-br from-muted/30 to-muted/10 shadow-lg hover:shadow-md transition-shadow duration-200 py-2">
       <CardContent className="p-4 py-3 space-y-3">
         {/* Header */}
         <div className="flex items-start justify-start">

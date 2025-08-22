@@ -7,9 +7,9 @@ import { ThemeProvider } from "./components/theme-provider";
 export const metadata: Metadata = {
   title: "trackings.ai",
   description: "AI Search Engine ranking tracker for SEO agencies",
-  icons: {
-    icon: '/favicon.ico',
-  },
+  // icons: {
+  //   icon: '/favicon.ico',
+  // },
 };
 
 export default function RootLayout({

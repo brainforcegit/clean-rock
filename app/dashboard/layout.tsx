@@ -22,7 +22,7 @@ export default function DashboardLayout({
           {/* Mobile header */}
           <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background border-b h-14 flex items-center justify-between px-4">
             <div className="flex items-center gap-2">
-              <Image src="/icon.svg" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
+              <Image src="/favicon.ico" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
               <span className="text-sm font-medium">trackings.ai</span>
             </div>
             <Button

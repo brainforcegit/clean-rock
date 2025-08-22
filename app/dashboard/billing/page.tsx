@@ -164,6 +164,17 @@ export default function BillingPage() {
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={() => setIntervalState('monthly')}
+                className={`transition-all duration-200 ${interval === 'monthly'
+                    ? 'bg-primary text-primary-foreground hover:text-primary-foreground shadow-sm hover:bg-primary/90'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                  }`}
+              >
+                Monthly
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setIntervalState('annual')}
                 className={`transition-all duration-200 relative ${interval === 'annual'
                     ? 'bg-primary hover:text-primary-foreground text-primary-foreground shadow-sm hover:bg-primary/90'
@@ -174,17 +185,6 @@ export default function BillingPage() {
                 <Badge variant="outline" className="ml-2 text-xs">
                   2 Months Free
                 </Badge>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIntervalState('monthly')}
-                className={`transition-all duration-200 ${interval === 'monthly'
-                    ? 'bg-primary text-primary-foreground hover:text-primary-foreground shadow-sm hover:bg-primary/90'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                  }`}
-              >
-                Monthly
               </Button>
             </div>
           </div>
@@ -305,20 +305,20 @@ export default function BillingPage() {
           })}
         </div>
 
-        {/* Manage Subscription Component */}
-        <div className="my-16 text-center">
-          <div className="p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg inline-block w-full max-w-2xl border border-border">
-            <div className="flex items-center gap-8">
+        {/* Manage Subscription Component - Mobile Responsive */}
+        <div className="my-8 sm:my-16 text-center px-4">
+          <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg w-full max-w-2xl mx-auto border border-border">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
               <div className="shrink-0">
                 <img
                   src="/jacky.png"
                   alt="Jacky"
-                  className="size-20 rounded-full object-cover border-2 border-background shadow-md"
+                  className="size-16 sm:size-20 rounded-full object-cover border-2 border-background shadow-md"
                 />
               </div>
-              <div className="flex-1 flex items-center justify-between gap-4">
-                <div className="text-left">
-                  <h3 className="text-lg font-semibold text-foreground mb-1">
+              <div className="flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 text-center sm:text-left">
+                <div>
+                  <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
                     Need to Change Your Plan?
                   </h3>
                   <p className="text-sm text-muted-foreground">
@@ -331,7 +331,7 @@ export default function BillingPage() {
                     // For now, this will be a placeholder
                     console.log('Manage subscription clicked');
                   }}
-                  className="px-4 py-2 text-sm font-medium whitespace-nowrap"
+                  className="px-4 py-2 text-sm font-medium whitespace-nowrap w-full sm:w-auto"
                 >
                   Manage Subscription
                 </Button>

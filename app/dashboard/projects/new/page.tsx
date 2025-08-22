@@ -424,8 +424,8 @@ export default function NewProjectPage() {
                 </div>
               </div>
 
-              {/* Website URL and Project Name side by side */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* Website URL and Project Name - responsive layout */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {/* Website URL */}
                 <div className="space-y-1">
                   <div className="relative">

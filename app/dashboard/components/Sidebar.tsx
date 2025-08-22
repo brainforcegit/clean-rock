@@ -248,11 +248,11 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           onClick={handleLinkClick}
           className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer"
         >
-          <div className="w-6 h-6 flex items-center justify-center">
-            <Image src="/favicon.ico" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
+          <div className="w-8 h-8 flex items-center justify-center">
+            <Image src="/favicon.ico" alt="trackings.ai" width={32} height={32} className="w-8 h-8" />
           </div>
           <div>
-            <h1 className="text-base font-medium">trackings.ai</h1>
+            <h1 className="text-lg font-medium">trackings.ai</h1>
           </div>
         </Link>
       </div>

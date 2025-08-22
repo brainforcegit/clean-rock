@@ -58,14 +58,14 @@ export default function KeywordCompetitorAnalysisDrawer() {
             <span className="truncate">"{selectedKeyword}" Rankings</span>
           </SheetTitle>
         </SheetHeader>
-        <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6 flex flex-col flex-1 min-h-0">
-          {/* Project Ranking Summary */}
+        <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6 flex flex-col flex-1 min-h-0 h-full">
+          {/* Project Ranking Summary - Compressed */}
           {projectRank && (
-            <Card className="p-3 sm:p-4 bg-primary/5 border-primary/20">
-              <div className="space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
+            <Card className="p-2 sm:p-3 bg-primary/5 border-primary/20 shrink-0">
+              <div className="space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
                 <div className="flex-1">
-                  <p className="text-xs sm:text-sm font-medium mb-2 sm:mb-1">Your Project's Rankings</p>
-                  <div className="grid grid-cols-2 gap-1 sm:flex sm:items-center sm:gap-4 text-xs text-muted-foreground">
+                  <p className="text-xs font-medium mb-1">Your Project's Rankings</p>
+                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-4 text-xs text-muted-foreground">
                     <span>ChatGPT: #{projectRank.chatgpt || '--'}</span>
                     <span>Perplexity: #{projectRank.perplexity || '--'}</span>
                     <span>Claude: #{projectRank.claude || '--'}</span>
@@ -131,31 +131,33 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
           {/* Competitor Data */}
           {competitorData && competitorData.length > 0 && (
-            <>
-              <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
-                <Users className="h-3 w-3 sm:h-4 sm:w-4" />
-                {(() => {
-                  // Deduplicate competitors by company name
-                  const uniqueCompetitors = new Map();
-                  competitorData.forEach((competitor: any) => {
-                    const companyName = competitor.company;
-                    if (!uniqueCompetitors.has(companyName)) {
-                      uniqueCompetitors.set(companyName, competitor);
-                    } else {
-                      // Merge data if duplicate found
-                      const existing = uniqueCompetitors.get(companyName);
-                      const avgRank1 = competitor.avgRanking || competitor.averageRank || 0;
-                      const avgRank2 = existing.avgRanking || existing.averageRank || 0;
-                      // Keep the better (lower) average ranking
-                      if (avgRank1 > 0 && (avgRank2 === 0 || avgRank1 < avgRank2)) {
+            <div className="flex-1 flex flex-col min-h-0 space-y-2">
+              {/* Top 20 Competitors Section */}
+              <div className="flex-1 flex flex-col min-h-0">
+                <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2 mb-2">
+                  <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+                  {(() => {
+                    // Deduplicate competitors by company name
+                    const uniqueCompetitors = new Map();
+                    competitorData.forEach((competitor: any) => {
+                      const companyName = competitor.company;
+                      if (!uniqueCompetitors.has(companyName)) {
                         uniqueCompetitors.set(companyName, competitor);
+                      } else {
+                        // Merge data if duplicate found
+                        const existing = uniqueCompetitors.get(companyName);
+                        const avgRank1 = competitor.avgRanking || competitor.averageRank || 0;
+                        const avgRank2 = existing.avgRanking || existing.averageRank || 0;
+                        // Keep the better (lower) average ranking
+                        if (avgRank1 > 0 && (avgRank2 === 0 || avgRank1 < avgRank2)) {
+                          uniqueCompetitors.set(companyName, competitor);
+                        }
                       }
-                    }
-                  });
-                  return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
-                })()} 
-              </div>
-              <div className="space-y-2 sm:space-y-3 max-h-80 overflow-y-auto pr-1 sm:pr-2">
+                    });
+                    return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
+                  })()} 
+                </div>
+                <div className="space-y-2 sm:space-y-3 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0 max-h-[40vh]">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -261,11 +263,12 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     );
                   });
                 })()} 
+                </div>
               </div>
 
-              {/* Sources Data Section */}
+              {/* Sources Data Section - Equal Height */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
-                <div className="space-y-3 mt-6 pt-4 border-t flex-1 flex flex-col min-h-0">
+                <div className="space-y-2 mt-4 pt-3 border-t flex-1 flex flex-col min-h-0">
                   <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                     <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                     Data Sources ({(() => {
@@ -280,7 +283,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     })()})
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0">
+                  <div className="grid grid-cols-1 gap-2 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0 max-h-[40vh]">
                     {(() => {
                       // Deduplicate sources by URL across all engines
                       const uniqueSources = new Map();
@@ -353,7 +356,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                   Last updated: {new Date(competitorAnalysis.lastUpdated).toLocaleString()}
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </SheetContent>

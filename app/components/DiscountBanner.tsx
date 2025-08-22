@@ -82,28 +82,30 @@ export function DiscountBanner() {
   }
 
   return (
-    <div className="w-full bg-primary/90 dark:bg-primary/80 text-primary-foreground px-4 py-3 sm:py-2">
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
-        <div className="flex items-center gap-2 text-center sm:text-left">
-          <span className="text-sm font-medium">
-            🎉 <strong>Limited Time Offer:</strong> 30% off your first 3 months!
+    <div className="w-full bg-primary/90 dark:bg-primary/80 text-primary-foreground px-3 sm:px-4 py-2 sm:py-2">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
+        {/* Main offer text + timer */}
+        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
+          <span className="text-xs sm:text-sm font-medium">
+            🎉 <strong>Limited Time:</strong> <span className="hidden sm:inline">30% off your first 3 months!</span><span className="sm:hidden">30% off first 3 months!</span>
           </span>
-          <div className="flex items-center gap-1 text-sm bg-primary-foreground dark:bg-white text-secondary font-medium rounded px-2 py-1">
+          <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white text-secondary font-medium rounded px-2 py-1">
             <span>⏰</span>
             <span>{String(timeLeft.days).padStart(2, '0')}d</span>
             <span>:</span>
             <span>{String(timeLeft.hours).padStart(2, '0')}h</span>
             <span>:</span>
             <span>{String(timeLeft.minutes).padStart(2, '0')}m</span>
-            <span>:</span>
-            <span>{String(timeLeft.seconds).padStart(2, '0')}s</span>
+            <span className="hidden sm:inline">:</span>
+            <span className="hidden sm:inline">{String(timeLeft.seconds).padStart(2, '0')}s</span>
           </div>
         </div>
+        {/* Code section */}
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium">Code:</span>
           <div
             onClick={copyCode}
-            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-sm font-medium px-3 py-1.5 cursor-pointer"
+            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 sm:py-1.5 cursor-pointer min-h-[32px] touch-manipulation"
           >
             <span className="font-mono font-bold">TRACKINGS30</span>
             {copied ? (
