@@ -58,7 +58,7 @@ export function AuthHero() {
                 alt="Anthropic" 
                 width={500} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
             <div className="h-16 w-24 mx-4 flex items-center justify-center">
@@ -73,10 +73,10 @@ export function AuthHero() {
             <div className="h-12 w-16 mx-4 flex items-center justify-center">
               <Image 
                 src="/3.png" 
-                alt="Perplexity" 
+                alt="OpenAI" 
                 width={36} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
             <div className="h-16 w-36 mx-4 flex items-center justify-center">
@@ -85,7 +85,7 @@ export function AuthHero() {
                 alt="Claude" 
                 width={140} 
                 height={48}
-                className="object-contain invert"
+                className="object-contain dark:invert"
               />
             </div>
           </div>
