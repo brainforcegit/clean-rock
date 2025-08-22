@@ -305,40 +305,42 @@ export default function BillingPage() {
           })}
         </div>
 
-        {/* Manage Subscription Component - Mobile Responsive */}
-        <div className="my-8 sm:my-16 text-center px-4">
-          <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg w-full max-w-2xl mx-auto border border-border">
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
-              <div className="shrink-0">
-                <img
-                  src="/jacky.png"
-                  alt="Jacky"
-                  className="size-16 sm:size-20 rounded-full object-cover border-2 border-background shadow-md"
-                />
-              </div>
-              <div className="flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 text-center sm:text-left">
-                <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
-                    Need to Change Your Plan?
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Add more credits or change your plan anytime
-                  </p>
+        {/* Manage Subscription Component - Only show for paid users */}
+        {convexUser.subscriptionTier && convexUser.subscriptionTier !== "free" && convexUser.subscriptionStatus === "active" && (
+          <div className="my-8 sm:my-16 text-center px-4">
+            <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/20 rounded-lg w-full max-w-2xl mx-auto border border-border">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
+                <div className="shrink-0">
+                  <img
+                    src="/jacky.png"
+                    alt="Jacky"
+                    className="size-16 sm:size-20 rounded-full object-cover border-2 border-background shadow-md"
+                  />
                 </div>
-                <Button
-                  onClick={() => {
-                    // You can add your manage subscription logic here
-                    // For now, this will be a placeholder
-                    console.log('Manage subscription clicked');
-                  }}
-                  className="px-4 py-2 text-sm font-medium whitespace-nowrap w-full sm:w-auto"
-                >
-                  Manage Subscription
-                </Button>
+                <div className="flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 text-center sm:text-left">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
+                      Need to Change Your Plan?
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Add more credits or change your plan anytime
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      // You can add your manage subscription logic here
+                      // For now, this will be a placeholder
+                      console.log('Manage subscription clicked');
+                    }}
+                    className="px-4 py-2 text-sm font-medium whitespace-nowrap w-full sm:w-auto"
+                  >
+                    Manage Subscription
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Custom Solutions Link */}
         <div className="text-center mt-8 mb-4">

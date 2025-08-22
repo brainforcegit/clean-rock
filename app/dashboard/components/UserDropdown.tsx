@@ -89,12 +89,14 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent align="end" side="right" className="w-56">
-        <DropdownMenuItem asChild>
-          <Link href="/dashboard/billing" className="flex items-center gap-2" onClick={handleMenuClick}>
-            <CreditCard className="h-4 w-4" />
-            <span>Manage Subscription</span>
-          </Link>
-        </DropdownMenuItem>
+        {!isFreeTier && (
+          <DropdownMenuItem asChild>
+            <Link href="/dashboard/billing" className="flex items-center gap-2" onClick={handleMenuClick}>
+              <CreditCard className="h-4 w-4" />
+              <span>Manage Subscription</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
         
         <DropdownMenuItem 
           onClick={handleThemeToggle}
@@ -109,9 +111,6 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
             <Link href="/dashboard/billing" className="flex items-center gap-2 text-foreground hover:text-foreground" onClick={handleMenuClick}>
               <Crown className="h-4 w-4" />
               <span>Upgrade Plan</span>
-              <Badge variant="secondary" className="ml-auto text-xs">
-                Starter
-              </Badge>
             </Link>
           </DropdownMenuItem>
         )}
