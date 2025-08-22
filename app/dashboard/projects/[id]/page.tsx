@@ -14,7 +14,7 @@ import { Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CreditCard, Hash, Activity, ScanLine } from "lucide-react";
+import { CreditCard, Hash, Activity, ScanLine, ArrowLeft } from "lucide-react";
 
 
 
@@ -76,6 +76,15 @@ export default function ProjectDetailPage() {
             <p className="text-muted-foreground">
               The project you're looking for doesn't exist or you don't have access to it.
             </p>
+            <div className="mt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => router.push('/dashboard/projects')}
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Projects
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
