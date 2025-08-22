@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Play, Clock, Repeat, Zap } from "lucide-react";
+import { Loader2, Play, Clock, Repeat, Zap, CreditCard, AlertCircle } from "lucide-react";
 import { useScanOperations } from "../logic/useScanOperations";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 interface CreateScanFormProps {
   projectId: Id<"projects">;
@@ -30,26 +31,42 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
   const [customKeywords, setCustomKeywords] = useState("");
   const [useProjectKeywords, setUseProjectKeywords] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  
+
   const { createAndTriggerScan } = useScanOperations();
 
   // Get project data to show current keywords
   const project = useQuery(
-    api.projects.getProject, 
+    api.projects.getProject,
     userId ? { projectId, userId } : "skip"
   );
 
+  // Get current user data for credits
+  const convexUser = useCurrentConvexUser();
+
   const isTestMode = project?.testMode || false;
+  const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
+  const SCAN_COST = 10; // Each scan costs 10 credits
+
+  // Format number for display
+  const formatNumber = (num: number) => {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  };
 
   const handleSubmit = async () => {
     if (!project || !userId) return;
 
+    // Check credits first (unless in test mode)
+    if (!isTestMode && availableCredits < SCAN_COST) {
+      toast.error(`Insufficient credits. You need ${SCAN_COST} credits but only have ${availableCredits}.`);
+      return;
+    }
+
     setIsCreating(true);
-    
+
     try {
       // Determine keywords to use
       let keywords: string[] = [];
-      
+
       if (useProjectKeywords) {
         keywords = project.keywords || [];
       } else {
@@ -75,7 +92,11 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       });
 
       if (result.success) {
+        const creditsLeft = isTestMode ? availableCredits : availableCredits - SCAN_COST;
         toast.success(result.message || "Scan created successfully!");
+        if (!isTestMode) {
+          toast.success(`Credits remaining: ${formatNumber(creditsLeft)}`);
+        }
         onClose();
       } else {
         toast.error(result.error || "Failed to create scan");
@@ -95,7 +116,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
   const finalKeywords = useProjectKeywords ? (project?.keywords || []) : customKeywordsList;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Test Mode Notification */}
       {isTestMode && (
         <div className="p-3 rounded-md test-mode-banner">
@@ -167,8 +188,8 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       {/* Keywords Selection */}
       <div className="space-y-3">
         <Label className="text-sm font-medium">Keywords to Scan</Label>
-        <RadioGroup 
-          value={useProjectKeywords ? "project" : "custom"} 
+        <RadioGroup
+          value={useProjectKeywords ? "project" : "custom"}
           onValueChange={(value) => setUseProjectKeywords(value === "project")}
         >
           <div className="flex items-center space-x-2">
@@ -204,19 +225,19 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
 
       {/* Keywords Preview */}
       {finalKeywords.length > 0 && (
-        <Card>
-          <CardContent className="p-4">
+        <Card className="py-4">
+          <CardContent className="p-3 py-0">
             <Label className="text-sm font-medium mb-2 block">
               Keywords to be scanned ({finalKeywords.length})
             </Label>
-            <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+            <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
               {finalKeywords.slice(0, 10).map((keyword, index) => (
-                <Badge key={index} variant="secondary" className="text-xs">
+                <Badge key={index} variant="secondary" className="text-xs bg-accent/10 text-accent border-accent/30">
                   {keyword}
                 </Badge>
               ))}
               {finalKeywords.length > 10 && (
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-xs border-accent/30 text-accent">
                   +{finalKeywords.length - 10} more
                 </Badge>
               )}
@@ -226,20 +247,59 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
       )}
 
       {/* AI Engines Info */}
-      <Card>
-        <CardContent className="p-4">
-          <Label className="text-sm font-medium mb-2 block">
+      <Card className="py-4">
+        <CardContent className="p-3 py-0">
+          <Label className="text-sm font-medium mb-0 block">
             AI Engines to Scan
           </Label>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">ChatGPT</Badge>
-            <Badge variant="outline">Claude</Badge>
-            <Badge variant="outline">Gemini</Badge>
-            <Badge variant="outline">Perplexity</Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            Each keyword will be scanned across all 4 AI engines
+          <p className="text-xs text-muted-foreground mb-4">
+            Each keyword will be scanned across all 4 AI Search Engines
           </p>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline" className="border-accent/30 text-accent">ChatGPT</Badge>
+            <Badge variant="outline" className="border-accent/30 text-accent">Claude</Badge>
+            <Badge variant="outline" className="border-accent/30 text-accent">Gemini</Badge>
+            <Badge variant="outline" className="border-accent/30 text-accent">Perplexity</Badge>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Credits Information */}
+      <Card className="border-accent/20 bg-accent/5 py-2">
+        <CardContent className="p-3">
+          <div className="flex items-center gap-2 mb-3">
+            <CreditCard className="h-4 w-4 text-accent" />
+            <Label className="text-sm font-medium">Credits</Label>
+          </div>
+          
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {isTestMode ? 'Test mode' : 'Scan cost'}
+              </span>
+              <span className={`text-sm font-medium ${isTestMode ? 'text-orange-600' : 'text-foreground'}`}>
+                {isTestMode ? 'Free' : `${SCAN_COST} credits`}
+              </span>
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Balance After Scan</span>
+              <span className="text-sm font-medium text-foreground">
+                {formatNumber(Math.max(0, isTestMode ? availableCredits : availableCredits - SCAN_COST))} credits
+              </span>
+            </div>
+          </div>
+
+          {!isTestMode && availableCredits < SCAN_COST && (
+            <div className="mt-3 p-2 bg-destructive/10 border border-destructive/20 rounded-md">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 text-destructive" />
+                <span className="text-sm text-destructive">
+                  Insufficient credits. You need {SCAN_COST} but only have {availableCredits}.
+                </span>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -248,7 +308,11 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         <Button variant="outline" onClick={onClose} disabled={isCreating}>
           Cancel
         </Button>
-        <Button variant="default" onClick={handleSubmit} disabled={isCreating || finalKeywords.length === 0}>
+        <Button
+          variant="default"
+          onClick={handleSubmit}
+          disabled={isCreating || finalKeywords.length === 0 || (!isTestMode && availableCredits < SCAN_COST)}
+        >
           {isCreating ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
