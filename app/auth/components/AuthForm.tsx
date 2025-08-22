@@ -80,23 +80,43 @@ export function AuthForm() {
             <style jsx global>{`
               div[data-testid="google-sign-in-button"] {
                 width: 100% !important;
+                min-width: 100% !important;
               }
               div[data-testid="google-sign-in-button"] > div {
                 width: 100% !important;
+                min-width: 100% !important;
                 justify-content: center !important;
               }
               div[data-testid="google-sign-in-button"] iframe {
                 width: 100% !important;
+                min-width: 100% !important;
+              }
+              div[data-testid="google-sign-in-button"] button {
+                width: 100% !important;
+                min-width: 100% !important;
               }
               .google-oauth-button {
                 width: 100% !important;
+                min-width: 100% !important;
               }
               .google-oauth-button > * {
                 width: 100% !important;
+                min-width: 100% !important;
                 justify-content: center !important;
               }
+              /* Target the specific Google button container when account is prefilled */
+              .google-oauth-button [role="button"] {
+                width: 100% !important;
+                min-width: 100% !important;
+                max-width: 100% !important;
+              }
+              /* Force full width even with account chips */
+              .google-oauth-button [style*="width"] {
+                width: 100% !important;
+                min-width: 100% !important;
+              }
             `}</style>
-            <div className="w-full h-8 google-oauth-button">
+            <div className="w-full google-oauth-button">
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
@@ -177,7 +197,7 @@ export function AuthForm() {
             </span>
             <button 
               onClick={toggleMode}
-              className="text-primary hover:underline"
+              className="text-sm text-primary hover:underline"
             >
               {mode === 'login' ? 'Sign up here' : 'Log in here'}
             </button>
