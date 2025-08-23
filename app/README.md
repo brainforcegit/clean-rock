@@ -13,13 +13,15 @@ The main Next.js application directory containing all frontend components, pages
 ### Feature Directories
 
 #### 🔐 `auth/` - Authentication System
-- **Purpose**: Email-based OTP authentication for agency users
+- **Purpose**: Provides secure email/password and Google OAuth authentication for agency users.
 - **Components**: `AuthForm.tsx`, `AuthHero.tsx`
-- **Flow**: Email input → OTP generation → Email verification → User creation/login
+- **Flow**: 
+  - **Email/Password**: User enters email/password → Backend authentication → JWT token storage → Convex user creation (on signup) → Dashboard.
+  - **Google OAuth**: User signs in with Google → Credential exchange with backend → JWT token storage → Convex user creation (if new) → Dashboard.
 
 #### 📊 `dashboard/` - Main Application Interface
 - **Purpose**: Core dashboard for tracking AI search rankings
-- **Sub-features**: Brands, Keywords, Scans management
+- **Sub-features**: Projects, Billing, Share management
 - **Layout**: Sidebar navigation with responsive design
 - **Documentation**: See `dashboard/README.md` for detailed information
 
@@ -59,7 +61,7 @@ App Layout (layout.tsx)
 ### State Management Strategy
 - **Server State**: Convex hooks for real-time data (brands, keywords, scans)
 - **Client State**: Zustand stores for UI interactions and local state
-- **Form State**: React Hook Form for form management
+- **Form State**: React useState for form management
 - **Component State**: React useState for local component interactions
 
 ### Type Safety Implementation
@@ -71,16 +73,16 @@ App Layout (layout.tsx)
 ## 🎯 Feature Integration
 
 ### Cross-Feature Data Flow
-1. **Dashboard Overview**: Aggregates data from all features (brands, keywords, scans)
-2. **Brand Management**: Links to keywords and scans for comprehensive brand analysis
-3. **Keywords System**: Connects to brands and generates scans for ranking tracking
-4. **Scan Management**: Processes keywords for brands and updates ranking data
+1. **Dashboard Overview**: Aggregates data from all features (projects, keywords, scans)
+2. **Project Management**: Links to keywords and scans for comprehensive project analysis
+3. **Keywords System**: Connects to projects and generates scans for ranking tracking
+4. **Scan Management**: Processes keywords for projects and updates ranking data
 
 ### Navigation Flow
 ```
 Landing Page → Authentication → Dashboard Home
-├── Brands Section → Brand Details → Keywords & Scans
-├── Keywords Section → Keyword Details → Brand Rankings
+├── Projects Section → Project Details → Keywords & Scans
+├── Keywords Section → Project Details → Brand Rankings
 └── Scans Section → Scan Details → Results Analysis
 ```
 

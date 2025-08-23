@@ -12,25 +12,26 @@ dashboard/
 ├── page.tsx           # Dashboard overview page
 ├── components/
 │   └── Sidebar.tsx    # Navigation sidebar component
-├── brands/            # Brand management feature
-├── keywords/          # Keyword tracking feature
-├── scans/            # Scan management feature
+├── projects/          # Project management feature
+├── billing/           # Billing and subscription management
+├── share/             # Public project sharing feature
 └── README.md         # This documentation
 ```
 
 ## Features Implemented
 
 ### 🎯 Core Dashboard (January 2025)
-- **Stats Overview**: Total brands (12), keywords (347), scans (89), and average ranking
-- **Recent Activity**: Live feed of recent scans and top performing keywords
-- **Quick Actions**: Direct access to run new scans and manage brands
+- **Project Listing**: Displays a grid of all user projects with key details (logo, name, website, keywords count, creation date).
+- **Search Functionality**: Allows filtering projects by name or website.
+- **Empty States**: Provides clear guidance when no projects are found or no search query is active.
+- **Discount Banner**: Displays promotional messages at the top of the page.
 
 ### 🗂️ Sidebar Navigation
 - **Logo and Branding**: trackings.ai logo with clean typography
 - **Expandable Sections**: 
-  - Brands (with "All Brands" and "Add Brand" sub-items)
-  - Keywords (with "All Keywords" and "Upload CSV" sub-items)  
-  - Scans (with "All Scans" and "Schedule Scan" sub-items)
+  - Projects (with "All Projects" and "Add Project" sub-items)
+  - Billing
+  - Share
 - **User Profile Section**: Shows user avatar, name, and plan type
 - **Settings & Help**: Quick access to account settings and support
 
@@ -48,6 +49,7 @@ dashboard/
 - **Component State**: React useState for UI interactions
 
 ### Key Interfaces
+(Note: These interfaces are conceptual for dashboard overview stats and not directly implemented in `app/dashboard/page.tsx` in its current iteration.)
 ```typescript
 interface DashboardStats {
   totalBrands: number;
@@ -75,17 +77,17 @@ interface RecentActivity {
 
 ### Dashboard Page
 - **Location**: `page.tsx`
-- **Data Sources**: Mock data (will integrate with Convex)
+- **Data Sources**: Convex (`api.projects.getUserProjects`)
 - **Sections**:
-  - Stats cards grid
-  - Recent scans table
-  - Top keywords list
+  - Project cards grid (displays user's projects)
+  - Search bar
+  - Discount banner
 
 ## Navigation Flow
-1. **Dashboard Home** → Overview stats and recent activity
-2. **Brands Section** → Brand management and detailed analytics
-3. **Keywords Section** → Keyword tracking and CSV management
-4. **Scans Section** → Scan history and scheduling
+1. **Dashboard Home** → Overview of projects
+2. **Projects Section** → Project management and detailed analytics
+3. **Billing Section** → Subscription and usage tracking
+4. **Share Section** → Public project sharing
 5. **Settings** → Account and billing management
 6. **Profile** → User details and plan information
 

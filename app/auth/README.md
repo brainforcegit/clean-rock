@@ -27,44 +27,73 @@ auth/
 ```
 User enters email/password
          ↓
-POST /users/auth/register/ → BuildFast-core Backend
+POST /users/auth/register/ (with `app_source: 'TRACKINGS'`) → BuildFast-core Backend
          ↓
 Create user in Django database
          ↓
-Generate JWT with user ID
+Generate JWT with user ID (`data.tokens.access`)
          ↓
 Return token to frontend
          ↓
-Store token in localStorage
+Store token in `localStorage` (key: `authToken`)
          ↓
-Store djangoUserId in Zustand
+Store `djangoUserId` in Zustand (`data.user.id`)
          ↓
-Create user in Convex (createUserFromDjango)
+Create user in Convex (`createUserFromDjango` with `djangoUserId` and `email`)
          ↓
-Hard refresh → Dashboard
+Hard refresh (`window.location.href = '/dashboard'`)
          ↓
-useCurrentConvexUser() provides real-time data
+`useCurrentConvexUser()` provides real-time data
 ```
 
 ### 2. Login Flow
 ```
 User enters email/password
          ↓
-POST /users/auth/login/ → BuildFast-core Backend
+POST /users/auth/login/ (with `app_source: 'TRACKINGS'`) → BuildFast-core Backend
          ↓
 Validate credentials in Django
          ↓
-Generate JWT with user ID
+Generate JWT with user ID (`data.tokens.access`)
          ↓
 Return token to frontend
          ↓
-Store token in localStorage
+Store token in `localStorage` (key: `authToken`)
          ↓
-Store djangoUserId in Zustand
+Store `djangoUserId` in Zustand (`data.user.id`)
          ↓
-Hard refresh → Dashboard
+**IMPORTANT**: No Convex user is created on login. If a user exists in Django but not Convex, they will need to complete the signup process through the app to create their Convex record.
          ↓
-useCurrentConvexUser() provides real-time data
+Hard refresh (`window.location.href = '/dashboard'`)
+         ↓
+`useCurrentConvexUser()` provides real-time data
+```
+
+### 3. Google Login Flow
+```
+User clicks "Sign in with Google"
+         ↓
+Google OAuth process (handled by client library)
+         ↓
+Credential token sent to frontend
+         ↓
+POST /users/auth/google/ (with `token` and `app_source: 'TRACKINGS'`) → BuildFast-core Backend
+         ↓
+Validate Google token and authenticate user in Django
+         ↓
+Generate JWT with user ID (`data.tokens.access`)
+         ↓
+Return token to frontend
+         ↓
+Store token in `localStorage` (key: `authToken`)
+         ↓
+Store `djangoUserId` in Zustand (`data.user.id`)
+         ↓
+Create user in Convex (`createUserFromDjango` with `djangoUserId` and `email`) if they don't already exist
+         ↓
+Hard refresh (`window.location.href = '/dashboard'`) → Dashboard
+         ↓
+`useCurrentConvexUser()` provides real-time data
 ```
 
 ### 3. App Load Flow
@@ -105,7 +134,7 @@ Components use useCurrentConvexUser() for data
 ### layout.tsx
 - **Purpose**: Prevents authenticated users from accessing auth pages
 - **Implementation**: `RedirectIfAuthenticated` wrapper
-- **Behavior**: Redirects logged-in users to dashboard
+- **Behavior**: Redirects logged-in users to `/dashboard` if they are already authenticated.
 
 ## Data Management
 
@@ -117,6 +146,7 @@ Components use useCurrentConvexUser() for data
   isAuthenticated: boolean;
   login: (email, password) => Promise<void>;
   signup: (email, password) => Promise<void>;
+  googleLogin: (credentialResponse: any) => Promise<void>;
   logout: () => void;
 }
 ```
@@ -154,6 +184,11 @@ const user = useCurrentConvexUser();
 3. **UserVerification**: Checks if user exists in Convex, shows error if not
 
 ## Error Handling
+
+### Error Message Extraction
+- **Purpose**: The `extractErrorMessage` helper function parses various error response formats from the BuildFast-core backend.
+- **Functionality**: It extracts meaningful, user-friendly error messages from nested error objects or field-specific errors.
+- **Examples**: Handles "Your session has expired," "An account with this email already exists," and specific field validation errors (e.g., for email or password).
 
 ### Login Errors
 - **Invalid credentials**: Shows "Invalid credentials" toast

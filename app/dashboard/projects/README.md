@@ -65,14 +65,16 @@ projects/
 ├── new/
 │   └── page.tsx         # Create new project with auto-fetch
 ├── [id]/
-│   ├── page.tsx         # Individual project details
+│   ├── page.tsx         # Individual project details (single-page layout)
 │   ├── components/
-│   │   ├── KeywordTab.tsx                    # Keywords management tab (renamed from KeywordsSection)
-│   │   ├── KeywordCompetitorAnalysisDrawer.tsx # Competitor analysis (renamed from KeywordDrawer)
+│   │   ├── ProjectsPreview.tsx               # Component displayed when no projects exist and no search query is active
+│   │   ├── KeywordsSection.tsx               # Keywords management section (formerly KeywordTab)
+│   │   ├── KeywordCompetitorAnalysisDrawer.tsx # Competitor analysis (formerly KeywordDrawer)
 │   │   ├── KeywordsTable.tsx                 # Reusable keywords table component
 │   │   ├── ProjectHeader.tsx                 # Live project header with Convex data
-│   │   └── StatsOverview.tsx                 # Live project stats
-│   └── hooks/
+│   │   ├── CompactScansList.tsx              # Displays recent scans
+│   │   └── ScansPreview.tsx                  # Component displayed when no scans exist
+│   └── logic/
 │       └── useProjectKeywords.ts             # Custom hook for keyword management
 └── README.md            # This documentation
 ```
@@ -107,25 +109,34 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - Projects update across all open tabs/windows instantly
 - No manual refresh needed
 
+### 4. Discount Banner
+- **Purpose**: Displays promotional messages or discount offers at the top of the projects page.
+- **Visibility**: Currently always shown on the main projects listing page (`/dashboard/projects`), but not on the new project creation page (`/dashboard/projects/new`). Can be conditionally rendered based on business logic.
+- **Implementation**: Uses the `DiscountBanner` component.
+
 ## User Interface
 
 ### Projects Listing Page (`/dashboard/projects`)
 - **Grid Layout**: 3 columns on desktop, responsive on mobile
-- **Project Cards**: Show logo, name, website, keywords count, creation date
+- **Project Cards**: Show logo, name, website, keywords count, creation date. Includes a "Test Mode" badge for projects in test mode.
 - **Search**: Filter projects by name or website
-- **Empty State**: Helpful message and CTA when no projects exist
+- **Empty State**:
+  - **No Search Query**: Displays `ProjectsPreview` component with a welcoming message and CTA to add the first project.
+  - **With Search Query**: Shows "No projects found" message with an option to adjust search terms or add a new project.
 
 ### Create Project Page (`/dashboard/projects/new`)
 - **Smart Form**: Auto-fills from website metadata
+- **Localization**: Users can select a target country and city for the project, influencing future scan results.
 - **Live Preview**: Shows how the project will appear
 - **Keyword Management**: Add keywords inline with visual badges
+- **Test Mode Integration**: Allows creating a project in "test mode" which pre-fills with sample data (e.g., Ahrefs.com) and enables testing without consuming credits. A dedicated demo modal guides the user through this process. The `seedTestModeProjectData` Convex action is responsible for populating these test projects with comprehensive historical ranking data.
 - **Help Panel**: Quick tips and next steps guidance
 
 ### Project Detail Page (`/dashboard/projects/[id]`)
 - **Live Project Header**: Real-time project name, logo, website, and description from Convex
-- **Overview**: Project stats and performance metrics with live keyword count
-- **Keywords Tab**: Advanced keyword management with full CRUD operations
-- **Scans Tab**: Comprehensive scan management and AI ranking tracking
+- **Inlined Stats**: Key metrics (Keywords, Total Scans, Last Scan) are displayed directly within the page for quick overview.
+- **Keywords Section**: Advanced keyword management with full CRUD operations, displayed prominently at the top.
+- **Scans List**: Displays recent scans, with a dedicated component (`ScansPreview`) for creating new scans when no scans are present.
 - **Settings**: Edit project details
 
 #### Enhanced Keywords Tab Features
@@ -162,7 +173,9 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - `addKeywordsToProject`: Add new keywords to existing project
 - `removeKeywordsFromProject`: Remove specific keywords
 - `updateProjectKeywords`: Replace all keywords for a project
-- `getKeywordHistory`: Get historical ranking data for trend analysis
+- `getKeywordHistory`: Get historical ranking data for trend analysis (located in `convex/projects.ts`)
+- `getProjectRankingDistribution`: Get the distribution of project rankings (e.g., how many keywords rank 1, 2-3, etc.)
+- `getProjectStats`: Get various statistics for a project (total keywords, scan runs, costs, etc.)
 
 ### Scan Management Functions (`convex/projectScans.ts`, `convex/projectScanRuns.ts`)
 - `createProjectScan`: Create one-time or recurring scan configurations

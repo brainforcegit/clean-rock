@@ -37,29 +37,45 @@ convex/
 ├── projectScans.ts           # Scan configuration and triggering
 ├── projectScanRuns.ts        # Core DataForSEO integration
 ├── keywordScans.ts          # Individual keyword results
-├── crons.ts                 # Automated recurring execution
-└── debugEngines.ts          # Testing and debug utilities
+├── crons.ts                 # Automated recurring execution (runs every 15 minutes for recurring scans; daily for cleanup and stats generation - currently placeholders)
+└── ├── debugEngines.ts          # Utilities for direct DataForSEO API testing and verifying engine capabilities (e.g., `testCountryCityCombinations` for geo-targeting).
 ```
 
 ### Frontend Structure
 ```
 app/dashboard/projects/[id]/scans/
 └── [scanId]/
-    └── page.tsx             # Individual scan results view
+    ├── page.tsx             # Individual scan results view
+    └── components/          # Components specific to scan detail page
 ```
+
+### Key Hooks & Data Flow
+- **`useLiveScanData` (from `../../logic/useScanOperations.ts`)**: A comprehensive hook that provides real-time scan data, including `scan` details, `scanRuns`, `latestRun` information, `keywordResults`, loading states, progress, and keyword counts. It consolidates data fetching and state management for the scan detail page.
+- **`api.keywordEngineScans.getConsolidatedKeywordResults`**: This Convex query is used in `page.tsx` to fetch the processed and consolidated keyword ranking data displayed in the `KeywordsTable`. It groups individual engine results by keyword and calculates average ranks.
+- **`api.keywordEngineScans.getKeywordHistory`**: Retrieves historical ranking data for a specific keyword across multiple scan runs, essential for trend analysis and charting.
+
+### UI Elements & Indicators
+- **Test Mode Badge**: A "Test Mode" badge is displayed on the scan detail page if the scan is in test mode, indicating it uses sample data.
+- **Scan Progress Bar**: Shows real-time progress for running scans, including completed keywords count.
+- **Error Message Display**: For failed scans, a dedicated card displays the `errorMessage` from the latest run, providing immediate feedback on why a scan failed.
+- **Key Metrics Cards**: Displays important statistics like total keywords, number of scan runs, duration of the latest run, and average ranking.
+- **KeywordsTable Configuration**: The `KeywordsTable` component is used to display detailed keyword rankings, configured to show the average ranking column (`showAvgColumn={true}`) but not the position change column (`showChangeColumn={false}`) in this view.
 
 ## 📊 DataForSEO Integration
 
 ### AI Engine Coverage
-- **ChatGPT** (gpt-4o-mini): NYC-based searches with web integration
-- **Claude** (claude-3-5-sonnet-latest): US geo-targeting with web search
-- **Gemini** (gemini-2.5-flash): Global search with web enhancement
-- **Perplexity** (sonar-pro): Advanced search capabilities
+Localization for all engines is currently handled via **prompt engineering** (injecting location context into the LLM prompt), not through explicit DataForSEO API parameters. The `supportsCountry` and `supportsCity` flags below indicate the *potential* for direct API parameter support, but are not currently utilized as such.
+
+- **ChatGPT** (gpt-4o-mini): Potential for `web_search_country_iso_code` and `web_search_city`.
+- **Claude** (claude-3-5-sonnet-latest): DataForSEO documentation claims support, but testing shows it does NOT support country/city parameters.
+- **Gemini** (gemini-2.5-flash): Only supports basic `web_search` boolean; no country/city parameters.
+- **Perplexity** (sonar-pro): Potential for `web_search_country_iso_code`.
 
 ### Processing Pipeline
 1. **Async Scheduling**: 32 concurrent operations (keywords × engines)
 2. **Rate Limiting**: Engine-specific delays to respect API limits
-3. **Result Parsing**: 20 companies per engine with intelligent extraction
+3. **Credit Deduction**: Credits are deducted from the user's account upon successful completion of a scan run. The cost is calculated based on the number of keywords and a predefined `CREDITS_PER_KEYWORD` constant. This is skipped for `testMode` projects.
+4. **Result Parsing**: 20 companies per engine with intelligent extraction
 4. **Company Detection**: LLM-enhanced matching with regex fallback
 5. **Progress Tracking**: Real-time updates with atomic completion
 
@@ -68,7 +84,21 @@ app/dashboard/projects/[id]/scans/
 - **🤖 LLM Enhancement**: Gemini 2.0 Flash for accurate company detection
 - **⚡ Concurrent Processing**: Staggered execution with rate limiting
 - **🛡️ Error Resilience**: Individual failures don't stop entire scans
-- **📈 Progress Tracking**: Real-time updates and status management
+- **📈 Progress Tracking**: Real-time updates and status management, including automatic parent scan status updates upon run completion.
+
+### Scan Actions
+
+#### Delete Scan
+- **Functionality**: Allows permanent deletion of a scan and all its associated history and results.
+- **Confirmation**: Requires user confirmation via an `AlertDialog` to prevent accidental deletion.
+- **Implementation**: Handled by `handleDeleteScan` function, which calls `useScanOperations().deleteScan`.
+
+#### Run Again (Re-trigger Scan)
+- **Functionality**: Initiates a new run for an existing scan.
+- **Behavior for One-Time Scans**: Deletes the current one-time scan and creates a brand new one with the same configuration. This ensures a fresh scan run.
+- **Behavior for Recurring Scans**: Triggers an additional run for the existing recurring scan, incrementing its run count.
+- **Conditional Availability**: Button is disabled if the scan is currently running or is a test mode project.
+- **Implementation**: Handled by `handleTriggerScan` function, which calls `useScanOperations().triggerExistingScan` or `useScanOperations().createAndTriggerScan`.
 
 ## 🧪 Testing & Validation
 

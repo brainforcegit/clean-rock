@@ -65,14 +65,12 @@ CompactScansList.tsx (78 lines) - Main orchestrator
 
 ### Component Hierarchy
 ```
-page.tsx (Main orchestrator)
+page.tsx (Main orchestrator, single-page layout)
 ├── ProjectHeader.tsx (Real-time project info)
-├── StatsOverview.tsx (Key metrics cards)
-├── RankingPerformanceChart.tsx (Performance visualization)
-├── KeywordsSection.tsx (Keyword management)
-├── AnalyticsSection.tsx (Live analytics charts)
-├── ScansHistorySection.tsx (Scan operations)
-└── CompactScansList.tsx (Recent scans with modular sub-components)
+├── KeywordsSection.tsx (Keyword management, positioned at the top)
+├── CompactScansList.tsx (Displays recent scans, conditionally rendered)
+├── ScansPreview.tsx (Displayed when no scans exist, for creating new scans)
+└── Inlined Stats Cards (Keywords, Total Scans, Last Scan - directly in page.tsx)
 ```
 
 ### Data Flow Architecture
@@ -120,11 +118,19 @@ Single `useProjectData` hook providing:
 - **Progress Tracking**: Real-time scan progress with status updates
 - **Results Display**: Comprehensive keyword-by-keyword breakdowns
 
+### Test Mode Project Banner
+- **Purpose**: Displays a prominent banner for projects marked as `testMode`.
+- **Functionality**: Indicates that the project is using sample data, no real API calls or credits are consumed.
+- **Call to Action**: Includes an "Upgrade Plan" button linking to `/dashboard/billing`.
+- **Conditional Rendering**: Only visible if `project.testMode` is true.
+
 ### UI Components
 - **Responsive Design**: Mobile-first approach with progressive enhancement
 - **Loading States**: Professional skeleton components during data fetch
 - **Error Handling**: Graceful error states with user-friendly messages
 - **Status Indicators**: Color-coded badges for rankings and scan status
+- **Dynamic Scan List**: Conditionally renders `CompactScansList` when scans exist, or `ScansPreview` for creating new scans when no scans are present.
+- **Inlined Stats Cards**: Key metrics (Keywords, Total Scans, Last Scan) are displayed directly within `page.tsx` for quick overview.
 
 ## 🔧 Technical Improvements
 
@@ -176,15 +182,14 @@ app/dashboard/projects/[id]/
 │   │   ├── ScanTypeBadge.tsx
 │   │   └── ScanAverageDisplay.tsx
 │   ├── CompactScansList.tsx (Simplified)
-│   ├── StatsOverview.tsx (Updated)
-│   ├── KeywordTab.tsx (Updated)
+│   ├── KeywordsSection.tsx (Manages keywords, used in main layout)
 │   └── [other components]
 ├── logic/ (Consolidated to 4 hooks)
 │   ├── useProjectData.ts (Single source of truth)
 │   ├── useProjectKeywords.ts (Keyword operations)
 │   ├── useScanFormatting.ts (Pure functions)
 │   └── useScanOperations.ts (Scan management)
-├── page.tsx (Updated to use new hooks)
+├── page.tsx (Updated to use new hooks and render inlined stats)
 └── README.md (This documentation)
 ```
 
