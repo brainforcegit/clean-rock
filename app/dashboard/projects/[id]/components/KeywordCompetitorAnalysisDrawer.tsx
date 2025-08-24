@@ -49,6 +49,13 @@ export default function KeywordCompetitorAnalysisDrawer() {
     return <TrendingDown className="h-3 w-3 status-negative" />;
   };
 
+  // Ensure links are clickable and safe even if protocol is missing
+  const normalizeUrl = (rawUrl: string) => {
+    const u = (rawUrl || "").trim();
+    if (!u) return "#";
+    return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+  };
+
   return (
     <Sheet open={isOpen} onOpenChange={closeDrawer}>
       <SheetContent className="w-[90vw] sm:w-[60vw] lg:w-[45vw] sm:max-w-none px-4 sm:px-6 overflow-y-auto max-h-screen">
@@ -310,13 +317,25 @@ export default function KeywordCompetitorAnalysisDrawer() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
                                 <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />
-                                <p className="text-xs font-medium text-foreground truncate">
+                                <a
+                                  href={normalizeUrl(source.url)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs font-medium text-primary truncate hover:underline underline-offset-2"
+                                  title={source.url}
+                                >
                                   {source.title}
-                                </p>
+                                </a>
                               </div>
-                              <p className="text-xs text-muted-foreground truncate mb-2">
+                              <a
+                                href={normalizeUrl(source.url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-muted-foreground truncate mb-2 hover:underline underline-offset-2"
+                                title={source.url}
+                              >
                                 {source.url}
-                              </p>
+                              </a>
                               <div className="flex flex-wrap items-center gap-1">
                                 {source.engines.map((engine: string) => (
                                   <Badge

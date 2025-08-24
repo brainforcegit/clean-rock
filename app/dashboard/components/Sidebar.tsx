@@ -92,8 +92,8 @@ const SidebarItemComponent = memo(({
                 : "text-muted-foreground hover:text-foreground sidebar-item-hover"
             )}
         >
-          <item.icon className="h-4 w-4" />
-          <span className="flex-1">{item.title}</span>
+          <item.icon className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{item.title}</span>
           {item.badge && (
             <span className="text-xs dark:text-primary-foreground bg-secondary/10 p-1 px-2 rounded-sm">
               {item.badge}
@@ -137,14 +137,14 @@ const SidebarItemComponent = memo(({
                     href={project.href}
                     onClick={onLinkClick}
                       className={cn(
-                        "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200",
+                        "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200 min-w-0",
                         pathname === project.href
                           ? "sidebar-item-selected"
                           : "text-muted-foreground hover:text-foreground sidebar-item-hover"
                       )}
                   >
-                    <FolderOpen className="h-3 w-3" />
-                    {project.name}
+                    <FolderOpen className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{project.name}</span>
                   </Link>
                 ))}
                 {filteredProjects.length === 0 && searchQuery && (

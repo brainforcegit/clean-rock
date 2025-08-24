@@ -20,6 +20,8 @@ export function CreditCardComponent() {
   
   const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
 
+  const formatNumber = (n: number) => new Intl.NumberFormat("en-US").format(n);
+
   return (
     <Card className="rounded-2xl border border-muted bg-gradient-to-br from-muted/30 to-muted/10 shadow-lg hover:shadow-md transition-shadow duration-200 py-2">
       <CardContent className="p-4 py-3 space-y-3">
@@ -35,11 +37,11 @@ export function CreditCardComponent() {
           </div>
         </div>
 
-        {/* Credits Progress */}
+        {/* Progress */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Used</span>
-            <span className="font-medium">{creditsUsed} / {totalCredits}</span>
+            <span className="font-medium">{formatNumber(creditsUsed)} / {formatNumber(totalCredits)}</span>
           </div>
           <Progress value={progressPercentage} className="h-2" />
         </div>
