@@ -154,7 +154,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                         }
                       }
                     });
-                    return `Top ${uniqueCompetitors.size} competitors across all AI search engines`;
+                    return `Top ${uniqueCompetitors.size} competitors (excluding your project)`;
                   })()} 
                 </div>
                 <div className="space-y-2 sm:space-y-3 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0 max-h-[40vh]">

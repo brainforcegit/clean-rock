@@ -374,9 +374,20 @@ export const getKeywordCompetitorAnalysis = query({
       engineResultsQuery = engineResultsQuery.filter((q) => q.eq(q.field("projectScanId"), scanId));
     }
 
-    const latestEngineResults = await engineResultsQuery
+    // Collect and keep only the latest result per engine to avoid mixing runs
+    const collectedResults = await engineResultsQuery
       .order("desc")
-      .take(4); // Get latest results for each engine
+      .collect();
+    const latestByEngine = new Map<AIEngine, Doc<"keywordEngineScans">>();
+    for (const res of collectedResults) {
+      if (!latestByEngine.has(res.engine)) {
+        latestByEngine.set(res.engine as AIEngine, res);
+      }
+    }
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    const latestEngineResults = engines
+      .map((e) => latestByEngine.get(e))
+      .filter((r): r is Doc<"keywordEngineScans"> => Boolean(r));
 
     if (latestEngineResults.length === 0) {
       return null;
@@ -391,7 +402,7 @@ export const getKeywordCompetitorAnalysis = query({
       competitiveScore: number;
     }>();
 
-    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    // Engines list already defined above for ordering
     const projectRanks: Record<AIEngine, number | null> = {
       chatgpt: null,
       claude: null,
@@ -406,7 +417,19 @@ export const getKeywordCompetitorAnalysis = query({
       }
 
       // Process company rankings
-      result.rankings.forEach((company, index) => {
+      // If projectRank exists but project name is not in rankings, inject it for consistency
+      let rankingsForEngine = result.rankings;
+      if (result.projectRank && project) {
+        const hasProject = rankingsForEngine.some((c) => c.toLowerCase() === project.name.toLowerCase());
+        if (!hasProject) {
+          const clone = rankingsForEngine.slice();
+          const insertAt = Math.min(clone.length, Math.max(0, result.projectRank - 1));
+          clone.splice(insertAt, 0, project.name);
+          rankingsForEngine = clone;
+        }
+      }
+
+      rankingsForEngine.forEach((company, index) => {
         if (!competitorMap.has(company)) {
           competitorMap.set(company, {
             company,
@@ -422,6 +445,15 @@ export const getKeywordCompetitorAnalysis = query({
         competitor.appearances += 1;
       });
     });
+
+    // Remove the user's own project from the competitor map BEFORE deduplication
+    // to prevent the project's ranks from being merged into other companies via similarity matching
+    const projectNameLower = project.name.toLowerCase();
+    for (const key of Array.from(competitorMap.keys())) {
+      if (key.toLowerCase() === projectNameLower) {
+        competitorMap.delete(key);
+      }
+    }
 
     // Company name deduplication with similarity matching
     const deduplicateCompanies = (competitorMap: Map<string, any>) => {
@@ -573,8 +605,11 @@ export const getKeywordCompetitorAnalysis = query({
       return competitor;
     });
 
+    // Filter out the user's own project from competitors
+    const filteredCompetitors = competitors.filter((c) => c.company.toLowerCase() !== project.name.toLowerCase());
+
     // Sort by competitive score (lower is better)
-    competitors.sort((a, b) => {
+    filteredCompetitors.sort((a, b) => {
       if (a.competitiveScore === 999 && b.competitiveScore === 999) return 0;
       if (a.competitiveScore === 999) return 1;
       if (b.competitiveScore === 999) return -1;
@@ -593,7 +628,7 @@ export const getKeywordCompetitorAnalysis = query({
     return {
       keyword,
       projectRank: projectRanks,
-      competitors: competitors.slice(0, 20), // Top 20 competitors
+      competitors: filteredCompetitors.slice(0, 20), // Top 20 competitors (excluding your project)
       sources: allSources, // Include sources data
       lastUpdated: Math.max(...latestEngineResults.map(r => r.completedAt || r.createdAt)),
       enginesData: latestEngineResults.reduce((acc, result) => {

@@ -465,6 +465,17 @@ export const processKeywordForEngine = internalAction({
       // Find project's rank in the results using LLM-based detection
       const rankResult = await findProjectRank(rankings, projectName);
 
+      // Ensure the project's own name appears in the rankings at the detected position
+      // so downstream competitor analysis stays consistent with projectRank
+      let rankingsWithProject = rankings.slice();
+      if (rankResult.position && rankResult.position >= 1) {
+        const alreadyPresent = rankingsWithProject.some((c) => c.toLowerCase() === projectName.toLowerCase());
+        if (!alreadyPresent) {
+          const insertAt = Math.min(rankingsWithProject.length, Math.max(0, rankResult.position - 1));
+          rankingsWithProject.splice(insertAt, 0, projectName);
+        }
+      }
+
       // Create keyword engine scan result - SIMPLE INSERT, NO MERGING
       const keywordEngineId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
         userId: scanRunDetails.userId,
@@ -473,7 +484,7 @@ export const processKeywordForEngine = internalAction({
         projectScanRunId: scanRunId,
         keyword,
         engine: aiEngine,
-        rankings,
+        rankings: rankingsWithProject,
         projectRank: rankResult.position ?? undefined,
         sources,
         cost: apiResponse.cost || 0,
