@@ -369,12 +369,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               />
             </div>
 
-            {/* Temporarily hidden location settings (Country/City) */}
-            <div className="rounded-md bg-muted/10 border p-3">
-              <p className="text-xs text-muted-foreground">
-                Location options (country/city) are temporarily disabled while we finalize engine behavior.
-              </p>
-            </div>
+            {/* Location settings removed temporarily */}
             
             <div className="flex gap-3 pt-4">
               <Button
