@@ -416,20 +416,14 @@ export const getKeywordCompetitorAnalysis = query({
         projectRanks[result.engine] = result.projectRank;
       }
 
-      // Process company rankings
-      // If projectRank exists but project name is not in rankings, inject it for consistency
-      let rankingsForEngine = result.rankings;
-      if (result.projectRank && project) {
-        const hasProject = rankingsForEngine.some((c) => c.toLowerCase() === project.name.toLowerCase());
-        if (!hasProject) {
-          const clone = rankingsForEngine.slice();
-          const insertAt = Math.min(clone.length, Math.max(0, result.projectRank - 1));
-          clone.splice(insertAt, 0, project.name);
-          rankingsForEngine = clone;
+      // Process company rankings without injecting the project name.
+      // Instead, if projectRank is known, skip the item at that exact index
+      // to preserve original positions for competitors (e.g., 4 stays 4).
+      result.rankings.forEach((company, index) => {
+        if (result.projectRank && index === result.projectRank - 1) {
+          // Skip the slot reserved for the user's project
+          return;
         }
-      }
-
-      rankingsForEngine.forEach((company, index) => {
         if (!competitorMap.has(company)) {
           competitorMap.set(company, {
             company,

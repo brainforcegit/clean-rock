@@ -58,7 +58,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
   return (
     <Sheet open={isOpen} onOpenChange={closeDrawer}>
-      <SheetContent className="w-[90vw] sm:w-[60vw] lg:w-[45vw] sm:max-w-none px-4 sm:px-6 overflow-y-auto max-h-screen">
+      <SheetContent className="w-[90vw] sm:w-[60vw] lg:w-[45vw] sm:max-w-none px-4 sm:px-6 overflow-y-auto overflow-x-hidden max-h-screen">
         <SheetHeader className="px-0 pb-3 sm:pb-4 border-b">
           <SheetTitle className="text-sm sm:text-base font-medium flex items-center gap-2">
             <Users className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -138,9 +138,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
           {/* Competitor Data */}
           {competitorData && competitorData.length > 0 && (
-            <div className="flex-1 flex flex-col min-h-0 space-y-2">
-              {/* Top 20 Competitors Section */}
-              <div className="flex-1 flex flex-col min-h-0">
+            <div className="flex flex-col min-h-0 gap-3 sm:gap-4">
+              {/* Top 20 Competitors Section (Top Half) */}
+              <div className="flex flex-col min-h-0">
                 <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2 mb-2">
                   <Users className="h-3 w-3 sm:h-4 sm:w-4" />
                   {(() => {
@@ -164,7 +164,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     return `Top ${uniqueCompetitors.size} competitors (excluding your project)`;
                   })()} 
                 </div>
-                <div className="space-y-2 sm:space-y-3 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0 max-h-[40vh]">
+                <div className="space-y-2 sm:space-y-3 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 max-h-[45vh]">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -182,9 +182,14 @@ export default function KeywordCompetitorAnalysisDrawer() {
                       }
                     }
                   });
-                  
-                  // Convert to array - already sorted by Convex based on competitive score
-                  const sortedCompetitors = Array.from(uniqueCompetitors.values());
+                  // Sort by average rank ascending (lower is better). Items without average go last.
+                  const sortedCompetitors = Array.from(uniqueCompetitors.values()).sort((a: any, b: any) => {
+                    const aAvg = a.avgRanking || a.averageRank || null;
+                    const bAvg = b.avgRanking || b.averageRank || null;
+                    if (aAvg === null || aAvg === undefined || aAvg === 0) return 1;
+                    if (bAvg === null || bAvg === undefined || bAvg === 0) return -1;
+                    return aAvg - bAvg;
+                  });
                   
                   return sortedCompetitors.map((competitor: any, idx: number) => {
                     // Handle both store format and Convex format
@@ -273,9 +278,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                 </div>
               </div>
 
-              {/* Sources Data Section - Equal Height */}
+              {/* Sources Data Section (Bottom Half) */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
-                <div className="space-y-2 mt-4 pt-3 border-t flex-1 flex flex-col min-h-0">
+                <div className="space-y-2 mt-2 pt-3 border-t">
                   <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                     <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                     Data Sources ({(() => {
@@ -290,7 +295,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     })()})
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 flex-1 overflow-y-auto pr-1 sm:pr-2 min-h-0 max-h-[40vh]">
+                  <div className="grid grid-cols-1 gap-2 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 max-h-[45vh]">
                     {(() => {
                       // Deduplicate sources by URL across all engines
                       const uniqueSources = new Map();
@@ -312,9 +317,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                       });
                       
                       return Array.from(uniqueSources.values()).map((source: any, idx: number) => (
-                        <Card key={idx} className="p-3 bg-muted/10 hover:bg-muted/20 transition-colors">
+                        <Card key={idx} className="p-3 bg-muted/10 hover:bg-muted/20 transition-colors overflow-hidden">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
+                            <div className="flex-1 min-w-0 overflow-hidden">
                               <div className="flex items-center gap-2 mb-1">
                                 <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />
                                 <a

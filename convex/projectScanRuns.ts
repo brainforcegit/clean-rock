@@ -463,18 +463,7 @@ export const processKeywordForEngine = internalAction({
       const { rankings, sources } = await parseCompanyRankings(apiResponse.data);
       
       // Find project's rank in the results using LLM-based detection
-      const rankResult = await findProjectRank(rankings, projectName);
-
-      // Ensure the project's own name appears in the rankings at the detected position
-      // so downstream competitor analysis stays consistent with projectRank
-      let rankingsWithProject = rankings.slice();
-      if (rankResult.position && rankResult.position >= 1) {
-        const alreadyPresent = rankingsWithProject.some((c) => c.toLowerCase() === projectName.toLowerCase());
-        if (!alreadyPresent) {
-          const insertAt = Math.min(rankingsWithProject.length, Math.max(0, rankResult.position - 1));
-          rankingsWithProject.splice(insertAt, 0, projectName);
-        }
-      }
+      const rankResult = await findProjectRank(rankings, projectName, project.website);
 
       // Create keyword engine scan result - SIMPLE INSERT, NO MERGING
       const keywordEngineId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
@@ -484,7 +473,7 @@ export const processKeywordForEngine = internalAction({
         projectScanRunId: scanRunId,
         keyword,
         engine: aiEngine,
-        rankings: rankingsWithProject,
+        rankings: rankings,
         projectRank: rankResult.position ?? undefined,
         sources,
         cost: apiResponse.cost || 0,
@@ -863,9 +852,13 @@ const cleanCompanyName = (name: string): string => {
 };
 
 // Find project's rank using LLM detection (unchanged from original)
-const findProjectRank = async (rankings: string[], projectName: string): Promise<{ position: number | null; error?: string }> => {
+const findProjectRank = async (
+  rankings: string[],
+  projectName: string,
+  projectWebsite?: string
+): Promise<{ position: number | null; error?: string }> => {
   try {
-    const llmResponse = await callOpenRouterForCompanyDetection(rankings, projectName);
+    const llmResponse = await callOpenRouterForCompanyDetection(rankings, projectName, projectWebsite);
     
     if (llmResponse.success) {
       return {
@@ -904,22 +897,41 @@ const findProjectRankRegex = (rankings: string[], projectName: string): number |
 // OpenRouter LLM detection (unchanged from original)
 const callOpenRouterForCompanyDetection = async (
   rankings: string[], 
-  projectName: string
+  projectName: string,
+  projectWebsite?: string
 ): Promise<{ success: boolean; position?: number; error?: string; reasoning?: string }> => {
   try {
-    const prompt = `You are an expert at identifying company mentions in search result lists. 
-I will provide you with:
-1. A list of companies/websites/tools from search results
-2. A target company name to find
+    const prompt = `Goal: Find the target brand's exact position (1-indexed) in the list. Be strict to avoid false positives.
 
-Your task is to determine if the target company is mentioned in the list and return its position.
+My Company: "${projectName}"
+My Company Website: ${projectWebsite ? `"${projectWebsite}"` : '""'}
 
-Company list (1-indexed):
+List of Companies:
 ${rankings.map((company, index) => `${index + 1}. ${company}`).join('\n')}
 
-Target company to find: "${projectName}"
+Rules:
+- Match names case-insensitively and ignore minor punctuation (dashes, dots, commas).
+- Allow simple variants: spacing changes ("SurferSEO" ≈ "Surfer SEO"), common suffixes (Inc, LLC, Ltd), generic add-ons (Solutions, Tools, Software).
+- If a website/domain for the target is present in an item (with/without http/https, with/without www, with paths), treat it as a match (e.g., acme.com, www.acme.com/pricing).
+- Avoid substring-only matches. Example: "Dia" ≠ "Diageo". Prefer whole-word/token boundary matches.
+- Acronyms: Accept an ALL-CAPS acronym only if it exactly matches the initials of the target words (e.g., "International Business Machines" → "IBM").
+- Products vs companies: Only count if the line clearly refers to the brand/company itself (name or its domain). Ignore unrelated agencies/services using similar words.
+- If multiple variants for the same brand appear, pick the best canonical entry (usually the first/cleanest mention) and return that position.
+- If not found, return found=false (no position).
 
-Look ideally for exact matches, partial matches, abbreviations but be flexibly for example if my company is "Dia Browser" and it's mentioned as "Dia" you should still pick it up, also if my company is "SurferSEO" and its mentioned as "Surfer SEO Solutions" you should still pick it up or any reasonable variation of the company name.`;
+Examples (positives):
+- Target "Ahrefs", Website ahrefs.com; List: "1. ahrefs.com" → position 1
+- Target "SurferSEO"; List: "3. Surfer SEO Tools" → position 3
+- Target "International Business Machines", Website ibm.com; List: "4. IBM" → position 4
+- Target "Dia Browser"; List: "7. Dia" → position 7
+- Target "Acme Corp", Website acme.com; List: "5. www.acme.com/pricing" → position 5
+
+Examples (negatives):
+- Target "Dia Browser"; List: "2. Diageo PLC" → not found
+- Target "SurferSEO"; List: "8. Surf SEO Agency" → not found
+- Target "Acme Corp"; List: "9. ACME Tools" → not found
+
+Return only a function call: {found: boolean, position?: number, reasoning?: string}.`;
 
     const tools = [
       {
@@ -957,8 +969,12 @@ Look ideally for exact matches, partial matches, abbreviations but be flexibly f
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.0-flash-001',
+        model: 'google/gemini-2.5-flash',
         messages: [
+          {
+            role: 'system',
+            content: 'You are a precise company-matching agent. Output only the requested function call.'
+          },
           {
             role: 'user',
             content: prompt
@@ -966,8 +982,8 @@ Look ideally for exact matches, partial matches, abbreviations but be flexibly f
         ],
         tools: tools,
         tool_choice: { type: "function", function: { name: "report_company_position" } },
-        temperature: 0.1,
-        max_tokens: 1000
+        // temperature: 0,
+        // max_tokens: 1000
       }),
     });
 
@@ -1063,10 +1079,7 @@ export const populateTestModeData = internalMutation({
           Math.floor(Math.random() * 8) + 1 : // Random rank 1-8
           undefined;
 
-        // If project should appear, insert it at the determined position
-        if (shouldIncludeProject && projectRank) {
-          rankings.splice(projectRank - 1, 0, projectName);
-        }
+        // Do not inject the project name; just record projectRank for analysis
 
         // Create sample sources
         const sources = [

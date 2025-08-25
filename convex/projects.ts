@@ -693,10 +693,7 @@ export const seedTestModeProjectData = internalAction({
           const shuffled = [...sampleCompanies].sort(() => Math.random() - 0.5);
           const rankings = shuffled.slice(0, 16 + Math.floor(Math.random() * 4)); // 16-20 companies
 
-          // Insert project at determined position
-          if (shouldIncludeProject && projectRank) {
-            rankings.splice(projectRank - 1, 0, projectName);
-          }
+          // Do not inject the project name into rankings; we record projectRank only
 
           // Create realistic sources
           const sources = [
