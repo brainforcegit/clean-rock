@@ -13,6 +13,8 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useQuery } from "convex/react";
 import { api } from "../../../../../../../../convex/_generated/api";
 import { Id } from "../../../../../../../../convex/_generated/dataModel";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 export default function ScanRunDetailPage() {
   const router = useRouter();
@@ -107,6 +109,18 @@ export default function ScanRunDetailPage() {
       claude: result.engines.claude?.projectRank || null,
       gemini: result.engines.gemini?.projectRank || null,
     };
+    // Determine per-keyword engine failures
+    const errorEngines: string[] = [];
+    const check = (e: any) => {
+      if (!e) return false;
+      const rankingsEmpty = !e.rankings || e.rankings.length === 0;
+      const sourcesEmpty = !e.sources || e.sources.length === 0;
+      return e.status === 'failed' || (rankingsEmpty && sourcesEmpty && !!e.error);
+    };
+    if (check(result.engines.chatgpt)) errorEngines.push('chatgpt');
+    if (check(result.engines.perplexity)) errorEngines.push('perplexity');
+    if (check(result.engines.claude)) errorEngines.push('claude');
+    if (check(result.engines.gemini)) errorEngines.push('gemini');
     
     const validRanks = Object.values(currentRankings).filter(r => r !== null) as number[];
     const currentAverage = validRanks.length > 0 
@@ -123,9 +137,13 @@ export default function ScanRunDetailPage() {
       rankings: currentRankings,
       searchEngines: currentRankings,
       lastUpdated: result.lastScanned ? new Date(result.lastScanned).toLocaleDateString() : "No data",
-      hasRankingData: currentAverage !== null
+      hasRankingData: currentAverage !== null,
+      hasError: errorEngines.length > 0,
+      errorEngines,
     };
   });
+
+  const hasAnyEngineErrors = tableData.some(row => row.hasError);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -265,6 +283,14 @@ export default function ScanRunDetailPage() {
           </p>
         </CardHeader>
         <CardContent>
+          {scanRun.status === 'completed' && hasAnyEngineErrors && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Some engine requests failed for this run. Affected keywords are marked with an icon. Results and averages exclude failed engines.
+              </AlertDescription>
+            </Alert>
+          )}
           {tableData.length > 0 ? (
             <KeywordsTable 
               data={tableData}
