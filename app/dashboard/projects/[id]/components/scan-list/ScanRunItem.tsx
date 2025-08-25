@@ -66,6 +66,32 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
       }, [] as number[]).reduce((sum, rank, _, arr) => sum + rank / arr.length, 0) || null
       : null
   })) || [];
+
+  // Compute error summary for this run
+  const errorSummary = (() => {
+    try {
+      let failedEngines = 0;
+      let affectedKeywords = 0;
+      (keywordResults || []).forEach((kr: any) => {
+        let hasError = false;
+        const engines = kr.engines || {};
+        Object.values(engines).forEach((e: any) => {
+          if (!e) return;
+          const rankingsEmpty = !e.rankings || e.rankings.length === 0;
+          const sourcesEmpty = !e.sources || e.sources.length === 0;
+          const failed = e.status === 'failed' || (rankingsEmpty && sourcesEmpty && !!e.error);
+          if (failed) {
+            failedEngines += 1;
+            hasError = true;
+          }
+        });
+        if (hasError) affectedKeywords += 1;
+      });
+      return { failedEngines, affectedKeywords };
+    } catch {
+      return { failedEngines: 0, affectedKeywords: 0 };
+    }
+  })();
   
   // Format scan run description
   const getScanDescription = () => {
@@ -168,6 +194,11 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
         <div className="flex items-center gap-2 flex-wrap">
           <ScanStatusBadge status={scanRun.status} />
           <ScanTypeBadge type={parentScan.type} recurringInterval={parentScan.recurringInterval} />
+          {errorSummary.failedEngines > 0 && (
+            <Badge variant="outline" className="text-xs text-destructive border-destructive/40">
+              {errorSummary.affectedKeywords} keywords with failures
+            </Badge>
+          )}
           
           {parentScan.testMode && (
             <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">

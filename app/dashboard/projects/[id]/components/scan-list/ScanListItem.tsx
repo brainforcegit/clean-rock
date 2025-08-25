@@ -41,6 +41,32 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
     onRetry?.(scan._id, scan.type);
   };
 
+  // Detect any engine failures across keywords for this latest run
+  const errorSummary = (() => {
+    try {
+      let failedEngines = 0;
+      let affectedKeywords = 0;
+      keywordResults?.forEach((kr: any) => {
+        let hasError = false;
+        const engines = kr.engines || {};
+        Object.values(engines).forEach((e: any) => {
+          if (!e) return;
+          const rankingsEmpty = !e.rankings || e.rankings.length === 0;
+          const sourcesEmpty = !e.sources || e.sources.length === 0;
+          const failed = e.status === 'failed' || (rankingsEmpty && sourcesEmpty && !!e.error);
+          if (failed) {
+            failedEngines += 1;
+            hasError = true;
+          }
+        });
+        if (hasError) affectedKeywords += 1;
+      });
+      return { failedEngines, affectedKeywords };
+    } catch {
+      return { failedEngines: 0, affectedKeywords: 0 };
+    }
+  })();
+
   return (
     <div 
       className="p-3 rounded-lg bg-muted/20 hover:bg-gradient-to-br hover:from-muted/30 hover:to-muted/50 border border-border/30 hover:border-border/60 transition-all duration-200 cursor-pointer group hover:shadow-sm"
@@ -69,6 +95,11 @@ export function ScanListItem({ scan, projectId, onRetry }: ScanListItemProps) {
         <div className="flex items-center gap-2 flex-wrap">
           <ScanStatusBadge status={scan.status} />
           <ScanTypeBadge type={scan.type} recurringInterval={scan.recurringInterval} />
+          {errorSummary.failedEngines > 0 && (
+            <Badge variant="outline" className="text-xs text-destructive border-destructive/40">
+              {errorSummary.affectedKeywords} keywords with failures
+            </Badge>
+          )}
           
           {scan.testMode && (
             <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
