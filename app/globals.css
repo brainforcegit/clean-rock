@@ -142,6 +142,77 @@
 }
 
 @layer components {
+  /* Animated theme-aligned neon border utility (streaks, not rainbow) */
+  :root {
+    /* Original, lighter streak palette */
+    --streak-primary-high: oklch(from var(--primary) l c h / 0.70);
+    --streak-primary-low:  oklch(from var(--primary) l c h / 0.28);
+    --streak-accent-high:  oklch(from var(--accent) l c h / 0.60);
+    --streak-accent-low:   oklch(from var(--accent) l c h / 0.44);
+    --streak-base-primary: oklch(from var(--primary) l c h / 0.06);
+    --streak-base-accent:  oklch(from var(--accent) l c h / 0.06);
+  }
+
+  /* Animate only the gradient angle so the box stays static */
+  @property --neon-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+  }
+  @keyframes neon-rotate {
+    to { --neon-angle: 360deg; }
+  }
+
+  .neon-animated-border {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    isolation: isolate; /* ensure pseudo elements layer correctly */
+    will-change: transform;
+  }
+
+  /* Create an animated gradient ring using masking so inner stays card color */
+  .neon-animated-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px; /* border thickness */
+    border-radius: inherit;
+    /* Theme-matching streaks: base ring always on, two close trailing streaks */
+    background: conic-gradient(
+      from var(--neon-angle),
+      /* faint base ring */
+      var(--streak-base-primary) 0deg 30deg,
+      /* primary streak */
+      var(--streak-primary-low) 30deg 45deg,
+      var(--streak-primary-high) 45deg 95deg,
+      var(--streak-primary-low) 95deg 105deg,
+      /* trailing streak closely behind (~10deg offset) */
+      var(--streak-accent-low) 105deg 112deg,
+      var(--streak-accent-high) 112deg 152deg,
+      var(--streak-accent-low) 152deg 162deg,
+      /* faint gap, but never zero */
+      var(--streak-base-accent) 162deg 250deg,
+      /* mirror second pair to balance ring */
+      var(--streak-primary-low) 250deg 265deg,
+      var(--streak-primary-high) 265deg 315deg,
+      var(--streak-primary-low) 315deg 325deg,
+      var(--streak-accent-low) 325deg 332deg,
+      var(--streak-accent-high) 332deg 372deg,
+      var(--streak-accent-low) 372deg 382deg,
+      var(--streak-base-primary) 382deg 390deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: neon-rotate 11s linear infinite;
+    pointer-events: none;
+    filter: saturate(1.15) drop-shadow(0 0 10px var(--streak-primary-low)) drop-shadow(0 0 14px var(--streak-accent-low));
+    opacity: 0.98;
+    z-index: 0; /* sits beneath content (parent is isolation: isolate) */
+  }
+
+  /* keep parent background classes controlling the fill; no ::after needed */
   /* Status Classes */
   .status-positive {
     @apply text-success;
