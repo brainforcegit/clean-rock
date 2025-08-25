@@ -369,76 +369,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="countryCode" className="text-sm font-medium">
-                  Country <span className="text-primary">*</span>
-                </Label>
-                <Select value={editForm.country} onValueChange={(value) => setEditForm(prev => ({ ...prev, country: value }))}>
-                  <SelectTrigger className="h-9 text-sm font-normal overflow-hidden">
-                    <SelectValue placeholder="Select country" className="truncate w-full">
-                      {editForm.country ? (
-                        <span className="truncate block w-full" title={getCountryDisplayName(editForm.country)}>
-                          {getCountryDisplayName(editForm.country)}
-                        </span>
-                      ) : (
-                        "Select country"
-                      )}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent className="max-h-72">
-                    {/* Popular countries first */}
-                    <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
-                    {popularCountries.map((countryName: string) => (
-                      <SelectItem 
-                        key={countryName} 
-                        value={countryName}
-                        className="truncate"
-                      >
-                        <span className="truncate" title={countryName}>
-                          {getCountryDisplayName(countryName)}
-                        </span>
-                      </SelectItem>
-                    ))}
-                    
-                    {/* Separator */}
-                    <div className="border-t my-1"></div>
-                    <div className="px-2 py-1 text-xs font-medium text-muted-foreground">All Countries</div>
-                    
-                    {/* All countries */}
-                    {otherCountries.map((countryName: string) => (
-                      <SelectItem 
-                        key={countryName} 
-                        value={countryName}
-                        className="truncate"
-                      >
-                        <span className="truncate" title={countryName}>
-                          {getCountryDisplayName(countryName)}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  Country for region-specific AI search results
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="city" className="text-sm font-medium">
-                  City
-                </Label>
-                <Input
-                  id="city"
-                  placeholder="e.g., New York, London, Tokyo"
-                  value={editForm.city}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, city: e.target.value }))}
-                  className="h-9 text-sm font-normal"
-                />
-                <p className="text-xs text-muted-foreground">
-                  City for localized search results (optional)
-                </p>
-              </div>
+            {/* Temporarily hidden location settings (Country/City) */}
+            <div className="rounded-md bg-muted/10 border p-3">
+              <p className="text-xs text-muted-foreground">
+                Location options (country/city) are temporarily disabled while we finalize engine behavior.
+              </p>
             </div>
             
             <div className="flex gap-3 pt-4">
