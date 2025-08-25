@@ -439,18 +439,8 @@ export const processKeywordForEngine = internalAction({
       const baseConfig = AI_ENGINE_CONFIGS[aiEngine];
       const { supportsCountry, supportsCity, ...apiConfig } = baseConfig;
       
-      // Build prompt for ranking analysis with location injection
-      const currentYear = new Date().getFullYear();
-      let locationContext = "";
-      if (project.city && project.country) {
-        // Use both city and country
-        locationContext = ` in ${project.city}, ${project.country}`;
-      } else if (project.country) {
-        // Use country only
-        locationContext = ` in ${project.country}`;
-      }
-      
-      const prompt = `Do a search for "${keyword}" in ${currentYear}. Please provide a numbered list of results like you were ranking etc based on the user's query. Make the results bolded so they appear bold.`;
+      // Use the raw keyword as the user prompt for better engine fidelity
+      const prompt = keyword;
 
       // Call DataForSEO API
       const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);
