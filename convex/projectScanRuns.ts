@@ -588,22 +588,37 @@ export const checkScanRunCompletion = internalMutation({
         completedAt: Date.now(),
       });
 
-      // Deduct credits for successful scan completion (skip for test mode projects)
+      // Deduct credits based on successfully processed keywords (skip for test mode projects)
       const project = await ctx.db.get(scanRun.projectId);
       if (project && !project.testMode) {
         try {
-          // Get keywords from parent scan
-          const parentScan = await ctx.db.get(scanRun.projectScanId);
-          if (!parentScan) {
-            throw new Error("Parent scan not found for credit deduction");
+          // Get all engine results for this run
+          const engineResults = await ctx.db
+            .query("keywordEngineScans")
+            .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+            .collect();
+
+          // Count unique keywords with at least one successful engine result
+          const successfulKeywords = new Set<string>();
+          for (const r of engineResults) {
+            if (r.status === "completed") {
+              successfulKeywords.add(r.keyword);
+            }
           }
-          
-          const creditsToDeduct = parentScan.keywords.length * CREDITS_PER_KEYWORD;
-          await ctx.runMutation(internal.users.deductUserCredits, {
-            userId: scanRun.userId,
-            creditsToDeduct,
-          });
-          console.log(`Deducted ${creditsToDeduct} credits from user ${scanRun.userId} for completed scan ${scanRunId} (${parentScan.keywords.length} keywords × ${CREDITS_PER_KEYWORD} credits)`);
+
+          const successfulCount = successfulKeywords.size;
+          if (successfulCount <= 0) {
+            // Nothing succeeded, don't deduct any credits
+            console.log(`No successful keywords for run ${scanRunId}; skipping credit deduction.`);
+          } else {
+            const creditsToDeduct = successfulCount * CREDITS_PER_KEYWORD;
+            
+            await ctx.runMutation(internal.users.deductUserCredits, {
+              userId: scanRun.userId,
+              creditsToDeduct,
+            });
+            console.log(`Deducted ${creditsToDeduct} credits from user ${scanRun.userId} for completed scan ${scanRunId} (${successfulCount} successful keywords × ${CREDITS_PER_KEYWORD} credits)`);
+          }
         } catch (creditError) {
           console.error(`Failed to deduct credits for scan ${scanRunId}:`, creditError);
           // Don't fail the scan completion if credit deduction fails
