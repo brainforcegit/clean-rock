@@ -198,6 +198,9 @@ export const keywordScansTableField = {
 ### users.ts - User Management
 | Function | Type | Purpose |
 |----------|------|---------|
+`parseCompanyRankings` | internal util | Parses DataForSEO sections → ordered company list + sources (LLM-first with fallback)
+`callOpenRouterForCompanyList` | internal util | OpenRouter function-call extraction of ordered company names (Gemini 2.5 Flash)
+`callOpenRouterForCompanyDetection` | internal util | LLM-based detection of the project’s rank within parsed list
 | `createOrUpdateUser` | mutation | Create/update user from JWT token |
 | `getCurrentUser` | query | Get current user by djangoUserId |
 | `updateUserCredits` | mutation | Update user credit balance |
@@ -412,6 +415,20 @@ The exported field validators pattern makes schema evolution seamless:
 ---
 
 ## 📚 Related Documentation
+### LLM-first Company List Extraction (August 2025)
+We now extract company names from DataForSEO section text using OpenRouter function calling with Gemini 2.5 Flash, then fall back to regex if needed.
+
+- File: `convex/projectScanRuns.ts`
+- Entry: `parseCompanyRankings(apiResponse)`
+- LLM helper: `callOpenRouterForCompanyList(responseText)`
+- Tool schema: `report_company_list({ companies: string[] })`
+- Behavior:
+  - Build `responseText` from DataForSEO `sections[].text`
+  - Ask LLM to return ordered `companies` via a function call (order = rank)
+  - Clean names and cap to top 20
+  - Fallback to numbered-list regex parsing if LLM fails
+- Benefit: Removes markdown/bolding and descriptions; yields a clean, ordered list directly usable downstream.
+
 - [Root README](../README.md) - Project overview and architecture
 - [Scans README](../app/dashboard/projects/[id]/scans/README.md) - Frontend scan management
 - [Projects README](../app/dashboard/projects/README.md) - Project management features

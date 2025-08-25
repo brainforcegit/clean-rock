@@ -82,6 +82,15 @@ useProjectData Hook (Single source of truth)
 └── Loading States (consolidated loading management)
 ```
 
+### LLM-first Rankings Extraction
+- Backend now extracts company lists from DataForSEO using OpenRouter (Gemini 2.5 Flash) function-calling.
+- Tool: `report_company_list({ companies: string[] })` ensures clean names and correct order (order = rank).
+- Regex parsing remains as a fallback for resilience.
+- Effects in UI:
+  - Cleaner competitor names in `KeywordCompetitorAnalysisDrawer`
+  - Stable ordering without markdown/bold artifacts
+  - Improved downstream average-rank sorting and display
+
 ## 📊 Data Flow Simplification
 
 ### Before (Complex)

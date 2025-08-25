@@ -213,7 +213,8 @@ graph TD
 📊 Real-time progress tracking with live UI updates
 💰 Cost optimization with intelligent rate limiting
 🔄 Automated scheduling via hourly cron monitoring
-🧠 LLM-enhanced company detection (Gemini 2.0 Flash)
+🧠 LLM-enhanced company detection (Gemini 2.5 Flash)
+🧠 LLM-first company list extraction via function calling
 ```
 
 #### 🧪 **Production Tested & Validated**
@@ -230,9 +231,10 @@ graph TD
 - **Average-based Calculations**: Intelligent ranking distribution using keyword-level averages
 - **Responsive Charts**: Professional data visualization with proper axis labeling and spacing
 
-#### 🤖 LLM-Enhanced Company Detection (August 2025)
+#### 🤖 LLM-Enhanced Extraction & Detection (August 2025)
 - **Intelligent Matching**: Gemini 2.0 Flash via OpenRouter identifies company mentions that regex might miss
-- **Function Calling**: Structured JSON responses with position, found status, and reasoning
+- **Function Calling (Lists)**: Ordered company list extraction using `report_company_list({ companies: string[] })`
+- **Function Calling (Detection)**: Structured JSON responses with position, found status, and reasoning
 - **Robust Fallback**: Automatic regex fallback if OpenRouter API is unavailable
 - **Cost Optimization**: Only calls LLM when needed, minimal token usage
 - **Resilient Architecture**: Individual API failures don't stop entire scans
@@ -242,6 +244,12 @@ graph TD
   - ✅ Handles domain variations like "company.com" vs "Company"
   - ✅ Graceful degradation: Falls back to regex on API failures
   - ✅ Error tracking: Logs all failure modes with detailed error messages
+
+##### How it works (Backend)
+- DataForSEO sections are concatenated into `responseText`
+- OpenRouter (Gemini 2.5 Flash) is called with a function tool: `report_company_list`
+- Model returns only the function call with `companies` in order (order = rank)
+- Names are cleaned and truncated to top 20; regex fallback runs if needed
 
 ### 🎯 Competitive Advantages
 

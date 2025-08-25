@@ -752,6 +752,23 @@ const parseCompanyRankings = async (apiResponse: any) => {
     .flatMap((section: any) => section?.annotations || []);
   
   const rankings: string[] = [];
+
+  // First, try extracting companies using LLM (preferred over regex)
+  try {
+    const llmExtraction = await callOpenRouterForCompanyList(responseText);
+    if (llmExtraction.success && llmExtraction.rankings && llmExtraction.rankings.length > 0) {
+      // Limit to top 20 and clean names
+      const cleaned = llmExtraction.rankings
+        .map((c) => cleanCompanyName(c))
+        .filter(Boolean)
+        .slice(0, 20);
+      if (cleaned.length > 0) {
+        rankings.push(...cleaned);
+      }
+    }
+  } catch {
+    // Swallow and fall back to regex parsing below
+  }
   
   const patterns = [
     /(\d+)\.\s*\*?\*?([^*\n]+)\*?\*?/g,
@@ -759,20 +776,23 @@ const parseCompanyRankings = async (apiResponse: any) => {
     /#(\d+):\s*([^\n:]+)/g
   ];
   
-  for (const pattern of patterns) {
-    const matches = Array.from(responseText.matchAll(pattern));
-    
-    for (const match of matches) {
-      const matchArray = match as RegExpMatchArray;
-      const rank = parseInt(matchArray[1], 10);
-      const company = matchArray[2]?.trim();
+  // If LLM did not produce rankings, fall back to regex patterns
+  if (rankings.length === 0) {
+    for (const pattern of patterns) {
+      const matches = Array.from(responseText.matchAll(pattern));
       
-      if (rank && company && rank <= 20 && !rankings[rank - 1]) {
-        rankings[rank - 1] = cleanCompanyName(company);
+      for (const match of matches) {
+        const matchArray = match as RegExpMatchArray;
+        const rank = parseInt(matchArray[1], 10);
+        const company = matchArray[2]?.trim();
+        
+        if (rank && company && rank <= 20 && !rankings[rank - 1]) {
+          rankings[rank - 1] = cleanCompanyName(company);
+        }
       }
+      
+      if (rankings.filter(Boolean).length > 0) break;
     }
-    
-    if (rankings.filter(Boolean).length > 0) break;
   }
   
   // Helpers kept local to avoid another action/file
@@ -841,6 +861,112 @@ const parseCompanyRankings = async (apiResponse: any) => {
     rankings: rankings.filter(Boolean),
     sources,
   };
+};
+
+// OpenRouter LLM extraction for company list using function calling
+const callOpenRouterForCompanyList = async (
+  responseText: string
+): Promise<{ success: boolean; rankings?: string[]; error?: string }> => {
+  try {
+    const prompt = `You are given text from an AI-generated search summary that includes a ranked/numbered list of companies, websites, tools, or services.
+
+Task: Extract ONLY the company/product/service names in the exact order they appear in the list.
+
+Rules:
+- Return the result exclusively as a function call to report_company_list.
+- Do not include any additional text or commentary.
+- Companies array must be ordered to reflect rank (first item is rank 1).
+- Each item should be a clean name only (strip bold/markdown, numbering, trailing descriptions, and punctuation).
+
+Examples:
+Input:
+1. **Ahrefs** — All-in-one SEO tool
+2) Surfer SEO (content optimization)
+#3: SEMrush: Keyword & competitor research
+
+Function call:
+report_company_list({"companies":["Ahrefs","Surfer SEO","SEMrush"]})
+
+Input:
+1. www.acme.com/pricing — ACME suite
+2. IBM — www.ibm.com
+
+Function call:
+report_company_list({"companies":["ACME suite","IBM"]})
+
+Now extract from this text:
+${responseText}`;
+
+    const apiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: 'You extract clean company names and respond only via the specified function call.' },
+          { role: 'user', content: prompt },
+        ],
+        tools: [
+          {
+            type: 'function',
+            function: {
+              name: 'report_company_list',
+              description: 'Report the ordered list of extracted company names (rank order).',
+              parameters: {
+                type: 'object',
+                properties: {
+                  companies: {
+                    type: 'array',
+                    description: 'Ordered list of company/product/service names. Order reflects rank.',
+                    items: { type: 'string' }
+                  }
+                },
+                required: ['companies'],
+                additionalProperties: false
+              }
+            }
+          }
+        ],
+        tool_choice: { type: 'function', function: { name: 'report_company_list' } },
+        temperature: 0,
+      }),
+    });
+
+    if (!apiResponse.ok) {
+      const errorText = await apiResponse.text().catch(() => 'Unknown response error');
+      return { success: false, error: `OpenRouter API Error: ${apiResponse.status} ${apiResponse.statusText} - ${errorText}` };
+    }
+
+    const data = await apiResponse.json();
+    const message = data?.choices?.[0]?.message;
+    const argsStr = message?.tool_calls?.[0]?.function?.arguments;
+    if (!argsStr) {
+      return { success: false, error: 'OpenRouter did not return expected function call' };
+    }
+
+    let args: any;
+    try {
+      args = JSON.parse(argsStr);
+    } catch (e) {
+      return { success: false, error: 'Failed to parse function call arguments' };
+    }
+
+    const companies: string[] | undefined = Array.isArray(args?.companies) ? args.companies : undefined;
+    if (!companies || companies.length === 0) {
+      return { success: false, error: 'Empty or invalid companies list from function call' };
+    }
+
+    const lines = companies
+      .map((l: string) => (typeof l === 'string' ? l.trim() : ''))
+      .filter((l: string) => l.length > 0);
+
+    return { success: true, rankings: lines };
+  } catch (error) {
+    return { success: false, error: `Network or request error: ${error instanceof Error ? error.message : 'Unknown error'}` };
+  }
 };
 
 const cleanCompanyName = (name: string): string => {
