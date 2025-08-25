@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 // Interface for keyword data used by KeywordsTable
@@ -35,6 +35,8 @@ interface KeywordTableData {
   };
   lastUpdated: string;
   hasRankingData: boolean;
+  hasError?: boolean;
+  errorEngines?: string[];
 }
 import KeywordHistoricalChart from "./KeywordHistoricalChart";
 
@@ -119,6 +121,24 @@ export default function KeywordsTable({
                             <div className="text-xs space-y-1">
                               <p className="font-medium">Click to see all competitors</p>
                               <p>Companies ranking for this keyword</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      {item.hasError && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="shrink-0 text-destructive">
+                              <AlertCircle className="h-4 w-4" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="text-xs space-y-1">
+                              <p className="font-medium">Some engines failed</p>
+                              {item.errorEngines && item.errorEngines.length > 0 && (
+                                <p>Engines: {item.errorEngines.join(", ")}</p>
+                              )}
+                              <p>Results may be incomplete.</p>
                             </div>
                           </TooltipContent>
                         </Tooltip>

@@ -104,6 +104,7 @@ export function useProjectData(projectId: Id<"projects">) {
       : [];
 
     // Keyword data with rankings
+    let hasAnyEngineErrors = false;
     const keywordDataWithRankings = (() => {
       if (latestScanRun && latestScanRun.length > 0) {
         return latestScanRun.map((current) => {
@@ -113,6 +114,21 @@ export function useProjectData(projectId: Id<"projects">) {
             claude: current.engines.claude?.projectRank || null,
             gemini: current.engines.gemini?.projectRank || null,
           };
+
+          // Determine engine error states for this keyword
+          const errorEngines: string[] = [];
+          const check = (e: any) => {
+            if (!e) return false;
+            const rankingsEmpty = !e.rankings || e.rankings.length === 0;
+            const sourcesEmpty = !e.sources || e.sources.length === 0;
+            return e.status === 'failed' || (rankingsEmpty && sourcesEmpty && !!e.error);
+          };
+          if (check(current.engines.chatgpt)) errorEngines.push('chatgpt');
+          if (check(current.engines.perplexity)) errorEngines.push('perplexity');
+          if (check(current.engines.claude)) errorEngines.push('claude');
+          if (check(current.engines.gemini)) errorEngines.push('gemini');
+          const hasError = errorEngines.length > 0;
+          if (hasError) hasAnyEngineErrors = true;
 
           const currentValidRanks = Object.values(currentRankings).filter(r => r !== null) as number[];
           const currentScanAverage = currentValidRanks.length > 0 
@@ -153,6 +169,8 @@ export function useProjectData(projectId: Id<"projects">) {
             totalScans,
             bestRank,
             lastScanned: current.lastScanned,
+            hasError,
+            errorEngines,
           };
         });
       } else if (project?.keywords) {
@@ -166,6 +184,8 @@ export function useProjectData(projectId: Id<"projects">) {
           totalScans: 0,
           bestRank: null,
           lastScanned: null,
+          hasError: false,
+          errorEngines: [],
         }));
       }
       return [];
@@ -188,6 +208,7 @@ export function useProjectData(projectId: Id<"projects">) {
       
       // Keywords
       keywordDataWithRankings,
+      hasAnyEngineErrors,
     };
   }, [project, scanRuns, keywordsData, rankingDistribution, latestScanRun, previousScanRun]);
 

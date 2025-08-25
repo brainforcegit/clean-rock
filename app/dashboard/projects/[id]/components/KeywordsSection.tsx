@@ -36,7 +36,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   );
   
   // Get ranking data from consolidated hook
-  const { keywordDataWithRankings, lastScanDate } = useProjectData(projectId);
+  const { keywordDataWithRankings, lastScanDate, hasAnyEngineErrors } = useProjectData(projectId);
   
   // Still need the mutations from useProjectKeywords
   const { 
@@ -132,7 +132,9 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
         searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
         lastUpdated: rankingData?.lastScanned ? new Date(rankingData.lastScanned).toLocaleDateString() : "No data",
-        hasRankingData: (rankingData?.currentScanAverage !== null) || false
+        hasRankingData: (rankingData?.currentScanAverage !== null) || false,
+        hasError: rankingData?.hasError || false,
+        errorEngines: rankingData?.errorEngines || [],
       };
     }).sort((a, b) => {
       // Sort by ranking: best rank (lowest number) first
@@ -177,7 +179,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
       
       <Card>
         <CardHeader>
-          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-0">
               <CardTitle className="text-lg font-normal whitespace-nowrap">
                 Project Keywords ({transformedKeywords.length})
@@ -317,6 +319,14 @@ digital transformation`}
           </div>
         </CardHeader>
         <CardContent>
+          {hasAnyEngineErrors && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Some engine results failed in the latest scan. Affected keywords are marked with an icon. If credits were insufficient, results may be incomplete.
+              </AlertDescription>
+            </Alert>
+          )}
           {transformedKeywords.length === 0 ? (
             <div className="text-center py-8">
               <div className="text-muted-foreground space-y-2">
