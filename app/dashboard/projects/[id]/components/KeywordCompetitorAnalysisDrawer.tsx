@@ -138,9 +138,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
           {/* Competitor Data */}
           {competitorData && competitorData.length > 0 && (
-            <div className="flex flex-col min-h-0 gap-3 sm:gap-4">
-              {/* Top 20 Competitors Section (Top Half) */}
-              <div className="flex flex-col min-h-0">
+            <div className="flex flex-col min-h-0 h-full gap-3 sm:gap-4">
+              {/* Top 20 Competitors Section (Top Half - 50%) */}
+              <div className="flex flex-col min-h-0 flex-1">
                 <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2 mb-2">
                   <Users className="h-3 w-3 sm:h-4 sm:w-4" />
                   {(() => {
@@ -164,7 +164,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     return `Top ${uniqueCompetitors.size} competitors (excluding your project)`;
                   })()} 
                 </div>
-                <div className="space-y-2 sm:space-y-3 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 max-h-[45vh]">
+                <div className="space-y-2 sm:space-y-3 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 flex-1">
                 {(() => {
                   // Deduplicate and sort competitors
                   const uniqueCompetitors = new Map();
@@ -215,9 +215,6 @@ export default function KeywordCompetitorAnalysisDrawer() {
                             </div>
                             <p className="text-xs text-muted-foreground">
                               Avg. Ranking: #{avgRank ? avgRank.toFixed(1) : '--'}
-                              {competitor.appearances && (
-                                <span className="ml-2 hidden sm:inline">• {competitor.appearances}/4 engines</span>
-                              )}
                             </p>
                           </div>
                         </div>
@@ -278,9 +275,9 @@ export default function KeywordCompetitorAnalysisDrawer() {
                 </div>
               </div>
 
-              {/* Sources Data Section (Bottom Half) */}
+              {/* Sources Data Section (Bottom Half - 50%) */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
-                <div className="space-y-2 mt-2 pt-3 border-t">
+                <div className="flex flex-col min-h-0 flex-1 space-y-2 pt-3 border-t">
                   <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                     <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                     Data Sources ({(() => {
@@ -295,7 +292,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     })()})
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 max-h-[45vh]">
+                  <div className="grid grid-cols-1 gap-2 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 flex-1">
                     {(() => {
                       // Deduplicate sources by URL across all engines
                       const uniqueSources = new Map();
@@ -317,7 +314,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                       });
                       
                       return Array.from(uniqueSources.values()).map((source: any, idx: number) => (
-                        <Card key={idx} className="p-3 bg-muted/10 hover:bg-muted/20 transition-colors overflow-hidden">
+                        <Card key={idx} className="p-3 sm:p-4 bg-muted/10 hover:bg-muted/20 transition-colors shrink-0">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0 overflow-hidden">
                               <div className="flex items-center gap-2 mb-1">
