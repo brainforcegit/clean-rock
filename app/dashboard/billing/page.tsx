@@ -251,7 +251,7 @@ export default function BillingPage() {
                 className={`card-lift relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
                     ? "border-2 border-primary bg-card/30 shadow-md opacity-75"
                     : shouldBePopular
-                      ? "shadow-lg bg-card/50 border border-border "
+                      ? "neon-animated-border bg-card/50 shadow-xl"
                       : "border-2 border-border shadow-lg bg-card/50"
                   } rounded-lg sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-300 ${!isCurrentPlan ? 'hover:scale-[1.02]' : ''}`}
               >
