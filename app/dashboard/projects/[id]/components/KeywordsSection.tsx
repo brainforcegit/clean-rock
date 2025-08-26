@@ -38,6 +38,16 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   // Get ranking data from consolidated hook
   const { keywordDataWithRankings, lastScanDate, hasAnyEngineErrors } = useProjectData(projectId);
   
+  // Get latest scan run data to access raw rankings
+  const latestScanData = useQuery(
+    api.keywordEngineScans.getConsolidatedKeywordResults,
+    user?._id ? { 
+      scanRunId: "latest", 
+      projectId: projectId, 
+      userId: user._id 
+    } : "skip"
+  );
+  
   // Still need the mutations from useProjectKeywords
   const { 
     removeKeywords, 
@@ -122,6 +132,15 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
       // Find matching ranking data for this keyword
       const rankingData = keywordDataWithRankings?.find(data => data.keyword === keyword);
       
+      // Get raw rankings from latest scan data
+      const scanData = latestScanData?.find(scan => scan.keyword === keyword);
+      const rawRankings = scanData ? {
+        chatgpt: scanData.engines.chatgpt?.rankings || [],
+        perplexity: scanData.engines.perplexity?.rankings || [],
+        claude: scanData.engines.claude?.rankings || [],
+        gemini: scanData.engines.gemini?.rankings || [],
+      } : undefined;
+      
       return {
         id: `${projectId}-${index}`,
         keyword: keyword,
@@ -131,6 +150,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         positionChange: rankingData?.positionChange || 0, // Keep original: negative = improvement (lower rank number)
         rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
         searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
+        rawRankings, // Add raw rankings for tooltips
         lastUpdated: rankingData?.lastScanned ? new Date(rankingData.lastScanned).toLocaleDateString() : "No data",
         hasRankingData: (rankingData?.currentScanAverage !== null) || false,
         hasError: rankingData?.hasError || false,
@@ -144,7 +164,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
       if (!b.currentRanking) return -1;
       return a.currentRanking - b.currentRanking;
     });
-  }, [project?.keywords, keywordDataWithRankings, projectId]);
+  }, [project?.keywords, keywordDataWithRankings, projectId, latestScanData]);
 
   const displayedKeywords = isOverviewMode ? transformedKeywords.slice(0, 10) : transformedKeywords;
   const isLoading = project === undefined;
