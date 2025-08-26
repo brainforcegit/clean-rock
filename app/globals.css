@@ -142,74 +142,101 @@
 }
 
 @layer components {
-  /* Animated theme-aligned neon border utility (streaks, not rainbow) */
+  /* Enhanced animated neon border - theme-integrated with premium feel */
   :root {
-    /* Original, lighter streak palette */
-    --streak-primary-high: oklch(from var(--primary) l c h / 0.70);
-    --streak-primary-low:  oklch(from var(--primary) l c h / 0.28);
-    --streak-accent-high:  oklch(from var(--accent) l c h / 0.60);
-    --streak-accent-low:   oklch(from var(--accent) l c h / 0.44);
-    --streak-base-primary: oklch(from var(--primary) l c h / 0.06);
-    --streak-base-accent:  oklch(from var(--accent) l c h / 0.06);
+    /* Enhanced streak palette with better theme integration */
+    --neon-primary-bright: oklch(from var(--primary) calc(l + 0.15) calc(c * 1.3) h / 0.85);
+    --neon-primary-mid: oklch(from var(--primary) l c h / 0.65);
+    --neon-primary-soft: oklch(from var(--primary) calc(l - 0.05) calc(c * 0.8) h / 0.35);
+    --neon-secondary-bright: oklch(from var(--secondary) calc(l + 0.1) calc(c * 1.2) h / 0.75);
+    --neon-secondary-soft: oklch(from var(--secondary) l c h / 0.4);
+    --neon-accent-glow: oklch(from var(--accent) calc(l + 0.1) calc(c * 1.1) h / 0.6);
+    --neon-base-ring: oklch(from var(--primary) l c h / 0.12);
   }
 
-  /* Animate only the gradient angle so the box stays static */
+  .dark {
+    /* Enhanced colors for dark mode with better visibility */
+    --neon-primary-bright: oklch(from var(--primary) calc(l + 0.2) calc(c * 1.4) h / 0.9);
+    --neon-primary-mid: oklch(from var(--primary) calc(l + 0.1) calc(c * 1.2) h / 0.7);
+    --neon-primary-soft: oklch(from var(--primary) l c h / 0.4);
+    --neon-secondary-bright: oklch(from var(--secondary) calc(l + 0.15) calc(c * 1.3) h / 0.8);
+    --neon-secondary-soft: oklch(from var(--secondary) calc(l + 0.05) c h / 0.45);
+    --neon-accent-glow: oklch(from var(--accent) calc(l + 0.15) calc(c * 1.2) h / 0.65);
+    --neon-base-ring: oklch(from var(--primary) l c h / 0.18);
+  }
+
+  /* Smoother animation with easing */
   @property --neon-angle {
     syntax: '<angle>';
     inherits: false;
     initial-value: 0deg;
   }
+  
   @keyframes neon-rotate {
-    to { --neon-angle: 360deg; }
+    0% { --neon-angle: 0deg; }
+    100% { --neon-angle: 360deg; }
+  }
+
+  @keyframes neon-pulse {
+    0%, 100% { opacity: 0.95; }
+    50% { opacity: 1; }
   }
 
   .neon-animated-border {
     position: relative;
     border-radius: var(--radius-lg);
     background: var(--card);
-    isolation: isolate; /* ensure pseudo elements layer correctly */
+    isolation: isolate;
     will-change: transform;
+    transition: all 0.3s ease;
   }
 
-  /* Create an animated gradient ring using masking so inner stays card color */
+  .neon-animated-border:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -5px oklch(from var(--primary) l c h / 0.25);
+  }
+
+  /* Enhanced animated gradient border with improved visual impact */
   .neon-animated-border::before {
     content: "";
     position: absolute;
     inset: 0;
-    padding: 2px; /* border thickness */
+    padding: 2px;
     border-radius: inherit;
-    /* Theme-matching streaks: base ring always on, two close trailing streaks */
+    /* Sophisticated dual-streak pattern with smooth transitions */
     background: conic-gradient(
       from var(--neon-angle),
-      /* faint base ring */
-      var(--streak-base-primary) 0deg 30deg,
-      /* primary streak */
-      var(--streak-primary-low) 30deg 45deg,
-      var(--streak-primary-high) 45deg 95deg,
-      var(--streak-primary-low) 95deg 105deg,
-      /* trailing streak closely behind (~10deg offset) */
-      var(--streak-accent-low) 105deg 112deg,
-      var(--streak-accent-high) 112deg 152deg,
-      var(--streak-accent-low) 152deg 162deg,
-      /* faint gap, but never zero */
-      var(--streak-base-accent) 162deg 250deg,
-      /* mirror second pair to balance ring */
-      var(--streak-primary-low) 250deg 265deg,
-      var(--streak-primary-high) 265deg 315deg,
-      var(--streak-primary-low) 315deg 325deg,
-      var(--streak-accent-low) 325deg 332deg,
-      var(--streak-accent-high) 332deg 372deg,
-      var(--streak-accent-low) 372deg 382deg,
-      var(--streak-base-primary) 382deg 390deg
+      /* Subtle base ring throughout */
+      var(--neon-base-ring) 0deg 20deg,
+      /* Primary streak - main highlight */
+      var(--neon-primary-soft) 20deg 35deg,
+      var(--neon-primary-mid) 35deg 50deg,
+      var(--neon-primary-bright) 50deg 80deg,
+      var(--neon-primary-mid) 80deg 95deg,
+      var(--neon-primary-soft) 95deg 110deg,
+      /* Accent highlight - complementary glow */
+      var(--neon-secondary-soft) 110deg 125deg,
+      var(--neon-secondary-bright) 125deg 155deg,
+      var(--neon-accent-glow) 155deg 170deg,
+      var(--neon-secondary-soft) 170deg 185deg,
+      /* Fade to base */
+      var(--neon-base-ring) 185deg 340deg,
+      /* Second primary streak for balance */
+      var(--neon-primary-soft) 340deg 350deg,
+      var(--neon-primary-bright) 350deg 360deg
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: neon-rotate 11s linear infinite;
+    animation: neon-rotate 8s ease-in-out infinite, neon-pulse 4s ease-in-out infinite;
     pointer-events: none;
-    filter: saturate(1.15) drop-shadow(0 0 10px var(--streak-primary-low)) drop-shadow(0 0 14px var(--streak-accent-low));
-    opacity: 0.98;
-    z-index: 0; /* sits beneath content (parent is isolation: isolate) */
+    filter: 
+      saturate(1.2) 
+      brightness(1.1)
+      drop-shadow(0 0 8px var(--neon-primary-mid)) 
+      drop-shadow(0 0 16px var(--neon-accent-glow))
+      drop-shadow(0 0 24px oklch(from var(--primary) l c h / 0.2));
+    z-index: 0;
   }
 
   /* keep parent background classes controlling the fill; no ::after needed */
@@ -284,6 +311,18 @@
   /* Additional utility classes */
   .card-3d {
     @apply shadow-lg hover:shadow-xl transform transition-all duration-300;
+  }
+
+  /* Enhanced card lift effect for premium feel */
+  .card-lift {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card-lift:hover {
+    transform: translateY(-4px) scale(1.01);
+    box-shadow: 
+      0 10px 30px -10px oklch(from var(--foreground) l c h / 0.1),
+      0 4px 15px -5px oklch(from var(--primary) l c h / 0.15);
   }
 
   /* Hide scrollbar but keep functionality */

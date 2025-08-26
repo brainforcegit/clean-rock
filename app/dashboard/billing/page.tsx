@@ -241,29 +241,40 @@ export default function BillingPage() {
             };
             
             const nextTierUp = getNextTierUp();
-            const shouldBePopular = nextTierUp && nextTierUp.productName === plan.productName;
+            let shouldBePopular = nextTierUp && nextTierUp.productName === plan.productName;
+            
+            // Fallback: if no user plan or no next tier, mark middle plan as popular
+            if (!shouldBePopular && !convexUser.subscriptionTier) {
+              const sortedPlans = [...plans].sort((a, b) => {
+                const aPrice = (interval === 'annual' ? a.yearly : a.monthly)?.amount || 0;
+                const bPrice = (interval === 'annual' ? b.yearly : b.monthly)?.amount || 0;
+                return aPrice - bPrice;
+              });
+              const middleIndex = Math.floor(sortedPlans.length / 2);
+              shouldBePopular = sortedPlans[middleIndex]?.productName === plan.productName;
+            }
             
             if (!currentPlanData) return null; // Skip plans without data for current interval
 
             return (
               <div
                 key={`${plan.productName}-${interval}`}
-                className={`card-lift relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
-                    ? "border-2 border-primary bg-card/30 shadow-md opacity-75"
+                className={`relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
+                    ? "border-2 border-primary bg-gradient-to-br from-primary/5 to-primary/10 shadow-lg opacity-80"
                     : shouldBePopular
-                      ? "neon-animated-border bg-card/50 shadow-xl"
-                      : "border-2 border-border shadow-lg bg-card/50"
-                  } rounded-lg sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-300 ${!isCurrentPlan ? 'hover:scale-[1.02]' : ''}`}
+                      ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
+                      : "border border-border/60 shadow-lg bg-gradient-to-br from-card/80 to-muted/20 hover:border-border hover:shadow-xl"
+                  } rounded-xl sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out ${!isCurrentPlan ? 'hover:scale-[1.015] hover:-translate-y-1' : ''}`}
               >
 
                 {isCurrentPlan && (
-                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[0px] absolute bg-primary text-primary-foreground border border-primary border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 left-1/2 -translate-x-1/2 absolute bg-primary text-primary-foreground border border-primary border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
                     Current Plan
                   </div>
                 )}
 
                 {shouldBePopular && !isCurrentPlan && (
-                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 -left-[0px] absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 left-1/2 -translate-x-1/2 absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1 z-10">
                     Most Popular
                   </div>
                 )}
