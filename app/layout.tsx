@@ -3,6 +3,7 @@ import "./globals.css";
 import { ConvexClientProvider } from "./providers/ConvexClientProvider";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./components/theme-provider";
+import CrispChat from "./components/CrispChat";
 
 export const metadata: Metadata = {
   title: "trackings.ai",
@@ -32,6 +33,7 @@ export default function RootLayout({
             </ConvexClientProvider>
           </GoogleOAuthProvider>
         </ThemeProvider>
+        <CrispChat />
       </body>
     </html>
   );
