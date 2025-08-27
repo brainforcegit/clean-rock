@@ -393,14 +393,16 @@ export default function BillingPage() {
           </div>
         )}
 
-        {/* Custom Solutions Link */}
+        {/* Billing Management Link */}
         <div className="text-center mt-8 mb-4">
           <p className="text-sm text-muted-foreground">
-            Need a custom solution? <a
-              href="mailto:support@trackings.ai"
+            Need to manage your subscription? <a
+              href="https://billing.stripe.com/p/login/4gM5kC32Rbjv4mP96C28800"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-primary hover:text-primary/80 underline"
             >
-              Contact us
+              Access billing portal
             </a>
           </p>
         </div>
