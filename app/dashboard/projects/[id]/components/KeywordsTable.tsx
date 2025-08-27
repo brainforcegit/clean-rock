@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 // Interface for keyword data used by KeywordsTable
@@ -54,6 +54,7 @@ interface KeywordsTableProps {
   maxRows?: number;
   className?: string;
   isShareMode?: boolean;
+  projectName?: string;
 }
 
 export default function KeywordsTable({
@@ -62,7 +63,8 @@ export default function KeywordsTable({
   showAvgColumn = true,
   maxRows,
   className = "",
-  isShareMode = false
+  isShareMode = false,
+  projectName
 }: KeywordsTableProps) {
   const { openDrawer } = useKeywordDrawerStore();
   
@@ -77,6 +79,16 @@ export default function KeywordsTable({
   const getPositionChange = (current: number, previous?: number) => {
     if (!previous) return 0;
     return current - previous; // Positive means decline (rank got worse), negative means improvement (rank got better)
+  };
+
+  // Helper function to remove project name from rankings list
+  const getFilteredRankings = (rankings: string[], projectName?: string, currentRank?: number) => {
+    if (!projectName || !currentRank) return rankings;
+    
+    // Create a copy and remove the project at the specified position (1-based index)
+    const filtered = [...rankings];
+    filtered.splice(currentRank - 1, 1);
+    return filtered;
   };
 
   if (!data || data.length === 0) {
@@ -102,6 +114,9 @@ export default function KeywordsTable({
               <TableHead className="font-medium text-center">Perplexity</TableHead>
               <TableHead className="font-medium text-center">Claude</TableHead>
               <TableHead className="font-medium text-center">Gemini</TableHead>
+              {!isShareMode && (
+                <TableHead className="font-medium text-center">Analysis</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -193,9 +208,34 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.chatgpt ? (
-                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.chatgpt)}`}>
-                          #{item.rankings.chatgpt}
-                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-xs font-normal cursor-help ${getRankingColor(item.rankings.chatgpt)}`}>
+                              #{item.rankings.chatgpt}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>found at position #{item.rankings.chatgpt} in ChatGPT</span>
+                              </p>
+                              {item.rawRankings?.chatgpt && item.rawRankings.chatgpt.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Other ChatGPT rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).slice(0, 5).map((company, idx) => (
+                                      <li key={idx} className="truncate">{company}</li>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length > 5 && (
+                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length - 5} more</li>
+                                    )}
+                                  </ol>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -205,16 +245,19 @@ export default function KeywordsTable({
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <div className="text-xs space-y-2">
-                              <p className="font-medium text-primary-foreground">Brand not found in ChatGPT results</p>
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>not found in ChatGPT results</span>
+                              </p>
                               {item.rawRankings?.chatgpt && item.rawRankings.chatgpt.length > 0 && (
                                 <div>
-                                  <p className="text-primary-foreground/80 mb-1">ChatGPT rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-primary-foreground/70 text-[10px]">
+                                  <p className="text-white/80 dark:text-black/80 mb-1">ChatGPT rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
                                     {item.rawRankings.chatgpt.slice(0, 5).map((company, idx) => (
                                       <li key={idx} className="truncate">{company}</li>
                                     ))}
                                     {item.rawRankings.chatgpt.length > 5 && (
-                                      <li className="text-primary-foreground/50">...and {item.rawRankings.chatgpt.length - 5} more</li>
+                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.chatgpt.length - 5} more</li>
                                     )}
                                   </ol>
                                 </div>
@@ -234,9 +277,34 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.perplexity ? (
-                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.perplexity)}`}>
-                          #{item.rankings.perplexity}
-                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-xs font-normal cursor-help ${getRankingColor(item.rankings.perplexity)}`}>
+                              #{item.rankings.perplexity}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>found at position #{item.rankings.perplexity} in Perplexity</span>
+                              </p>
+                              {item.rawRankings?.perplexity && item.rawRankings.perplexity.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Other Perplexity rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).slice(0, 5).map((company, idx) => (
+                                      <li key={idx} className="truncate">{company}</li>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).length > 5 && (
+                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).length - 5} more</li>
+                                    )}
+                                  </ol>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -246,16 +314,19 @@ export default function KeywordsTable({
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <div className="text-xs space-y-2">
-                              <p className="font-medium text-primary-foreground">Brand not found in Perplexity results</p>
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>not found in Perplexity results</span>
+                              </p>
                               {item.rawRankings?.perplexity && item.rawRankings.perplexity.length > 0 && (
                                 <div>
-                                  <p className="text-primary-foreground/80 mb-1">Perplexity rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-primary-foreground/70 text-[10px]">
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Perplexity rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
                                     {item.rawRankings.perplexity.slice(0, 5).map((company, idx) => (
                                       <li key={idx} className="truncate">{company}</li>
                                     ))}
                                     {item.rawRankings.perplexity.length > 5 && (
-                                      <li className="text-primary-foreground/50">...and {item.rawRankings.perplexity.length - 5} more</li>
+                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.perplexity.length - 5} more</li>
                                     )}
                                   </ol>
                                 </div>
@@ -275,9 +346,34 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.claude ? (
-                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.claude)}`}>
-                          #{item.rankings.claude}
-                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-xs font-normal cursor-help ${getRankingColor(item.rankings.claude)}`}>
+                              #{item.rankings.claude}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>found at position #{item.rankings.claude} in Claude</span>
+                              </p>
+                              {item.rawRankings?.claude && item.rawRankings.claude.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Other Claude rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).slice(0, 5).map((company, idx) => (
+                                      <li key={idx} className="truncate">{company}</li>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).length > 5 && (
+                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).length - 5} more</li>
+                                    )}
+                                  </ol>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -287,16 +383,19 @@ export default function KeywordsTable({
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <div className="text-xs space-y-2">
-                              <p className="font-medium text-primary-foreground">Brand not found in Claude results</p>
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>not found in Claude results</span>
+                              </p>
                               {item.rawRankings?.claude && item.rawRankings.claude.length > 0 && (
                                 <div>
-                                  <p className="text-primary-foreground/80 mb-1">Claude rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-primary-foreground/70 text-[10px]">
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Claude rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
                                     {item.rawRankings.claude.slice(0, 5).map((company, idx) => (
                                       <li key={idx} className="truncate">{company}</li>
                                     ))}
                                     {item.rawRankings.claude.length > 5 && (
-                                      <li className="text-primary-foreground/50">...and {item.rawRankings.claude.length - 5} more</li>
+                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.claude.length - 5} more</li>
                                     )}
                                   </ol>
                                 </div>
@@ -316,9 +415,34 @@ export default function KeywordsTable({
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.rankings.gemini ? (
-                        <span className={`text-xs font-normal ${getRankingColor(item.rankings.gemini)}`}>
-                          #{item.rankings.gemini}
-                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-xs font-normal cursor-help ${getRankingColor(item.rankings.gemini)}`}>
+                              #{item.rankings.gemini}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>found at position #{item.rankings.gemini} in Gemini</span>
+                              </p>
+                              {item.rawRankings?.gemini && item.rawRankings.gemini.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Other Gemini rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).slice(0, 5).map((company, idx) => (
+                                      <li key={idx} className="truncate">{company}</li>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).length > 5 && (
+                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).length - 5} more</li>
+                                    )}
+                                  </ol>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -328,16 +452,19 @@ export default function KeywordsTable({
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <div className="text-xs space-y-2">
-                              <p className="font-medium text-primary-foreground">Brand not found in Gemini results</p>
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>not found in Gemini results</span>
+                              </p>
                               {item.rawRankings?.gemini && item.rawRankings.gemini.length > 0 && (
                                 <div>
-                                  <p className="text-primary-foreground/80 mb-1">Gemini rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-primary-foreground/70 text-[10px]">
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Gemini rankings for "{item.keyword}":</p>
+                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
                                     {item.rawRankings.gemini.slice(0, 5).map((company, idx) => (
                                       <li key={idx} className="truncate">{company}</li>
                                     ))}
                                     {item.rawRankings.gemini.length > 5 && (
-                                      <li className="text-primary-foreground/50">...and {item.rawRankings.gemini.length - 5} more</li>
+                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.gemini.length - 5} more</li>
                                     )}
                                   </ol>
                                 </div>
@@ -353,6 +480,29 @@ export default function KeywordsTable({
                       )}
                     </div>
                   </TableCell>
+                  
+                  {!isShareMode && (
+                    <TableCell className="text-center">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary transition-colors"
+                            onClick={() => openDrawer(item.keyword)}
+                          >
+                            <Eye className="h-4 w-4 text-foreground" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <div className="text-xs">
+                            <p className="font-medium text-white dark:text-black">View competitor analysis</p>
+                            <p className="text-white/80 dark:text-black/80">See all companies ranking for "{item.keyword}"</p>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })}

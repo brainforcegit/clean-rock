@@ -371,6 +371,7 @@ digital transformation`}
               data={displayedKeywords}
               maxRows={isOverviewMode ? 10 : undefined}
               isShareMode={isShareMode}
+              projectName={project?.name}
             />
           )}
         </CardContent>

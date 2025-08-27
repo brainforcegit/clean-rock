@@ -87,7 +87,6 @@ export function AuthForm() {
                 size="large"
                 shape="rectangular"
                 width="100%"
-                style={{ width: '100%' }}
               />
             </div>
           </div>
