@@ -13,7 +13,7 @@ export default function CrispChat() {
   useEffect(() => {
     // Initialize Crisp
     window.$crisp = [];
-    window.CRISP_WEBSITE_ID = "454fe924-ae9b-44cf-8b0d-21856bff2846";
+    window.CRISP_WEBSITE_ID = "a5f2af20-17bc-4b2c-906d-bf14a2dccb5f";
 
     // Load Crisp script
     const script = document.createElement('script');
