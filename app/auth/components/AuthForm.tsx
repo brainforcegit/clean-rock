@@ -146,7 +146,7 @@ export function AuthForm() {
 
           {mode === 'signup' && (
             <div className="mt-4 text-sm text-muted-foreground">
-              This is a 30-day Free Trial of trackings.ai Platform. By clicking "Create Free Account", 
+              Test without credit card. By clicking "Create Free Account", 
               you agree to our terms and conditions.
             </div>
           )}
