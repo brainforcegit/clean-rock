@@ -87,7 +87,7 @@ export function DiscountBanner() {
         {/* Main offer text + timer */}
         <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
           <span className="text-xs sm:text-sm font-medium">
-            🎉 <strong>Limited Time:</strong> <span className="hidden sm:inline">30% off your first 3 months!</span><span className="sm:hidden">30% off first 3 months!</span>
+            🎉 <strong>Limited Time:</strong> <span className="hidden sm:inline">30% off your first month!</span><span className="sm:hidden">30% off first month!</span>
           </span>
           <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white text-secondary font-medium rounded px-2 py-1">
             <span>⏰</span>
