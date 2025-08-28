@@ -60,6 +60,12 @@ export default function ScanDetailPage() {
       userId: user._id 
     } : "skip"
   );
+
+  // Get project details to get the project name
+  const project = useQuery(
+    api.projects.getProject,
+    user?._id ? { projectId, userId: user._id } : "skip"
+  );
   
   // Handle deletion state (show immediate redirect message)
   if (isDeleted) {
@@ -227,6 +233,14 @@ export default function ScanDetailPage() {
       ? validRanks.reduce((sum, rank) => sum + rank, 0) / validRanks.length
       : null;
 
+    // Extract raw rankings data for tooltips
+    const rawRankings = {
+      chatgpt: result.engines.chatgpt?.rankings || [],
+      perplexity: result.engines.perplexity?.rankings || [],
+      claude: result.engines.claude?.rankings || [],
+      gemini: result.engines.gemini?.rankings || [],
+    };
+
     return {
       id: `scan-${index}`,
       keyword: result.keyword,
@@ -236,6 +250,7 @@ export default function ScanDetailPage() {
       positionChange: undefined, // No position change in scan detail view
       rankings: currentRankings,
       searchEngines: currentRankings,
+      rawRankings, // Add raw rankings for tooltips
       lastUpdated: result.lastScanned ? new Date(result.lastScanned).toLocaleDateString() : "No data",
       hasRankingData: currentAverage !== null,
       hasError: errorEngines.length > 0,
@@ -597,7 +612,7 @@ export default function ScanDetailPage() {
               showChangeColumn={false}
               showExportButton={true}
               exportFileName={`scan-${scanId}-keywords`}
-              projectName={scan?.projectId}
+              projectName={project?.name}
             />
           ) : isRunning ? (
             <div className="text-center py-8">

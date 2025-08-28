@@ -37,6 +37,12 @@ export default function ScanRunDetailPage() {
     user?._id ? { scanId, userId: user._id } : "skip"
   );
 
+  // Get project details to get the project name
+  const project = useQuery(
+    api.projects.getProject,
+    user?._id ? { projectId, userId: user._id } : "skip"
+  );
+
   // Get keyword results for this specific run
   const keywordResults = useQuery(
     api.keywordEngineScans.getConsolidatedKeywordResults,
@@ -47,7 +53,7 @@ export default function ScanRunDetailPage() {
   );
 
   // Loading state
-  if (!scanRun || !parentScan || !user) {
+  if (!scanRun || !parentScan || !project || !user) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <div className="animate-pulse">
@@ -127,6 +133,14 @@ export default function ScanRunDetailPage() {
       ? validRanks.reduce((sum, rank) => sum + rank, 0) / validRanks.length
       : null;
 
+    // Extract raw rankings data for tooltips
+    const rawRankings = {
+      chatgpt: result.engines.chatgpt?.rankings || [],
+      perplexity: result.engines.perplexity?.rankings || [],
+      claude: result.engines.claude?.rankings || [],
+      gemini: result.engines.gemini?.rankings || [],
+    };
+
     return {
       id: `run-${index}`,
       keyword: result.keyword,
@@ -136,6 +150,7 @@ export default function ScanRunDetailPage() {
       positionChange: undefined,
       rankings: currentRankings,
       searchEngines: currentRankings,
+      rawRankings, // Add raw rankings for tooltips
       lastUpdated: result.lastScanned ? new Date(result.lastScanned).toLocaleDateString() : "No data",
       hasRankingData: currentAverage !== null,
       hasError: errorEngines.length > 0,
@@ -298,7 +313,7 @@ export default function ScanRunDetailPage() {
               showChangeColumn={false}
               showExportButton={true}
               exportFileName={`scan-run-${scanRun.runNumber}-keywords`}
-              projectName={parentScan.projectId}
+              projectName={project.name}
             />
           ) : scanRun.status === "running" ? (
             <div className="text-center py-8">
