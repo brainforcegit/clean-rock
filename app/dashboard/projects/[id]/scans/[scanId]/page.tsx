@@ -595,6 +595,9 @@ export default function ScanDetailPage() {
               data={tableData}
               showAvgColumn={true}
               showChangeColumn={false}
+              showExportButton={true}
+              exportFileName={`scan-${scanId}-keywords`}
+              projectName={scan?.projectId}
             />
           ) : isRunning ? (
             <div className="text-center py-8">

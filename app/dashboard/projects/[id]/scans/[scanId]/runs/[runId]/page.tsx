@@ -296,6 +296,9 @@ export default function ScanRunDetailPage() {
               data={tableData}
               showAvgColumn={true}
               showChangeColumn={false}
+              showExportButton={true}
+              exportFileName={`scan-run-${scanRun.runNumber}-keywords`}
+              projectName={parentScan.projectId}
             />
           ) : scanRun.status === "running" ? (
             <div className="text-center py-8">

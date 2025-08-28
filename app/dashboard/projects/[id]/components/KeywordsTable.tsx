@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 // Interface for keyword data used by KeywordsTable
@@ -55,6 +55,8 @@ interface KeywordsTableProps {
   className?: string;
   isShareMode?: boolean;
   projectName?: string;
+  showExportButton?: boolean;
+  exportFileName?: string;
 }
 
 export default function KeywordsTable({
@@ -64,7 +66,9 @@ export default function KeywordsTable({
   maxRows,
   className = "",
   isShareMode = false,
-  projectName
+  projectName,
+  showExportButton = true,
+  exportFileName = "keywords"
 }: KeywordsTableProps) {
   const { openDrawer } = useKeywordDrawerStore();
   
@@ -91,6 +95,53 @@ export default function KeywordsTable({
     return filtered;
   };
 
+  // CSV export functionality
+  const exportToCSV = () => {
+    if (!displayedData || displayedData.length === 0) return;
+
+    const csvData = [];
+    const headers = ['Keyword', 'Average Rank'];
+    
+    if (showChangeColumn) headers.push('Position Change');
+    headers.push('ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Scan Date');
+    
+    csvData.push(headers);
+
+    displayedData.forEach((keyword) => {
+      const row = [
+        `"${keyword.keyword.replace(/"/g, '""')}"`, // Escape quotes in CSV
+        keyword.averageRanking ? keyword.averageRanking.toFixed(1) : '--'
+      ];
+      
+      if (showChangeColumn) {
+        const change = keyword.positionChange;
+        const changeText = change ? (change > 0 ? `+${change}` : `${Math.abs(change)}`) : '';
+        row.push(changeText);
+      }
+      
+      row.push(
+        keyword.rankings.chatgpt?.toString() || '--',
+        keyword.rankings.perplexity?.toString() || '--',
+        keyword.rankings.claude?.toString() || '--',
+        keyword.rankings.gemini?.toString() || '--',
+        keyword.lastUpdated
+      );
+      
+      csvData.push(row);
+    });
+
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `${exportFileName}-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (!data || data.length === 0) {
     return <div>No data available</div>;
   }
@@ -98,9 +149,25 @@ export default function KeywordsTable({
   const displayedData = maxRows ? data.slice(0, maxRows) : data;
 
   return (
-    <div className={`overflow-x-auto ${className}`}>
-      <TooltipProvider>
-        <Table>
+    <div className={className}>
+      {showExportButton && !isShareMode && displayedData.length > 0 && (
+        <div className="flex justify-end mb-4">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs" 
+            onClick={exportToCSV}
+            title={`Export ${displayedData.length} keywords`}
+          >
+            <Download className="h-3 w-3 mr-1" />
+            Export CSV
+          </Button>
+        </div>
+      )}
+      
+      <div className="overflow-x-auto">
+        <TooltipProvider>
+          <Table>
           <TableHeader>
             <TableRow className="bg-muted/30">
               <TableHead className="font-medium">Keyword</TableHead>
@@ -509,6 +576,7 @@ export default function KeywordsTable({
           </TableBody>
         </Table>
       </TooltipProvider>
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Edit3, Upload, AlertCircle, Clock } from "lucide-react";
+import { Edit3, Upload, AlertCircle, Clock, Download } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import KeywordsTable from "./KeywordsTable";
 import { useProjectData } from "../logic/useProjectData";
@@ -122,6 +122,41 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
     }
   };
 
+  // CSV export functionality for keywords
+  const exportKeywordsToCSV = () => {
+    console.log('Export clicked, keywords:', transformedKeywords?.length);
+    if (!transformedKeywords || transformedKeywords.length === 0) return;
+
+    const csvData = [];
+    csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Position Change', 'Scan Date']);
+
+    transformedKeywords.forEach((keyword) => {
+      const change = keyword.positionChange;
+      const changeText = change > 0 ? `+${change}` : change < 0 ? `${Math.abs(change)}` : '';
+      
+      csvData.push([
+        `"${keyword.keyword.replace(/"/g, '""')}"`, // Escape quotes in CSV
+        keyword.averageRanking ? keyword.averageRanking.toFixed(1) : '--',
+        keyword.rankings.chatgpt || '--',
+        keyword.rankings.perplexity || '--',
+        keyword.rankings.claude || '--',
+        keyword.rankings.gemini || '--',
+        changeText,
+        keyword.lastUpdated
+      ]);
+    });
+
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `project-keywords-${project?.name?.replace(/[^a-z0-9]/gi, '-').toLowerCase()}-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   // Transform data by merging live project keywords with ranking data for real-time updates
   const transformedKeywords = useMemo(() => {
@@ -219,6 +254,17 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
             <div className="flex gap-2 shrink-0">
               {!isOverviewMode && !isShareMode && (
                 <>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-8 text-xs bg-white hover:bg-gray-50 border-gray-300 font-medium" 
+                    onClick={exportKeywordsToCSV}
+                    disabled={!transformedKeywords || transformedKeywords.length === 0}
+                    title={!transformedKeywords || transformedKeywords.length === 0 ? "No keywords to export" : `Export ${transformedKeywords.length} keywords`}
+                  >
+                    <Download className="h-3 w-3 mr-1" />
+                    Export CSV
+                  </Button>
                   <Dialog open={editingKeywords} onOpenChange={setEditingKeywords}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" className="h-8 text-xs" onClick={handleOpenModal}>
@@ -372,6 +418,8 @@ digital transformation`}
               maxRows={isOverviewMode ? 10 : undefined}
               isShareMode={isShareMode}
               projectName={project?.name}
+              showExportButton={false}
+              exportFileName={`project-${project?.name?.replace(/[^a-z0-9]/gi, '-').toLowerCase()}-keywords`}
             />
           )}
         </CardContent>

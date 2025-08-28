@@ -51,40 +51,40 @@ export function AuthHero() {
             autoFill={true}
             className="py-2 mt-0 overflow-hidden"
           >
-          <div className="flex items-center space-x-6">
-            <div className="h-16 w-36 mx-4 flex items-center justify-center">
+          <div className="flex items-center">
+            <div className=" mx-6 flex items-center justify-center">
               <Image 
                 src="/1.png" 
                 alt="Anthropic" 
-                width={500} 
-                height={48}
+                width={50} 
+                height={50}
                 className="object-contain dark:invert"
               />
             </div>
-            <div className="h-16 w-24 mx-4 flex items-center justify-center">
+            <div className=" mx-6 flex items-center justify-center">
               <Image 
                 src="/2.png" 
                 alt="Gemini" 
-                width={100} 
-                height={48}
+                width={50} 
+                height={50}
                 className="object-contain -mt-3"
               />
             </div>
-            <div className="h-12 w-16 mx-4 flex items-center justify-center">
+            <div className="mx-6 flex items-center justify-center">
               <Image 
                 src="/3.png" 
                 alt="OpenAI" 
-                width={36} 
-                height={48}
+                width={50} 
+                height={50}
                 className="object-contain dark:invert"
               />
             </div>
-            <div className="h-16 w-36 mx-4 flex items-center justify-center">
+            <div className="mx-6 flex items-center justify-center">
               <Image 
                 src="/perplexity.png" 
                 alt="Claude" 
-                width={140} 
-                height={48}
+                width={50} 
+                height={50}
                 className="object-contain dark:invert"
               />
             </div>

@@ -5,8 +5,9 @@ import { useQuery } from "convex/react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, TrendingDown, Minus, Users, ExternalLink, Globe } from "lucide-react";
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Users, ExternalLink, Globe, Download } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -54,6 +55,128 @@ export default function KeywordCompetitorAnalysisDrawer() {
     const u = (rawUrl || "").trim();
     if (!u) return "#";
     return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+  };
+
+  // CSV export functionality for competitors
+  const exportCompetitorsToCSV = () => {
+    if (!competitorData || !selectedKeyword) return;
+
+    const csvData = [];
+    csvData.push(['Keyword', 'Competitor', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank']);
+
+    // Deduplicate and sort competitors (same logic as in the component)
+    const uniqueCompetitors = new Map();
+    competitorData.forEach((competitor: any) => {
+      const companyName = competitor.company;
+      if (!uniqueCompetitors.has(companyName)) {
+        uniqueCompetitors.set(companyName, competitor);
+      } else {
+        // Merge data if duplicate found - keep the one with better average ranking
+        const existing = uniqueCompetitors.get(companyName);
+        const avgRank1 = competitor.avgRanking || competitor.averageRank || 0;
+        const avgRank2 = existing.avgRanking || existing.averageRank || 0;
+        if (avgRank1 > 0 && (avgRank2 === 0 || avgRank1 < avgRank2)) {
+          uniqueCompetitors.set(companyName, competitor);
+        }
+      }
+    });
+
+    // Sort by average rank ascending (lower is better)
+    const sortedCompetitors = Array.from(uniqueCompetitors.values()).sort((a: any, b: any) => {
+      const aAvg = a.avgRanking || a.averageRank || null;
+      const bAvg = b.avgRanking || b.averageRank || null;
+      if (aAvg === null || aAvg === undefined || aAvg === 0) return 1;
+      if (bAvg === null || bAvg === undefined || bAvg === 0) return -1;
+      return aAvg - bAvg;
+    });
+
+    sortedCompetitors.forEach((competitor: any) => {
+      const avgRank = competitor.avgRanking || competitor.averageRank || 0;
+      const chatgptRank = competitor.chatgpt || competitor.engines?.chatgpt;
+      const perplexityRank = competitor.perplexity || competitor.engines?.perplexity;
+      const claudeRank = competitor.claude || competitor.engines?.claude;
+      const geminiRank = competitor.gemini || competitor.engines?.gemini;
+
+      csvData.push([
+        selectedKeyword,
+        `"${competitor.company.replace(/"/g, '""')}"`, // Escape quotes in CSV
+        avgRank ? avgRank.toFixed(1) : '--',
+        chatgptRank || '--',
+        perplexityRank || '--',
+        claudeRank || '--',
+        geminiRank || '--'
+      ]);
+    });
+
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `keyword-competitors-${selectedKeyword}-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // CSV export functionality for sources
+  const exportSourcesToCSV = () => {
+    if (!competitorAnalysis?.sources || !selectedKeyword) return;
+
+    // Extract domain from URL
+    const extractDomain = (url: string) => {
+      try {
+        return new URL(url).hostname.replace('www.', '');
+      } catch {
+        return url;
+      }
+    };
+
+    // Deduplicate sources by URL across all engines
+    const uniqueSources = new Map();
+    competitorAnalysis.sources.forEach((source: any) => {
+      if (source.url && !uniqueSources.has(source.url)) {
+        uniqueSources.set(source.url, {
+          url: source.url,
+          title: source.title || source.url,
+          domain: extractDomain(source.url),
+          engines: [source.engine],
+          lastScanned: source.lastScanned || source.timestamp
+        });
+      } else if (source.url && uniqueSources.has(source.url)) {
+        // Add engine to existing source if not already present
+        const existing = uniqueSources.get(source.url);
+        if (!existing.engines.includes(source.engine)) {
+          existing.engines.push(source.engine);
+        }
+      }
+    });
+
+    const csvData = [];
+    csvData.push(['Keyword', 'Citation', 'Domain', 'Citation URL', 'AI Platforms That Cited This', 'Scan Date']);
+
+    Array.from(uniqueSources.values()).forEach((source: any) => {
+      csvData.push([
+        selectedKeyword,
+        `"${source.title.replace(/"/g, '""')}"`, // Escape quotes in CSV
+        source.domain,
+        source.url,
+        `"${source.engines.join(', ')}"`, // Join engines as comma-separated string
+        source.lastScanned ? new Date(source.lastScanned).toLocaleDateString() : ''
+      ]);
+    });
+
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `keyword-sources-${selectedKeyword}-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -141,28 +264,40 @@ export default function KeywordCompetitorAnalysisDrawer() {
             <div className="flex flex-col min-h-0 h-full gap-3 sm:gap-4">
               {/* Top 20 Competitors Section (Top Half - 50%) */}
               <div className="flex flex-col min-h-0 flex-1">
-                <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2 mb-2">
-                  <Users className="h-3 w-3 sm:h-4 sm:w-4" />
-                  {(() => {
-                    // Deduplicate competitors by company name
-                    const uniqueCompetitors = new Map();
-                    competitorData.forEach((competitor: any) => {
-                      const companyName = competitor.company;
-                      if (!uniqueCompetitors.has(companyName)) {
-                        uniqueCompetitors.set(companyName, competitor);
-                      } else {
-                        // Merge data if duplicate found
-                        const existing = uniqueCompetitors.get(companyName);
-                        const avgRank1 = competitor.avgRanking || competitor.averageRank || 0;
-                        const avgRank2 = existing.avgRanking || existing.averageRank || 0;
-                        // Keep the better (lower) average ranking
-                        if (avgRank1 > 0 && (avgRank2 === 0 || avgRank1 < avgRank2)) {
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
+                    <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+                    {(() => {
+                      // Deduplicate competitors by company name
+                      const uniqueCompetitors = new Map();
+                      competitorData.forEach((competitor: any) => {
+                        const companyName = competitor.company;
+                        if (!uniqueCompetitors.has(companyName)) {
                           uniqueCompetitors.set(companyName, competitor);
+                        } else {
+                          // Merge data if duplicate found
+                          const existing = uniqueCompetitors.get(companyName);
+                          const avgRank1 = competitor.avgRanking || competitor.averageRank || 0;
+                          const avgRank2 = existing.avgRanking || existing.averageRank || 0;
+                          // Keep the better (lower) average ranking
+                          if (avgRank1 > 0 && (avgRank2 === 0 || avgRank1 < avgRank2)) {
+                            uniqueCompetitors.set(companyName, competitor);
+                          }
                         }
-                      }
-                    });
-                    return `Top ${uniqueCompetitors.size} competitors (excluding your project)`;
-                  })()} 
+                      });
+                      return `Top ${uniqueCompetitors.size} competitors (excluding your project)`;
+                    })()} 
+                  </div>
+                  
+                  <Button
+                    onClick={exportCompetitorsToCSV}
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-6 px-2"
+                  >
+                    <Download className="h-3 w-3 mr-1" />
+                    Export CSV
+                  </Button>
                 </div>
                 <div className="space-y-2 sm:space-y-3 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 flex-1">
                 {(() => {
@@ -278,18 +413,30 @@ export default function KeywordCompetitorAnalysisDrawer() {
               {/* Sources Data Section (Bottom Half - 50%) */}
               {competitorAnalysis?.sources && competitorAnalysis.sources.length > 0 && (
                 <div className="flex flex-col min-h-0 flex-1 space-y-2 pt-3 border-t">
-                  <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
-                    <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
-                    Data Sources ({(() => {
-                      // Deduplicate sources across all engines
-                      const uniqueSources = new Set();
-                      competitorAnalysis.sources.forEach((source: any) => {
-                        if (source.url) {
-                          uniqueSources.add(source.url);
-                        }
-                      });
-                      return uniqueSources.size;
-                    })()})
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
+                      <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
+                      Data Sources ({(() => {
+                        // Deduplicate sources across all engines
+                        const uniqueSources = new Set();
+                        competitorAnalysis.sources.forEach((source: any) => {
+                          if (source.url) {
+                            uniqueSources.add(source.url);
+                          }
+                        });
+                        return uniqueSources.size;
+                      })()})
+                    </div>
+                    
+                    <Button
+                      onClick={exportSourcesToCSV}
+                      variant="outline"
+                      size="sm"
+                      className="text-xs h-6 px-2"
+                    >
+                      <Download className="h-3 w-3 mr-1" />
+                      Export CSV
+                    </Button>
                   </div>
                   
                   <div className="grid grid-cols-1 gap-2 overflow-y-auto overflow-x-hidden pr-1 sm:pr-2 flex-1">
