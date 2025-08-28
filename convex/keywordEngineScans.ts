@@ -802,6 +802,84 @@ export const getMostCitedSourcesByEngine = query({
   },
 });
 
+// Get most cited sources by engine GLOBALLY (across all users)
+export const getGlobalMostCitedSourcesByEngine = query({
+  args: {
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { limit = 50 }) => {
+    // Get ALL completed engine scans from the entire database
+    const engineScans = await ctx.db
+      .query("keywordEngineScans")
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .collect();
+
+    // Helper function to extract root domain
+    const getRootDomain = (url: string): string => {
+      try {
+        const hostname = new URL(url).hostname.replace('www.', '');
+        return hostname;
+      } catch {
+        return url;
+      }
+    };
+
+    // Group sources by engine, then by domain
+    const engineData: Record<AIEngine, Map<string, { count: number; lastSeen: number; sampleTitle: string }>> = {
+      chatgpt: new Map(),
+      claude: new Map(),
+      gemini: new Map(),
+      perplexity: new Map(),
+    };
+
+    engineScans.forEach(scan => {
+      scan.sources.forEach(source => {
+        const domain = getRootDomain(source.url);
+        const engineMap = engineData[scan.engine];
+        
+        if (!engineMap.has(domain)) {
+          engineMap.set(domain, {
+            count: 0,
+            lastSeen: scan.createdAt,
+            sampleTitle: source.title,
+          });
+        }
+
+        const domainData = engineMap.get(domain)!;
+        domainData.count += 1;
+        domainData.lastSeen = Math.max(domainData.lastSeen, scan.createdAt);
+        // Keep the most recent title as sample
+        if (scan.createdAt >= domainData.lastSeen) {
+          domainData.sampleTitle = source.title;
+        }
+      });
+    });
+
+    // Convert to sorted arrays for each engine
+    const result: Record<AIEngine, Array<{ domain: string; count: number; lastSeen: number; sampleTitle: string }>> = {
+      chatgpt: [],
+      claude: [],
+      gemini: [],
+      perplexity: [],
+    };
+
+    Object.entries(engineData).forEach(([engine, domainMap]) => {
+      const engineKey = engine as AIEngine;
+      result[engineKey] = Array.from(domainMap.entries())
+        .map(([domain, data]) => ({
+          domain,
+          count: data.count,
+          lastSeen: data.lastSeen,
+          sampleTitle: data.sampleTitle,
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, limit);
+    });
+
+    return result;
+  },
+});
+
 // Internal query for getting engine results by scan run
 export const getEngineResultsByRunInternal = internalQuery({
   args: { scanRunId: v.id("projectScanRuns") },

@@ -78,9 +78,10 @@ export default function DashboardPage() {
     api.projectScanRuns.hasUserScanRuns,
     convexUser?._id ? { userId: convexUser._id } : "skip"
   );
+  // Use global data for cited sources - no user ID needed
   const citedSourcesByEngine = useQuery(
-    api.keywordEngineScans.getMostCitedSourcesByEngine,
-    convexUser?._id ? { userId: convexUser._id } : "skip"
+    api.keywordEngineScans.getGlobalMostCitedSourcesByEngine,
+    {} // No userId needed - fetches global data
   );
 
   // Redirect free users to billing page
@@ -208,7 +209,7 @@ export default function DashboardPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `data-sources-${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `global-data-sources-${new Date().toISOString().split('T')[0]}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -403,7 +404,7 @@ export default function DashboardPage() {
                     </div>
                     <CardTitle className="py-0  ext-lg sm:text-xl font-semibold text-foreground">Top Data Sources</CardTitle>
                     <CardDescription className="text-xs sm:text-sm text-muted-foreground">
-                      {citedSourcesByEngine && getEngineDisplayName(engines[currentEngineIndex])} citations
+                      {citedSourcesByEngine && getEngineDisplayName(engines[currentEngineIndex])} citations (global)
                     </CardDescription>
                   </div>
                   {citedSourcesByEngine && (
