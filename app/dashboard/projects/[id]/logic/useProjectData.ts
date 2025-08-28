@@ -11,47 +11,63 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
  * Single source of truth for all project-related data
  * Replaces: useAnalyticsData, useProjectStats, useRankingTrends, useProjectKeywordData
  */
-export function useProjectData(projectId: Id<"projects">) {
+export function useProjectData(projectId: Id<"projects">, isShareMode: boolean = false) {
   const user = useCurrentConvexUser();
 
-  // Core data queries
+  // Core data queries - use isShareMode to bypass user authentication
   const project = useQuery(
     api.projects.getProject,
-    user?._id ? { projectId, userId: user._id } : "skip"
+    isShareMode 
+      ? { projectId, isShareMode: true }
+      : user?._id 
+        ? { projectId, userId: user._id } 
+        : "skip"
   );
 
   const scanRuns = useQuery(
     api.projectScanRuns.getProjectScanRuns,
-    user?._id ? { projectId, userId: user._id } : "skip"
+    isShareMode
+      ? { projectId, isShareMode: true }
+      : user?._id 
+        ? { projectId, userId: user._id } 
+        : "skip"
   );
 
   const keywordsData = useQuery(
     api.projects.getProjectKeywords,
-    user?._id ? { projectId, userId: user._id } : "skip"
+    isShareMode
+      ? { projectId, isShareMode: true }
+      : user?._id 
+        ? { projectId, userId: user._id } 
+        : "skip"
   );
 
   const rankingDistribution = useQuery(
     api.projects.getProjectRankingDistribution,
-    user?._id ? { projectId, userId: user._id } : "skip"
+    isShareMode
+      ? { projectId, isShareMode: true }
+      : user?._id 
+        ? { projectId, userId: user._id } 
+        : "skip"
   );
 
   // Latest scan data queries  
   const latestScanRun = useQuery(
     api.keywordEngineScans.getConsolidatedKeywordResults,
-    user?._id ? { 
-      scanRunId: "latest", 
-      projectId: projectId, 
-      userId: user._id 
-    } : "skip"
+    isShareMode
+      ? { scanRunId: "latest", projectId: projectId, isShareMode: true }
+      : user?._id 
+        ? { scanRunId: "latest", projectId: projectId, userId: user._id } 
+        : "skip"
   );
   
   const previousScanRun = useQuery(
     api.keywordEngineScans.getConsolidatedKeywordResults,
-    user?._id ? { 
-      scanRunId: "previous", 
-      projectId: projectId, 
-      userId: user._id 
-    } : "skip"
+    isShareMode
+      ? { scanRunId: "previous", projectId: projectId, isShareMode: true }
+      : user?._id 
+        ? { scanRunId: "previous", projectId: projectId, userId: user._id } 
+        : "skip"
   );
 
   // Memoized calculations
@@ -231,14 +247,18 @@ export function useProjectData(projectId: Id<"projects">) {
  * Get historical chart data for a specific keyword
  * Simplified version of useRankingTrends for single keyword
  */
-export function useKeywordHistory(projectId: Id<"projects">, keyword: string, limit: number = 30) {
+export function useKeywordHistory(projectId: Id<"projects">, keyword: string, limit: number = 30, isShareMode: boolean = false) {
   const user = useCurrentConvexUser();
   
   const keywordHistory = useQuery(
     api.keywordEngineScans.getKeywordHistory,
-    user?._id && keyword && projectId
-      ? { keyword, projectId, userId: user._id, limit }
-      : "skip"
+    isShareMode
+      ? keyword && projectId
+        ? { keyword, projectId, isShareMode: true, limit }
+        : "skip"
+      : user?._id && keyword && projectId
+        ? { keyword, projectId, userId: user._id, limit }
+        : "skip"
   );
 
   return useMemo(() => {

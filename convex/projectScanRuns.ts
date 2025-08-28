@@ -214,13 +214,19 @@ export const getScanRunInternal = internalQuery({
 export const getProjectScanRuns = query({
   args: {
     projectId: v.id("projects"),
-    userId: v.id("users"),
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
   },
-  handler: async (ctx, { projectId, userId }): Promise<Doc<"projectScanRuns">[]> => {
-    // Verify project access
-    const project = await ctx.db.get(projectId);
-    if (!project || project.userId !== userId) {
-      throw new Error("Project not found or access denied");
+  handler: async (ctx, { projectId, userId, isShareMode }): Promise<Doc<"projectScanRuns">[]> => {
+    // If not in share mode, verify project access
+    if (!isShareMode) {
+      if (!userId) {
+        throw new Error("User ID required when not in share mode");
+      }
+      const project = await ctx.db.get(projectId);
+      if (!project || project.userId !== userId) {
+        throw new Error("Project not found or access denied");
+      }
     }
 
     return await ctx.db

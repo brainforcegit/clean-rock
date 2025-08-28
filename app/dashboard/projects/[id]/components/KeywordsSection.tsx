@@ -32,20 +32,24 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   // Get live project data directly for immediate keyword updates
   const project = useQuery(
     api.projects.getProject,
-    user?._id ? { projectId, userId: user._id } : "skip"
+    isShareMode 
+      ? { projectId, isShareMode: true }
+      : user?._id 
+        ? { projectId, userId: user._id } 
+        : "skip"
   );
   
-  // Get ranking data from consolidated hook
-  const { keywordDataWithRankings, lastScanDate, hasAnyEngineErrors } = useProjectData(projectId);
+  // Get ranking data from consolidated hook - pass isShareMode to bypass auth in share mode
+  const { keywordDataWithRankings, lastScanDate, hasAnyEngineErrors } = useProjectData(projectId, isShareMode);
   
   // Get latest scan run data to access raw rankings
   const latestScanData = useQuery(
     api.keywordEngineScans.getConsolidatedKeywordResults,
-    user?._id ? { 
-      scanRunId: "latest", 
-      projectId: projectId, 
-      userId: user._id 
-    } : "skip"
+    isShareMode
+      ? { scanRunId: "latest", projectId: projectId, isShareMode: true }
+      : user?._id 
+        ? { scanRunId: "latest", projectId: projectId, userId: user._id } 
+        : "skip"
   );
   
   // Still need the mutations from useProjectKeywords

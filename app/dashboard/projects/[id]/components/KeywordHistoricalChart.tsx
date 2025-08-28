@@ -16,6 +16,7 @@ import { useKeywordHistory, useProjectData } from "../logic/useProjectData";
 interface KeywordHistoricalChartProps {
   keyword: string;
   projectId?: string;
+  isShareMode?: boolean;
 }
 
 const chartConfig = {
@@ -37,7 +38,7 @@ const chartConfig = {
   },
 };
 
-export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHistoricalChartProps) {
+export default function KeywordHistoricalChart({ keyword, projectId, isShareMode = false }: KeywordHistoricalChartProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,20 +48,24 @@ export default function KeywordHistoricalChart({ keyword, projectId }: KeywordHi
   
   const actualProjectId = (projectId || params.id) as Id<"projects">;
   
-  // Fetch real historical data from Convex
+  // Fetch real historical data from Convex - support share mode
   const keywordHistory = useQuery(
     api.keywordEngineScans.getKeywordHistory,
-    user?._id && actualProjectId && keyword
-      ? { keyword, projectId: actualProjectId, userId: user._id, limit: 30 }
-      : "skip"
+    isShareMode
+      ? actualProjectId && keyword
+        ? { keyword, projectId: actualProjectId, isShareMode: true, limit: 30 }
+        : "skip"
+      : user?._id && actualProjectId && keyword
+        ? { keyword, projectId: actualProjectId, userId: user._id, limit: 30 }
+        : "skip"
   );
 
-  // Get all keyword data and find this specific keyword
-  const { keywordDataWithRankings: allKeywordData } = useProjectData(actualProjectId);
+  // Get all keyword data and find this specific keyword - pass share mode
+  const { keywordDataWithRankings: allKeywordData } = useProjectData(actualProjectId, isShareMode);
   const keywordMetrics = allKeywordData?.find(k => k.keyword === keyword);
   
-  // Use simple historical data system  
-  const historicalData = useKeywordHistory(actualProjectId, keyword);
+  // Use simple historical data system - pass share mode
+  const historicalData = useKeywordHistory(actualProjectId, keyword, 30, isShareMode);
   
   // Filter historical data for chart display
   const chartData = React.useMemo(() => {

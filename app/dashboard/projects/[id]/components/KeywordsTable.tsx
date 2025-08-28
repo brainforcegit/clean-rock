@@ -232,7 +232,7 @@ export default function KeywordsTable({
                           </TooltipContent>
                         </Tooltip>
                       )}
-                      <KeywordHistoricalChart keyword={item.keyword} />
+                      <KeywordHistoricalChart keyword={item.keyword} isShareMode={isShareMode} />
                     </div>
                   </TableCell>
                   

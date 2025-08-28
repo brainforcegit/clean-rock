@@ -74,9 +74,10 @@ export const getConsolidatedKeywordResults = query({
   args: {
     scanRunId: v.union(v.id("projectScanRuns"), v.literal("latest"), v.literal("previous")),
     projectId: v.optional(v.id("projects")), // Required when using "latest" or "previous"
-    userId: v.id("users"),
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
   },
-  handler: async (ctx, { scanRunId, projectId, userId }) => {
+  handler: async (ctx, { scanRunId, projectId, userId, isShareMode }) => {
     let actualScanRunId: Id<"projectScanRuns"> | null = null;
     
     if (typeof scanRunId === "string" && (scanRunId === "latest" || scanRunId === "previous")) {
@@ -105,10 +106,16 @@ export const getConsolidatedKeywordResults = query({
       actualScanRunId = scanRunId;
     }
     
-    // Verify access
+    // Verify access only if not in share mode
     const scanRun = await ctx.db.get(actualScanRunId);
-    if (!scanRun || scanRun.userId !== userId) {
-      throw new Error("Scan run not found or access denied");
+    if (!scanRun) {
+      throw new Error("Scan run not found");
+    }
+    
+    if (!isShareMode) {
+      if (!userId || scanRun.userId !== userId) {
+        throw new Error("Scan run access denied");
+      }
     }
 
     // Get all engine results for this scan run
@@ -191,14 +198,21 @@ export const getKeywordHistory = query({
   args: {
     keyword: v.string(),
     projectId: v.id("projects"),
-    userId: v.id("users"),
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
     limit: v.optional(v.number()),
   },
-  handler: async (ctx, { keyword, projectId, userId, limit = 30 }) => {
-    // Verify project access
+  handler: async (ctx, { keyword, projectId, userId, isShareMode, limit = 30 }) => {
+    // Verify project access only if not in share mode
     const project = await ctx.db.get(projectId);
-    if (!project || project.userId !== userId) {
-      throw new Error("Project not found or access denied");
+    if (!project) {
+      throw new Error("Project not found");
+    }
+    
+    if (!isShareMode) {
+      if (!userId || project.userId !== userId) {
+        throw new Error("Project access denied");
+      }
     }
 
     // Get all engine results for this keyword in this project

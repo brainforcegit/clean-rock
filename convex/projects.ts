@@ -21,12 +21,23 @@ export const getUserProjects = query({
 export const getProject = query({
   args: { 
     projectId: v.id("projects"),
-    userId: v.id("users") 
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
   },
-  handler: async (ctx, { projectId, userId }): Promise<Doc<"projects"> | null> => {
+  handler: async (ctx, { projectId, userId, isShareMode }): Promise<Doc<"projects"> | null> => {
     const project = await ctx.db.get(projectId);
     
-    if (!project || project.userId !== userId) {
+    if (!project) {
+      return null;
+    }
+    
+    // If share mode, skip user check
+    if (isShareMode) {
+      return project;
+    }
+    
+    // Otherwise require userId match
+    if (!userId || project.userId !== userId) {
       return null;
     }
     
@@ -180,13 +191,20 @@ export const deleteProject = mutation({
 export const getProjectKeywords = query({
   args: {
     projectId: v.id("projects"),
-    userId: v.id("users"),
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
   },
-  handler: async (ctx, { projectId, userId }) => {
-    // Verify project access
+  handler: async (ctx, { projectId, userId, isShareMode }) => {
+    // Verify project access only if not in share mode
     const project = await ctx.db.get(projectId);
-    if (!project || project.userId !== userId) {
-      throw new Error("Project not found or access denied");
+    if (!project) {
+      throw new Error("Project not found");
+    }
+    
+    if (!isShareMode) {
+      if (!userId || project.userId !== userId) {
+        throw new Error("Project access denied");
+      }
     }
 
     if (!project.keywords || project.keywords.length === 0) {
@@ -469,13 +487,20 @@ export const getKeywordHistory = query({
 export const getProjectRankingDistribution = query({
   args: {
     projectId: v.id("projects"),
-    userId: v.id("users"),
+    userId: v.optional(v.id("users")),
+    isShareMode: v.optional(v.boolean()),
   },
-  handler: async (ctx, { projectId, userId }) => {
-    // Verify project access
+  handler: async (ctx, { projectId, userId, isShareMode }) => {
+    // Verify project access only if not in share mode
     const project = await ctx.db.get(projectId);
-    if (!project || project.userId !== userId) {
-      throw new Error("Project not found or access denied");
+    if (!project) {
+      throw new Error("Project not found");
+    }
+    
+    if (!isShareMode) {
+      if (!userId || project.userId !== userId) {
+        throw new Error("Project access denied");
+      }
     }
 
     // Get latest completed scan run
