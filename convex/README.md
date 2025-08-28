@@ -94,6 +94,39 @@ All scan operations now use atomic patterns:
 - **Error recovery**: Failed scans can be properly updated to "completed"
 - **Idempotent updates**: Multiple calls won't cause inconsistent states
 
+## 🔒 Sensitive Action Logging
+
+We added structured, centralized audit logging to sensitive Convex functions. Logs include the acting user (Convex ID, Django ID, or email when available) and relevant metadata with automatic redaction of secrets.
+
+- Location: `convex/utils/logger.ts`
+- API: `logAudit`, `logInfo`, `logWarn`, `logError`
+- Redaction: Keys like `apiKey`, `token`, `authorization`, and long strings are redacted.
+
+Key instrumented events:
+- Credits: `credits.check`, `credits.deduct`, `credits.deduct.insufficient`, `scan.credits.*`
+- Subscription updates: `user.subscription.update`, `user.subscription.api_update`
+- User lifecycle: `user.create`, `user.create.skip_existing`, `user.reset_to_free`
+- Destructive ops: `user.flush.start`, `user.flush.projects_found`, `user.flush.deleting_project`, `user.flush.complete`
+- HTTP endpoints: `http.user.update_subscription.*`, `http.user.info.*`
+
+### Scan Lifecycle Logging
+- Creation: `scan.create` (one-time or recurring, keywords, nextRunAt)
+- Status changes: `scan.status.update`, `scan.status.update_internal`
+- Manual trigger: `scan.trigger.request`, `scan.trigger.scheduled`, `scan.trigger.error`
+- Internal trigger (cron): `scan.trigger.request_internal`, `scan.trigger.scheduled_internal`, `scan.trigger.error_internal`
+- Recurring cron: `cron.recurring_scans.due`, `cron.recurring_scans.trigger`, `cron.recurring_scans.triggered`, `cron.recurring_scans.error`, `cron.recurring_scans.complete`, `cron.recurring_scans.fatal`
+- Run processing: `scan.run.start`, `scan.credits_check.pass`, `scan.insufficient_credits`, `scan.run.tasks_scheduled`, `scan.run.testmode_populated`, `scan.run.completed`
+- Credit deduction on completion: `scan.credits.deduct`, `scan.credits.deduct_failed`, `scan.credits.skip_no_success`
+
+Usage tips:
+- Filter Convex logs for `[AUDIT]` and the event name.
+- Each event includes `user` info when available (Convex/Django/email) and relevant IDs (`scanId`, `scanRunId`, `projectId`).
+
+Notes:
+- No schema changes were made; logging is purely observational.
+- Redaction avoids secrets (api keys/tokens/passwords) but does NOT redact non-secret operational fields like `keywordCount` or `keywords` to aid debugging.
+- Logs are JSON payloads prefixed with `[AUDIT]` for easy filtering in Convex logs.
+
 ## 🗄️ Database Schema Architecture
 
 ### Core Tables Hierarchy

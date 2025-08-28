@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { projectScanRunsTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 import { CREDITS_PER_KEYWORD } from "./const";
+import { logAudit, logError, logInfo } from "./utils/logger";
 
 // DataForSEO API configuration
 const DATAFORSEO_CONFIG = {
@@ -292,6 +293,13 @@ export const processScanRun = internalAction({
         if (!parentScan) {
           throw new Error("Parent scan not found");
         }
+        logAudit("scan.run.start", { convexUserId: scanRun.userId }, {
+          scanRunId,
+          projectId: scanRun.projectId,
+          projectScanId: scanRun.projectScanId,
+          testMode: project.testMode,
+          keywordCount: parentScan.keywords.length,
+        });
         
         const creditsNeeded = parentScan.keywords.length * CREDITS_PER_KEYWORD;
         const creditsCheck = await ctx.runQuery(internal.users.checkUserCredits, {
@@ -317,9 +325,21 @@ export const processScanRun = internalAction({
             status: "failed",
           });
 
-          console.log(`Scan ${scanRunId} failed due to insufficient credits: ${errorMessage}`);
+          logAudit("scan.insufficient_credits", { convexUserId: scanRun.userId }, {
+            scanRunId,
+            projectId: scanRun.projectId,
+            needed: creditsNeeded,
+            available: creditsCheck.availableCredits || 0,
+            keywordsRequested: parentScan.keywords.length,
+          });
           return; // Exit gracefully instead of throwing
         }
+        logInfo("scan.credits_check.pass", { convexUserId: scanRun.userId }, {
+          scanRunId,
+          projectId: scanRun.projectId,
+          needed: creditsNeeded,
+          available: creditsCheck.availableCredits || 0,
+        });
       }
 
       // Initialize scan run as running
@@ -376,9 +396,9 @@ export const processScanRun = internalAction({
       }
 
       if (project.testMode) {
-        console.log(`Test mode: Populated sample data for scan run ${scanRunId}`);
+        logInfo("scan.run.testmode_populated", undefined, { scanRunId });
       } else {
-        console.log(`Scheduled ${totalOperations} keyword-engine processing tasks for scan run ${scanRunId}`);
+        logInfo("scan.run.tasks_scheduled", undefined, { scanRunId, totalOperations });
       }
 
     } catch (error) {
@@ -579,7 +599,7 @@ export const checkScanRunCompletion = internalMutation({
 
     // Check if complete
     if (completedCount >= totalOperations) {
-      console.log(`Scan run ${scanRunId} completed with ${completedCount}/${totalOperations} operations`);
+      logInfo("scan.run.completed", undefined, { scanRunId, completedCount, totalOperations });
       
       // Mark as completed - ATOMIC OPERATION
       await ctx.db.patch(scanRunId, {
@@ -609,7 +629,7 @@ export const checkScanRunCompletion = internalMutation({
           const successfulCount = successfulKeywords.size;
           if (successfulCount <= 0) {
             // Nothing succeeded, don't deduct any credits
-            console.log(`No successful keywords for run ${scanRunId}; skipping credit deduction.`);
+            logInfo("scan.credits.skip_no_success", { convexUserId: scanRun.userId }, { scanRunId });
           } else {
             const creditsToDeduct = successfulCount * CREDITS_PER_KEYWORD;
             
@@ -617,10 +637,15 @@ export const checkScanRunCompletion = internalMutation({
               userId: scanRun.userId,
               creditsToDeduct,
             });
-            console.log(`Deducted ${creditsToDeduct} credits from user ${scanRun.userId} for completed scan ${scanRunId} (${successfulCount} successful keywords × ${CREDITS_PER_KEYWORD} credits)`);
+            logAudit("scan.credits.deduct", { convexUserId: scanRun.userId }, {
+              scanRunId,
+              creditsToDeduct,
+              successfulKeywords: successfulCount,
+              creditsPerKeyword: CREDITS_PER_KEYWORD,
+            });
           }
         } catch (creditError) {
-          console.error(`Failed to deduct credits for scan ${scanRunId}:`, creditError);
+          logError("scan.credits.deduct_failed", { convexUserId: scanRun.userId }, { scanRunId, error: creditError instanceof Error ? creditError.message : String(creditError) });
           // Don't fail the scan completion if credit deduction fails
         }
       }

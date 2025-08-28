@@ -28,6 +28,7 @@ import type * as resetSpecificUser from "../resetSpecificUser.js";
 import type * as resetUser from "../resetUser.js";
 import type * as userApi from "../userApi.js";
 import type * as users from "../users.js";
+import type * as utils_logger from "../utils/logger.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   resetUser: typeof resetUser;
   userApi: typeof userApi;
   users: typeof users;
+  "utils/logger": typeof utils_logger;
 }>;
 export declare const api: FilterApi<
   typeof fullApi,

@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+
+// Crisp global type declaration
+declare global {
+  interface Window {
+    $crisp: any[];
+  }
+}
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -39,6 +46,7 @@ import { Card, CardContent, CardHeader, CardDescription, CardFooter, CardTitle }
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
+import CustomYouTubeModal from "./components/CustomYouTubeModal";
 
 export default function DashboardPage() {
   const { isLoading: isAuthLoading } = useAuth();
@@ -90,6 +98,7 @@ export default function DashboardPage() {
   ]);
 
   const [showChecklist, setShowChecklist] = useState(true);
+  const [showVideoModal, setShowVideoModal] = useState(false);
 
   // Carousel state for sources
   const engines = ['chatgpt', 'perplexity', 'claude', 'gemini'] as const;
@@ -502,30 +511,38 @@ export default function DashboardPage() {
                   variant="outline"
                   size="sm"
                   className="inline-flex items-center gap-1.5"
-                  asChild
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && window.$crisp) {
+                      window.$crisp.push(['do', 'chat:open']);
+                    }
+                  }}
                 >
-                  <Link href="mailto:support@trackings.ai">
-                    <MessageSquareText className="h-3.5 w-3.5" />
-                    Contact Support
-                  </Link>
+                  <MessageSquareText className="h-3.5 w-3.5" />
+                  Contact Support
                 </Button>
 
                 <Button
                   variant="outline"
                   size="sm"
                   className="inline-flex items-center gap-1.5"
-                  asChild
+                  onClick={() => setShowVideoModal(true)}
                 >
-                  <Link href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">
-                    <PlayCircle className="h-3.5 w-3.5" />
-                    Watch Intro Video
-                  </Link>
+                  <PlayCircle className="h-3.5 w-3.5" />
+                  Watch Intro Video
                 </Button>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {/* YouTube Video Modal */}
+      <CustomYouTubeModal
+        isOpen={showVideoModal}
+        onClose={() => setShowVideoModal(false)}
+        videoUrl="https://www.youtube.com/watch?v=Yv4_SC8h7MI&list=TLGG1ZbgmqG8l-4yODA4MjAyNQ"
+        title="trackings.ai Intro Video"
+      />
     </div>
   );
 }

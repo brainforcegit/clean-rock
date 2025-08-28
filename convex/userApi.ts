@@ -1,6 +1,7 @@
 import { httpAction } from "./_generated/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
+import { logAudit, logError, logInfo } from "./utils/logger";
 
 // Helper function to validate update subscription input
 const validateUpdateSubscriptionInput = (input: any) => {
@@ -143,6 +144,12 @@ export const updateUserSubscription = httpAction(async (ctx, request) => {
 
     const { djangoUserId, currentCycleCreditsAvailable, subscriptionTier, subscriptionInterval, subscriptionStatus } = validation.data;
 
+    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || undefined;
+    logAudit("http.user.update_subscription.request", { djangoUserId }, {
+      ip,
+      body: { currentCycleCreditsAvailable, subscriptionTier, subscriptionInterval, subscriptionStatus },
+    });
+
     // Additional business logic validation
     if (currentCycleCreditsAvailable !== undefined && currentCycleCreditsAvailable < 0) {
       return formatErrorResponse("Credits cannot be negative");
@@ -157,12 +164,18 @@ export const updateUserSubscription = httpAction(async (ctx, request) => {
       subscriptionStatus,
     });
 
+    logAudit("http.user.update_subscription.success", { djangoUserId }, { updatedUserId: (result as any)?._id });
     return formatSuccessResponse(
       { user: result }, 
       "User subscription updated successfully"
     );
 
   } catch (error) {
+    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || undefined;
+    logError("http.user.update_subscription.error", undefined, {
+      ip,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
     if (error instanceof Error && error.message === "User not found") {
       return formatErrorResponse("User not found", 404);
     }
@@ -256,14 +269,18 @@ export const getUserInfo = httpAction(async (ctx, request) => {
     }
 
     // Call the internal query to get user info
+    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || undefined;
+    logInfo("http.user.info.request", { djangoUserId: djangoUserId.trim() || undefined }, { ip });
     const user = await ctx.runQuery(api.users.getUserByDjangoId, {
       djangoUserId: djangoUserId.trim(),
     });
 
     if (!user) {
+      logInfo("http.user.info.not_found", { djangoUserId: djangoUserId.trim() || undefined }, { ip });
       return formatErrorResponse("User not found", 404);
     }
 
+    logInfo("http.user.info.success", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, { ip });
     return formatSuccessResponse({
       user: {
         djangoUserId: user.djangoUserId,

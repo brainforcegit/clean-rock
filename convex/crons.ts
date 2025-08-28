@@ -1,6 +1,7 @@
 import { cronJobs } from "convex/server";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { logAudit, logError, logInfo } from "./utils/logger";
 
 const crons = cronJobs();
 
@@ -38,27 +39,25 @@ export const processRecurringScansAction = internalAction({
       const dueScans = await ctx.runQuery(internal.projectScans.getDueRecurringScansInternal, { 
         currentTime 
       });
-
-      console.log(`Found ${dueScans.length} recurring scans due for execution`);
+      logInfo("cron.recurring_scans.due", undefined, { count: dueScans.length, currentTime });
 
       // Process each due scan
       for (const scan of dueScans) {
         try {
-          console.log(`Processing recurring scan ${scan._id} for project ${scan.projectId}`);
+          logAudit("cron.recurring_scans.trigger", { convexUserId: scan.userId }, { scanId: scan._id, projectId: scan.projectId });
           
           // Trigger the scan run
           await ctx.runAction(internal.projectScans.triggerScanRunInternal, {
             scanId: scan._id,
           });
-          
-          console.log(`Successfully triggered recurring scan ${scan._id}`);
+          logInfo("cron.recurring_scans.triggered", { convexUserId: scan.userId }, { scanId: scan._id });
           
           // Add a small delay between scan triggers to avoid overwhelming the system
           await new Promise(resolve => setTimeout(resolve, 1000));
           
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "Unknown error";
-          console.error(`Error processing recurring scan ${scan._id}:`, errorMessage);
+          logError("cron.recurring_scans.error", { convexUserId: scan.userId }, { scanId: scan._id, error: errorMessage });
           
           // Mark scan as failed
           await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
@@ -68,11 +67,11 @@ export const processRecurringScansAction = internalAction({
         }
       }
       
-      console.log(`Completed processing ${dueScans.length} recurring scans`);
+      logInfo("cron.recurring_scans.complete", undefined, { count: dueScans.length });
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      console.error("Error in processRecurringScans cron job:", errorMessage);
+      logError("cron.recurring_scans.fatal", undefined, { error: errorMessage });
     }
   },
 });
@@ -82,7 +81,7 @@ export const cleanupStaleScansAction = internalAction({
   args: {},
   handler: async (ctx) => {
     try {
-      console.log("Starting cleanup of stale scan runs...");
+      logInfo("cron.cleanup.start");
       
       // For now, we'll skip the cleanup as it requires dedicated query functions
       // In the future, this would clean up:
@@ -90,12 +89,12 @@ export const cleanupStaleScansAction = internalAction({
       // 2. Archive old completed scan runs
       // 3. Clean up orphaned keyword scan results
       
-      console.log("Stale scan cleanup would run here - skipping for now");
-      console.log("Completed stale scan cleanup process");
+      logInfo("cron.cleanup.skipped");
+      logInfo("cron.cleanup.complete");
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      console.error("Error in cleanupStaleScans cron job:", errorMessage);
+      logError("cron.cleanup.error", undefined, { error: errorMessage });
     }
   },
 });
@@ -105,7 +104,7 @@ export const generateDailyStatsAction = internalAction({
   args: {},
   handler: async (ctx) => {
     try {
-      console.log("Starting daily statistics generation...");
+      logInfo("cron.daily_stats.start");
       
       // For now, we'll skip stats generation as it requires dedicated query functions
       // In the future, this would generate:
@@ -114,11 +113,11 @@ export const generateDailyStatsAction = internalAction({
       // 3. Cost tracking statistics
       // 4. Performance metrics
       
-      console.log("Daily stats generation would run here - skipping for now");
+      logInfo("cron.daily_stats.skipped");
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      console.error("Error in generateDailyStats cron job:", errorMessage);
+      logError("cron.daily_stats.error", undefined, { error: errorMessage });
     }
   },
 });

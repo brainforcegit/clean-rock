@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query, action, internalMutation, internalQuery, internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { projectScanTableFields } from "./schema";
+import { logAudit, logError } from "./utils/logger";
 import type { Doc, Id } from "./_generated/dataModel";
 
 // Create a new project scan configuration
@@ -32,6 +33,16 @@ export const createProjectScan = mutation({
       testMode: args.testMode,
       createdAt: currentTime,
       nextRunAt,
+    });
+
+    logAudit("scan.create", { convexUserId: args.userId }, {
+      scanId,
+      projectId: args.projectId,
+      type: args.type,
+      recurringInterval: args.recurringInterval,
+      nextRunAt,
+      keywordCount: args.keywords.length,
+      testMode: args.testMode,
     });
 
     return scanId;
@@ -114,6 +125,7 @@ export const updateScanStatus = mutation({
       ...(lastRunCompletedAt !== undefined && { lastRunCompletedAt }),
       ...(nextRunAt !== undefined && { nextRunAt }),
     });
+    logAudit("scan.status.update", undefined, { scanId, status, lastRunCompletedAt, nextRunAt });
   },
 });
 
@@ -131,6 +143,7 @@ export const updateScanStatusInternal = internalMutation({
       ...(lastRunCompletedAt !== undefined && { lastRunCompletedAt }),
       ...(nextRunAt !== undefined && { nextRunAt }),
     });
+    logAudit("scan.status.update_internal", undefined, { scanId, status, lastRunCompletedAt, nextRunAt });
   },
 });
 
@@ -141,6 +154,7 @@ export const triggerScanRun = action({
   },
   handler: async (ctx, { scanId }): Promise<{ success: boolean; scanRunId?: Id<"projectScanRuns"> }> => {
     try {
+      logAudit("scan.trigger.request", undefined, { scanId });
       // Get scan details first to get userId
       const scan: Doc<"projectScans"> | null = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
         scanId,
@@ -176,9 +190,10 @@ export const triggerScanRun = action({
       await ctx.scheduler.runAfter(0, internal.projectScanRuns.processScanRun, {
         scanRunId,
       });
-
+      logAudit("scan.trigger.scheduled", { convexUserId: scan.userId }, { scanId, scanRunId, type: scan.type });
       return { success: true, scanRunId };
     } catch (error) {
+      logError("scan.trigger.error", undefined, { scanId, error: error instanceof Error ? error.message : String(error) });
       // Update scan to failed status
       await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
         scanId,
@@ -197,6 +212,7 @@ export const triggerScanRunInternal = internalAction({
   },
   handler: async (ctx, { scanId }): Promise<{ success: boolean; scanRunId?: Id<"projectScanRuns"> }> => {
     try {
+      logAudit("scan.trigger.request_internal", undefined, { scanId });
       // Get scan details first to get userId
       const scan: Doc<"projectScans"> | null = await ctx.runQuery(internal.projectScans.getProjectScanInternal, {
         scanId,
@@ -224,9 +240,10 @@ export const triggerScanRunInternal = internalAction({
       await ctx.scheduler.runAfter(0, internal.projectScanRuns.processScanRun, {
         scanRunId,
       });
-
+      logAudit("scan.trigger.scheduled_internal", { convexUserId: scan.userId }, { scanId, scanRunId, type: scan.type });
       return { success: true, scanRunId };
     } catch (error) {
+      logError("scan.trigger.error_internal", undefined, { scanId, error: error instanceof Error ? error.message : String(error) });
       // Update scan to failed status
       await ctx.runMutation(internal.projectScans.updateScanStatusInternal, {
         scanId,

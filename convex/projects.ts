@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query, internalQuery, internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { projectsTableFields } from "./schema";
+import { logAudit, logInfo } from "./utils/logger";
 import type { Doc, Id } from "./_generated/dataModel";
 
 // Get all projects for a user
@@ -870,7 +871,7 @@ export const flushAllUserData = mutation({
       throw new Error("Invalid confirmation email - data flush aborted");
     }
 
-    console.log("🚨 DANGER: Starting complete user data flush for user:", userId);
+    logAudit("user.flush.start", { convexUserId: userId });
     let totalDeleted = 0;
 
     // 1. Get all projects for this user
@@ -879,11 +880,11 @@ export const flushAllUserData = mutation({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
-    console.log(`Found ${projects.length} projects to delete`);
+    logInfo("user.flush.projects_found", { convexUserId: userId }, { count: projects.length });
 
     // 2. For each project, cascade delete everything
     for (const project of projects) {
-      console.log(`Deleting project: ${project.name}`);
+      logInfo("user.flush.deleting_project", { convexUserId: userId }, { projectId: project._id, name: project.name });
 
       // Get all scans for this project
       const scans = await ctx.db
@@ -960,8 +961,7 @@ export const flushAllUserData = mutation({
       totalDeleted++;
     }
 
-    console.log(`🗑️  FLUSH COMPLETE: Deleted ${totalDeleted} records total`);
-    console.log(`✅ User ${userId} database is now completely clean`);
+    logAudit("user.flush.complete", { convexUserId: userId }, { totalDeleted });
 
     return { 
       success: true, 

@@ -1,6 +1,7 @@
 import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { usersTableFields } from "./schema";
+import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
 
 // Query user by email
 export const findByEmail = query({
@@ -47,6 +48,7 @@ export const createUserFromDjango = mutation({
 
     if (existingUser) {
       // User already exists, return existing ID
+      logInfo("user.create.skip_existing", { convexUserId: existingUser._id, djangoUserId: existingUser.djangoUserId, email: existingUser.email });
       return existingUser._id;
     }
 
@@ -63,6 +65,13 @@ export const createUserFromDjango = mutation({
       lifetimeCreditsUsed: 0,
       createdAt: now,
       updatedAt: now,
+    });
+    logAudit("user.create", { convexUserId: userId, djangoUserId: args.djangoUserId, email: args.email }, {
+      defaults: {
+        subscriptionTier: "free",
+        subscriptionInterval: "annual",
+        subscriptionStatus: "active",
+      },
     });
     
     return userId;
@@ -84,6 +93,7 @@ export const updateUserSubscriptionTier = mutation({
       .first();
 
     if (!user) {
+      logError("user.subscription.update.not_found", { djangoUserId: args.djangoUserId });
       throw new Error("User not found");
     }
 
@@ -108,6 +118,11 @@ export const updateUserSubscriptionTier = mutation({
       currentCycleCreditsConsumed: 0, // Reset consumed credits
       updatedAt: now,
     });
+    logAudit("user.subscription.update", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+      newTier: args.subscriptionTier,
+      subscriptionInterval: args.subscriptionInterval,
+      creditsForTier,
+    });
     
     return { success: true, newTier: args.subscriptionTier };
   },
@@ -122,11 +137,16 @@ export const checkUserCredits = internalQuery({
   handler: async (ctx, { userId, creditsNeeded }) => {
     const user = await ctx.db.get(userId);
     if (!user) {
+      logError("credits.check.user_not_found", { convexUserId: userId });
       return { hasCredits: false, error: "User not found" };
     }
 
     const availableCredits = user.currentCycleCreditsAvailable;
-    
+    logInfo("credits.check", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+      availableCredits,
+      creditsNeeded,
+      hasCredits: availableCredits >= creditsNeeded,
+    });
     return {
       hasCredits: availableCredits >= creditsNeeded,
       availableCredits,
@@ -144,10 +164,15 @@ export const deductUserCredits = internalMutation({
   handler: async (ctx, { userId, creditsToDeduct }) => {
     const user = await ctx.db.get(userId);
     if (!user) {
+      logError("credits.deduct.user_not_found", { convexUserId: userId });
       throw new Error("User not found");
     }
 
     if (user.currentCycleCreditsAvailable < creditsToDeduct) {
+      logWarn("credits.deduct.insufficient", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+        available: user.currentCycleCreditsAvailable,
+        requested: creditsToDeduct,
+      });
       throw new Error("Insufficient credits");
     }
 
@@ -157,6 +182,10 @@ export const deductUserCredits = internalMutation({
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + creditsToDeduct,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + creditsToDeduct,
       updatedAt: now,
+    });
+    logAudit("credits.deduct", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+      creditsDeducted: creditsToDeduct,
+      remaining: user.currentCycleCreditsAvailable - creditsToDeduct,
     });
 
     return {
@@ -184,6 +213,7 @@ export const updateUserSubscription = mutation({
       .first();
 
     if (!user) {
+      logError("user.subscription.api_update.not_found", { djangoUserId: args.djangoUserId });
       throw new Error("User not found");
     }
 
@@ -206,6 +236,7 @@ export const updateUserSubscription = mutation({
     }
 
     await ctx.db.patch(user._id, updateFields);
+    logAudit("user.subscription.api_update", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, updateFields);
     
     // Return updated user
     return await ctx.db.get(user._id);

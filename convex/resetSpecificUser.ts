@@ -1,4 +1,5 @@
 import { mutation } from "./_generated/server";
+import { logAudit } from "./utils/logger";
 
 export const resetUserById = mutation({
   args: {},
@@ -19,6 +20,13 @@ export const resetUserById = mutation({
       subscriptionTier: "free",
       subscriptionStatus: "cancelled",
       updatedAt: Date.now(),
+    });
+    logAudit("user.reset_to_free", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+      previous: {
+        subscriptionTier: user.subscriptionTier,
+        subscriptionStatus: user.subscriptionStatus,
+        currentCycleCreditsAvailable: user.currentCycleCreditsAvailable,
+      },
     });
     
     return { 
