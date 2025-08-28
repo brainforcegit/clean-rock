@@ -730,11 +730,21 @@ export const getMostCitedSourcesByEngine = query({
   },
   handler: async (ctx, { userId, limit = 50 }) => {
     // Get all completed engine scans for the user
-    const engineScans = await ctx.db
+    const allEngineScans = await ctx.db
       .query("keywordEngineScans")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .filter((q) => q.eq(q.field("status"), "completed"))
       .collect();
+    
+    // Filter out test mode projects
+    const engineScans = [];
+    for (const scan of allEngineScans) {
+      const project = await ctx.db.get(scan.projectId);
+      // Only include scans from non-test mode projects
+      if (project && !project.testMode) {
+        engineScans.push(scan);
+      }
+    }
 
     // Helper function to extract root domain
     const getRootDomain = (url: string): string => {
@@ -802,17 +812,27 @@ export const getMostCitedSourcesByEngine = query({
   },
 });
 
-// Get most cited sources by engine GLOBALLY (across all users)
+// Get most cited sources by engine GLOBALLY (across all users, excluding test mode)
 export const getGlobalMostCitedSourcesByEngine = query({
   args: {
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { limit = 50 }) => {
     // Get ALL completed engine scans from the entire database
-    const engineScans = await ctx.db
+    const allEngineScans = await ctx.db
       .query("keywordEngineScans")
       .filter((q) => q.eq(q.field("status"), "completed"))
       .collect();
+    
+    // Filter out test mode projects
+    const engineScans = [];
+    for (const scan of allEngineScans) {
+      const project = await ctx.db.get(scan.projectId);
+      // Only include scans from non-test mode projects
+      if (project && !project.testMode) {
+        engineScans.push(scan);
+      }
+    }
 
     // Helper function to extract root domain
     const getRootDomain = (url: string): string => {
