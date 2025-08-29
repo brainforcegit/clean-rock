@@ -729,6 +729,19 @@ export const getMostCitedSourcesByEngine = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { userId, limit = 50 }) => {
+    // First, get all non-test mode projects for this user
+    const userNonTestProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .filter((q) => q.or(
+        q.eq(q.field("testMode"), false),
+        q.eq(q.field("testMode"), undefined)
+      ))
+      .collect();
+    
+    // Create a Set of valid project IDs for O(1) lookup
+    const validProjectIds = new Set(userNonTestProjects.map(p => p._id));
+    
     // Get all completed engine scans for the user
     const allEngineScans = await ctx.db
       .query("keywordEngineScans")
@@ -736,15 +749,10 @@ export const getMostCitedSourcesByEngine = query({
       .filter((q) => q.eq(q.field("status"), "completed"))
       .collect();
     
-    // Filter out test mode projects
-    const engineScans = [];
-    for (const scan of allEngineScans) {
-      const project = await ctx.db.get(scan.projectId);
-      // Only include scans from non-test mode projects
-      if (project && !project.testMode) {
-        engineScans.push(scan);
-      }
-    }
+    // Filter scans to only include those from non-test projects
+    const engineScans = allEngineScans.filter(scan => 
+      validProjectIds.has(scan.projectId)
+    );
 
     // Helper function to extract root domain
     const getRootDomain = (url: string): string => {
@@ -818,21 +826,28 @@ export const getGlobalMostCitedSourcesByEngine = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { limit = 50 }) => {
+    // First, get all non-test mode projects
+    const nonTestProjects = await ctx.db
+      .query("projects")
+      .filter((q) => q.or(
+        q.eq(q.field("testMode"), false),
+        q.eq(q.field("testMode"), undefined)
+      ))
+      .collect();
+    
+    // Create a Set of valid project IDs for O(1) lookup
+    const validProjectIds = new Set(nonTestProjects.map(p => p._id));
+    
     // Get ALL completed engine scans from the entire database
     const allEngineScans = await ctx.db
       .query("keywordEngineScans")
       .filter((q) => q.eq(q.field("status"), "completed"))
       .collect();
     
-    // Filter out test mode projects
-    const engineScans = [];
-    for (const scan of allEngineScans) {
-      const project = await ctx.db.get(scan.projectId);
-      // Only include scans from non-test mode projects
-      if (project && !project.testMode) {
-        engineScans.push(scan);
-      }
-    }
+    // Filter scans to only include those from non-test projects
+    const engineScans = allEngineScans.filter(scan => 
+      validProjectIds.has(scan.projectId)
+    );
 
     // Helper function to extract root domain
     const getRootDomain = (url: string): string => {
