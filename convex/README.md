@@ -299,7 +299,7 @@ export const keywordScansTableField = {
 processScanRun(scanRunId) {
   // 1. Initialize scan as "running"
   // 2. Get project context and keywords  
-  // 3. Schedule 32 async operations (8 keywords × 4 engines)
+  // 3. Schedule 40 async operations (8 keywords × 5 engines)
   // 4. Staggered execution with rate limiting
 }
 ```
@@ -402,7 +402,7 @@ scheduled → running → completed → scheduled
 ## 📊 Performance & Scalability
 
 ### Concurrent Processing
-- **32 Simultaneous Operations**: 8 keywords × 4 engines
+- **40 Simultaneous Operations**: 8 keywords × 5 engines
 - **Staggered Execution**: Prevents API rate limit violations
 - **Async Architecture**: Non-blocking scan processing
 - **Progress Tracking**: Real-time updates with atomic completion

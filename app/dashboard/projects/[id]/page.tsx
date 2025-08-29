@@ -129,49 +129,29 @@ export default function ProjectDetailPage() {
           isOverviewMode={false}
         />
         
-        {/* 2-Column Layout: Compact Scans List (left) + Stats Overview (right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Compact Scans List (2/3 width) */}
-          <div className="lg:col-span-2">
-            {scans && scanRuns ? (
-              scans.length === 0 ? (
-                <ScansPreview projectId={projectId} />
-              ) : (
-                <CompactScansList 
-                  scans={scans}
-                  scanRuns={scanRuns}
-                  projectId={projectId}
-                />
-              )
+        {/* Scans List */}
+        <div>
+          {scans && scanRuns ? (
+            scans.length === 0 ? (
+              <ScansPreview projectId={projectId} />
             ) : (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="animate-pulse space-y-3">
-                    <div className="h-4 bg-muted rounded w-1/3"></div>
-                    <div className="h-3 bg-muted rounded w-1/2"></div>
-                    <div className="h-3 bg-muted rounded w-2/3"></div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-          
-          {/* Right Column: Stats Overview Cards (1/3 width) */}
-          <div className="lg:col-span-1">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3">
-                <Card className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-muted-foreground font-normal uppercase tracking-normal">Keywords</p>
-                      <p className="text-lg font-normal">{project.keywords.length}</p>
-                    </div>
-                    <Hash className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </Card>
-              </div>
-            </div>
-          </div>
+              <CompactScansList 
+                scans={scans}
+                scanRuns={scanRuns}
+                projectId={projectId}
+              />
+            )
+          ) : (
+            <Card>
+              <CardContent className="p-6">
+                <div className="animate-pulse space-y-3">
+                  <div className="h-4 bg-muted rounded w-1/3"></div>
+                  <div className="h-3 bg-muted rounded w-1/2"></div>
+                  <div className="h-3 bg-muted rounded w-2/3"></div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
       

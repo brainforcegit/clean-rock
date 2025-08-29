@@ -671,7 +671,7 @@ export const seedTestModeProjectData = internalAction({
       "Semrush", "Moz", "SEMrush", "SpyFu", "Screaming Frog" // SEO competitors
     ];
 
-    const engines: ("chatgpt" | "claude" | "gemini" | "perplexity")[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    const engines: ("chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview")[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
 
     console.log(`Seeding test data for project ${projectName} with ${keywords.length} keywords across ${scanDates.length} historical dates`);
 
@@ -833,7 +833,7 @@ export const createTestModeKeywordEngineScan = internalMutation({
     projectScanId: v.id("projectScans"),
     projectScanRunId: v.id("projectScanRuns"),
     keyword: v.string(),
-    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity")),
+    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity"), v.literal("google_ai_overview")),
     rankings: v.array(v.string()),
     projectRank: v.optional(v.number()),
     sources: v.array(v.object({

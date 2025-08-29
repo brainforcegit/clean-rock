@@ -182,7 +182,7 @@ export const getConsolidatedKeywordResults = query({
       const ranks: number[] = [];
       
       // Process engines in consistent alphabetical order
-      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
       
       for (const engine of engineOrder) {
         const engineData = keywordData.engines[engine];
@@ -228,7 +228,7 @@ export const getKeywordHistory = query({
       .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
       .filter((q) => q.eq(q.field("status"), "completed"))
       .order("desc")
-      .take(limit * 4); // 4 engines per scan run
+      .take(limit * 5); // 5 engines per scan run
 
     // Group by scan run
     const scanRunMap = new Map<string, {
@@ -348,7 +348,7 @@ export const getProjectKeywordResults = query({
       const ranks: number[] = [];
       
       // Process engines in consistent alphabetical order
-      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
       
       for (const engine of engineOrder) {
         const engineData = keywordData.engines[engine];
@@ -407,7 +407,7 @@ export const getKeywordCompetitorAnalysis = query({
         latestByEngine.set(res.engine as AIEngine, res);
       }
     }
-    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
     const latestEngineResults = engines
       .map((e) => latestByEngine.get(e))
       .filter((r): r is Doc<"keywordEngineScans"> => Boolean(r));

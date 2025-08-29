@@ -102,7 +102,7 @@ export default function DashboardPage() {
   const [showVideoModal, setShowVideoModal] = useState(false);
 
   // Carousel state for sources
-  const engines = ['chatgpt', 'perplexity', 'claude', 'gemini'] as const;
+  const engines = ['chatgpt', 'perplexity', 'claude', 'gemini', 'google_ai_overview'] as const;
   const [currentEngineIndex, setCurrentEngineIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -158,6 +158,7 @@ export default function DashboardPage() {
       perplexity: 'Perplexity',
       claude: 'Claude',
       gemini: 'Gemini',
+      google_ai_overview: 'Google AI Overview',
     };
     return names[engine] || engine;
   };
@@ -169,6 +170,7 @@ export default function DashboardPage() {
       perplexity: 'bg-primary/80',
       claude: 'bg-secondary/60',
       gemini: 'bg-secondary/70',
+      google_ai_overview: 'bg-blue-500/70', // Google's signature blue
     };
     return colors[engine] || 'bg-gray-500';
   };
@@ -180,6 +182,7 @@ export default function DashboardPage() {
       perplexity: '/perplexity.png',
       claude: '/1.png',
       gemini: '/2.png',
+      google_ai_overview: '/2.png', // Using Gemini icon as placeholder for now (Google product)
     };
     return icons[engine] || '/3.png';
   };

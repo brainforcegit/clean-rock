@@ -257,7 +257,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                 </div>
               )}
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
               {!isOverviewMode && !isShareMode && (
                 <>
                   <Button 
