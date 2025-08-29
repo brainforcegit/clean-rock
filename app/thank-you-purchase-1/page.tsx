@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "../components/ui/button";
@@ -9,9 +9,16 @@ import { Card, CardContent } from "../components/ui/card";
 import { CheckIcon, Plus, GraduationCap, Quote } from "lucide-react";
 import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
 import { Sidebar } from "../dashboard/components/Sidebar";
+import confetti from "canvas-confetti";
 
 export default function ThankYouPurchasePage() {
   const convexUser = useCurrentConvexUser();
+
+  useEffect(() => {
+    if (window.location.search.includes('session_id')) {
+      confetti();
+    }
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-background">
