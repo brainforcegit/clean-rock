@@ -85,14 +85,21 @@ export default function KeywordsTable({
     return current - previous; // Positive means decline (rank got worse), negative means improvement (rank got better)
   };
 
-  // Helper function to remove project name from rankings list
+  // Helper function to remove project name from rankings list and return with correct positions
   const getFilteredRankings = (rankings: string[], projectName?: string, currentRank?: number) => {
-    if (!projectName || !currentRank) return rankings;
+    if (!projectName || !currentRank) return rankings.map((company, idx) => ({ company, position: idx + 1 }));
     
     // Create a copy and remove the project at the specified position (1-based index)
     const filtered = [...rankings];
     filtered.splice(currentRank - 1, 1);
-    return filtered;
+    
+    // Map to include correct positions (accounting for the skipped user project)
+    return filtered.map((company, idx) => {
+      const position = idx + 1;
+      // If the position is >= currentRank, add 1 to account for the skipped user project
+      const adjustedPosition = position >= currentRank ? position + 1 : position;
+      return { company, position: adjustedPosition };
+    });
   };
 
   // CSV export functionality
@@ -290,14 +297,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.chatgpt && item.rawRankings.chatgpt.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Other ChatGPT rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
                                     {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length - 5} more</li>
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -319,14 +329,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.chatgpt && item.rawRankings.chatgpt.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">ChatGPT rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {item.rawRankings.chatgpt.slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
-                                    {item.rawRankings.chatgpt.length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.chatgpt.length - 5} more</li>
+                                    {getFilteredRankings(item.rawRankings.chatgpt, projectName).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.chatgpt, projectName).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -359,14 +372,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.perplexity && item.rawRankings.perplexity.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Other Perplexity rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
                                     {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).length - 5} more</li>
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.perplexity, projectName, item.rankings.perplexity).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -388,14 +404,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.perplexity && item.rawRankings.perplexity.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Perplexity rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {item.rawRankings.perplexity.slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.perplexity, projectName).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
-                                    {item.rawRankings.perplexity.length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.perplexity.length - 5} more</li>
+                                    {getFilteredRankings(item.rawRankings.perplexity, projectName).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.perplexity, projectName).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -428,14 +447,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.claude && item.rawRankings.claude.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Other Claude rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
                                     {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).length - 5} more</li>
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.claude, projectName, item.rankings.claude).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -457,14 +479,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.claude && item.rawRankings.claude.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Claude rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {item.rawRankings.claude.slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.claude, projectName).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
-                                    {item.rawRankings.claude.length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.claude.length - 5} more</li>
+                                    {getFilteredRankings(item.rawRankings.claude, projectName).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.claude, projectName).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -497,14 +522,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.gemini && item.rawRankings.gemini.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Other Gemini rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
                                     {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).length - 5} more</li>
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.gemini, projectName, item.rankings.gemini).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -526,14 +554,17 @@ export default function KeywordsTable({
                               {item.rawRankings?.gemini && item.rawRankings.gemini.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Gemini rankings for "{item.keyword}":</p>
-                                  <ol className="list-decimal list-inside space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
-                                    {item.rawRankings.gemini.slice(0, 5).map((company, idx) => (
-                                      <li key={idx} className="truncate">{company}</li>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.gemini, projectName).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
                                     ))}
-                                    {item.rawRankings.gemini.length > 5 && (
-                                      <li className="text-white/50 dark:text-black/50">...and {item.rawRankings.gemini.length - 5} more</li>
+                                    {getFilteredRankings(item.rawRankings.gemini, projectName).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.gemini, projectName).length - 5} more</div>
                                     )}
-                                  </ol>
+                                  </div>
                                 </div>
                               )}
                             </div>
