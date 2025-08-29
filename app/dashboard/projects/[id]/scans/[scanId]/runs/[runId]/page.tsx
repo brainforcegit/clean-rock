@@ -95,7 +95,8 @@ export default function ScanRunDetailPage() {
           kr.engines.chatgpt?.projectRank,
           kr.engines.perplexity?.projectRank, 
           kr.engines.claude?.projectRank,
-          kr.engines.gemini?.projectRank
+          kr.engines.gemini?.projectRank,
+          kr.engines.google_ai_overview?.projectRank
         ].filter((rank): rank is number => rank !== undefined && rank > 0);
         
         allValidRankings.push(...ranks);
@@ -114,6 +115,7 @@ export default function ScanRunDetailPage() {
       perplexity: result.engines.perplexity?.projectRank || null,
       claude: result.engines.claude?.projectRank || null,
       gemini: result.engines.gemini?.projectRank || null,
+      google_ai_overview: result.engines.google_ai_overview?.projectRank || null,
     };
     // Determine per-keyword engine failures
     const errorEngines: string[] = [];
@@ -139,6 +141,7 @@ export default function ScanRunDetailPage() {
       perplexity: result.engines.perplexity?.rankings || [],
       claude: result.engines.claude?.rankings || [],
       gemini: result.engines.gemini?.rankings || [],
+      google_ai_overview: result.engines.google_ai_overview?.rankings || [],
     };
 
     return {

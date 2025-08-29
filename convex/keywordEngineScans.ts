@@ -3,7 +3,7 @@ import { mutation, query, internalMutation, internalQuery } from "./_generated/s
 import { keywordEngineScansTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 
-type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity";
+type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview";
 
 // Create a keyword engine scan result - SIMPLIFIED: No merging, just insert
 export const createKeywordEngineScan = internalMutation({
@@ -19,6 +19,11 @@ export const createKeywordEngineScan = internalMutation({
     sources: v.array(v.object({
       title: v.string(),
       url: v.string(),
+    })),
+    aiOverviewData: v.optional(v.object({
+      summaryText: v.string(),
+      hasAsyncContent: v.boolean(),
+      referenceCount: v.number(),
     })),
     cost: v.number(),
     status: keywordEngineScansTableFields.status,
@@ -38,6 +43,7 @@ export const createKeywordEngineScan = internalMutation({
       rankings: args.rankings,
       projectRank: args.projectRank,
       sources: args.sources,
+      aiOverviewData: args.aiOverviewData,
       cost: args.cost,
       status: args.status,
       error: args.error,
@@ -148,6 +154,7 @@ export const getConsolidatedKeywordResults = query({
             claude: null,
             gemini: null,
             perplexity: null,
+            google_ai_overview: null,
           },
           averageRank: null,
           lastScanned: 0,
@@ -241,6 +248,7 @@ export const getKeywordHistory = query({
             claude: { rankings: [] },
             gemini: { rankings: [] },
             perplexity: { rankings: [] },
+            google_ai_overview: { rankings: [] },
           },
         });
       }
@@ -312,6 +320,7 @@ export const getProjectKeywordResults = query({
             claude: null,
             gemini: null,
             perplexity: null,
+            google_ai_overview: null,
           },
           averageRank: null,
           lastScanned: 0,
@@ -422,6 +431,7 @@ export const getKeywordCompetitorAnalysis = query({
       claude: null,
       gemini: null,
       perplexity: null,
+      google_ai_overview: null,
     };
 
     latestEngineResults.forEach(result => {
@@ -441,7 +451,7 @@ export const getKeywordCompetitorAnalysis = query({
         if (!competitorMap.has(company)) {
           competitorMap.set(company, {
             company,
-            engines: { chatgpt: null, claude: null, gemini: null, perplexity: null },
+            engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null },
             averageRank: 0,
             appearances: 0,
             competitiveScore: 999,
@@ -770,6 +780,7 @@ export const getMostCitedSourcesByEngine = query({
       claude: new Map(),
       gemini: new Map(),
       perplexity: new Map(),
+      google_ai_overview: new Map(),
     };
 
     engineScans.forEach(scan => {
@@ -801,6 +812,7 @@ export const getMostCitedSourcesByEngine = query({
       claude: [],
       gemini: [],
       perplexity: [],
+      google_ai_overview: [],
     };
 
     Object.entries(engineData).forEach(([engine, domainMap]) => {
@@ -865,6 +877,7 @@ export const getGlobalMostCitedSourcesByEngine = query({
       claude: new Map(),
       gemini: new Map(),
       perplexity: new Map(),
+      google_ai_overview: new Map(),
     };
 
     engineScans.forEach(scan => {
@@ -896,6 +909,7 @@ export const getGlobalMostCitedSourcesByEngine = query({
       claude: [],
       gemini: [],
       perplexity: [],
+      google_ai_overview: [],
     };
 
     Object.entries(engineData).forEach(([engine, domainMap]) => {

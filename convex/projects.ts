@@ -227,12 +227,14 @@ export const getProjectKeywords = query({
         claude: number[];
         gemini: number[];
         perplexity: number[];
+        google_ai_overview: number[];
       };
       latestRanks: {
         chatgpt: number | null;
         claude: number | null;
         gemini: number | null;
         perplexity: number | null;
+        google_ai_overview: number | null;
       };
       averageRank: number | null;
       lastScanned: number | null;
@@ -248,12 +250,14 @@ export const getProjectKeywords = query({
           claude: [],
           gemini: [],
           perplexity: [],
+          google_ai_overview: [],
         },
         latestRanks: {
           chatgpt: null,
           claude: null,
           gemini: null,
           perplexity: null,
+          google_ai_overview: null,
         },
         averageRank: null,
         lastScanned: null,
@@ -310,6 +314,7 @@ export const getProjectKeywords = query({
         ...keywordData.allRanks.claude,
         ...keywordData.allRanks.gemini,
         ...keywordData.allRanks.perplexity,
+        ...keywordData.allRanks.google_ai_overview,
       ];
       
       keywordData.averageRank = allValidRanks.length > 0 
@@ -322,6 +327,7 @@ export const getProjectKeywords = query({
         keywordData.allRanks.claude.length,
         keywordData.allRanks.gemini.length,
         keywordData.allRanks.perplexity.length,
+        keywordData.allRanks.google_ai_overview.length,
       ];
       keywordData.totalScans = Math.max(...scanCounts, 0);
     });
@@ -333,6 +339,7 @@ export const getProjectKeywords = query({
       claude: keywordData.latestRanks.claude,
       gemini: keywordData.latestRanks.gemini,
       perplexity: keywordData.latestRanks.perplexity,
+      google_ai_overview: keywordData.latestRanks.google_ai_overview,
       averageRank: keywordData.averageRank, // This is now the comprehensive average across ALL scans
       lastScanned: keywordData.lastScanned,
       totalScans: keywordData.totalScans,
@@ -342,6 +349,7 @@ export const getProjectKeywords = query({
         claude: keywordData.allRanks.claude.length, 
         gemini: keywordData.allRanks.gemini.length,
         perplexity: keywordData.allRanks.perplexity.length,
+        google_ai_overview: keywordData.allRanks.google_ai_overview.length,
       }
     }));
   },
@@ -448,7 +456,7 @@ export const getKeywordHistory = query({
       .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
       .filter((q) => q.eq(q.field("status"), "completed"))
       .order("desc")
-      .take(limit * 4); // 4 engines per scan run
+      .take(limit * 5); // 5 engines per scan run
 
     // Group by scan run
     const scanRunMap = new Map<string, {
@@ -458,6 +466,7 @@ export const getKeywordHistory = query({
       claude: number | null;
       gemini: number | null;
       perplexity: number | null;
+      google_ai_overview: number | null;
     }>();
 
     engineResults.forEach(result => {
@@ -470,6 +479,7 @@ export const getKeywordHistory = query({
           claude: null,
           gemini: null,
           perplexity: null,
+          google_ai_overview: null,
         });
       }
 

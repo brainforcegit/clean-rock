@@ -24,6 +24,7 @@ export interface ProjectKeyword {
     perplexity?: number;
     claude?: number;
     gemini?: number;
+    google_ai_overview?: number;
   };
 }
 
@@ -45,11 +46,13 @@ export interface ScanResult {
     perplexity?: number;
     claude?: number;
     gemini?: number;
+    google_ai_overview?: number;
   };
   previousPositions?: {
     chatgpt?: number;
     perplexity?: number;
     claude?: number;
     gemini?: number;
+    google_ai_overview?: number;
   };
 }

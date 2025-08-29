@@ -55,6 +55,17 @@ const AI_ENGINE_CONFIGS = {
     supportsCountry: true,
     supportsCity: false,
   },
+  google_ai_overview: {
+    // Different API endpoint - uses SERP API instead of AI Optimization
+    endpoint: "serp/google/organic/live/advanced" as const,
+    location_code: 2840, // United States
+    language_code: "en",
+    device: "desktop" as const,
+    os: "windows" as const,
+    load_async_ai_overview: true, // Enable async AI Overview (extra cost)
+    supportsCountry: true,
+    supportsCity: true,
+  },
 };
 
 // Rate limiting configuration
@@ -63,9 +74,11 @@ const RATE_LIMITS = {
   claude: { maxConcurrent: 3, delayMs: 2000 },
   gemini: { maxConcurrent: 8, delayMs: 500 },
   perplexity: { maxConcurrent: 5, delayMs: 1000 },
+  google_ai_overview: { maxConcurrent: 3, delayMs: 1500 }, // More conservative due to SERP API
 } as const;
 
-type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity";
+// Type definition for AI engines
+type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview";
 
 // Helper function to get interval in milliseconds
 const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
@@ -364,7 +377,7 @@ export const processScanRun = internalAction({
       }
 
       const keywords = parentScan.keywords;
-      const totalOperations = keywords.length * 4; // 4 engines per keyword
+      const totalOperations = keywords.length * 5; // 5 engines per keyword (including google_ai_overview)
 
       // Check if this is a test mode project
       if (project.testMode) {
@@ -381,7 +394,7 @@ export const processScanRun = internalAction({
           const keyword = keywords[i];
           
           // Schedule all AI engines for this keyword with staggered delays
-          const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+          const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
           for (let j = 0; j < engines.length; j++) {
             const engine = engines[j];
             const delay = RATE_LIMITS[engine].delayMs * i + (j * 500); // Stagger by keyword and engine
@@ -465,28 +478,53 @@ export const processKeywordForEngine = internalAction({
       const baseConfig = AI_ENGINE_CONFIGS[aiEngine];
       const { supportsCountry, supportsCity, ...apiConfig } = baseConfig;
       
-      // Build prompt for ranking analysis with location injection
-      const currentYear = new Date().getFullYear();
-      let locationContext = "";
-      if (project.city && project.country) {
-        // Use both city and country
-        locationContext = ` in ${project.city}, ${project.country}`;
-      } else if (project.country) {
-        // Use country only
-        locationContext = ` in ${project.country}`;
-      }
+      let rankings: string[] = [];
+      let sources: Array<{title: string, url: string}> = [];
+      let aiOverviewData: any = undefined;
+      let apiCost = 0;
       
-      const prompt = `Do a search for "${keyword}" in ${currentYear}. Please provide a numbered list of results like you were ranking etc based on the user's query. Make the results bolded so they appear bold.`;
+      if (aiEngine === "google_ai_overview") {
+        // Handle Google AI Overview using SERP API
+        const serpResponse = await callGoogleSerpAPI(keyword, apiConfig);
+        
+        if (!serpResponse.success) {
+          throw new Error(`Google SERP API failed: ${serpResponse.error}`);
+        }
+        
+        // Extract AI Overview data and companies using OpenRouter
+        const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
+        rankings = overviewResult.rankings;
+        sources = overviewResult.sources;
+        aiOverviewData = overviewResult.aiOverviewData;
+        apiCost = serpResponse.cost || 0;
+        
+      } else {
+        // Handle regular AI engines with existing logic
+        const currentYear = new Date().getFullYear();
+        let locationContext = "";
+        if (project.city && project.country) {
+          // Use both city and country
+          locationContext = ` in ${project.city}, ${project.country}`;
+        } else if (project.country) {
+          // Use country only
+          locationContext = ` in ${project.country}`;
+        }
+        
+        const prompt = `Do a search for "${keyword}" in ${currentYear}. Please provide a numbered list of results like you were ranking etc based on the user's query. Make the results bolded so they appear bold.`;
 
-      // Call DataForSEO API
-      const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);
-      
-      if (!apiResponse.success) {
-        throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
+        // Call DataForSEO API
+        const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);
+        
+        if (!apiResponse.success) {
+          throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
+        }
+        
+        // Parse company rankings from response (with inline URL resolution)
+        const parseResult = await parseCompanyRankings(apiResponse.data);
+        rankings = parseResult.rankings;
+        sources = parseResult.sources;
+        apiCost = apiResponse.cost || 0;
       }
-      
-      // Parse company rankings from response (with inline URL resolution)
-      const { rankings, sources } = await parseCompanyRankings(apiResponse.data);
       
       // Find project's rank in the results using LLM-based detection
       const rankResult = await findProjectRank(rankings, projectName, project.website);
@@ -502,7 +540,8 @@ export const processKeywordForEngine = internalAction({
         rankings: rankings,
         projectRank: rankResult.position ?? undefined,
         sources,
-        cost: apiResponse.cost || 0,
+        aiOverviewData,
+        cost: apiCost,
         status: "completed",
         error: rankResult.error,
       });
@@ -710,10 +749,16 @@ const callDataForSEOAPI = async (
       chatgpt: "chat_gpt",
       claude: "claude",
       gemini: "gemini", 
-      perplexity: "perplexity"
+      perplexity: "perplexity",
+      google_ai_overview: "google_ai_overview" // This shouldn't be called for google_ai_overview
     } as const;
     
     const enginePath = enginePaths[engine];
+    
+    // google_ai_overview should use callGoogleSerpAPI instead
+    if (engine === "google_ai_overview") {
+      throw new Error("Use callGoogleSerpAPI for google_ai_overview engine");
+    }
     const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${enginePath}/llm_responses/live`;
     
     const credentials = btoa(
@@ -777,6 +822,89 @@ const callDataForSEOAPI = async (
 
   } catch (error) {
     console.error(`DataForSEO API call failed for ${engine}:`, error);
+    return {
+      success: false,
+      error: `Network or parsing error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      cost: 0
+    };
+  }
+};
+
+// Google SERP API call function for AI Overview
+const callGoogleSerpAPI = async (
+  keyword: string,
+  config: any
+): Promise<{ success: boolean; data?: any; error?: string; cost?: number }> => {
+  try {
+    const endpoint = 'https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
+    
+    const credentials = btoa(
+      `${process.env.DATAFORSEO_USERNAME}:${process.env.DATAFORSEO_PASSWORD}`
+    );
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([{
+        keyword: keyword, // Use raw keyword, not modified prompt
+        location_code: config.location_code || 2840,
+        language_code: config.language_code || "en",
+        device: config.device || "desktop",
+        os: config.os || "windows",
+        load_async_ai_overview: config.load_async_ai_overview || true,
+      }]),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => 'Unknown response error');
+      return {
+        success: false,
+        error: `Google SERP API Error: ${response.status} ${response.statusText} - ${errorText}`,
+        cost: 0
+      };
+    }
+
+    const data = await response.json();
+    
+    if (!data.tasks?.[0]) {
+      return {
+        success: false,
+        error: "Google SERP API returned no tasks",
+        cost: data.cost || 0
+      };
+    }
+
+    const task = data.tasks[0];
+    
+    if (task.status_code !== 20000) {
+      return {
+        success: false,
+        error: `Google SERP API task failed: ${task.status_message || 'Unknown error'}`,
+        cost: task.cost || 0
+      };
+    }
+
+    // Check if AI overview exists in results
+    const hasAiOverview = task.result?.[0]?.items?.some((item: any) => item.type === "ai_overview");
+    if (!hasAiOverview) {
+      return {
+        success: false,
+        error: "No AI Overview found in SERP results for this keyword",
+        cost: task.cost || 0
+      };
+    }
+
+    return {
+      success: true,
+      data: data,
+      cost: task.cost || 0
+    };
+
+  } catch (error) {
+    console.error(`Google SERP API call failed for keyword "${keyword}":`, error);
     return {
       success: false,
       error: `Network or parsing error: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -1023,6 +1151,94 @@ const cleanCompanyName = (name: string): string => {
     .trim();
 };
 
+// Extract AI Overview data and companies using OpenRouter
+const extractAIOverviewData = async (
+  serpData: any,
+  projectName: string,
+  projectWebsite?: string
+): Promise<{
+  rankings: string[];
+  sources: Array<{title: string, url: string}>;
+  aiOverviewData: {
+    summaryText: string;
+    hasAsyncContent: boolean;
+    referenceCount: number;
+  };
+}> => {
+  try {
+    // Find AI Overview item in SERP results
+    const aiOverviewItem = serpData?.tasks?.[0]?.result?.[0]?.items?.find(
+      (item: any) => item.type === "ai_overview"
+    );
+
+    if (!aiOverviewItem) {
+      throw new Error("No AI Overview found in SERP data");
+    }
+
+    // Extract summary text and metadata
+    const summaryText = aiOverviewItem.items?.[0]?.text || "";
+    const hasAsyncContent = aiOverviewItem.asynchronous_ai_overview || false;
+    
+    // Extract references/sources for company extraction
+    const references: Array<{source: string, title: string, url: string}> = [];
+    aiOverviewItem.items?.forEach((element: any) => {
+      if (element.references && Array.isArray(element.references)) {
+        element.references.forEach((ref: any) => {
+          references.push({
+            source: ref.source || "",
+            title: ref.title || "",
+            url: ref.url || ""
+          });
+        });
+      }
+    });
+
+    // Use OpenRouter to extract company list from the summary text
+    const companyExtraction = await callOpenRouterForCompanyList(summaryText);
+    
+    let rankings: string[] = [];
+    if (companyExtraction.success && companyExtraction.rankings) {
+      rankings = companyExtraction.rankings.slice(0, 20); // Limit to 20
+    } else {
+      // Fallback: use reference sources as companies
+      rankings = references
+        .map(ref => cleanCompanyName(ref.source))
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+
+    // Convert references to sources format
+    const sources = references.map(ref => ({
+      title: ref.title,
+      url: ref.url
+    }));
+
+    const aiOverviewData = {
+      summaryText: summaryText,
+      hasAsyncContent: hasAsyncContent,
+      referenceCount: references.length
+    };
+
+    return {
+      rankings,
+      sources,
+      aiOverviewData
+    };
+
+  } catch (error) {
+    console.error("Error extracting AI Overview data:", error);
+    return {
+      rankings: [],
+      sources: [],
+      aiOverviewData: {
+        summaryText: "",
+        hasAsyncContent: false,
+        referenceCount: 0
+      }
+    };
+  }
+};
+
 // Find project's rank using LLM detection (unchanged from original)
 const findProjectRank = async (
   rankings: string[],
@@ -1232,7 +1448,7 @@ export const populateTestModeData = internalMutation({
       "Mistral AI", "Stability AI", "Runway ML", "DataBricks", "Snowflake"
     ];
 
-    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
     let completedOperations = 0;
     const keywordEngineIds: Id<"keywordEngineScans">[] = [];
 
@@ -1260,6 +1476,13 @@ export const populateTestModeData = internalMutation({
           { title: "Technology Company Rankings", url: "https://example.com/rankings" }
         ];
 
+        // Add AI Overview specific data for google_ai_overview engine
+        const aiOverviewData = engine === "google_ai_overview" ? {
+          summaryText: `AI-generated summary for "${keyword}": Based on the latest research and analysis, here are the top companies and solutions in this space. This overview synthesizes information from multiple trusted sources to provide a comprehensive view of the market landscape.`,
+          hasAsyncContent: Math.random() > 0.5, // Random async content flag
+          referenceCount: rankings.length
+        } : undefined;
+
         // Direct database insert (since we're already in an internalMutation context)
         const keywordEngineId = await ctx.db.insert("keywordEngineScans", {
           userId: scanRunDetails.userId,
@@ -1271,6 +1494,7 @@ export const populateTestModeData = internalMutation({
           rankings,
           projectRank,
           sources,
+          aiOverviewData,
           cost: 0, // Zero cost for test mode
           status: "completed",
           createdAt: now,

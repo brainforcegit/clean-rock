@@ -77,7 +77,7 @@ export function useProjectData(projectId: Id<"projects">, isShareMode: boolean =
     const averageRanking = (() => {
       if (!keywordsData || keywordsData.length === 0) return null;
       const allValidRankings = keywordsData.flatMap(keyword => 
-        [keyword.chatgpt, keyword.perplexity, keyword.claude, keyword.gemini]
+        [keyword.chatgpt, keyword.perplexity, keyword.claude, keyword.gemini, keyword.google_ai_overview]
           .filter((rank): rank is number => rank !== null)
       );
       return allValidRankings.length > 0 
@@ -129,6 +129,7 @@ export function useProjectData(projectId: Id<"projects">, isShareMode: boolean =
             perplexity: current.engines.perplexity?.projectRank || null,
             claude: current.engines.claude?.projectRank || null,
             gemini: current.engines.gemini?.projectRank || null,
+            google_ai_overview: current.engines.google_ai_overview?.projectRank || null,
           };
 
           // Determine engine error states for this keyword
@@ -143,6 +144,7 @@ export function useProjectData(projectId: Id<"projects">, isShareMode: boolean =
           if (check(current.engines.perplexity)) errorEngines.push('perplexity');
           if (check(current.engines.claude)) errorEngines.push('claude');
           if (check(current.engines.gemini)) errorEngines.push('gemini');
+          if (check(current.engines.google_ai_overview)) errorEngines.push('google_ai_overview');
           const hasError = errorEngines.length > 0;
           if (hasError) hasAnyEngineErrors = true;
 
@@ -159,6 +161,7 @@ export function useProjectData(projectId: Id<"projects">, isShareMode: boolean =
               perplexity: previousKeywordData.engines.perplexity?.projectRank || null,
               claude: previousKeywordData.engines.claude?.projectRank || null,
               gemini: previousKeywordData.engines.gemini?.projectRank || null,
+              google_ai_overview: previousKeywordData.engines.google_ai_overview?.projectRank || null,
             };
             const prevValidRanks = Object.values(prevRankings).filter(r => r !== null) as number[];
             previousScanAverage = prevValidRanks.length > 0 
@@ -192,7 +195,7 @@ export function useProjectData(projectId: Id<"projects">, isShareMode: boolean =
       } else if (project?.keywords) {
         return project.keywords.map((keyword) => ({
           keyword,
-          currentRankings: { chatgpt: null, perplexity: null, claude: null, gemini: null },
+          currentRankings: { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null },
           currentScanAverage: null,
           previousScanAverage: null,
           positionChange: 0,

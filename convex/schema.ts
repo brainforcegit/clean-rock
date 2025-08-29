@@ -73,13 +73,18 @@ export const keywordEngineScansTableFields = {
     projectScanId: v.id('projectScans'), // Parent scan configuration
     projectScanRunId: v.id('projectScanRuns'), // Run instance that generated this data
     keyword: v.string(), // The searched keyword
-    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity")), // AI engine used
+    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity"), v.literal("google_ai_overview")), // AI engine used
     rankings: v.array(v.string()), // Ordered company names from this engine (up to 20)
     projectRank: v.optional(v.number()), // Project position in results (1-based, null if not mentioned)
     sources: v.array(v.object({
         title: v.string(), // Source title
         url: v.string(), // Source URL
     })), // Source URLs for verification
+    aiOverviewData: v.optional(v.object({
+        summaryText: v.string(), // AI-generated summary text
+        hasAsyncContent: v.boolean(), // Whether async content was loaded
+        referenceCount: v.number(), // Number of references cited
+    })), // Additional data for google_ai_overview engine
     cost: v.number(), // API cost for this specific call
     status: commonFields.status, // Individual engine scan execution state
     error: v.optional(v.string()), // Error message if this engine scan failed

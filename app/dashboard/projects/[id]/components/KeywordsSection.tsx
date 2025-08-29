@@ -132,7 +132,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
     if (!transformedKeywords || transformedKeywords.length === 0) return;
 
     const csvData = [];
-    csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Position Change', 'Scan Date']);
+    csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Position Change', 'Scan Date']);
 
     transformedKeywords.forEach((keyword) => {
       const change = keyword.positionChange;
@@ -145,6 +145,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         keyword.rankings.perplexity || '--',
         keyword.rankings.claude || '--',
         keyword.rankings.gemini || '--',
+        keyword.rankings.google_ai_overview || '--',
         changeText,
         keyword.lastUpdated
       ]);
@@ -178,6 +179,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         perplexity: scanData.engines.perplexity?.rankings || [],
         claude: scanData.engines.claude?.rankings || [],
         gemini: scanData.engines.gemini?.rankings || [],
+        google_ai_overview: scanData.engines.google_ai_overview?.rankings || [],
       } : undefined;
       
       return {
@@ -187,8 +189,8 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         averageRanking: rankingData?.currentScanAverage || null, // For KeywordsTable compatibility
         previousRanking: rankingData?.previousScanAverage || null,
         positionChange: rankingData?.positionChange || 0, // Keep original: negative = improvement (lower rank number)
-        rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
-        searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null },
+        rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null },
+        searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null },
         rawRankings, // Add raw rankings for tooltips
         lastUpdated: rankingData?.lastScanned ? new Date(rankingData.lastScanned).toLocaleDateString() : "No data",
         hasRankingData: (rankingData?.currentScanAverage !== null) || false,
