@@ -189,7 +189,7 @@ export default function KeywordsTable({
               <TableHead className="font-medium text-center">Claude</TableHead>
               <TableHead className="font-medium text-center">Gemini</TableHead>
               {!isShareMode && (
-                <TableHead className="font-medium text-center">Analysis</TableHead>
+                <TableHead className="font-medium text-center"></TableHead>
               )}
             </TableRow>
           </TableHeader>
