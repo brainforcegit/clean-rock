@@ -89,7 +89,7 @@ export function DiscountBanner() {
           <span className="text-xs sm:text-sm font-medium">
             🎉 <strong>Limited Time:</strong> <span className="hidden sm:inline">30% off your first month!</span><span className="sm:hidden">30% off first month!</span>
           </span>
-          <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white text-secondary font-medium rounded px-2 py-1">
+          <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white dark:text-primary text-secondary-foreground font-medium rounded px-2 py-1">
             <span>⏰</span>
             <span>{String(timeLeft.days).padStart(2, '0')}d</span>
             <span>:</span>
