@@ -8,6 +8,10 @@ import CrispChat from "./components/CrispChat";
 export const metadata: Metadata = {
   title: "trackings.ai",
   description: "AI Search Engine ranking tracker for SEO agencies",
+  robots: {
+    index: false,
+    follow: false,
+  },
   // icons: {
   //   icon: '/favicon.ico',
   // },
