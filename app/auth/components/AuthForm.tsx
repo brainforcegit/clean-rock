@@ -144,12 +144,6 @@ export function AuthForm() {
             </Button>
           </form>
 
-          {mode === 'signup' && (
-            <div className="mt-4 text-sm text-muted-foreground">
-              Test without credit card. By clicking "Create Free Account", 
-              you agree to our terms and conditions.
-            </div>
-          )}
 
           {/* Login/Signup toggle at the bottom */}
           <div className="mt-6 text-center">
