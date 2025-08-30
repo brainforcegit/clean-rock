@@ -228,7 +228,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
             </Label>
             <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
               {finalKeywords.slice(0, 10).map((keyword, index) => (
-                <Badge key={index} variant="secondary" className="text-xs bg-accent/10 text-accent border-accent/30">
+                <Badge key={index} variant="outline" className="text-xs">
                   {keyword}
                 </Badge>
               ))}

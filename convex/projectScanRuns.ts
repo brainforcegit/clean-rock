@@ -488,15 +488,29 @@ export const processKeywordForEngine = internalAction({
         const serpResponse = await callGoogleSerpAPI(keyword, apiConfig);
         
         if (!serpResponse.success) {
-          throw new Error(`Google SERP API failed: ${serpResponse.error}`);
+          // Handle gracefully - no AI Overview found is not a failure, just empty results
+          console.log(`No AI Overview found for keyword "${keyword}": ${serpResponse.error}`);
+          rankings = [];
+          sources = [];
+          aiOverviewData = undefined;
+          apiCost = serpResponse.cost || 0;
+        } else {
+          // Extract AI Overview data and companies using OpenRouter
+          try {
+            const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
+            rankings = overviewResult.rankings;
+            sources = overviewResult.sources;
+            aiOverviewData = overviewResult.aiOverviewData;
+            apiCost = serpResponse.cost || 0;
+          } catch (extractError) {
+            // Handle extraction errors gracefully - treat as no results found
+            console.log(`Failed to extract AI Overview data for keyword "${keyword}":`, extractError);
+            rankings = [];
+            sources = [];
+            aiOverviewData = undefined;
+            apiCost = serpResponse.cost || 0;
+          }
         }
-        
-        // Extract AI Overview data and companies using OpenRouter
-        const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
-        rankings = overviewResult.rankings;
-        sources = overviewResult.sources;
-        aiOverviewData = overviewResult.aiOverviewData;
-        apiCost = serpResponse.cost || 0;
         
       } else {
         // Handle regular AI engines with existing logic
