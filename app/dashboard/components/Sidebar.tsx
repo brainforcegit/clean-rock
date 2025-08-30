@@ -130,7 +130,7 @@ const SidebarItemComponent = memo(({
                   autoComplete="off"
                 />
               </div>
-              <div className="max-h-48 overflow-y-auto space-y-1">
+              <div className="max-h-32 overflow-y-auto space-y-1 custom-scrollbar">
                 {filteredProjects.map((project) => (
                   <Link
                     key={project._id}
@@ -264,50 +264,56 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         </Link>
       </div>
       
-      <div className="flex-1 p-3 pt-0 space-y-1">
-        {sidebarItemsWithBadge.map((item) => (
-          <SidebarItemComponent 
-            key={item.href} 
-            item={item}
-            pathname={pathname}
-            expandedItems={expandedItems}
-            toggleExpanded={toggleExpanded}
-            searchQuery={searchQuery}
-            handleSearchChange={handleSearchChange}
-            filteredProjects={filteredProjects}
-            onLinkClick={handleLinkClick}
-          />
-        ))}
+      {/* Scrollable navigation area */}
+      <div className="flex-1 overflow-hidden flex flex-col">
+        <div className="p-3 pt-0 space-y-1 flex-1 overflow-y-auto custom-scrollbar">
+          {sidebarItemsWithBadge.map((item) => (
+            <SidebarItemComponent 
+              key={item.href} 
+              item={item}
+              pathname={pathname}
+              expandedItems={expandedItems}
+              toggleExpanded={toggleExpanded}
+              searchQuery={searchQuery}
+              handleSearchChange={handleSearchChange}
+              filteredProjects={filteredProjects}
+              onLinkClick={handleLinkClick}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* Credits Card */}
-      <div className="p-3 pt-1 pb-1">
-        <CreditCardComponent />
-      </div>
+      {/* Fixed bottom section - always visible */}
+      <div className="flex-shrink-0">
+        {/* Credits Card */}
+        <div className="p-3 pt-1 pb-3">
+          <CreditCardComponent />
+        </div>
 
-      {/* Bottom Section: Settings, Help, and User Profile */}
-      <div className="px-3 py-1 border-t space-y-1">
-        {/* Settings and Help items */}
-        {bottomItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={handleLinkClick}
-            className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
-              pathname === item.href
-                ? "sidebar-item-selected"
-                : "text-muted-foreground sidebar-item-hover"
-            )}
-          >
-            <item.icon className="h-4 w-4" />
-            {item.title}
-          </Link>
-        ))}
-        
-        {/* User Dropdown */}
-        <div className="mt-1">
-          <UserDropdown onClose={handleLinkClick} />
+        {/* Bottom Section: Settings, Help, and User Profile */}
+        <div className="px-3 py-1 border-t space-y-1">
+          {/* Settings and Help items */}
+          {bottomItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={handleLinkClick}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
+                pathname === item.href
+                  ? "sidebar-item-selected"
+                  : "text-muted-foreground sidebar-item-hover"
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.title}
+            </Link>
+          ))}
+          
+          {/* User Dropdown */}
+          <div className="mt-1">
+            <UserDropdown onClose={handleLinkClick} />
+          </div>
         </div>
       </div>
     </Card>
