@@ -57,7 +57,9 @@
   --popover-foreground: oklch(0 0 0); /* #000000 */
   --primary: oklch(0.481 0.225 280.6); /* #7033ff */
   --primary-foreground: oklch(1 0 0); /* #ffffff */
-  --secondary: oklch(0.85 0.05 280.6); /* lighter shade of primary purple for light mode */
+  --secondary: oklch(
+    0.85 0.05 280.6
+  ); /* lighter shade of primary purple for light mode */
   --secondary-foreground: oklch(0.2 0 0); /* darker for better contrast */
   --muted: oklch(0.962 0 0); /* #f5f5f5 */
   --muted-foreground: oklch(0.323 0 0); /* #525252 */
@@ -81,7 +83,7 @@
   --sidebar-accent-foreground: oklch(0 0 0); /* #000000 */
   --sidebar-border: oklch(0.92 0 0); /* #ebebeb */
   --sidebar-ring: oklch(0 0 0); /* #000000 */
-  
+
   /* Alert/Status Colors for Light Mode */
   --warning: oklch(0.597 0.178 15.325);
   --warning-foreground: oklch(0.145 0 0);
@@ -92,7 +94,9 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.01 240); /* lighter background for easier reading */
+  --background: oklch(
+    0.18 0.01 240
+  ); /* lighter background for easier reading */
   --foreground: oklch(0.941 0 0); /* #f0f0f0 */
   --card: oklch(0.145 0.005 240); /* #222327 */
   --card-foreground: oklch(0.941 0 0); /* #f0f0f0 */
@@ -124,7 +128,7 @@
   --sidebar-accent-foreground: oklch(0.615 0.18 275); /* #8c5cff */
   --sidebar-border: oklch(0.215 0.008 240); /* #33353a */
   --sidebar-ring: oklch(0.615 0.18 275); /* #8c5cff */
-  
+
   /* Alert/Status Colors for Dark Mode */
   --warning: oklch(0.717 0.178 15.325);
   --warning-foreground: oklch(0.985 0 0);
@@ -147,41 +151,68 @@
   /* Enhanced animated neon border - theme-integrated with premium feel */
   :root {
     /* Enhanced streak palette with better theme integration */
-    --neon-primary-bright: oklch(from var(--primary) calc(l + 0.15) calc(c * 1.3) h / 0.85);
+    --neon-primary-bright: oklch(
+      from var(--primary) calc(l + 0.15) calc(c * 1.3) h / 0.85
+    );
     --neon-primary-mid: oklch(from var(--primary) l c h / 0.65);
-    --neon-primary-soft: oklch(from var(--primary) calc(l - 0.05) calc(c * 0.8) h / 0.35);
-    --neon-secondary-bright: oklch(from var(--secondary) calc(l + 0.1) calc(c * 1.2) h / 0.75);
+    --neon-primary-soft: oklch(
+      from var(--primary) calc(l - 0.05) calc(c * 0.8) h / 0.35
+    );
+    --neon-secondary-bright: oklch(
+      from var(--secondary) calc(l + 0.1) calc(c * 1.2) h / 0.75
+    );
     --neon-secondary-soft: oklch(from var(--secondary) l c h / 0.4);
-    --neon-accent-glow: oklch(from var(--accent) calc(l + 0.1) calc(c * 1.1) h / 0.6);
+    --neon-accent-glow: oklch(
+      from var(--accent) calc(l + 0.1) calc(c * 1.1) h / 0.6
+    );
     --neon-base-ring: oklch(from var(--primary) l c h / 0.12);
   }
 
   .dark {
     /* Enhanced colors for dark mode with better visibility */
-    --neon-primary-bright: oklch(from var(--primary) calc(l + 0.2) calc(c * 1.4) h / 0.9);
-    --neon-primary-mid: oklch(from var(--primary) calc(l + 0.1) calc(c * 1.2) h / 0.7);
+    --neon-primary-bright: oklch(
+      from var(--primary) calc(l + 0.2) calc(c * 1.4) h / 0.9
+    );
+    --neon-primary-mid: oklch(
+      from var(--primary) calc(l + 0.1) calc(c * 1.2) h / 0.7
+    );
     --neon-primary-soft: oklch(from var(--primary) l c h / 0.4);
-    --neon-secondary-bright: oklch(from var(--secondary) calc(l + 0.15) calc(c * 1.3) h / 0.8);
-    --neon-secondary-soft: oklch(from var(--secondary) calc(l + 0.05) c h / 0.45);
-    --neon-accent-glow: oklch(from var(--accent) calc(l + 0.15) calc(c * 1.2) h / 0.65);
+    --neon-secondary-bright: oklch(
+      from var(--secondary) calc(l + 0.15) calc(c * 1.3) h / 0.8
+    );
+    --neon-secondary-soft: oklch(
+      from var(--secondary) calc(l + 0.05) c h / 0.45
+    );
+    --neon-accent-glow: oklch(
+      from var(--accent) calc(l + 0.15) calc(c * 1.2) h / 0.65
+    );
     --neon-base-ring: oklch(from var(--primary) l c h / 0.18);
   }
 
   /* Smoother animation with easing */
   @property --neon-angle {
-    syntax: '<angle>';
+    syntax: "<angle>";
     inherits: false;
     initial-value: 0deg;
   }
-  
+
   @keyframes neon-rotate {
-    0% { --neon-angle: 0deg; }
-    100% { --neon-angle: 360deg; }
+    0% {
+      --neon-angle: 0deg;
+    }
+    100% {
+      --neon-angle: 360deg;
+    }
   }
 
   @keyframes neon-pulse {
-    0%, 100% { opacity: 0.95; }
-    50% { opacity: 1; }
+    0%,
+    100% {
+      opacity: 0.95;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 
   .neon-animated-border {
@@ -208,34 +239,33 @@
     /* Sophisticated dual-streak pattern with smooth transitions */
     background: conic-gradient(
       from var(--neon-angle),
-      /* Subtle base ring throughout */
-      var(--neon-base-ring) 0deg 20deg,
-      /* Primary streak - main highlight */
-      var(--neon-primary-soft) 20deg 35deg,
+      /* Subtle base ring throughout */ var(--neon-base-ring) 0deg 20deg,
+      /* Primary streak - main highlight */ var(--neon-primary-soft) 20deg 35deg,
       var(--neon-primary-mid) 35deg 50deg,
       var(--neon-primary-bright) 50deg 80deg,
       var(--neon-primary-mid) 80deg 95deg,
       var(--neon-primary-soft) 95deg 110deg,
-      /* Accent highlight - complementary glow */
-      var(--neon-secondary-soft) 110deg 125deg,
+      /* Accent highlight - complementary glow */ var(--neon-secondary-soft)
+        110deg 125deg,
       var(--neon-secondary-bright) 125deg 155deg,
       var(--neon-accent-glow) 155deg 170deg,
       var(--neon-secondary-soft) 170deg 185deg,
-      /* Fade to base */
-      var(--neon-base-ring) 185deg 340deg,
-      /* Second primary streak for balance */
-      var(--neon-primary-soft) 340deg 350deg,
+      /* Fade to base */ var(--neon-base-ring) 185deg 340deg,
+      /* Second primary streak for balance */ var(--neon-primary-soft) 340deg
+        350deg,
       var(--neon-primary-bright) 350deg 360deg
     );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: neon-rotate 8s ease-in-out infinite, neon-pulse 4s ease-in-out infinite;
+    animation:
+      neon-rotate 8s ease-in-out infinite,
+      neon-pulse 4s ease-in-out infinite;
     pointer-events: none;
-    filter: 
-      saturate(1.2) 
-      brightness(1.1)
-      drop-shadow(0 0 8px var(--neon-primary-mid)) 
+    filter: saturate(1.2) brightness(1.1)
+      drop-shadow(0 0 8px var(--neon-primary-mid))
       drop-shadow(0 0 16px var(--neon-accent-glow))
       drop-shadow(0 0 24px oklch(from var(--primary) l c h / 0.2));
     z-index: 0;
@@ -303,11 +333,10 @@
     background-color: oklch(from var(--primary) l c h / 0.12);
   }
   .dark .sidebar-item-selected {
-    background-color: oklch(from var(--primary) l c h / 0.25);
-    @apply text-primary-foreground;
+    @apply text-primary-foreground bg-primary/60;
   }
   .sidebar-item-hover {
-    @apply hover:bg-secondary/50 hover:text-foreground rounded-md transition-colors;
+    @apply hover:border-secondary hover:border hover:bg-primary/50 rounded-md transition-colors;
   }
   .sidebar-item-hover:hover {
     background-color: oklch(from var(--secondary) l c h / 0.3);
@@ -325,18 +354,18 @@
 
   .card-lift:hover {
     transform: translateY(-4px) scale(1.01);
-    box-shadow: 
+    box-shadow:
       0 10px 30px -10px oklch(from var(--foreground) l c h / 0.1),
       0 4px 15px -5px oklch(from var(--primary) l c h / 0.15);
   }
 
   /* Hide scrollbar but keep functionality */
   .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
   }
   .scrollbar-hide::-webkit-scrollbar {
-    display: none;  /* Chrome, Safari and Opera */
+    display: none; /* Chrome, Safari and Opera */
   }
 
   /* Custom styled scrollbar */
@@ -359,43 +388,43 @@
     width: 100% !important;
     min-width: 100% !important;
   }
-  
+
   .google-oauth-button > * {
     width: 100% !important;
     min-width: 100% !important;
     justify-content: center !important;
   }
-  
+
   /* Target the specific Google button container */
   .google-oauth-button [role="button"] {
     width: 100% !important;
     min-width: 100% !important;
     max-width: 100% !important;
   }
-  
+
   /* Force full width even with account chips */
   .google-oauth-button [style*="width"] {
     width: 100% !important;
     min-width: 100% !important;
   }
-  
+
   /* Target Google Sign-in button by data-testid */
   div[data-testid="google-sign-in-button"] {
     width: 100% !important;
     min-width: 100% !important;
   }
-  
+
   div[data-testid="google-sign-in-button"] > div {
     width: 100% !important;
     min-width: 100% !important;
     justify-content: center !important;
   }
-  
+
   div[data-testid="google-sign-in-button"] iframe {
     width: 100% !important;
     min-width: 100% !important;
   }
-  
+
   div[data-testid="google-sign-in-button"] button {
     width: 100% !important;
     min-width: 100% !important;

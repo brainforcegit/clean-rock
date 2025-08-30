@@ -628,10 +628,16 @@ export default function KeywordsTable({
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
                             <div className="text-xs space-y-2">
-                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
-                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
-                                <span>not found in Google AI Overview results</span>
-                              </p>
+                              {item.rawRankings?.google_ai_overview && item.rawRankings.google_ai_overview.length > 0 ? (
+                                <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                  <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                  <span>not found in Google AI Overview for this keyword</span>
+                                </p>
+                              ) : (
+                                <p className="font-medium text-white dark:text-black">
+                                  Google AI Overview was not generated for this keyword
+                                </p>
+                              )}
                               {item.rawRankings?.google_ai_overview && item.rawRankings.google_ai_overview.length > 0 && (
                                 <div>
                                   <p className="text-white/80 dark:text-black/80 mb-1">Google AI Overview rankings for "{item.keyword}":</p>

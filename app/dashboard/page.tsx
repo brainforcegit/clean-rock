@@ -41,6 +41,7 @@ import {
   LinkIcon,
   Globe,
   Download,
+  ChevronLeft,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardDescription, CardFooter, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -136,12 +137,12 @@ export default function DashboardPage() {
     }
   }, [projects, hasScans]);
 
-  // Auto-scroll carousel every 5 seconds
+  // Auto-scroll carousel every 10 seconds
   useEffect(() => {
     if (citedSourcesByEngine) {
       intervalRef.current = setInterval(() => {
         setCurrentEngineIndex((prevIndex) => (prevIndex + 1) % engines.length);
-      }, 5000);
+      }, 10000);
 
       return () => {
         if (intervalRef.current) {
@@ -150,6 +151,56 @@ export default function DashboardPage() {
       };
     }
   }, [citedSourcesByEngine, engines.length]);
+
+  // Navigation functions for manual control
+  const goToNextEngine = () => {
+    setCurrentEngineIndex((prevIndex) => (prevIndex + 1) % engines.length);
+    // Reset the auto-scroll timer when manually navigating
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => {
+        setCurrentEngineIndex((prevIndex) => (prevIndex + 1) % engines.length);
+      }, 10000);
+    }
+  };
+
+  const goToPrevEngine = () => {
+    setCurrentEngineIndex((prevIndex) => (prevIndex - 1 + engines.length) % engines.length);
+    // Reset the auto-scroll timer when manually navigating
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => {
+        setCurrentEngineIndex((prevIndex) => (prevIndex + 1) % engines.length);
+      }, 10000);
+    }
+  };
+
+  // Touch/swipe handling
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (isLeftSwipe) {
+      goToNextEngine();
+    } else if (isRightSwipe) {
+      goToPrevEngine();
+    }
+  };
 
   // Helper function to get engine display name
   const getEngineDisplayName = (engine: string) => {
@@ -398,32 +449,57 @@ export default function DashboardPage() {
             </Link>
 
             {/* Top Data Sources */}
-            <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group">
-
-               <div className="flex items-center justify-center">
-                  <div className="text-center w-full flex flex-col justify-center items-center bg-transparent">
-                    <div style={{backgroundImage:`url('${getEngineIcon(engines[currentEngineIndex])}')`}} className="bg-contain bg-no-repeat bg-center h-14 w-2/4 my-2 dark:invert flex items-center justify-center transition-all">
-                    
-                    </div>
-                    <CardTitle className="py-0  ext-lg sm:text-xl font-semibold text-foreground">Top Data Sources</CardTitle>
-                    <CardDescription className="text-xs sm:text-sm text-muted-foreground">
-                      {citedSourcesByEngine && getEngineDisplayName(engines[currentEngineIndex])} citations (global)
-                    </CardDescription>
+            <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative">
+              {/* Header with touch/swipe support */}
+              <div 
+                className="flex items-center justify-center relative"
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+              >
+                <div className="text-center w-full flex flex-col justify-center items-center bg-transparent">
+                  <div style={{backgroundImage:`url('${getEngineIcon(engines[currentEngineIndex])}')`}} className="bg-contain bg-no-repeat bg-center h-14 w-2/4 my-2 dark:invert flex items-center justify-center transition-all duration-500">
+                  
                   </div>
-                  {citedSourcesByEngine && (
-                    <div className="absolute right-4 flex items-center gap-1">
-                      {engines.map((_, index) => (
-                        <div
-                          key={index}
-                          className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${index === currentEngineIndex ? 'bg-primary' : 'bg-muted'
-                            }`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  <CardTitle className="py-0 text-lg sm:text-xl font-semibold text-foreground">Top Data Sources</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm text-muted-foreground flex items-center justify-center gap-3">
+                    {/* Left Navigation Arrow */}
+                    {citedSourcesByEngine && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 rounded-full hover:bg-primary/10 border border-primary/20 text-primary hover:text-primary hover:border-primary/40 transition-all duration-200"
+                        onClick={goToPrevEngine}
+                      >
+                        <ChevronLeft className="h-3 w-3" />
+                      </Button>
+                    )}
+                    
+                    <span>
+                      {citedSourcesByEngine && getEngineDisplayName(engines[currentEngineIndex])} citations (global)
+                    </span>
 
-              <CardContent className="flex flex-col h-full">
+                    {/* Right Navigation Arrow */}
+                    {citedSourcesByEngine && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 rounded-full hover:bg-primary/10 border border-primary/20 text-primary hover:text-primary hover:border-primary/40 transition-all duration-200"
+                        onClick={goToNextEngine}
+                      >
+                        <ChevronRight className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </CardDescription>
+                </div>
+              </div>
+
+              <CardContent 
+                className="flex flex-col h-full"
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+              >
                 {citedSourcesByEngine && citedSourcesByEngine[engines[currentEngineIndex]]?.length > 0 ? (
                   <>
                     <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36 scrollbar-hide">
