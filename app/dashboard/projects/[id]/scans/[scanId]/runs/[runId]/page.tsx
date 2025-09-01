@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Target, Hash, Play, Zap } from "lucide-react";
+import { ArrowLeft, Clock, Target, Hash, Play, Zap, Download, CheckCircle } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import KeywordCompetitorAnalysisDrawer from "../../../../components/KeywordCompetitorAnalysisDrawer";
@@ -294,11 +294,67 @@ export default function ScanRunDetailPage() {
 
       {/* Detailed Results */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg font-normal">Keyword Rankings</CardTitle>
-          <p className="text-sm text-muted-foreground font-normal">
-            Results for this specific scan run across all AI search engines
-          </p>
+        {/* Verification Badge */}
+        <div className="flex items-center justify-center w-full">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md verification-badge relative overflow-hidden">
+            {/* Shimmer effect */}
+            <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-background/30 to-transparent"></div>
+            <CheckCircle className="h-3.5 w-3.5" strokeWidth={2} />
+            <div>
+              <span className="text-xs font-semibold">Verified by</span>
+              <a href="https://trackings.ai" className="text-xs font-semibold ml-1">trackings.ai</a>
+            </div>
+          </div>
+        </div>
+        <CardHeader className="-mt-2">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <CardTitle className="text-lg font-normal">Keyword Rankings</CardTitle>
+              <p className="text-sm text-muted-foreground font-normal">
+                Results for this specific scan run across all AI search engines
+              </p>
+            </div>
+            {tableData.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  // CSV export functionality
+                  const csvData = [];
+                  csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Scan Date']);
+                  
+                  tableData.forEach((keyword) => {
+                    csvData.push([
+                      `"${keyword.keyword.replace(/"/g, '""')}"`,
+                      keyword.averageRanking ? keyword.averageRanking.toFixed(1) : '--',
+                      keyword.rankings.chatgpt?.toString() || '--',
+                      keyword.rankings.perplexity?.toString() || '--',
+                      keyword.rankings.claude?.toString() || '--',
+                      keyword.rankings.gemini?.toString() || '--',
+                      keyword.rankings.google_ai_overview?.toString() || '--',
+                      keyword.lastUpdated
+                    ]);
+                  });
+
+                  const csvContent = csvData.map(row => row.join(',')).join('\n');
+                  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                  const link = document.createElement('a');
+                  const url = URL.createObjectURL(blob);
+                  link.setAttribute('href', url);
+                  link.setAttribute('download', `scan-run-${scanRun.runNumber}-keywords-${new Date().toISOString().split('T')[0]}.csv`);
+                  link.style.visibility = 'hidden';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }}
+                title={`Export ${tableData.length} keywords`}
+              >
+                <Download className="h-3 w-3 mr-1" />
+                Export CSV
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {scanRun.status === 'completed' && hasAnyEngineErrors && (
@@ -314,7 +370,7 @@ export default function ScanRunDetailPage() {
               data={tableData}
               showAvgColumn={true}
               showChangeColumn={false}
-              showExportButton={true}
+              showExportButton={false}
               exportFileName={`scan-run-${scanRun.runNumber}-keywords`}
               projectName={project.name}
             />

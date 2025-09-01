@@ -215,6 +215,15 @@
     }
   }
 
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
   .neon-animated-border {
     position: relative;
     border-radius: var(--radius-lg);
@@ -381,6 +390,15 @@
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.3);
+  }
+
+  /* Verification Badge Styling */
+  .verification-badge {
+    background: linear-gradient(135deg, 
+      oklch(from var(--primary) calc(l + 0.1) c h / 0.15) 0%, 
+      oklch(from var(--primary) calc(l + 0.05) c h / 0.1) 100%);
+    border: 1px solid oklch(from var(--primary) l c h / 0.2);
+    color: var(--primary);
   }
 
   /* Google OAuth Button Full Width Styling */

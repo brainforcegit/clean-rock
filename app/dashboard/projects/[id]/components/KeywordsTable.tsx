@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download, CheckCircle } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 // Interface for keyword data used by KeywordsTable
@@ -162,6 +162,7 @@ export default function KeywordsTable({
 
   return (
     <div className={className}>
+
       {showExportButton && !isShareMode && displayedData.length > 0 && (
         <div className="flex justify-end mb-4">
           <Button 

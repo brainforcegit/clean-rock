@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Edit3, Upload, AlertCircle, Clock, Download } from "lucide-react";
+import { Edit3, Upload, AlertCircle, Clock, Download, CheckCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import KeywordsTable from "./KeywordsTable";
 import { useProjectData } from "../logic/useProjectData";
@@ -28,34 +28,34 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   const user = useCurrentConvexUser();
-  
+
   // Get live project data directly for immediate keyword updates
   const project = useQuery(
     api.projects.getProject,
-    isShareMode 
+    isShareMode
       ? { projectId, isShareMode: true }
-      : user?._id 
-        ? { projectId, userId: user._id } 
+      : user?._id
+        ? { projectId, userId: user._id }
         : "skip"
   );
-  
+
   // Get ranking data from consolidated hook - pass isShareMode to bypass auth in share mode
   const { keywordDataWithRankings, lastScanDate, hasAnyEngineErrors } = useProjectData(projectId, isShareMode);
-  
+
   // Get latest scan run data to access raw rankings
   const latestScanData = useQuery(
     api.keywordEngineScans.getConsolidatedKeywordResults,
     isShareMode
       ? { scanRunId: "latest", projectId: projectId, isShareMode: true }
-      : user?._id 
-        ? { scanRunId: "latest", projectId: projectId, userId: user._id } 
+      : user?._id
+        ? { scanRunId: "latest", projectId: projectId, userId: user._id }
         : "skip"
   );
-  
+
   // Still need the mutations from useProjectKeywords
-  const { 
-    removeKeywords, 
-    updateKeywords, 
+  const {
+    removeKeywords,
+    updateKeywords,
     parseCSVKeywords,
     downloadDemoCSV
   } = useProjectKeywords(projectId);
@@ -77,20 +77,20 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
 
   const handleKeywordSave = async () => {
     if (!keywordText.trim()) return;
-    
+
     setIsSubmitting(true);
     setError(null);
-    
+
     try {
       const textKeywords = keywordText
         .split('\n')
         .map(k => k.trim())
         .filter(k => k.length > 0);
-      
+
       if (textKeywords.length > 0) {
         await updateKeywords(textKeywords); // Replace all keywords
       }
-      
+
       setEditingKeywords(false);
       setKeywordText("");
       setCsvFile(null);
@@ -105,18 +105,18 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
     const file = event.target.files?.[0];
     if (file && file.type === 'text/csv') {
       setCsvFile(file);
-      
+
       try {
         const content = await file.text();
         const csvKeywords = parseCSVKeywords(content);
-        
+
         // Add CSV keywords to existing text (each on new line)
         const existingLines = keywordText.split('\n').filter(line => line.trim());
         const allKeywords = [...existingLines, ...csvKeywords];
         const uniqueKeywords = [...new Set(allKeywords)]; // Remove duplicates
-        
+
         setKeywordText(uniqueKeywords.join('\n'));
-        
+
         // Clear the file input
         event.target.value = '';
         setCsvFile(null);
@@ -137,7 +137,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
     transformedKeywords.forEach((keyword) => {
       const change = keyword.positionChange;
       const changeText = change > 0 ? `+${change}` : change < 0 ? `${Math.abs(change)}` : '';
-      
+
       csvData.push([
         `"${keyword.keyword.replace(/"/g, '""')}"`, // Escape quotes in CSV
         keyword.averageRanking ? keyword.averageRanking.toFixed(1) : '--',
@@ -166,12 +166,12 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
   // Transform data by merging live project keywords with ranking data for real-time updates
   const transformedKeywords = useMemo(() => {
     if (!project?.keywords) return [];
-    
+
     // Use live project keywords as the source of truth for immediate updates
     return project.keywords.map((keyword, index) => {
       // Find matching ranking data for this keyword
       const rankingData = keywordDataWithRankings?.find(data => data.keyword === keyword);
-      
+
       // Get raw rankings from latest scan data
       const scanData = latestScanData?.find(scan => scan.keyword === keyword);
       const rawRankings = scanData ? {
@@ -181,7 +181,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         gemini: scanData.engines.gemini?.rankings || [],
         google_ai_overview: scanData.engines.google_ai_overview?.rankings || [],
       } : undefined;
-      
+
       return {
         id: `${projectId}-${index}`,
         keyword: keyword,
@@ -237,10 +237,24 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      
+
       <Card>
-        <CardHeader>
-            <div className="flex items-start justify-between gap-4">
+        {/* Verification Badge - Only show in non-share mode */}
+        {!isShareMode && (
+          <div className="flex items-center justify-center w-full">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-md verification-badge relative overflow-hidden">
+              {/* Shimmer effect */}
+              <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-background/30 to-transparent"></div>
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={2} />
+              <div>
+                <span className="text-xs font-semibold">Verified by</span>
+                <a href="https://trackings.ai" className="text-xs font-semibold ml-1">trackings.ai</a>
+              </div>
+            </div>
+          </div>
+        )}
+        <CardHeader className="-mt-2">
+          <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-0">
               <CardTitle className="text-lg font-normal whitespace-nowrap">
                 Project Keywords ({transformedKeywords.length})
@@ -260,10 +274,10 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
             <div className="flex flex-col sm:flex-row gap-2 shrink-0">
               {!isOverviewMode && !isShareMode && (
                 <>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-8 text-xs bg-white hover:bg-gray-50 border-gray-300 font-medium" 
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs bg-white hover:bg-gray-50 border-gray-300 font-medium"
                     onClick={exportKeywordsToCSV}
                     disabled={!transformedKeywords || transformedKeywords.length === 0}
                     title={!transformedKeywords || transformedKeywords.length === 0 ? "No keywords to export" : `Export ${transformedKeywords.length} keywords`}
@@ -282,7 +296,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                       <DialogHeader>
                         <DialogTitle className="text-xl font-normal">Edit Keywords</DialogTitle>
                       </DialogHeader>
-                      
+
                       <div className="space-y-6">
                         {error && (
                           <Alert variant="destructive">
@@ -304,7 +318,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                                   Upload a CSV file with keywords (one per line)
                                 </p>
                               </div>
-                              
+
                               <div className="space-y-2">
                                 <Input
                                   type="file"
@@ -313,8 +327,8 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                                   className="max-w-xs mx-auto"
                                 />
                                 <div className="flex gap-2 justify-center">
-                                  <Button 
-                                    variant="ghost" 
+                                  <Button
+                                    variant="ghost"
                                     size="sm"
                                     onClick={downloadDemoCSV}
                                     className="text-xs"
@@ -323,7 +337,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                                   </Button>
                                 </div>
                               </div>
-                              
+
                               <p className="text-xs text-muted-foreground">
                                 Supported format: one keyword per line or comma-separated
                               </p>
@@ -341,7 +355,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
                               Enter keywords manually (one per line)
                             </p>
                           </div>
-                          
+
                           <Textarea
                             id="keywords"
                             placeholder={`AI automation tools
@@ -354,7 +368,7 @@ digital transformation`}
                             rows={12}
                             className="resize-none font-mono text-sm"
                           />
-                          
+
                           <div className="flex justify-between text-xs text-muted-foreground">
                             <span>One keyword per line</span>
                             <span>{keywordText.split('\n').filter(line => line.trim()).length} keywords</span>
@@ -363,15 +377,15 @@ digital transformation`}
 
                         {/* Action Buttons */}
                         <div className="flex gap-3 pt-4 border-t">
-                          <Button 
-                            onClick={handleKeywordSave} 
+                          <Button
+                            onClick={handleKeywordSave}
                             className="flex-1"
                             disabled={isSubmitting || !keywordText.trim()}
                           >
                             {isSubmitting ? "Saving..." : "Save Keywords"}
                           </Button>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             onClick={() => {
                               setEditingKeywords(false);
                               setError(null);
@@ -392,7 +406,7 @@ digital transformation`}
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="">
           {hasAnyEngineErrors && (
             <Alert variant="destructive" className="mb-4">
               <AlertCircle className="h-4 w-4" />
@@ -402,13 +416,13 @@ digital transformation`}
             </Alert>
           )}
           {transformedKeywords.length === 0 ? (
-            <div className="text-center py-8">
+            <div className="text-center py-4">
               <div className="text-muted-foreground space-y-2">
                 <p className="text-lg font-normal">No keywords added yet</p>
                 <p className="text-sm">Add keywords to start tracking your rankings across AI search engines</p>
                 {!isOverviewMode && (
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="mt-4"
                     onClick={handleOpenModal}
                   >
