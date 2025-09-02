@@ -19,6 +19,9 @@ import { toast } from "sonner";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { getAllCountries, getPopularCountries, getCountryDisplayName } from "../../../lib/countries";
 import { DiscountBanner } from "../../../components/DiscountBanner";
+import CreateScanForm from "../[id]/components/CreateScanForm";
+// @ts-ignore
+import CreateProjectAndScanForm from "../[id]/components/CreateProjectAndScanForm";
 
 interface NewProjectForm {
   name: string;
@@ -48,6 +51,8 @@ export default function NewProjectPage() {
   const [keywordInput, setKeywordInput] = useState("");
   const [websiteInput, setWebsiteInput] = useState("");
   const [isShowingScanDemo, setIsShowingScanDemo] = useState(false);
+  const [isShowingScanDialog, setIsShowingScanDialog] = useState(false);
+  const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
   const [manuallyEdited, setManuallyEdited] = useState({
     name: false,
     description: false
@@ -103,7 +108,7 @@ export default function NewProjectPage() {
       });
 
       const data = await response.json();
-      
+
       if (response.ok) {
         setForm(prev => ({
           ...prev,
@@ -116,13 +121,29 @@ export default function NewProjectPage() {
         toast.success('Website information fetched successfully');
       } else {
         console.error('Failed to fetch metadata:', data);
-        // Still update the website field even if metadata fetch fails
-        setForm(prev => ({ ...prev, website: url }));
-        
+        // Extract domain name from URL when metadata fetch fails
+        let domainName = '';
+        try {
+          const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
+          domainName = urlObj.hostname.replace(/^www\./, '').split('.')[0];
+          // Capitalize first letter
+          domainName = domainName.charAt(0).toUpperCase() + domainName.slice(1);
+        } catch (e) {
+          // If URL parsing fails, use a generic name
+          domainName = 'New Project';
+        }
+
+        setForm(prev => ({
+          ...prev,
+          website: url,
+          // Only set name if user hasn't manually edited it
+          name: manuallyEdited.name ? prev.name : domainName
+        }));
+
         // Show user-friendly error message
         if (data.error) {
           toast.error(data.error, {
-            description: data.suggestion || 'You can still enter the details manually'
+            description: data.suggestion || 'Using domain name as project name. You can edit it manually.'
           });
         }
       }
@@ -210,7 +231,7 @@ export default function NewProjectPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!user?._id) {
       toast.error('Please log in to create a project');
       return;
@@ -225,35 +246,15 @@ export default function NewProjectPage() {
       toast.error('Unable to fetch project name from website. Please try again or use test mode.');
       return;
     }
-    
+
     // If test mode, show the scan creation demo instead of creating project immediately
     if (form.testMode) {
       setIsShowingScanDemo(true);
       return;
     }
-    
-    setIsLoading(true);
-    
-    try {
-      const projectId = await createProject({
-        userId: user._id,
-        name: form.name,
-        website: form.website || websiteInput,
-        logo: form.logo || undefined,
-        description: form.description || `AI search ranking tracking for ${form.name}`,
-        keywords: form.keywords,
-        testMode: form.testMode || undefined,
-        country: form.country,
-        city: form.city
-      });
 
-      toast.success('Project created successfully!');
-      router.push(`/dashboard/projects/${projectId}`);
-    } catch (error) {
-      console.error('Error creating project:', error);
-      toast.error('Failed to create project. Please try again.');
-      setIsLoading(false);
-    }
+    // Open scan dialog with form data (project will be created when scan is submitted)
+    setIsShowingScanDialog(true);
   };
 
   const handleTestScanDemo = async () => {
@@ -379,62 +380,7 @@ export default function NewProjectPage() {
               <CardTitle className="text-lg font-normal">Project Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {/* Keywords Section - Compact */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-normal text-muted-foreground uppercase tracking-normal">
-                    Keywords
-                  </Label>
-                  <span className="text-xs text-muted-foreground">
-                    {form.keywords.length} added
-                  </span>
-                </div>
-                <div className="relative">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Add keywords... (Press Enter to Add)"
-                      value={keywordInput}
-                      onChange={(e) => setKeywordInput(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      className="h-10 text-sm font-normal"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={addKeyword}
-                      className="h-10 px-3"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {/* Keywords displayed with wrapping */}
-                  {form.keywords.length > 0 && (
-                    <div className="my-3 flex flex-wrap gap-1">
-                      {form.keywords.map((keyword, index) => (
-                        <Badge 
-                          key={index} 
-                          variant="outline" 
-                          className="text-xs bg-accent/5 border-accent/40 font-normal pl-2 pr-1 py-0 h-6 inline-flex items-center"
-                        >
-                          {keyword}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeKeyword(keyword)}
-                            className="h-4 w-4 p-0 ml-1 hover:bg-transparen"
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Website URL */}
+              {/* Website URL - First field */}
               <div className="space-y-1">
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -459,6 +405,53 @@ export default function NewProjectPage() {
                     >
                       <RefreshCw className="h-4 w-4" />
                     </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Keywords Section - Second field */}
+              <div className="space-y-2">
+                <div className="relative">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Add keywords... (Press Enter to Add)"
+                      value={keywordInput}
+                      onChange={(e) => setKeywordInput(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      className="h-10 text-sm font-normal"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={addKeyword}
+                      className="h-10 px-3"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {/* Keywords displayed with wrapping */}
+                  {form.keywords.length > 0 && (
+                    <div className="my-3 flex flex-wrap gap-1">
+                      {form.keywords.map((keyword, index) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="text-xs bg-accent/5 border-accent/40 font-normal pl-2 pr-1 py-0 h-6 inline-flex items-center"
+                        >
+                          {keyword}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeKeyword(keyword)}
+                            className="h-4 w-4 p-0 ml-1 hover:bg-transparen"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
@@ -525,7 +518,10 @@ export default function NewProjectPage() {
               ) : user?.currentCycleCreditsAvailable === 0 ? (
                 'No Credits Available'
               ) : (
-                'Create Project'
+                <>
+                  <Play className="h-4 w-4 mr-2" />
+                  Create First Scan
+                </>
               )}
             </Button>
             </div>
@@ -539,7 +535,7 @@ export default function NewProjectPage() {
           <DialogHeader>
             <DialogTitle>Create Test Project</DialogTitle>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-2">
             {/* Test Mode Banner */}
             <div className="p-3 test-mode-banner rounded-md">
@@ -566,7 +562,7 @@ export default function NewProjectPage() {
                 <h4 className="font-medium text-sm">AI Search Engines</h4>
                 <p className="text-sm text-gray-600">ChatGPT, Perplexity, Claude, Gemini</p>
               </div>
-             
+
             </div>
 
             {/* Credits Section */}
@@ -606,6 +602,27 @@ export default function NewProjectPage() {
               )}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create First Scan Dialog */}
+      <Dialog open={isShowingScanDialog} onOpenChange={setIsShowingScanDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create Your First Scan</DialogTitle>
+          </DialogHeader>
+
+          {user?._id && (
+            <CreateProjectAndScanForm
+              projectData={form}
+              userId={user._id as any}
+              onClose={() => setIsShowingScanDialog(false)}
+              onSuccess={(projectId: string) => {
+                setIsShowingScanDialog(false);
+                router.push(`/dashboard/projects/${projectId}`);
+              }}
+            />
+          )}
         </DialogContent>
       </Dialog>
       </div>

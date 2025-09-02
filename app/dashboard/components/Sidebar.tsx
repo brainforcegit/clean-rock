@@ -130,7 +130,7 @@ const SidebarItemComponent = memo(({
                   autoComplete="off"
                 />
               </div>
-              <div className="max-h-32 overflow-y-auto space-y-1 custom-scrollbar">
+              <div className="overflow-y-auto space-y-1 custom-scrollbar">
                 {filteredProjects.map((project) => (
                   <Link
                     key={project._id}

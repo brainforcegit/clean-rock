@@ -252,11 +252,11 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
             Each keyword will be scanned across all 5 AI Search Engines
           </p>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline" className="border-accent/30 text-accent">ChatGPT</Badge>
-            <Badge variant="outline" className="border-accent/30 text-accent">Claude</Badge>
-            <Badge variant="outline" className="border-accent/30 text-accent">Gemini</Badge>
-            <Badge variant="outline" className="border-accent/30 text-accent">Perplexity</Badge>
-            <Badge variant="outline" className="border-accent/30 text-accent">Google AI Overview</Badge>
+            <Badge variant="outline" className="">ChatGPT</Badge>
+            <Badge variant="outline" className="">Claude</Badge>
+            <Badge variant="outline" className="">Gemini</Badge>
+            <Badge variant="outline" className="">Perplexity</Badge>
+            <Badge variant="outline" className="">Google AI Overview</Badge>
           </div>
         </CardContent>
       </Card>
