@@ -939,3 +939,78 @@ export const getEngineResultsByRunInternal = internalQuery({
       .collect();
   },
 });
+
+// Indexed version: aggregate globally using per-project reads via the existing by_project index
+export const getGlobalMostCitedSourcesByEngineIndexed = query({
+  args: {},
+  handler: async (ctx) => {
+    // Load non-test projects (no index on testMode; acceptable at current scale)
+    const nonTestProjects = await ctx.db
+      .query("projects")
+      .filter((q) => q.or(
+        q.eq(q.field("testMode"), false),
+        q.eq(q.field("testMode"), undefined)
+      ))
+      .collect();
+
+    const engineData: Record<AIEngine, Map<string, { count: number; lastSeen: number; sampleTitle: string }>> = {
+      chatgpt: new Map(),
+      claude: new Map(),
+      gemini: new Map(),
+      perplexity: new Map(),
+      google_ai_overview: new Map(),
+    };
+
+    const getRootDomain = (url: string): string => {
+      try {
+        return new URL(url).hostname.replace('www.', '');
+      } catch {
+        return url;
+      }
+    };
+
+    for (const project of nonTestProjects) {
+      const scansForProject = await ctx.db
+        .query("keywordEngineScans")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+
+      for (const scan of scansForProject) {
+        if (scan.status !== "completed") continue;
+        for (const source of scan.sources) {
+          const domain = getRootDomain(source.url);
+          const engineMap = engineData[scan.engine];
+          if (!engineMap.has(domain)) {
+            engineMap.set(domain, {
+              count: 0,
+              lastSeen: scan.createdAt,
+              sampleTitle: source.title,
+            });
+          }
+          const d = engineMap.get(domain)!;
+          d.count += 1;
+          if (scan.createdAt >= d.lastSeen) {
+            d.lastSeen = scan.createdAt;
+            d.sampleTitle = source.title;
+          }
+        }
+      }
+    }
+
+    const result: Record<AIEngine, Array<{ domain: string; count: number; lastSeen: number; sampleTitle: string }>> = {
+      chatgpt: [],
+      claude: [],
+      gemini: [],
+      perplexity: [],
+      google_ai_overview: [],
+    };
+    (Object.keys(engineData) as AIEngine[]).forEach((engine) => {
+      const domainMap = engineData[engine];
+      result[engine] = Array.from(domainMap.entries())
+        .map(([domain, data]) => ({ domain, count: data.count, lastSeen: data.lastSeen, sampleTitle: data.sampleTitle }))
+        .sort((a, b) => b.count - a.count);
+    });
+
+    return result;
+  },
+});

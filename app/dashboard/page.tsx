@@ -79,11 +79,8 @@ export default function DashboardPage() {
     api.projectScanRuns.hasUserScanRuns,
     convexUser?._id ? { userId: convexUser._id } : "skip"
   );
-  // Use global data for cited sources - no user ID needed
-  const citedSourcesByEngine = useQuery(
-    api.keywordEngineScans.getGlobalMostCitedSourcesByEngine,
-    {} // No userId needed - fetches global data
-  );
+  // Use global data for cited sources - fetched asynchronously from Next.js API route
+  const [citedSourcesByEngine, setCitedSourcesByEngine] = useState<any | null>(null);
 
   // Redirect free users to billing page
   useEffect(() => {
@@ -101,6 +98,23 @@ export default function DashboardPage() {
 
   const [showChecklist, setShowChecklist] = useState(true);
   const [showVideoModal, setShowVideoModal] = useState(false);
+
+  // Async load for global top sources from API route (decoupled from Convex live query)
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/global-top-sources', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) setCitedSourcesByEngine(data);
+      } catch {
+        // ignore
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, []);
 
   // Carousel state for sources
   const engines = ['chatgpt', 'perplexity', 'claude', 'gemini', 'google_ai_overview'] as const;
@@ -500,7 +514,36 @@ export default function DashboardPage() {
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
               >
-                {citedSourcesByEngine && citedSourcesByEngine[engines[currentEngineIndex]]?.length > 0 ? (
+                {citedSourcesByEngine === null ? (
+                  // Loading state
+                  <>
+                    <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                              <Skeleton className="h-3 w-3 rounded" />
+                              <Skeleton className="h-4 w-40" />
+                            </div>
+                            <Skeleton className="h-3 w-8 ml-2" />
+                          </div>
+                          <Skeleton className="h-1.5 w-full" />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-2 pt-2 border-t border-border space-y-1.5">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <Skeleton className="h-3 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                      <Button disabled variant="secondary" size="sm" className="w-full text-xs mt-2">
+                        <Download className="h-3 w-3 mr-1" />
+                        Preparing data...
+                      </Button>
+                    </div>
+                  </>
+                ) : citedSourcesByEngine && citedSourcesByEngine[engines[currentEngineIndex]]?.length > 0 ? (
                   <>
                     <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36 scrollbar-hide">
                       {(() => {
