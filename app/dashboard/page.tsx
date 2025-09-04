@@ -80,7 +80,9 @@ export default function DashboardPage() {
     convexUser?._id ? { userId: convexUser._id } : "skip"
   );
   // Use global data for cited sources - fetched asynchronously from Next.js API route
-  const [citedSourcesByEngine, setCitedSourcesByEngine] = useState<any | null>(null);
+  type SourceData = { domain: string; count: number; lastSeen: number; sampleTitle: string };
+  type CitedSourcesByEngine = Record<string, SourceData[]>;
+  const [citedSourcesByEngine, setCitedSourcesByEngine] = useState<CitedSourcesByEngine | null>(null);
 
   // Redirect free users to billing page
   useEffect(() => {
