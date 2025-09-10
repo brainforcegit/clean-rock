@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../convex/_generated/api";
 
-// Hardcoded Convex URL as requested
-const CONVEX_URL = "https://brave-chinchilla-40.convex.cloud";
+// Hardcoded to production Convex deployment
+const CONVEX_URL = "https://proper-chicken-113.convex.cloud";
 
 // Helper to check if a domain is a Vertex AI redirect
 const isVertexRedirect = (domain: string): boolean => {
@@ -34,4 +34,3 @@ export async function GET() {
     return NextResponse.json({ error: e?.message || "Failed to load data" }, { status: 500 });
   }
 }
-
