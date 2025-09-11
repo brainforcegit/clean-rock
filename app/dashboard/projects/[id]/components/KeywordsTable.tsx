@@ -4,9 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download, CheckCircle } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download, CheckCircle, Star } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
+import Image from "next/image";
 // Interface for keyword data used by KeywordsTable
 interface KeywordTableData {
   id: string;
@@ -190,11 +191,67 @@ export default function KeywordsTable({
               {showChangeColumn && (
                 <TableHead className="font-medium text-center">Change</TableHead>
               )}
-              <TableHead className="font-medium text-center">ChatGPT</TableHead>
-              <TableHead className="font-medium text-center">Perplexity</TableHead>
-              <TableHead className="font-medium text-center">Claude</TableHead>
-              <TableHead className="font-medium text-center">Gemini</TableHead>
-              <TableHead className="font-medium text-center">Google AI</TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="mx-auto flex h-5 w-5 items-center justify-center">
+                      <Image src="/3.png" alt="ChatGPT" width={20} height={20} className="object-contain dark:invert" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">ChatGPT</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="mx-auto flex h-5 w-5 items-center justify-center">
+                      <Image src="/perplexity.png" alt="Perplexity" width={20} height={20} className="object-contain dark:invert" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">Perplexity</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="mx-auto flex h-5 w-5 items-center justify-center">
+                      <Image src="/1.png" alt="Claude" width={20} height={20} className="object-contain dark:invert" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">Claude</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="mx-auto flex h-5 w-5 items-center justify-center">
+                      <Image src="/2.png" alt="Gemini" width={20} height={20} className="object-contain" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">Gemini</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="relative mx-auto h-5 w-5">
+                      <Image src="/google.png" alt="Google AI Overview" width={20} height={20} className="object-contain" />
+                      <Image src="/2.png" alt="Gemini" width={16} height={16} className="absolute -top-2 -right-2 rotate-[12deg] object-contain" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">Google AI Overview</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
               {!isShareMode && (
                 <TableHead className="font-medium text-center"></TableHead>
               )}
