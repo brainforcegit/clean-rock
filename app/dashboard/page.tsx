@@ -119,7 +119,7 @@ export default function DashboardPage() {
   }, []);
 
   // Carousel state for sources
-  const engines = ['chatgpt', 'perplexity', 'claude', 'gemini', 'google_ai_overview'] as const;
+  const engines = ['chatgpt', 'perplexity', 'claude', 'gemini', 'google_ai_overview', 'google_organic'] as const;
   const [currentEngineIndex, setCurrentEngineIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -226,6 +226,7 @@ export default function DashboardPage() {
       claude: 'Claude',
       gemini: 'Gemini',
       google_ai_overview: 'Google AI Overview',
+      google_organic: 'Google Organic',
     };
     return names[engine] || engine;
   };
@@ -238,6 +239,7 @@ export default function DashboardPage() {
       claude: 'bg-secondary/60',
       gemini: 'bg-secondary/70',
       google_ai_overview: 'bg-blue-500/70', // Google's signature blue
+      google_organic: 'bg-blue-500/60',
     };
     return colors[engine] || 'bg-gray-500';
   };
@@ -250,6 +252,7 @@ export default function DashboardPage() {
       claude: '/1.png',
       gemini: '/2.png',
       google_ai_overview: '/2.png', // Using Gemini icon as placeholder for now (Google product)
+      google_organic: '/google.png',
     };
     return icons[engine] || '/3.png';
   };

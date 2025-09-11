@@ -25,6 +25,7 @@ export interface ProjectKeyword {
     claude?: number;
     gemini?: number;
     google_ai_overview?: number;
+    google_organic?: number;
   };
 }
 
@@ -47,6 +48,7 @@ export interface ScanResult {
     claude?: number;
     gemini?: number;
     google_ai_overview?: number;
+    google_organic?: number;
   };
   previousPositions?: {
     chatgpt?: number;
@@ -54,5 +56,6 @@ export interface ScanResult {
     claude?: number;
     gemini?: number;
     google_ai_overview?: number;
+    google_organic?: number;
   };
 }

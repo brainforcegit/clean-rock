@@ -180,6 +180,7 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         claude: scanData.engines.claude?.rankings || [],
         gemini: scanData.engines.gemini?.rankings || [],
         google_ai_overview: scanData.engines.google_ai_overview?.rankings || [],
+        google_organic: scanData.engines.google_organic?.rankings || [],
       } : undefined;
 
       return {
@@ -189,8 +190,8 @@ export default function KeywordsSection({ isOverviewMode = false, isShareMode = 
         averageRanking: rankingData?.currentScanAverage || null, // For KeywordsTable compatibility
         previousRanking: rankingData?.previousScanAverage || null,
         positionChange: rankingData?.positionChange || 0, // Keep original: negative = improvement (lower rank number)
-        rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null },
-        searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null },
+        rankings: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null, google_organic: null },
+        searchEngines: rankingData?.currentRankings || { chatgpt: null, perplexity: null, claude: null, gemini: null, google_ai_overview: null, google_organic: null },
         rawRankings, // Add raw rankings for tooltips
         lastUpdated: rankingData?.lastScanned ? new Date(rankingData.lastScanned).toLocaleDateString() : "No data",
         hasRankingData: (rankingData?.currentScanAverage !== null) || false,

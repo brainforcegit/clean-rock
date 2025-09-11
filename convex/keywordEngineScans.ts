@@ -3,7 +3,7 @@ import { mutation, query, internalMutation, internalQuery } from "./_generated/s
 import { keywordEngineScansTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 
-type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview";
+type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview" | "google_organic";
 
 // Create a keyword engine scan result - SIMPLIFIED: No merging, just insert
 export const createKeywordEngineScan = internalMutation({
@@ -155,6 +155,7 @@ export const getConsolidatedKeywordResults = query({
             gemini: null,
             perplexity: null,
             google_ai_overview: null,
+            google_organic: null,
           },
           averageRank: null,
           lastScanned: 0,
@@ -182,7 +183,7 @@ export const getConsolidatedKeywordResults = query({
       const ranks: number[] = [];
       
       // Process engines in consistent alphabetical order
-      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
       
       for (const engine of engineOrder) {
         const engineData = keywordData.engines[engine];
@@ -228,7 +229,7 @@ export const getKeywordHistory = query({
       .withIndex("by_project_keyword", (q) => q.eq("projectId", projectId).eq("keyword", keyword))
       .filter((q) => q.eq(q.field("status"), "completed"))
       .order("desc")
-      .take(limit * 5); // 5 engines per scan run
+      .take(limit * 6); // 6 engines per scan run
 
     // Group by scan run
     const scanRunMap = new Map<string, {
@@ -249,6 +250,7 @@ export const getKeywordHistory = query({
             gemini: { rankings: [] },
             perplexity: { rankings: [] },
             google_ai_overview: { rankings: [] },
+            google_organic: { rankings: [] },
           },
         });
       }
@@ -321,6 +323,7 @@ export const getProjectKeywordResults = query({
             gemini: null,
             perplexity: null,
             google_ai_overview: null,
+            google_organic: null,
           },
           averageRank: null,
           lastScanned: 0,
@@ -348,7 +351,7 @@ export const getProjectKeywordResults = query({
       const ranks: number[] = [];
       
       // Process engines in consistent alphabetical order
-      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
+      const engineOrder: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
       
       for (const engine of engineOrder) {
         const engineData = keywordData.engines[engine];
@@ -407,7 +410,7 @@ export const getKeywordCompetitorAnalysis = query({
         latestByEngine.set(res.engine as AIEngine, res);
       }
     }
-    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
     const latestEngineResults = engines
       .map((e) => latestByEngine.get(e))
       .filter((r): r is Doc<"keywordEngineScans"> => Boolean(r));
@@ -432,6 +435,7 @@ export const getKeywordCompetitorAnalysis = query({
       gemini: null,
       perplexity: null,
       google_ai_overview: null,
+      google_organic: null,
     };
 
     latestEngineResults.forEach(result => {
@@ -451,7 +455,7 @@ export const getKeywordCompetitorAnalysis = query({
         if (!competitorMap.has(company)) {
           competitorMap.set(company, {
             company,
-            engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null },
+      engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null, google_organic: null },
             averageRank: 0,
             appearances: 0,
             competitiveScore: 999,
@@ -781,6 +785,7 @@ export const getMostCitedSourcesByEngine = query({
       gemini: new Map(),
       perplexity: new Map(),
       google_ai_overview: new Map(),
+      google_organic: new Map(),
     };
 
     engineScans.forEach(scan => {
@@ -813,6 +818,7 @@ export const getMostCitedSourcesByEngine = query({
       gemini: [],
       perplexity: [],
       google_ai_overview: [],
+      google_organic: [],
     };
 
     Object.entries(engineData).forEach(([engine, domainMap]) => {
@@ -878,6 +884,7 @@ export const getGlobalMostCitedSourcesByEngine = query({
       gemini: new Map(),
       perplexity: new Map(),
       google_ai_overview: new Map(),
+      google_organic: new Map(),
     };
 
     engineScans.forEach(scan => {
@@ -910,6 +917,7 @@ export const getGlobalMostCitedSourcesByEngine = query({
       gemini: [],
       perplexity: [],
       google_ai_overview: [],
+      google_organic: [],
     };
 
     Object.entries(engineData).forEach(([engine, domainMap]) => {
@@ -959,6 +967,7 @@ export const getGlobalMostCitedSourcesByEngineIndexed = query({
       gemini: new Map(),
       perplexity: new Map(),
       google_ai_overview: new Map(),
+      google_organic: new Map(),
     };
 
     const getRootDomain = (url: string): string => {
@@ -1003,6 +1012,7 @@ export const getGlobalMostCitedSourcesByEngineIndexed = query({
       gemini: [],
       perplexity: [],
       google_ai_overview: [],
+      google_organic: [],
     };
     (Object.keys(engineData) as AIEngine[]).forEach((engine) => {
       const domainMap = engineData[engine];

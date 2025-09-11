@@ -215,6 +215,7 @@ export default function ScanDetailPage() {
       claude: result.engines.claude?.projectRank || null,
       gemini: result.engines.gemini?.projectRank || null,
       google_ai_overview: result.engines.google_ai_overview?.projectRank || null,
+      google_organic: result.engines.google_organic?.projectRank || null,
     };
     // Determine per-keyword engine failures
     const errorEngines: string[] = [];
@@ -228,6 +229,8 @@ export default function ScanDetailPage() {
     if (check(result.engines.perplexity)) errorEngines.push('perplexity');
     if (check(result.engines.claude)) errorEngines.push('claude');
     if (check(result.engines.gemini)) errorEngines.push('gemini');
+    if (check(result.engines.google_ai_overview)) errorEngines.push('google_ai_overview');
+    if (check(result.engines.google_organic)) errorEngines.push('google_organic');
     
     // Calculate average for this scan
     const validRanks = Object.values(currentRankings).filter(r => r !== null) as number[];
@@ -242,6 +245,7 @@ export default function ScanDetailPage() {
       claude: result.engines.claude?.rankings || [],
       gemini: result.engines.gemini?.rankings || [],
       google_ai_overview: result.engines.google_ai_overview?.rankings || [],
+      google_organic: result.engines.google_organic?.rankings || [],
     };
 
     return {
@@ -620,8 +624,8 @@ export default function ScanDetailPage() {
                 className="h-8 text-xs"
                 onClick={() => {
                   // CSV export functionality
-                  const csvData = [];
-                  csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Scan Date']);
+                const csvData = [];
+                csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Google Organic Rank', 'Scan Date']);
                   
                   tableData.forEach((keyword) => {
                     csvData.push([
@@ -632,6 +636,7 @@ export default function ScanDetailPage() {
                       keyword.rankings.claude?.toString() || '--',
                       keyword.rankings.gemini?.toString() || '--',
                       keyword.rankings.google_ai_overview?.toString() || '--',
+                      (keyword as any).rankings.google_organic?.toString() || '--',
                       keyword.lastUpdated
                     ]);
                   });

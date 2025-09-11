@@ -22,6 +22,7 @@ interface KeywordTableData {
     claude: number | null;
     gemini: number | null;
     google_ai_overview: number | null;
+    google_organic: number | null;
   };
   previousRankings?: {
     chatgpt: number | null;
@@ -29,6 +30,7 @@ interface KeywordTableData {
     claude: number | null;
     gemini: number | null;
     google_ai_overview: number | null;
+    google_organic: number | null;
   };
   searchEngines: {
     chatgpt: number | null;
@@ -36,6 +38,7 @@ interface KeywordTableData {
     claude: number | null;
     gemini: number | null;
     google_ai_overview: number | null;
+    google_organic: number | null;
   };
   // Raw rankings data for tooltips when brand not found
   rawRankings?: {
@@ -44,6 +47,7 @@ interface KeywordTableData {
     claude?: string[];
     gemini?: string[];
     google_ai_overview?: string[];
+    google_organic?: string[];
   };
   lastUpdated: string;
   hasRankingData: boolean;
@@ -115,7 +119,7 @@ export default function KeywordsTable({
     const headers = ['Keyword', 'Average Rank'];
     
     if (showChangeColumn) headers.push('Position Change');
-    headers.push('ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Scan Date');
+    headers.push('ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Google Organic Rank', 'Scan Date');
     
     csvData.push(headers);
 
@@ -137,6 +141,7 @@ export default function KeywordsTable({
         keyword.rankings.claude?.toString() || '--',
         keyword.rankings.gemini?.toString() || '--',
         keyword.rankings.google_ai_overview?.toString() || '--',
+        keyword.rankings.google_organic?.toString() || '--',
         keyword.lastUpdated
       );
       
@@ -249,6 +254,18 @@ export default function KeywordsTable({
                   </TooltipTrigger>
                   <TooltipContent>
                     <span className="text-xs">Google AI Overview</span>
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium text-center">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="mx-auto flex h-5 w-5 items-center justify-center">
+                      <Image src="/google.png" alt="Google Organic" width={20} height={20} className="object-contain" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <span className="text-xs">Google Organic</span>
                   </TooltipContent>
                 </Tooltip>
               </TableHead>
@@ -719,6 +736,81 @@ export default function KeywordsTable({
                       {item.previousRankings?.google_ai_overview && (
                         <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.google_ai_overview || 0, item.previousRankings.google_ai_overview)).color}`}>
                           {getChangeIndicator(getPositionChange(item.rankings.google_ai_overview || 0, item.previousRankings.google_ai_overview)).text}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell className="text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      {item.rankings.google_organic ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-xs font-normal cursor-help ${getRankingColor(item.rankings.google_organic)}`}>
+                              #{item.rankings.google_organic}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>found at position #{item.rankings.google_organic} in Google Organic</span>
+                              </p>
+                              {item.rawRankings?.google_organic && item.rawRankings.google_organic.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Google Organic rankings for "{item.keyword}":</p>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.google_organic, projectName, item.rankings.google_organic).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.google_organic, projectName, item.rankings.google_organic).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.google_organic, projectName, item.rankings.google_organic).length - 5} more</div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center justify-center cursor-help">
+                              <X className="h-3 w-3 text-muted-foreground/60" />
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <div className="text-xs space-y-2">
+                              <p className="font-medium text-white dark:text-black flex items-start gap-1">
+                                <span className="truncate max-w-[120px] shrink-0">{projectName}</span>
+                                <span>not found in Google Organic</span>
+                              </p>
+                              {item.rawRankings?.google_organic && item.rawRankings.google_organic.length > 0 && (
+                                <div>
+                                  <p className="text-white/80 dark:text-black/80 mb-1">Google Organic rankings for "{item.keyword}":</p>
+                                  <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
+                                    {getFilteredRankings(item.rawRankings.google_organic, projectName).slice(0, 5).map((rankingItem, idx) => (
+                                      <div key={idx} className="flex gap-1">
+                                        <span className="text-white/50 dark:text-black/50">#{rankingItem.position}.</span>
+                                        <span className="truncate">{rankingItem.company}</span>
+                                      </div>
+                                    ))}
+                                    {getFilteredRankings(item.rawRankings.google_organic, projectName).length > 5 && (
+                                      <div className="text-white/50 dark:text-black/50">...and {getFilteredRankings(item.rawRankings.google_organic, projectName).length - 5} more</div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      {item.previousRankings?.google_organic && (
+                        <span className={`text-xs ${getChangeIndicator(getPositionChange(item.rankings.google_organic || 0, item.previousRankings.google_organic)).color}`}>
+                          {getChangeIndicator(getPositionChange(item.rankings.google_organic || 0, item.previousRankings.google_organic)).text}
                         </span>
                       )}
                     </div>

@@ -3,113 +3,134 @@ import { v } from "convex/values";
 
 // Reusable field definitions for consistent schema structure
 export const commonFields = {
-    status: v.union(v.literal("pending"), v.literal("running"), v.literal("completed"), v.literal("failed"), v.literal("scheduled")), // Operation state: pending/running/completed/failed/scheduled
-}
-
-
+  status: v.union(
+    v.literal("pending"),
+    v.literal("running"),
+    v.literal("completed"),
+    v.literal("failed"),
+    v.literal("scheduled"),
+  ), // Operation state: pending/running/completed/failed/scheduled
+};
 
 // User account management - stores user profiles and billing information
 export const usersTableFields = {
-    djangoUserId: v.string(), // Reference to Django backend user ID for auth
-    email: v.string(), // User email cached from Django for quick access
-    currentCycleCreditsAvailable: v.number(), // Remaining credits for current billing period
-    currentCycleCreditsConsumed: v.number(), // Credits used this billing period
-    lifetimeCreditsUsed: v.optional(v.number()), // Total credits used across all time
-      subscriptionTier: v.optional(v.string()), // User's plan: any string from Django BE
-    subscriptionInterval: v.optional(v.union(v.literal("monthly"), v.literal("annual"))), // User's billing interval: monthly/annual
-    subscriptionStatus: v.optional(v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired"))), // Subscription state
-    createdAt: v.number(), // Account creation timestamp
-    updatedAt: v.number(), // Last modification timestamp
-}
+  djangoUserId: v.string(), // Reference to Django backend user ID for auth
+  email: v.string(), // User email cached from Django for quick access
+  currentCycleCreditsAvailable: v.number(), // Remaining credits for current billing period
+  currentCycleCreditsConsumed: v.number(), // Credits used this billing period
+  lifetimeCreditsUsed: v.optional(v.number()), // Total credits used across all time
+  subscriptionTier: v.optional(v.string()), // User's plan: any string from Django BE
+  subscriptionInterval: v.optional(
+    v.union(v.literal("monthly"), v.literal("annual")),
+  ), // User's billing interval: monthly/annual
+  subscriptionStatus: v.optional(
+    v.union(v.literal("active"), v.literal("cancelled"), v.literal("expired")),
+  ), // Subscription state
+  createdAt: v.number(), // Account creation timestamp
+  updatedAt: v.number(), // Last modification timestamp
+};
 
 // Project configuration - represents user's products/companies to track
 export const projectsTableFields = {
-    userId: v.id("users"), // Owner of this project
-    name: v.string(), // Project/company name
-    website: v.optional(v.string()), // Company website URL
-    logo: v.optional(v.string()), // Logo image URL for UI
-    description: v.string(), // Business description for LLM context
-    keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
-    testMode: v.optional(v.boolean()), // Whether this is a test mode project (uses sample data, no credits)
-    country: v.optional(v.string()), // Country name for prompt-based localization (e.g., "United States", "France")
-    city: v.optional(v.string()), // City name for prompt-based localization (e.g., "New York", "Paris")
-    createdAt: v.number(), // Project creation timestamp
-    updatedAt: v.number(), // Last modification timestamp
-}
+  userId: v.id("users"), // Owner of this project
+  name: v.string(), // Project/company name
+  website: v.optional(v.string()), // Company website URL
+  logo: v.optional(v.string()), // Logo image URL for UI
+  description: v.string(), // Business description for LLM context
+  keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
+  testMode: v.optional(v.boolean()), // Whether this is a test mode project (uses sample data, no credits)
+  country: v.optional(v.string()), // Country name for prompt-based localization (e.g., "United States", "France")
+  city: v.optional(v.string()), // City name for prompt-based localization (e.g., "New York", "Paris")
+  createdAt: v.number(), // Project creation timestamp
+  updatedAt: v.number(), // Last modification timestamp
+};
 
 // Scan configuration - defines how and when to monitor a project's keywords
 export const projectScanTableFields = {
-    userId: v.id('users'), // Scan owner
-    projectId: v.id('projects'), // Project being scanned
-    status: commonFields.status, // Scan configuration state
-    keywords: v.array(v.string()), // Keywords to search across LLM platforms
-    runs: v.optional(v.array(v.id('projectScanRuns'))), // Historical scan executions
-    type: v.union(v.literal("one-time"), v.literal("recurring")), // One-time or recurring scan
-    recurringInterval: v.optional(v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly"))), // Frequency for recurring scans
-    testMode: v.optional(v.boolean()), // Whether this scan contains test data (no real API calls)
-    createdAt: v.number(), // Scan configuration creation timestamp
-    lastRunCompletedAt: v.optional(v.number()), // Most recent successful run timestamp
-    nextRunAt: v.optional(v.number()), // Next scheduled run timestamp
-}
+  userId: v.id("users"), // Scan owner
+  projectId: v.id("projects"), // Project being scanned
+  status: commonFields.status, // Scan configuration state
+  keywords: v.array(v.string()), // Keywords to search across LLM platforms
+  runs: v.optional(v.array(v.id("projectScanRuns"))), // Historical scan executions
+  type: v.union(v.literal("one-time"), v.literal("recurring")), // One-time or recurring scan
+  recurringInterval: v.optional(
+    v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly")),
+  ), // Frequency for recurring scans
+  testMode: v.optional(v.boolean()), // Whether this scan contains test data (no real API calls)
+  createdAt: v.number(), // Scan configuration creation timestamp
+  lastRunCompletedAt: v.optional(v.number()), // Most recent successful run timestamp
+  nextRunAt: v.optional(v.number()), // Next scheduled run timestamp
+};
 
 // Individual scan execution - represents one instance of running a project scan
 export const projectScanRunsTableFields = {
-    userId: v.id('users'), // Run owner
-    projectId: v.id('projects'), // Project being scanned
-    projectScanId: v.id('projectScans'), // Parent scan configuration
-    runNumber: v.number(), // Sequential run number (1, 2, 3, etc.)
-    progress: v.optional(v.number()), // Completion percentage (0-100)
-    status: commonFields.status, // Run execution state
-    startedAt: v.number(), // Run start timestamp
-    completedAt: v.optional(v.number()), // Run completion timestamp
-    keywordEngineResults: v.optional(v.array(v.id('keywordEngineScans'))), // Individual engine results from this run
-    errorMessage: v.optional(v.string()), // Error description if run failed
-}
+  userId: v.id("users"), // Run owner
+  projectId: v.id("projects"), // Project being scanned
+  projectScanId: v.id("projectScans"), // Parent scan configuration
+  runNumber: v.number(), // Sequential run number (1, 2, 3, etc.)
+  progress: v.optional(v.number()), // Completion percentage (0-100)
+  status: commonFields.status, // Run execution state
+  startedAt: v.number(), // Run start timestamp
+  completedAt: v.optional(v.number()), // Run completion timestamp
+  keywordEngineResults: v.optional(v.array(v.id("keywordEngineScans"))), // Individual engine results from this run
+  errorMessage: v.optional(v.string()), // Error description if run failed
+};
 
 // Individual engine scan result - one record per keyword per AI engine (simplified architecture)
 export const keywordEngineScansTableFields = {
-    userId: v.id('users'), // Scan owner
-    projectId: v.id('projects'), // Project this keyword belongs to  
-    projectScanId: v.id('projectScans'), // Parent scan configuration
-    projectScanRunId: v.id('projectScanRuns'), // Run instance that generated this data
-    keyword: v.string(), // The searched keyword
-    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity"), v.literal("google_ai_overview")), // AI engine used
-    rankings: v.array(v.string()), // Ordered company names from this engine (up to 20)
-    projectRank: v.optional(v.number()), // Project position in results (1-based, null if not mentioned)
-    sources: v.array(v.object({
-        title: v.string(), // Source title
-        url: v.string(), // Source URL
-    })), // Source URLs for verification
-    aiOverviewData: v.optional(v.object({
-        summaryText: v.string(), // AI-generated summary text
-        hasAsyncContent: v.boolean(), // Whether async content was loaded
-        referenceCount: v.number(), // Number of references cited
-    })), // Additional data for google_ai_overview engine
-    cost: v.number(), // API cost for this specific call
-    status: commonFields.status, // Individual engine scan execution state
-    error: v.optional(v.string()), // Error message if this engine scan failed
-    createdAt: v.number(), // Engine scan start timestamp
-    completedAt: v.optional(v.number()), // Engine scan completion timestamp
-}
-
-
+  userId: v.id("users"), // Scan owner
+  projectId: v.id("projects"), // Project this keyword belongs to
+  projectScanId: v.id("projectScans"), // Parent scan configuration
+  projectScanRunId: v.id("projectScanRuns"), // Run instance that generated this data
+  keyword: v.string(), // The searched keyword
+  engine: v.union(
+    v.literal("chatgpt"),
+    v.literal("claude"),
+    v.literal("gemini"),
+    v.literal("perplexity"),
+    v.literal("google_ai_overview"),
+    v.literal("google_organic"),
+  ), // AI engine used
+  rankings: v.array(v.string()), // Ordered company names from this engine (up to 20)
+  projectRank: v.optional(v.number()), // Project position in results (1-based, null if not mentioned)
+  sources: v.array(
+    v.object({
+      title: v.string(), // Source title
+      url: v.string(), // Source URL
+    }),
+  ), // Source URLs for verification
+  aiOverviewData: v.optional(
+    v.object({
+      summaryText: v.string(), // AI-generated summary text
+      hasAsyncContent: v.boolean(), // Whether async content was loaded
+      referenceCount: v.number(), // Number of references cited
+    }),
+  ), // Additional data for google_ai_overview engine
+  cost: v.number(), // API cost for this specific call
+  status: commonFields.status, // Individual engine scan execution state
+  error: v.optional(v.string()), // Error message if this engine scan failed
+  createdAt: v.number(), // Engine scan start timestamp
+  completedAt: v.optional(v.number()), // Engine scan completion timestamp
+};
 
 export default defineSchema({
-    users: defineTable(usersTableFields)
-        .index("by_email", ["email"])
-        .index("by_django_user_id", ["djangoUserId"]),
-    projects: defineTable(projectsTableFields).index("by_user", ["userId"]),
-    projectScans: defineTable(projectScanTableFields).index("by_user", ["userId"]).index("by_project", ["projectId"]),
-    projectScanRuns: defineTable(projectScanRunsTableFields)
-        .index("by_user", ["userId"])
-        .index("by_project", ["projectId"])
-        .index("by_project_scan", ["projectScanId"])
-        .index("by_run_number", ["projectScanId", "runNumber"]),
-    keywordEngineScans: defineTable(keywordEngineScansTableFields)
-        .index("by_user", ["userId"])
-        .index("by_project", ["projectId"])
-        .index("by_scan_run", ["projectScanRunId"])
-        .index("by_keyword", ["keyword"])
-        .index("by_keyword_engine", ["keyword", "engine"])
-        .index("by_project_keyword", ["projectId", "keyword"]),
+  users: defineTable(usersTableFields)
+    .index("by_email", ["email"])
+    .index("by_django_user_id", ["djangoUserId"]),
+  projects: defineTable(projectsTableFields).index("by_user", ["userId"]),
+  projectScans: defineTable(projectScanTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"]),
+  projectScanRuns: defineTable(projectScanRunsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_project_scan", ["projectScanId"])
+    .index("by_run_number", ["projectScanId", "runNumber"]),
+  keywordEngineScans: defineTable(keywordEngineScansTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_scan_run", ["projectScanRunId"])
+    .index("by_keyword", ["keyword"])
+    .index("by_keyword_engine", ["keyword", "engine"])
+    .index("by_project_keyword", ["projectId", "keyword"]),
 });

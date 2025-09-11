@@ -75,10 +75,11 @@ const RATE_LIMITS = {
   gemini: { maxConcurrent: 8, delayMs: 500 },
   perplexity: { maxConcurrent: 5, delayMs: 1000 },
   google_ai_overview: { maxConcurrent: 3, delayMs: 1500 }, // More conservative due to SERP API
+  google_organic: { maxConcurrent: 3, delayMs: 1500 },
 } as const;
 
 // Type definition for AI engines
-type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview";
+type AIEngine = "chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview" | "google_organic";
 
 // Helper function to get interval in milliseconds
 const getIntervalMs = (interval: "daily" | "weekly" | "monthly"): number => {
@@ -377,7 +378,7 @@ export const processScanRun = internalAction({
       }
 
       const keywords = parentScan.keywords;
-      const totalOperations = keywords.length * 5; // 5 engines per keyword (including google_ai_overview)
+      const totalOperations = keywords.length * 6; // 6 engines per keyword (AI overview + Organic from one SERP call)
 
       // Check if this is a test mode project
       if (project.testMode) {
@@ -474,9 +475,13 @@ export const processKeywordForEngine = internalAction({
         throw new Error("Project not found");
       }
 
-      // Get base config for API call (no region parameters needed since we use prompt-based localization)
-      const baseConfig = AI_ENGINE_CONFIGS[aiEngine];
-      const { supportsCountry, supportsCity, ...apiConfig } = baseConfig;
+      // Get base config for API call when using LLM engines only
+      let apiConfig: any = {};
+      if (aiEngine !== "google_ai_overview" && aiEngine !== "google_organic") {
+        const baseConfig = AI_ENGINE_CONFIGS[aiEngine as Exclude<AIEngine, "google_ai_overview" | "google_organic">];
+        const { supportsCountry, supportsCity, ...rest } = baseConfig as any;
+        apiConfig = rest;
+      }
       
       let rankings: string[] = [];
       let sources: Array<{title: string, url: string}> = [];
@@ -502,6 +507,55 @@ export const processKeywordForEngine = internalAction({
             sources = overviewResult.sources;
             aiOverviewData = overviewResult.aiOverviewData;
             apiCost = serpResponse.cost || 0;
+
+            // Additionally: Extract Google Organic from the same SERP response (no extra API call)
+            try {
+              const organic = await extractGoogleOrganicData(serpResponse.data);
+              const organicRankResult = await findProjectRank(organic.rankings, projectName, project.website);
+
+              // Create google_organic row
+              const organicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+                userId: scanRunDetails.userId,
+                projectId: scanRunDetails.projectId,
+                projectScanId: scanRunDetails.projectScanId,
+                projectScanRunId: scanRunId,
+                keyword,
+                engine: "google_organic" as AIEngine,
+                rankings: organic.rankings,
+                projectRank: organicRankResult.position ?? undefined,
+                sources: organic.sources,
+                cost: apiCost,
+                status: "completed",
+                error: organicRankResult.error,
+              });
+
+              // Add organic result id to run
+              await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+                scanRunId,
+                keywordEngineId: organicId,
+              });
+            } catch (organicError) {
+              console.log(`Failed to extract Google Organic for "${keyword}":`, organicError);
+              // Create a failed organic record to keep counts consistent
+              const failedOrganicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+                userId: scanRunDetails.userId,
+                projectId: scanRunDetails.projectId,
+                projectScanId: scanRunDetails.projectScanId,
+                projectScanRunId: scanRunId,
+                keyword,
+                engine: "google_organic" as AIEngine,
+                rankings: [],
+                projectRank: undefined,
+                sources: [],
+                cost: apiCost,
+                status: "failed",
+                error: organicError instanceof Error ? organicError.message : "Organic extraction failed",
+              });
+              await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+                scanRunId,
+                keywordEngineId: failedOrganicId,
+              });
+            }
           } catch (extractError) {
             // Handle extraction errors gracefully - treat as no results found
             console.log(`Failed to extract AI Overview data for keyword "${keyword}":`, extractError);
@@ -526,8 +580,11 @@ export const processKeywordForEngine = internalAction({
         
         const prompt = `Do a search for "${keyword}" in ${currentYear}. Please provide a numbered list of results like you were ranking etc based on the user's query. Make the results bolded so they appear bold.`;
 
-        // Call DataForSEO API
-        const apiResponse = await callDataForSEOAPI(aiEngine, prompt, apiConfig);
+        // Call DataForSEO API (only for LLM engines)
+        if (aiEngine === "google_organic") {
+          throw new Error("google_organic should not call DataForSEO API directly");
+        }
+        const apiResponse = await callDataForSEOAPI(aiEngine as RegularAIEngine, prompt, apiConfig);
         
         if (!apiResponse.success) {
           throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
@@ -599,6 +656,28 @@ export const processKeywordForEngine = internalAction({
           scanRunId,
           keywordEngineId: failedEngineId,
         });
+
+        // If Google AI Overview failed, also mark Google Organic as failed to keep counts consistent
+        if (engine === "google_ai_overview") {
+          const failedOrganicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+            userId: scanRunDetails.userId,
+            projectId: scanRunDetails.projectId,
+            projectScanId: scanRunDetails.projectScanId,
+            projectScanRunId: scanRunId,
+            keyword,
+            engine: "google_organic" as AIEngine,
+            rankings: [],
+            projectRank: undefined,
+            sources: [],
+            cost: 0,
+            status: "failed",
+            error: error instanceof Error ? error.message : "Google organic unavailable due to SERP error",
+          });
+          await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+            scanRunId,
+            keywordEngineId: failedOrganicId,
+          });
+        }
 
         // Check completion even on error
         await ctx.runMutation(internal.projectScanRuns.checkScanRunCompletion, {
@@ -753,8 +832,9 @@ const updateParentScanStatus = async (ctx: any, scanId: Id<"projectScans">) => {
 };
 
 // DataForSEO API call function (unchanged from original)
+type RegularAIEngine = "chatgpt" | "claude" | "gemini" | "perplexity";
 const callDataForSEOAPI = async (
-  engine: AIEngine,
+  engine: RegularAIEngine,
   prompt: string,
   config: any
 ): Promise<{ success: boolean; data?: any; error?: string; cost?: number }> => {
@@ -764,15 +844,9 @@ const callDataForSEOAPI = async (
       claude: "claude",
       gemini: "gemini", 
       perplexity: "perplexity",
-      google_ai_overview: "google_ai_overview" // This shouldn't be called for google_ai_overview
     } as const;
     
     const enginePath = enginePaths[engine];
-    
-    // google_ai_overview should use callGoogleSerpAPI instead
-    if (engine === "google_ai_overview") {
-      throw new Error("Use callGoogleSerpAPI for google_ai_overview engine");
-    }
     const endpoint = `${DATAFORSEO_CONFIG.baseURL}/${enginePath}/llm_responses/live`;
     
     const credentials = btoa(
@@ -869,6 +943,7 @@ const callGoogleSerpAPI = async (
         device: config.device || "desktop",
         os: config.os || "windows",
         load_async_ai_overview: config.load_async_ai_overview || true,
+        depth: 20, // Request up to ~20 organic results to reuse for Google Organic engine
       }]),
     });
 
@@ -1253,6 +1328,68 @@ const extractAIOverviewData = async (
   }
 };
 
+// Extract Google Organic results from SERP data
+const extractGoogleOrganicData = async (
+  serpData: any,
+): Promise<{
+  rankings: string[];
+  sources: Array<{ title: string; url: string }>;
+}> => {
+  const items = serpData?.tasks?.[0]?.result?.[0]?.items || [];
+  const organicItems = items
+    .filter((i: any) => i && i.type === "organic")
+    .sort((a: any, b: any) => {
+      const ra = Number(a?.rank_absolute ?? a?.rank_group ?? 99999);
+      const rb = Number(b?.rank_absolute ?? b?.rank_group ?? 99999);
+      return ra - rb;
+    });
+
+  const toDomain = (url: string | undefined): string => {
+    try {
+      if (!url) return "";
+      const u = new URL(url);
+      return u.hostname.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  };
+
+  // Build a numbered plain-text list for LLM extraction to preserve rank order
+  const responseText = organicItems
+    .slice(0, 50)
+    .map((it: any, idx: number) => {
+      const domain = toDomain(it.url);
+      const title = typeof it.title === "string" ? it.title : "";
+      const label = title || domain;
+      return `${idx + 1}. ${label}${domain ? ` — ${domain}` : ''}`;
+    })
+    .join('\n');
+
+  let rankings: string[] = [];
+  try {
+    const llm = await callOpenRouterForCompanyList(responseText);
+    if (llm.success && llm.rankings && llm.rankings.length > 0) {
+      rankings = llm.rankings.slice(0, 20);
+    }
+  } catch {}
+
+  // Fallback to domain/title extraction preserving sorted order
+  if (rankings.length === 0) {
+    rankings = organicItems
+      .map((it: any) => toDomain(it.url) || (typeof it.title === "string" ? it.title : ""))
+      .map((name: string) => name?.trim())
+      .filter((name: string) => !!name)
+      .slice(0, 20);
+  }
+
+  const sources = organicItems.slice(0, 20).map((it: any) => ({
+    title: typeof it.title === "string" ? it.title : (toDomain(it.url) || ""),
+    url: typeof it.url === "string" ? it.url : "",
+  }));
+
+  return { rankings, sources };
+};
+
 // Find project's rank using LLM detection (unchanged from original)
 const findProjectRank = async (
   rankings: string[],
@@ -1462,7 +1599,7 @@ export const populateTestModeData = internalMutation({
       "Mistral AI", "Stability AI", "Runway ML", "DataBricks", "Snowflake"
     ];
 
-    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
+    const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
     let completedOperations = 0;
     const keywordEngineIds: Id<"keywordEngineScans">[] = [];
 

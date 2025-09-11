@@ -116,6 +116,7 @@ export default function ScanRunDetailPage() {
       claude: result.engines.claude?.projectRank || null,
       gemini: result.engines.gemini?.projectRank || null,
       google_ai_overview: result.engines.google_ai_overview?.projectRank || null,
+      google_organic: result.engines.google_organic?.projectRank || null,
     };
     // Determine per-keyword engine failures
     const errorEngines: string[] = [];
@@ -129,6 +130,8 @@ export default function ScanRunDetailPage() {
     if (check(result.engines.perplexity)) errorEngines.push('perplexity');
     if (check(result.engines.claude)) errorEngines.push('claude');
     if (check(result.engines.gemini)) errorEngines.push('gemini');
+    if (check(result.engines.google_ai_overview)) errorEngines.push('google_ai_overview');
+    if (check(result.engines.google_organic)) errorEngines.push('google_organic');
     
     const validRanks = Object.values(currentRankings).filter(r => r !== null) as number[];
     const currentAverage = validRanks.length > 0 
@@ -142,6 +145,7 @@ export default function ScanRunDetailPage() {
       claude: result.engines.claude?.rankings || [],
       gemini: result.engines.gemini?.rankings || [],
       google_ai_overview: result.engines.google_ai_overview?.rankings || [],
+      google_organic: result.engines.google_organic?.rankings || [],
     };
 
     return {
@@ -322,7 +326,7 @@ export default function ScanRunDetailPage() {
                 onClick={() => {
                   // CSV export functionality
                   const csvData = [];
-                  csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Scan Date']);
+                  csvData.push(['Keyword', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Google Organic Rank', 'Scan Date']);
                   
                   tableData.forEach((keyword) => {
                     csvData.push([
@@ -333,6 +337,7 @@ export default function ScanRunDetailPage() {
                       keyword.rankings.claude?.toString() || '--',
                       keyword.rankings.gemini?.toString() || '--',
                       keyword.rankings.google_ai_overview?.toString() || '--',
+                      keyword.rankings.google_organic?.toString() || '--',
                       keyword.lastUpdated
                     ]);
                   });

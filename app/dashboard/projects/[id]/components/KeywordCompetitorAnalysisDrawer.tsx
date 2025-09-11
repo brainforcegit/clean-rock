@@ -62,7 +62,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
     if (!competitorData || !selectedKeyword) return;
 
     const csvData = [];
-    csvData.push(['Keyword', 'Competitor', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank']);
+    csvData.push(['Keyword', 'Competitor', 'Average Rank', 'ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Google Organic Rank']);
 
     // Deduplicate and sort competitors (same logic as in the component)
     const uniqueCompetitors = new Map();
@@ -97,6 +97,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
       const claudeRank = competitor.claude || competitor.engines?.claude;
       const geminiRank = competitor.gemini || competitor.engines?.gemini;
       const googleAiOverviewRank = competitor.google_ai_overview || competitor.engines?.google_ai_overview;
+      const googleOrganicRank = competitor.google_organic || competitor.engines?.google_organic;
 
       csvData.push([
         selectedKeyword,
@@ -106,7 +107,8 @@ export default function KeywordCompetitorAnalysisDrawer() {
         perplexityRank || '--',
         claudeRank || '--',
         geminiRank || '--',
-        googleAiOverviewRank || '--'
+        googleAiOverviewRank || '--',
+        googleOrganicRank || '--'
       ]);
     });
 
@@ -197,18 +199,19 @@ export default function KeywordCompetitorAnalysisDrawer() {
               <div className="space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
                 <div className="flex-1">
                   <p className="text-xs font-medium mb-1">Your Project's Rankings</p>
-                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-5 text-xs text-muted-foreground">
+                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-6 text-xs text-muted-foreground">
                     <span>ChatGPT: #{projectRank.chatgpt || '--'}</span>
                     <span>Perplexity: #{projectRank.perplexity || '--'}</span>
                     <span>Claude: #{projectRank.claude || '--'}</span>
                     <span>Gemini: #{projectRank.gemini || '--'}</span>
                     <span>Google AI: #{projectRank.google_ai_overview || '--'}</span>
+                    <span>Google Organic: #{(projectRank as any).google_organic || '--'}</span>
                   </div>
                 </div>
                 <div className="text-left sm:text-right">
                   <p className="text-xs text-muted-foreground mb-1">Avg. Rank</p>
                   {(() => {
-                    const ranks = [projectRank.chatgpt, projectRank.perplexity, projectRank.claude, projectRank.gemini, projectRank.google_ai_overview].filter(rank => rank !== null && rank !== undefined);
+                    const ranks = [projectRank.chatgpt, projectRank.perplexity, projectRank.claude, projectRank.gemini, projectRank.google_ai_overview, (projectRank as any).google_organic].filter(rank => rank !== null && rank !== undefined);
                     if (ranks.length > 0) {
                       const avgRank = Math.round(ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length);
                       return (
@@ -343,6 +346,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                     const claudeRank = competitor.claude || competitor.engines?.claude;
                     const geminiRank = competitor.gemini || competitor.engines?.gemini;
                     const googleAiOverviewRank = competitor.google_ai_overview || competitor.engines?.google_ai_overview;
+                    const googleOrganicRank = competitor.google_organic || competitor.engines?.google_organic;
                   
                     return (
                       <Card key={`${competitor.company}-${idx}`} className="p-3 sm:p-4 hover:shadow-md transition-shadow">
@@ -371,7 +375,7 @@ export default function KeywordCompetitorAnalysisDrawer() {
                         </Badge>
                       </div>
                       
-                      <div className="grid grid-cols-5 gap-1 sm:gap-2 text-xs">
+                      <div className="grid grid-cols-6 gap-1 sm:gap-2 text-xs">
                         <div className="text-center">
                           <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">ChatGPT</p>
                           {chatgptRank ? (
@@ -417,6 +421,16 @@ export default function KeywordCompetitorAnalysisDrawer() {
                           {googleAiOverviewRank ? (
                             <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(googleAiOverviewRank)}`}>
                               #{googleAiOverviewRank}
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">--</span>
+                          )}
+                        </div>
+                        <div className="text-center">
+                          <p className="text-muted-foreground mb-1 sm:mb-2 font-normal text-xs">Google Organic</p>
+                          {googleOrganicRank ? (
+                            <Badge variant="outline" className={`text-xs font-normal px-1 sm:px-2 py-1 ${getRankingColor(googleOrganicRank)}`}>
+                              #{googleOrganicRank}
                             </Badge>
                           ) : (
                             <span className="text-xs text-muted-foreground">--</span>
