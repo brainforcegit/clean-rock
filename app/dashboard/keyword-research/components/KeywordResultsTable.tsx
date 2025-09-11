@@ -1,8 +1,12 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { ChevronDown } from "lucide-react";
 
 export type KeywordResult = {
   keyword: string;
@@ -16,7 +20,29 @@ interface KeywordResultsTableProps {
   statusText?: string | null;
 }
 
+type SortKey = "volume" | "trend";
+type SortOrder = "asc" | "desc";
+
 export default function KeywordResultsTable({ results, loading, statusText }: KeywordResultsTableProps) {
+  const [sortKey, setSortKey] = useState<SortKey>("volume");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+
+  const sorted = useMemo(() => {
+    const data = [...(results || [])];
+    const metric = (r: KeywordResult) => {
+      if (sortKey === "volume") return r.volume || 0;
+      // trend metric: last - first (growth)
+      const m = r.monthly;
+      if (!m || m.length < 2) return 0;
+      return (m[m.length - 1].volume || 0) - (m[0].volume || 0);
+    };
+    data.sort((a, b) => {
+      const aa = metric(a);
+      const bb = metric(b);
+      return sortOrder === "asc" ? aa - bb : bb - aa;
+    });
+    return data;
+  }, [results, sortKey, sortOrder]);
   if (loading) {
     return (
       <Card className="p-4 sm:p-6">
@@ -35,9 +61,28 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
   if (!results || results.length === 0) return null;
   return (
     <Card className="p-4 sm:p-6">
-      <div className="mb-3">
-        <h2 className="text-lg font-semibold">Results</h2>
-        <p className="text-sm text-muted-foreground">AI Traffic Volume (raw) and trend</p>
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Results</h2>
+          <p className="text-sm text-muted-foreground">AI Traffic Volume (raw) and trend</p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-8">
+              Sort: {sortKey === "volume" ? "Traffic" : "Trend"} • {sortKey === "trend" ? (sortOrder === "desc" ? "Shrinking" : "Growing") : (sortOrder === "desc" ? "High to Low" : "Low to High")}
+              <ChevronDown className="ml-1 h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => { setSortKey("volume"); setSortOrder("desc"); }}>Traffic • High to Low</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setSortKey("volume"); setSortOrder("asc"); }}>Traffic • Low to High</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("asc"); }}>Trend • Growing</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("desc"); }}>Trend • Shrinking</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <Table>
         <TableHeader>
@@ -48,7 +93,7 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
           </TableRow>
         </TableHeader>
         <TableBody>
-          {results.map((r) => (
+          {sorted.map((r) => (
             <TableRow key={r.keyword}>
               <TableCell className="font-medium">{r.keyword}</TableCell>
               <TableCell className="text-right">{r.volume ?? "—"}</TableCell>

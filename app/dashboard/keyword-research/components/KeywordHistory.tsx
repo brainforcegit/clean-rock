@@ -52,7 +52,13 @@ export default function KeywordHistory({ sessions, onSelect, onClear, loading, s
             title={s.status === 'failed' && s.errorMessage ? s.errorMessage : undefined}
           >
             <div className="text-sm font-medium break-words">
-              {s.keywords.join(", ")}
+              {(() => {
+                const limit = 3;
+                const list = s.keywords || [];
+                const shown = list.slice(0, limit).join(", ");
+                const more = list.length > limit ? "…" : "";
+                return `${shown}${more}`;
+              })()}
             </div>
             <div className="mt-1 flex items-center justify-between">
               <Badge variant={s.status === 'completed' ? 'secondary' : s.status === 'failed' ? 'destructive' : 'default'}>
