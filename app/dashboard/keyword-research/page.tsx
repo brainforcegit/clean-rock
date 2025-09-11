@@ -51,8 +51,8 @@ export default function KeywordResearchPage() {
           <Image
             src="/favicon.ico"
             alt="trackings.ai"
-            width={28}
-            height={28}
+            width={48}
+            height={48}
             className="rounded-sm"
           />
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">

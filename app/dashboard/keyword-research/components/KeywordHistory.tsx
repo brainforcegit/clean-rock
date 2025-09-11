@@ -29,7 +29,7 @@ export default function KeywordHistory({
   selectedId,
 }: KeywordHistoryProps) {
   return (
-    <Card className="p-3 sm:p-4 h-full">
+    <Card className="p-2 h-full">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold">History</h3>
         {sessions.length > 0 && (
@@ -56,7 +56,7 @@ export default function KeywordHistory({
           <button
             key={s.id}
             onClick={() => onSelect(s.id)}
-            className={`w-full text-left p-2 rounded-md border transition-colors ${selectedId === s.id ? "bg-primary/10 border-primary hover:bg-accent/40" : "hover:bg-accent/20"}`}
+            className={`w-full text-left p-2 px-3 rounded-md border transition-colors ${selectedId === s.id ? "bg-primary/10 border-primary hover:bg-accent/40" : "hover:bg-accent/20"}`}
             title={
               s.status === "failed" && s.errorMessage
                 ? s.errorMessage
@@ -72,7 +72,7 @@ export default function KeywordHistory({
                 return `${shown}${more}`;
               })()}
             </div>
-            <div className="mt-1 flex items-center justify-between">
+            <div className="mt-2 flex items-center justify-between">
               <Badge
                 variant={
                   s.status === "completed"
