@@ -82,7 +82,7 @@ export default function KeywordResultsTable({
   }
   if (!results || results.length === 0) return null;
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="relative z-0 p-4 sm:p-6">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Results</h2>
@@ -223,6 +223,91 @@ export default function KeywordResultsTable({
           ))}
         </TableBody>
       </Table>
+
+      {/* CTA + blurred related preview */}
+      <div className="mt-4 flex items-center justify-center absolute bottom-24 z-30 left-1/2 -translate-x-1/2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 px-3 border border-dashed border-primary hover:bg-primary/10 hover:text-primary"
+        >
+          Explore Related Keywords{" "}
+          <span className="text-xs opacity-60 font-medium">
+            (Max 10 Results, 5 Credits per Keyword)
+          </span>
+        </Button>
+      </div>
+      <div className="relative overflow-hidden pointer-events-none select-none border-t-2 pt-6">
+        <div className="absolute inset-0 bg-gradient-to-b from-background/0 z-20 to-background" />
+        <div className="blur-[5.5px] opacity-85">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Keyword</TableHead>
+                <TableHead className="text-center">AI Traffic Volume</TableHead>
+                <TableHead className="text-center">
+                  Google Traffic Volume
+                </TableHead>
+                <TableHead className="text-center">
+                  Keyword Difficulty
+                </TableHead>
+                <TableHead className="text-right">Trend</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {[
+                {
+                  k: "keyword research tips",
+                  ai: 520,
+                  g: 4300,
+                  kd: 42,
+                  t: [1, 2, 3, 4, 4, 5, 6, 5],
+                },
+                {
+                  k: "seo rank tracker",
+                  ai: 180,
+                  g: 6200,
+                  kd: 68,
+                  t: [1, 1, 2, 3, 3, 3, 2, 2],
+                },
+                {
+                  k: "best onpage seo",
+                  ai: 260,
+                  g: 2100,
+                  kd: 34,
+                  t: [1, 2, 3, 3, 4, 5, 5, 4],
+                },
+              ].map((r, idx) => (
+                <TableRow key={idx}>
+                  <TableCell className="font-medium">{r.k}</TableCell>
+                  <TableCell className="text-center">{r.ai}</TableCell>
+                  <TableCell className="text-center">{r.g}</TableCell>
+                  <TableCell className="text-center">
+                    <span className="px-2 py-0.5 text-xs rounded-md bg-secondary/30 text-foreground">
+                      {r.kd}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-end justify-end gap-1 h-8">
+                      {r.t.map((v, i, arr) => {
+                        const max = Math.max(...arr);
+                        const h = Math.max(2, Math.round((v / max) * 24));
+                        return (
+                          <span
+                            key={i}
+                            className="w-1.5 bg-primary/60 rounded-sm"
+                            style={{ height: `${h}px` }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
     </Card>
   );
 }
