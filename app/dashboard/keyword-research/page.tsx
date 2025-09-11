@@ -69,11 +69,11 @@ export default function KeywordResearchPage() {
           {showCreate ? (
             <div className="space-y-2">
               <Label htmlFor="seed">Keywords</Label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center">
                 <Input
                   id="seed"
                   placeholder="Enter keywords, separated by commas"
-                  className="flex-1"
+                  className="flex-1 placeholder:opacity-40 border border-dashed border-primary shadow-md py-5"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -96,15 +96,19 @@ export default function KeywordResearchPage() {
                 </Button>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
-              {keywordCount > 0 && (
-                <p className="text-base font-medium text-muted-foreground">
+              {keywordCount > 0 ? (
+                <p className="text-sm font-medium text-muted-foreground/70">
                   {`${estimatedCredits} Credits (${perKeywordCredits} x ${keywordCount} keyword${keywordCount > 1 ? "s" : ""})`}
+                </p>
+              ) : (
+                <p className="font-medium text-sm text-muted-foreground/70">
+                  {`5 Credits / keyword`}
                 </p>
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between py-5">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-x-10 py-5">
+              <div className="flex items-center gap-3 min-w-0">
                 <Badge
                   variant={
                     selectedSession?.status === "completed"
@@ -120,12 +124,12 @@ export default function KeywordResearchPage() {
                     : "Session"}
                 </Badge>
                 {selectedSession && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground truncate whitespace-nowrap max-w-[60vw]">
                     {selectedSession.keywords.join(", ")}
                   </p>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-4 pl-4">
                 <Button
                   variant="default"
                   size="sm"

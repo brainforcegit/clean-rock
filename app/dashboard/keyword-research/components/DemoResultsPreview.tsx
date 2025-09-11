@@ -12,9 +12,12 @@ import {
 
 export default function DemoResultsPreview() {
   const rows = [
-    { k: "best local seo software", v: 480, trend: [2, 3, 5, 7, 9, 8, 6, 4] },
-    { k: "ai seo tools", v: 920, trend: [1, 2, 2, 3, 5, 7, 10, 8] },
-    { k: "content optimizer", v: 260, trend: [1, 1, 2, 3, 3, 4, 4, 3] },
+    { k: "best local seo software", ai: 480, g: 1250, kd: 18, trend: [2, 3, 5, 7, 9, 8, 6, 4] },
+    { k: "ai seo tools", ai: 920, g: 8450, kd: 62, trend: [1, 2, 2, 3, 5, 7, 10, 8] },
+    { k: "content optimizer", ai: 260, g: 1600, kd: 48, trend: [1, 1, 2, 3, 3, 4, 4, 3] },
+    { k: "local seo software", ai: 120, g: 3200, kd: 71, trend: [1, 1, 2, 3, 5, 6, 5, 4] },
+    { k: "rank tracker tool", ai: 80, g: 5400, kd: 77, trend: [1, 1, 1, 2, 3, 3, 3, 2] },
+    { k: "seo content briefs", ai: 140, g: 650, kd: 23, trend: [1, 2, 2, 3, 4, 4, 5, 4] },
   ];
 
   return (
@@ -31,7 +34,9 @@ export default function DemoResultsPreview() {
           <TableHeader>
             <TableRow>
               <TableHead>Keyword</TableHead>
-              <TableHead className="text-right">AI Traffic Volume</TableHead>
+              <TableHead className="text-center">AI Traffic Volume</TableHead>
+              <TableHead className="text-center">Google Traffic Volume</TableHead>
+              <TableHead className="text-center">Keyword Difficulty</TableHead>
               <TableHead className="text-right">Trend</TableHead>
             </TableRow>
           </TableHeader>
@@ -39,7 +44,11 @@ export default function DemoResultsPreview() {
             {rows.map((r) => (
               <TableRow key={r.k}>
                 <TableCell className="font-medium">{r.k}</TableCell>
-                <TableCell className="text-right">{r.v}</TableCell>
+                <TableCell className="text-center">{r.ai}</TableCell>
+                <TableCell className="text-center">{r.g}</TableCell>
+                <TableCell className="text-center">
+                  <span className="px-2 py-0.5 text-xs rounded-md bg-secondary/30 text-foreground">{r.kd}</span>
+                </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-end justify-end gap-1 h-8">
                     {r.trend.map((t, i, arr) => {

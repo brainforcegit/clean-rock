@@ -2,9 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 
@@ -25,7 +39,11 @@ interface KeywordResultsTableProps {
 type SortKey = "volume" | "trend";
 type SortOrder = "asc" | "desc";
 
-export default function KeywordResultsTable({ results, loading, statusText }: KeywordResultsTableProps) {
+export default function KeywordResultsTable({
+  results,
+  loading,
+  statusText,
+}: KeywordResultsTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("volume");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
@@ -50,7 +68,9 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
       <Card className="p-4 sm:p-6">
         <div className="mb-3">
           <h2 className="text-lg font-semibold">Results</h2>
-          <p className="text-sm text-muted-foreground">{statusText || "Processing…"}</p>
+          <p className="text-sm text-muted-foreground">
+            {statusText || "Processing…"}
+          </p>
         </div>
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -66,23 +86,60 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Results</h2>
-          <p className="text-sm text-muted-foreground">AI Traffic Volume (raw) and trend</p>
+          <p className="text-sm text-muted-foreground">
+            AI Traffic Volume (raw) and trend
+          </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="h-8">
-              Sort: {sortKey === "volume" ? "Traffic" : "Trend"} • {sortKey === "trend" ? (sortOrder === "desc" ? "Shrinking" : "Growing") : (sortOrder === "desc" ? "High to Low" : "Low to High")}
+              Sort: {sortKey === "volume" ? "Traffic" : "Trend"} •{" "}
+              {sortKey === "trend"
+                ? sortOrder === "desc"
+                  ? "Shrinking"
+                  : "Growing"
+                : sortOrder === "desc"
+                  ? "High to Low"
+                  : "Low to High"}
               <ChevronDown className="ml-1 h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => { setSortKey("volume"); setSortOrder("desc"); }}>Traffic • High to Low</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { setSortKey("volume"); setSortOrder("asc"); }}>Traffic • Low to High</DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setSortKey("volume");
+                setSortOrder("desc");
+              }}
+            >
+              Traffic • High to Low
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setSortKey("volume");
+                setSortOrder("asc");
+              }}
+            >
+              Traffic • Low to High
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("asc"); }}>Trend • Growing</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("desc"); }}>Trend • Shrinking</DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setSortKey("trend");
+                setSortOrder("asc");
+              }}
+            >
+              Trend • Growing
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                setSortKey("trend");
+                setSortOrder("desc");
+              }}
+            >
+              Trend • Shrinking
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -90,9 +147,9 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
         <TableHeader>
           <TableRow>
             <TableHead>Keyword</TableHead>
-            <TableHead className="text-right">AI Traffic Volume</TableHead>
-            <TableHead className="text-right">Google Volume</TableHead>
-            <TableHead className="text-right">KD (Google)</TableHead>
+            <TableHead className="text-center">AI Traffic Volume</TableHead>
+            <TableHead className="text-center">Google Traffic Volume</TableHead>
+            <TableHead className="text-center">Keyword Difficulty</TableHead>
             <TableHead className="text-right">Trend</TableHead>
           </TableRow>
         </TableHeader>
@@ -100,16 +157,46 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
           {sorted.map((r) => (
             <TableRow key={r.keyword}>
               <TableCell className="font-medium">{r.keyword}</TableCell>
-              <TableCell className="text-right">{r.volume ?? "—"}</TableCell>
-              <TableCell className="text-right">{r.googleVolume ?? "—"}</TableCell>
-              <TableCell className="text-right">{r.googleDifficulty ?? "—"}</TableCell>
+              <TableCell className="text-center">{r.volume ?? "—"}</TableCell>
+              <TableCell className="text-center">
+                {r.googleVolume ?? "—"}
+              </TableCell>
+              <TableCell className="text-center">
+                {typeof r.googleDifficulty === "number" ? (
+                  <span
+                    className={(() => {
+                      const kd = r.googleDifficulty as number;
+                      if (kd < 25)
+                        return "px-2 py-1 text-xs rounded-none bg-accent/20 text-accent-foreground";
+                      if (kd >= 50 && kd < 75)
+                        return "px-2 py-1 text-xs rounded-none bg-secondary/30 text-foreground";
+                      if (kd >= 75)
+                        return "px-2 py-1 text-xs rounded-none bg-destructive/10 text-destructive";
+                      return "px-2 py-1 text-xs rounded-md bg-muted text-foreground";
+                    })()}
+                  >
+                    {r.googleDifficulty}
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </TableCell>
               <TableCell className="text-right">
                 {r.monthly && r.monthly.length > 0 ? (
                   <div className="flex items-end justify-end gap-1 h-8">
                     {r.monthly.map((m, idx) => {
-                      const max = Math.max(...r.monthly!.map(x => x.volume || 0), 1);
+                      const max = Math.max(
+                        ...r.monthly!.map((x) => x.volume || 0),
+                        1,
+                      );
                       const h = Math.max(2, Math.round((m.volume / max) * 24));
-                      return <span key={idx} className="w-1.5 bg-primary/70 rounded-sm" style={{ height: `${h}px` }} />
+                      return (
+                        <span
+                          key={idx}
+                          className="w-1.5 bg-primary/70 rounded-sm"
+                          style={{ height: `${h}px` }}
+                        />
+                      );
                     })}
                   </div>
                 ) : (
