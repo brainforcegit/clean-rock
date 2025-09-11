@@ -147,6 +147,8 @@ export const keywordResearchResultsTableFields = {
   cost: v.optional(v.number()),
   // Legacy field retained for backward compatibility (no longer used)
   aiTraffic: v.optional(v.number()),
+  // Whether keyword came from related suggestions
+  isRelated: v.optional(v.boolean()),
   createdAt: v.number(),
 };
 

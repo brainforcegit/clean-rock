@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query, action, internalAction, internalMutation } from "./_generated/server";
+import { mutation, query, action, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal as internalApi } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { keywordResearchSessionsTableFields, keywordResearchResultsTableFields } from "./schema";
@@ -113,6 +113,46 @@ export const processSession = internalAction({
     },
   });
 
+// Explore related keywords for a session and append results
+export const processRelated = internalAction({
+  args: {
+    sessionId: v.id("keywordResearchSessions"),
+    userId: v.id("users"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { sessionId, userId, limit }) => {
+    const session = await ctx.runQuery(internalApi.keywordResearch._getSession, { sessionId });
+    const baseKeywords = session?.keywords || [];
+    if (baseKeywords.length === 0) return;
+
+    const suggestions = await callGoogleKeywordsForKeywords(baseKeywords, limit || 10);
+    if (!suggestions.success || !suggestions.items || suggestions.items.length === 0) return;
+
+    const related = suggestions.items.map(i => i.keyword);
+    const ai = await callDFSKeywordVolume(related);
+    const google = await callGoogleAdsVolume(related);
+
+    const merged = (ai.items || []).map(it => {
+      const g = (google.items || []).find(x => x.keyword.toLowerCase() === it.keyword.toLowerCase());
+      return {
+        keyword: it.keyword,
+        volume: it.volume,
+        monthly: it.monthly,
+        googleVolume: g?.googleVolume,
+        googleMonthly: g?.googleMonthly,
+        googleDifficulty: g?.googleDifficulty,
+      };
+    });
+    for (const g of (google.items || [])) {
+      if (!merged.find(m => m.keyword.toLowerCase() === g.keyword.toLowerCase())) {
+        merged.push({ keyword: g.keyword, volume: undefined, monthly: undefined, googleVolume: g.googleVolume, googleMonthly: g.googleMonthly, googleDifficulty: g.googleDifficulty });
+      }
+    }
+    const totalCost = (ai.cost || 0) + (google.cost || 0) + (suggestions.cost || 0);
+    await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: true });
+  },
+});
+
 export const updateSessionStatus = internalMutation({
     args: { sessionId: v.id("keywordResearchSessions"), status: keywordResearchSessionsTableFields.status },
     handler: async (ctx, { sessionId, status }) => {
@@ -153,8 +193,9 @@ export const saveResults = internalMutation({
       })
     ),
     cost: v.optional(v.number()),
+    isRelated: v.optional(v.boolean()),
   },
-  handler: async (ctx, { sessionId, userId, items, cost }) => {
+  handler: async (ctx, { sessionId, userId, items, cost, isRelated }) => {
     const now = Date.now();
     for (const it of items) {
       await ctx.db.insert("keywordResearchResults", {
@@ -167,6 +208,7 @@ export const saveResults = internalMutation({
         googleMonthly: it.googleMonthly,
         googleDifficulty: it.googleDifficulty,
         cost,
+        isRelated: !!isRelated,
         createdAt: now,
       });
     }
@@ -278,3 +320,37 @@ async function callGoogleAdsVolume(keywords: string[]): Promise<{ success: boole
     return { success: false, error: e instanceof Error ? e.message : "Unknown error" };
   }
 }
+
+// Google Ads related keywords
+async function callGoogleKeywordsForKeywords(keywords: string[], limit: number): Promise<{ success: boolean; items?: { keyword: string }[]; error?: string; cost?: number }> {
+  try {
+    const username = process.env.DATAFORSEO_USERNAME;
+    const password = process.env.DATAFORSEO_PASSWORD;
+    if (!username || !password) {
+      return { success: true, items: [] };
+    }
+    const endpoint = 'https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_keywords/live';
+    const credentials = btoa(`${username}:${password}`);
+    const body = [{ keywords, location_code: 2840, language_code: 'en', limit }];
+    const resp = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '');
+      return { success: false, error: `DFS keywords_for_keywords error: ${resp.status} ${resp.statusText} ${txt}` };
+    }
+    const data = await resp.json();
+    const task = data?.tasks?.[0];
+    const items: any[] = task?.result || [];
+    const mapped = items.map(i => ({ keyword: i.keyword })).filter(i => i.keyword);
+    return { success: true, items: mapped, cost: task?.cost };
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : 'Unknown error' };
+  }
+}
+
+// Internal helper query to get session
+export const _getSession = internalQuery({
+  args: { sessionId: v.id('keywordResearchSessions') },
+  handler: async (ctx, { sessionId }) => {
+    return await ctx.db.get(sessionId);
+  },
+});

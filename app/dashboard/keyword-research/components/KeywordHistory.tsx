@@ -29,9 +29,9 @@ export default function KeywordHistory({
   selectedId,
 }: KeywordHistoryProps) {
   return (
-    <Card className="p-2 h-full">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-semibold">History</h3>
+    <Card className="p-2 max-h-[75vh] overflow-y-auto custom-scrollbar">
+      <div className="flex items-center justify-between mb-2 px-2">
+        <h3 className="text-md font-semibold">History</h3>
         {sessions.length > 0 && (
           <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>
             Clear

@@ -34,6 +34,8 @@ interface KeywordResultsTableProps {
   results: KeywordResult[];
   loading?: boolean;
   statusText?: string | null;
+  onExploreRelated?: () => void;
+  exploreLoading?: boolean;
 }
 
 type SortKey = "volume" | "trend";
@@ -43,6 +45,8 @@ export default function KeywordResultsTable({
   results,
   loading,
   statusText,
+  onExploreRelated,
+  exploreLoading,
 }: KeywordResultsTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("volume");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
@@ -230,6 +234,8 @@ export default function KeywordResultsTable({
           variant="outline"
           size="sm"
           className="h-8 px-3 border border-dashed border-primary hover:bg-primary/10 hover:text-primary"
+          onClick={onExploreRelated}
+          disabled={exploreLoading}
         >
           Explore Related Keywords{" "}
           <span className="text-xs opacity-60 font-medium">
@@ -237,7 +243,7 @@ export default function KeywordResultsTable({
           </span>
         </Button>
       </div>
-      <div className="relative overflow-hidden pointer-events-none select-none border-t-2 pt-6">
+      <div className="relative overflow-hidden pointer-events-none select-none border-t-1 pt-6">
         <div className="absolute inset-0 bg-gradient-to-b from-background/0 z-20 to-background" />
         <div className="blur-[5.5px] opacity-85">
           <Table>

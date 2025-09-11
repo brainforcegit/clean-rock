@@ -24,6 +24,7 @@ export function useKeywordResearch() {
   );
 
   const startSession = useMutation(api.keywordResearch.startSession);
+  const exploreRelatedInternal = useMutation(api.keywordResearch.processRelated);
 
   const history = useMemo(
     () => (sessions || []).map(s => ({ id: s._id as unknown as string, createdAt: s.createdAt, keywords: s.keywords, status: s.status, errorMessage: s.errorMessage })),
@@ -71,6 +72,10 @@ export function useKeywordResearch() {
     research,
     history,
     selectSession,
+    exploreRelated: async () => {
+      if (!userId || !selectedSessionId) return;
+      await exploreRelatedInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
+    },
     clearSelection,
     clearHistory: () => {},
     selectedSessionId,
