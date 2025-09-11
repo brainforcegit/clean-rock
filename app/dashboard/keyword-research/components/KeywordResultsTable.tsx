@@ -174,8 +174,8 @@ export default function KeywordResultsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sorted.map((r) => (
-            <TableRow key={r.keyword}>
+          {sorted.map((r, index) => (
+            <TableRow key={r.keyword + "" + index}>
               <TableCell className="font-medium">{r.keyword}</TableCell>
               <TableCell className="text-center">{r.volume ?? "—"}</TableCell>
               <TableCell className="text-center">
