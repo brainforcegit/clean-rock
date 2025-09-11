@@ -113,6 +113,34 @@ export const keywordEngineScansTableFields = {
   completedAt: v.optional(v.number()), // Engine scan completion timestamp
 };
 
+// Keyword Research sessions and results
+export const keywordResearchSessionsTableFields = {
+  userId: v.id("users"),
+  keywords: v.array(v.string()),
+  status: commonFields.status,
+  createdAt: v.number(),
+  completedAt: v.optional(v.number()),
+  errorMessage: v.optional(v.string()),
+};
+
+export const keywordResearchResultsTableFields = {
+  userId: v.id("users"),
+  sessionId: v.id("keywordResearchSessions"),
+  keyword: v.string(),
+  searchVolume: v.optional(v.number()),
+  // Monthly trend data from DataForSEO: ai_monthly_searches
+  aiMonthly: v.optional(
+    v.array(
+      v.object({ year: v.number(), month: v.number(), volume: v.number() })
+    )
+  ),
+  // API cost for this session/item (store for later cost analysis)
+  cost: v.optional(v.number()),
+  // Legacy field retained for backward compatibility (no longer used)
+  aiTraffic: v.optional(v.number()),
+  createdAt: v.number(),
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -133,4 +161,11 @@ export default defineSchema({
     .index("by_keyword", ["keyword"])
     .index("by_keyword_engine", ["keyword", "engine"])
     .index("by_project_keyword", ["projectId", "keyword"]),
+  keywordResearchSessions: defineTable(keywordResearchSessionsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_user_created", ["userId", "createdAt"]),
+  keywordResearchResults: defineTable(keywordResearchResultsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_session", ["sessionId"])
+    .index("by_session_keyword", ["sessionId", "keyword"]),
 });

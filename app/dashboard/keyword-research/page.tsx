@@ -1,0 +1,201 @@
+"use client";
+
+import React from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Search } from "lucide-react";
+import KeywordResultsTable from "./components/KeywordResultsTable";
+import KeywordHistory from "./components/KeywordHistory";
+import { useKeywordResearch } from "@/hooks/useKeywordResearch";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+
+export default function KeywordResearchPage() {
+  const {
+    input,
+    setInput,
+    sessionsLoading,
+    resultsLoading,
+    isStarting,
+    error,
+    results,
+    research,
+    history,
+    selectSession,
+    clearHistory,
+    selectedSession,
+    clearSelection,
+  } = useKeywordResearch();
+  const [showCreate, setShowCreate] = React.useState<boolean>(true);
+  const perKeywordCredits = 5; // UI indicator only; server enforces real deduction
+  const keywordCount = input
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean).length;
+  const estimatedCredits = keywordCount * perKeywordCredits;
+
+  React.useEffect(() => {
+    // If a session is selected, show details view; otherwise show create view
+    setShowCreate(!selectedSession);
+  }, [selectedSession]);
+  return (
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
+      <div className="text-center">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          Keyword Research
+        </h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">
+          Explore opportunities and build topic clusters
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
+        <div className="max-w-3xl w-full mx-auto lg:mx-0 lg:max-w-none">
+          {showCreate ? (
+            <Card className="p-4 sm:p-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="seed">Keywords</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="seed"
+                    placeholder="Enter keywords, separated by commas"
+                    className="flex-1"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") research();
+                    }}
+                    disabled={
+                      isStarting ||
+                      selectedSession?.status === "running" ||
+                      selectedSession?.status === "pending"
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={isStarting}
+                    onClick={research}
+                  >
+                    <Search className="mr-2 h-4 w-4" />
+                    {isStarting ? "Starting…" : "Research"}
+                  </Button>
+                </div>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+                {keywordCount > 0 && (
+                  <p className="text-base font-medium text-muted-foreground">
+                    {`${estimatedCredits} Credits (${perKeywordCredits} x ${keywordCount} keyword${keywordCount > 1 ? "s" : ""})`}
+                  </p>
+                )}
+              </div>
+            </Card>
+          ) : (
+            <div className="flex items-center justify-between py-2">
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    selectedSession?.status === "completed"
+                      ? "secondary"
+                      : selectedSession?.status === "failed"
+                        ? "destructive"
+                        : "default"
+                  }
+                >
+                  {selectedSession?.status
+                    ? selectedSession.status.charAt(0).toUpperCase() +
+                      selectedSession.status.slice(1)
+                    : "Session"}
+                </Badge>
+                {selectedSession && (
+                  <p className="text-sm text-muted-foreground">
+                    {selectedSession.keywords.join(", ")}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    clearSelection();
+                    setShowCreate(true);
+                  }}
+                >
+                  Run Another Scan
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!showCreate && selectedSession?.status === "failed" && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                {selectedSession.errorMessage ||
+                  "The keyword research session failed. Please try again."}
+                <br />
+                <span className="text-muted-foreground">
+                  No credits were deducted.
+                </span>
+                <br />
+                <button
+                  type="button"
+                  className="underline text-primary"
+                  onClick={() => {
+                    try {
+                      // Open Crisp chat if available
+                      // @ts-expect-error crisp global
+                      window.$crisp?.push(["do", "chat:open"]);
+                    } catch {}
+                  }}
+                >
+                  Need help? Contact support
+                </button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <KeywordResultsTable
+            results={
+              Array.isArray(results)
+                ? results.map((r) => ({
+                    keyword: r.keyword,
+                    volume: r.searchVolume ?? null,
+                    monthly: r.aiMonthly,
+                  }))
+                : []
+            }
+            loading={
+              resultsLoading ||
+              selectedSession?.status === "running" ||
+              selectedSession?.status === "pending"
+            }
+            statusText={
+              selectedSession?.status === "failed"
+                ? "Failed"
+                : selectedSession?.status === "running"
+                  ? "Running…"
+                  : selectedSession?.status === "pending"
+                    ? "Queued…"
+                    : null
+            }
+          />
+        </div>
+
+        <div className="lg:sticky lg:top-4 h-fit">
+          <KeywordHistory
+            sessions={history}
+            onSelect={selectSession}
+            onClear={clearHistory}
+            loading={sessionsLoading}
+            selectedId={selectedSession?._id as any}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

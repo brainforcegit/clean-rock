@@ -1,0 +1,70 @@
+"use client";
+
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+
+export type KeywordSession = {
+  id: string;
+  createdAt: number;
+  keywords: string[];
+  status: "pending" | "running" | "completed" | "failed";
+  errorMessage?: string;
+};
+
+interface KeywordHistoryProps {
+  sessions: KeywordSession[];
+  onSelect: (id: string) => void;
+  onClear: () => void;
+  loading?: boolean;
+  selectedId?: string | null;
+}
+
+export default function KeywordHistory({ sessions, onSelect, onClear, loading, selectedId }: KeywordHistoryProps) {
+  return (
+    <Card className="p-3 sm:p-4 h-full">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold">History</h3>
+        {sessions.length > 0 && (
+          <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>Clear</Button>
+        )}
+      </div>
+      <div className="space-y-2">
+        {loading && (
+          <div className="space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="p-2 border rounded-md">
+                <Skeleton className="h-4 w-3/4 mb-2" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ))}
+          </div>
+        )}
+        {sessions.length === 0 && !loading && (
+          <p className="text-sm text-muted-foreground">No previous sessions</p>
+        )}
+        {sessions.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => onSelect(s.id)}
+            className={`w-full text-left p-2 rounded-md border transition-colors ${selectedId === s.id ? 'bg-accent' : 'hover:bg-accent'}`}
+            title={s.status === 'failed' && s.errorMessage ? s.errorMessage : undefined}
+          >
+            <div className="text-sm font-medium break-words">
+              {s.keywords.join(", ")}
+            </div>
+            <div className="mt-1 flex items-center justify-between">
+              <Badge variant={s.status === 'completed' ? 'secondary' : s.status === 'failed' ? 'destructive' : 'default'}>
+                {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
+              </Badge>
+              <div className="text-xs text-muted-foreground">
+                {new Date(s.createdAt).toLocaleString()}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </Card>
+  );
+}

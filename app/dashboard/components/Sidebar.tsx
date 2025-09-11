@@ -13,7 +13,8 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
-  LayoutDashboard
+  LayoutDashboard,
+  Search
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -42,6 +43,11 @@ const sidebarItems: SidebarItem[] = [
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard
+  },
+  {
+    title: "Keyword Research",
+    href: "/dashboard/keyword-research",
+    icon: Search
   },
   {
     title: "Projects",
