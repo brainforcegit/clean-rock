@@ -29,9 +29,9 @@ export default function KeywordHistory({
   selectedId,
 }: KeywordHistoryProps) {
   return (
-    <Card className="p-2 max-h-[75vh] overflow-y-auto custom-scrollbar">
-      <div className="flex items-center justify-between mb-2 px-2">
-        <h3 className="text-md font-semibold">History</h3>
+    <Card className="p-2 max-h-[75vh] overflow-y-auto border-none shadow-none">
+      <div className="flex items-center justify-between p-2 pb-0">
+        <h3 className="text-md font-bold">History</h3>
         {sessions.length > 0 && (
           <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>
             Clear
@@ -56,7 +56,7 @@ export default function KeywordHistory({
           <button
             key={s.id}
             onClick={() => onSelect(s.id)}
-            className={`w-full text-left p-2 px-3 rounded-md border transition-colors ${selectedId === s.id ? "bg-primary/10 border-primary hover:bg-accent/40" : "hover:bg-accent/20"}`}
+            className={`cursor-pointer w-full text-left p-2 px-3 rounded-md border transition-colors ${selectedId === s.id ? "bg-primary/10 border-primary hover:bg-accent/40" : "hover:bg-accent/20"}`}
             title={
               s.status === "failed" && s.errorMessage
                 ? s.errorMessage

@@ -11,6 +11,7 @@ export function useKeywordResearch() {
   const user = useCurrentConvexUser();
   const userId = user?._id;
   const [isStarting, setIsStarting] = useState(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const sessions = useQuery(
     api.keywordResearch.listSessions,
@@ -40,7 +41,13 @@ export function useKeywordResearch() {
   }, [sessions, selectedSessionId, autoSelectFirst]);
 
   const research = useCallback(async () => {
-    const keywords = input.split(",").map(k => k.trim()).filter(Boolean);
+    let keywords = input.split(",").map(k => k.trim()).filter(Boolean);
+    if (keywords.length > 20) {
+      keywords = keywords.slice(0, 20);
+      setErrMsg("Limited to 20 keywords; extra were ignored.");
+    } else {
+      setErrMsg(null);
+    }
     if (!userId || keywords.length === 0) return;
     setIsStarting(true);
     try {
@@ -67,7 +74,7 @@ export function useKeywordResearch() {
     sessionsLoading: sessions === undefined,
     resultsLoading: userId && selectedSessionId ? results === undefined : false,
     isStarting,
-    error: null as string | null,
+    error: errMsg,
     results: results ?? [],
     research,
     history,

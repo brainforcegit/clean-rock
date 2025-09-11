@@ -128,7 +128,7 @@ export const processRelated = internalAction({
     const suggestions = await callGoogleKeywordsForKeywords(baseKeywords, limit || 10);
     if (!suggestions.success || !suggestions.items || suggestions.items.length === 0) return;
 
-    const related = suggestions.items.map(i => i.keyword);
+    const related = suggestions.items.map(i => i.keyword).slice(0, limit || 10);
     const ai = await callDFSKeywordVolume(related);
     const google = await callGoogleAdsVolume(related);
 
@@ -150,6 +150,11 @@ export const processRelated = internalAction({
     }
     const totalCost = (ai.cost || 0) + (google.cost || 0) + (suggestions.cost || 0);
     await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: true });
+    // Deduct credits based on number of related keywords processed (max 10)
+    const count = related.length;
+    if (count > 0) {
+      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: count, perKeyword: 5 });
+    }
   },
 });
 
