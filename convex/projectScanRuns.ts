@@ -492,78 +492,65 @@ export const processKeywordForEngine = internalAction({
         // Handle Google AI Overview using SERP API
         const serpResponse = await callGoogleSerpAPI(keyword, apiConfig);
         
-        if (!serpResponse.success) {
-          // Handle gracefully - no AI Overview found is not a failure, just empty results
-          console.log(`No AI Overview found for keyword "${keyword}": ${serpResponse.error}`);
+        apiCost = serpResponse.cost || 0;
+
+        // Always attempt to extract Google Organic first (even if AI Overview missing)
+        try {
+          const organic = await extractGoogleOrganicData(serpResponse.data);
+          const organicRankResult = await findProjectRank(organic.rankings, projectName, project.website);
+
+          const organicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+            userId: scanRunDetails.userId,
+            projectId: scanRunDetails.projectId,
+            projectScanId: scanRunDetails.projectScanId,
+            projectScanRunId: scanRunId,
+            keyword,
+            engine: "google_organic" as AIEngine,
+            rankings: organic.rankings,
+            projectRank: organicRankResult.position ?? undefined,
+            sources: organic.sources,
+            cost: apiCost,
+            status: "completed",
+            error: organicRankResult.error,
+          });
+
+          await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+            scanRunId,
+            keywordEngineId: organicId,
+          });
+        } catch (organicError) {
+          console.log(`Failed to extract Google Organic for "${keyword}":`, organicError);
+          const failedOrganicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+            userId: scanRunDetails.userId,
+            projectId: scanRunDetails.projectId,
+            projectScanId: scanRunDetails.projectScanId,
+            projectScanRunId: scanRunId,
+            keyword,
+            engine: "google_organic" as AIEngine,
+            rankings: [],
+            projectRank: undefined,
+            sources: [],
+            cost: apiCost,
+            status: "failed",
+            error: organicError instanceof Error ? organicError.message : "Organic extraction failed",
+          });
+          await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+            scanRunId,
+            keywordEngineId: failedOrganicId,
+          });
+        }
+
+        // Then try to extract AI Overview (may not exist)
+        try {
+          const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
+          rankings = overviewResult.rankings;
+          sources = overviewResult.sources;
+          aiOverviewData = overviewResult.aiOverviewData;
+        } catch (extractError) {
+          console.log(`Failed to extract AI Overview data for keyword "${keyword}":`, extractError);
           rankings = [];
           sources = [];
           aiOverviewData = undefined;
-          apiCost = serpResponse.cost || 0;
-        } else {
-          // Extract AI Overview data and companies using OpenRouter
-          try {
-            const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
-            rankings = overviewResult.rankings;
-            sources = overviewResult.sources;
-            aiOverviewData = overviewResult.aiOverviewData;
-            apiCost = serpResponse.cost || 0;
-
-            // Additionally: Extract Google Organic from the same SERP response (no extra API call)
-            try {
-              const organic = await extractGoogleOrganicData(serpResponse.data);
-              const organicRankResult = await findProjectRank(organic.rankings, projectName, project.website);
-
-              // Create google_organic row
-              const organicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
-                userId: scanRunDetails.userId,
-                projectId: scanRunDetails.projectId,
-                projectScanId: scanRunDetails.projectScanId,
-                projectScanRunId: scanRunId,
-                keyword,
-                engine: "google_organic" as AIEngine,
-                rankings: organic.rankings,
-                projectRank: organicRankResult.position ?? undefined,
-                sources: organic.sources,
-                cost: apiCost,
-                status: "completed",
-                error: organicRankResult.error,
-              });
-
-              // Add organic result id to run
-              await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
-                scanRunId,
-                keywordEngineId: organicId,
-              });
-            } catch (organicError) {
-              console.log(`Failed to extract Google Organic for "${keyword}":`, organicError);
-              // Create a failed organic record to keep counts consistent
-              const failedOrganicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
-                userId: scanRunDetails.userId,
-                projectId: scanRunDetails.projectId,
-                projectScanId: scanRunDetails.projectScanId,
-                projectScanRunId: scanRunId,
-                keyword,
-                engine: "google_organic" as AIEngine,
-                rankings: [],
-                projectRank: undefined,
-                sources: [],
-                cost: apiCost,
-                status: "failed",
-                error: organicError instanceof Error ? organicError.message : "Organic extraction failed",
-              });
-              await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
-                scanRunId,
-                keywordEngineId: failedOrganicId,
-              });
-            }
-          } catch (extractError) {
-            // Handle extraction errors gracefully - treat as no results found
-            console.log(`Failed to extract AI Overview data for keyword "${keyword}":`, extractError);
-            rankings = [];
-            sources = [];
-            aiOverviewData = undefined;
-            apiCost = serpResponse.cost || 0;
-          }
         }
         
       } else {
@@ -597,8 +584,14 @@ export const processKeywordForEngine = internalAction({
         apiCost = apiResponse.cost || 0;
       }
       
-      // Find project's rank in the results using LLM-based detection
-      const rankResult = await findProjectRank(rankings, projectName, project.website);
+      // Determine project's rank only when we have rankings; otherwise leave undefined
+      let projectRankValue: number | undefined = undefined;
+      let projectRankError: string | undefined = undefined;
+      if (rankings && rankings.length > 0) {
+        const rankResult = await findProjectRank(rankings, projectName, project.website);
+        projectRankValue = rankResult.position ?? undefined;
+        projectRankError = rankResult.error;
+      }
 
       // Create keyword engine scan result - SIMPLE INSERT, NO MERGING
       const keywordEngineId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
@@ -609,12 +602,12 @@ export const processKeywordForEngine = internalAction({
         keyword,
         engine: aiEngine,
         rankings: rankings,
-        projectRank: rankResult.position ?? undefined,
+        projectRank: projectRankValue,
         sources,
         aiOverviewData,
         cost: apiCost,
         status: "completed",
-        error: rankResult.error,
+        error: projectRankError,
       });
 
       // Add to scan run results
@@ -972,16 +965,6 @@ const callGoogleSerpAPI = async (
       return {
         success: false,
         error: `Google SERP API task failed: ${task.status_message || 'Unknown error'}`,
-        cost: task.cost || 0
-      };
-    }
-
-    // Check if AI overview exists in results
-    const hasAiOverview = task.result?.[0]?.items?.some((item: any) => item.type === "ai_overview");
-    if (!hasAiOverview) {
-      return {
-        success: false,
-        error: "No AI Overview found in SERP results for this keyword",
         cost: task.cost || 0
       };
     }
