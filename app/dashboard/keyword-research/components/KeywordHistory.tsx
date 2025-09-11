@@ -9,7 +9,7 @@ export type KeywordSession = {
   id: string;
   createdAt: number;
   keywords: string[];
-  status: "pending" | "running" | "completed" | "failed";
+  status: "pending" | "running" | "completed" | "failed" | "scheduled";
   errorMessage?: string;
 };
 

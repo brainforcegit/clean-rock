@@ -43,6 +43,30 @@ export const listSessions = query({
   },
 });
 
+// Clear all keyword research sessions (and their results) for a user
+export const clearUserHistory = mutation({
+  args: { userId: keywordResearchSessionsTableFields.userId },
+  handler: async (ctx, { userId }) => {
+    const sessions = await ctx.db
+      .query("keywordResearchSessions")
+      .withIndex("by_user_created", (q) => q.eq("userId", userId))
+      .collect();
+
+    for (const s of sessions) {
+      const results = await ctx.db
+        .query("keywordResearchResults")
+        .withIndex("by_session", (q) => q.eq("sessionId", s._id))
+        .collect();
+      for (const r of results) {
+        await ctx.db.delete(r._id);
+      }
+      await ctx.db.delete(s._id);
+    }
+
+    return { ok: true, deletedSessions: sessions.length };
+  },
+});
+
 // Get results for a session
 export const getResults = query({
   args: { sessionId: v.id("keywordResearchSessions"), userId: v.id("users") },

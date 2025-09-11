@@ -163,7 +163,7 @@ export default function KeywordResearchPage() {
                   onClick={() => {
                     try {
                       // Open Crisp chat if available
-                      // @ts-expect-error crisp global
+                      // @ts-ignore crisp global
                       window.$crisp?.push(["do", "chat:open"]);
                     } catch {}
                   }}

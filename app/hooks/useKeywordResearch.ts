@@ -27,6 +27,7 @@ export function useKeywordResearch() {
   const startSession = useMutation(api.keywordResearch.startSession);
   const exploreRelatedInternal = useAction(api.keywordResearch.exploreRelated);
   const [isExploring, setIsExploring] = useState(false);
+  const clearUserHistory = useMutation(api.keywordResearch.clearUserHistory as any);
 
   const history = useMemo(
     () => (sessions || []).map(s => ({ id: s._id as unknown as string, createdAt: s.createdAt, keywords: s.keywords, status: s.status, errorMessage: s.errorMessage })),
@@ -91,7 +92,15 @@ export function useKeywordResearch() {
     },
     isExploring,
     clearSelection,
-    clearHistory: () => {},
+    clearHistory: async () => {
+      if (!userId) return;
+      try {
+        await clearUserHistory({ userId } as any);
+      } finally {
+        setAutoSelectFirst(false);
+        setSelectedSessionId(null);
+      }
+    },
     selectedSessionId,
     selectedSession: (sessions || []).find(s => s._id === selectedSessionId) || null,
   };
