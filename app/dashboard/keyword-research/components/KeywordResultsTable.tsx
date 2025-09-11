@@ -38,7 +38,7 @@ interface KeywordResultsTableProps {
   exploreLoading?: boolean;
 }
 
-type SortKey = "volume" | "trend";
+type SortKey = "volume" | "trend" | "kd";
 type SortOrder = "asc" | "desc";
 
 export default function KeywordResultsTable({
@@ -53,17 +53,55 @@ export default function KeywordResultsTable({
 
   const sorted = useMemo(() => {
     const data = [...(results || [])];
+    const computeTrendScore = (r: KeywordResult) => {
+      const m = r.monthly;
+      if (!m || m.length < 3) return Number.NaN;
+      // Ensure chronological order
+      const ms = [...m].sort((a, b) => (a.year - b.year) || (a.month - b.month));
+      const y = ms.map((p) => (typeof p.volume === "number" ? p.volume : 0));
+      const n = y.length;
+      // x indices centered for numerical stability
+      const x = Array.from({ length: n }, (_, i) => i - (n - 1) / 2);
+      const meanY = y.reduce((a, b) => a + b, 0) / n;
+      const varX = x.reduce((a, xi) => a + xi * xi, 0);
+      if (varX === 0) return 0;
+      const covXY = x.reduce((a, xi, i) => a + xi * (y[i] - meanY), 0);
+      const slope = covXY / varX; // units: volume per month-step
+      // Moving-average momentum (last 3 vs first 3) if enough data
+      let maDelta = 0;
+      if (n >= 6) {
+        const firstK = 3;
+        const lastK = 3;
+        const avgFirst = ms.slice(0, firstK).reduce((a, p) => a + (p.volume || 0), 0) / firstK;
+        const avgLast = ms.slice(n - lastK).reduce((a, p) => a + (p.volume || 0), 0) / lastK;
+        maDelta = avgLast - avgFirst;
+      }
+      // Normalize by scale to compare across keywords
+      const norm = Math.max(1, meanY);
+      const score = 0.6 * (slope / norm) + 0.4 * (maDelta / norm);
+      return score;
+    };
     const metric = (r: KeywordResult) => {
       if (sortKey === "volume") return r.volume || 0;
-      // trend metric: last - first (growth)
-      const m = r.monthly;
-      if (!m || m.length < 2) return 0;
-      return (m[m.length - 1].volume || 0) - (m[0].volume || 0);
+      if (sortKey === "kd") return r.googleDifficulty || 0;
+      return computeTrendScore(r);
     };
     data.sort((a, b) => {
-      const aa = metric(a);
-      const bb = metric(b);
-      return sortOrder === "asc" ? aa - bb : bb - aa;
+      const aaRaw = metric(a);
+      const bbRaw = metric(b);
+      const missingRank = (v: number) => (Number.isFinite(v) ? 0 : 1);
+      const am = missingRank(aaRaw);
+      const bm = missingRank(bbRaw);
+      if (am !== bm) {
+        // Push missing to the end for both orders
+        return am - bm;
+      }
+      const aa = Number.isFinite(aaRaw) ? aaRaw : 0;
+      const bb = Number.isFinite(bbRaw) ? bbRaw : 0;
+      return sortKey === "trend"
+        ? // Invert ordering per feedback: make 'Growing' show positive trends first
+          (sortOrder === "desc" ? aa - bb : bb - aa)
+        : (sortOrder === "asc" ? aa - bb : bb - aa);
     });
     return data;
   }, [results, sortKey, sortOrder]);
@@ -97,11 +135,9 @@ export default function KeywordResultsTable({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="h-8">
-              Sort: {sortKey === "volume" ? "Traffic" : "Trend"} •{" "}
+              Sort: {sortKey === "volume" ? "Traffic" : sortKey === "kd" ? "Keyword Difficulty" : "Trend"} •{" "}
               {sortKey === "trend"
-                ? sortOrder === "desc"
-                  ? "Shrinking"
-                  : "Growing"
+                ? (sortOrder === "desc" ? "Growing" : "Shrinking")
                 : sortOrder === "desc"
                   ? "High to Low"
                   : "Low to High"}
@@ -128,21 +164,28 @@ export default function KeywordResultsTable({
               Traffic • Low to High
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("desc"); }}>
+              Trend • Growing (fastest first)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { setSortKey("trend"); setSortOrder("asc"); }}>
+              Trend • Shrinking (fastest first)
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                setSortKey("trend");
+                setSortKey("kd");
                 setSortOrder("asc");
               }}
             >
-              Trend • Growing
+              Keyword Difficulty • Low to High
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                setSortKey("trend");
+                setSortKey("kd");
                 setSortOrder("desc");
               }}
             >
-              Trend • Shrinking
+              Keyword Difficulty • High to Low
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
