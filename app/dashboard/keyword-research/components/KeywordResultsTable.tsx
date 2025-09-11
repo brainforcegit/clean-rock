@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, CheckCircle } from "lucide-react";
+import { ChevronDown, CheckCircle, Loader2 } from "lucide-react";
 
 export type KeywordResult = {
   keyword: string;
@@ -237,10 +237,19 @@ export default function KeywordResultsTable({
           onClick={onExploreRelated}
           disabled={exploreLoading}
         >
-          Explore Related Keywords{" "}
-          <span className="text-xs opacity-60 font-medium">
-            (Max 10 Results, 5 Credits per Keyword)
-          </span>
+          {exploreLoading ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Exploring…
+            </span>
+          ) : (
+            <>
+              Explore Related Keywords{" "}
+              <span className="text-xs opacity-60 font-medium">
+                (Max 10 Results, 5 Credits per Keyword)
+              </span>
+            </>
+          )}
         </Button>
       </div>
       <div className="relative overflow-hidden pointer-events-none select-none border-t-1 pt-6">

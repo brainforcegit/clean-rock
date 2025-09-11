@@ -35,8 +35,6 @@ export default function KeywordHistory({
       style={{
         maxHeight: "75vh",
         overflowY: "auto",
-        scrollbarWidth: "thin",
-        scrollbarColor: "hsl(var(--muted-foreground) / 0.18) transparent",
       }}
     >
       <div className="flex items-center justify-between p-2 pb-0">
@@ -101,20 +99,27 @@ export default function KeywordHistory({
         ))}
       </div>
       <style jsx>{`
+        /* Firefox-specific styling */
+        #keyword-history-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: hsl(var(--muted-foreground) / 0.12) var(--background);
+        }
+
         /* WebKit-only thin scrollbar scoped to KeywordHistory */
         #keyword-history-scroll::-webkit-scrollbar {
           width: 1px;
           height: 1px;
         }
         #keyword-history-scroll::-webkit-scrollbar-track {
-          background: transparent;
+          background: var(--background);
         }
         #keyword-history-scroll::-webkit-scrollbar-thumb {
-          background: hsl(var(--muted-foreground) / 0.18);
+          background: hsl(var(--muted-foreground) / 0.12);
           border-radius: 9999px;
+          min-height: 8px;
         }
         #keyword-history-scroll::-webkit-scrollbar-thumb:hover {
-          background: hsl(var(--muted-foreground) / 0.26);
+          background: hsl(var(--muted-foreground) / 0.16);
         }
       `}</style>
     </Card>

@@ -32,6 +32,7 @@ export default function KeywordResearchPage() {
     selectedSession,
     clearSelection,
     exploreRelated,
+    isExploring,
   } = useKeywordResearch();
   const [showCreate, setShowCreate] = React.useState<boolean>(true);
   const perKeywordCredits = 5; // UI indicator only; server enforces real deduction
@@ -202,6 +203,7 @@ export default function KeywordResearchPage() {
                     : null
             }
             onExploreRelated={exploreRelated}
+            exploreLoading={isExploring}
           />
         </div>
 
