@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function KeywordResearchPage() {
   const {
@@ -35,6 +37,8 @@ export default function KeywordResearchPage() {
     isExploring,
   } = useKeywordResearch();
   const [showCreate, setShowCreate] = React.useState<boolean>(true);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [editText, setEditText] = React.useState("");
   const perKeywordCredits = 5; // UI indicator only; server enforces real deduction
   const keywordCount = input
     .split(",")
@@ -45,6 +49,9 @@ export default function KeywordResearchPage() {
   React.useEffect(() => {
     // If a session is selected, show details view; otherwise show create view
     setShowCreate(!selectedSession);
+    if (selectedSession) {
+      setEditText((selectedSession.keywords || []).join("\n"));
+    }
   }, [selectedSession]);
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
@@ -132,6 +139,33 @@ export default function KeywordResearchPage() {
                 )}
               </div>
               <div className="flex items-center gap-4 pl-4">
+                <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="secondary" size="sm">Edit Keywords</Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                      <DialogTitle>Edit Session Keywords</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">One keyword per line. Max 20 keywords. Added keywords will be scanned; removed ones will be deleted from this session.</p>
+                      <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={10} />
+                    </div>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+                      <Button
+                        onClick={async () => {
+                          const list = editText.split(/\n|\r|,/).map(s => s.trim()).filter(Boolean);
+                          const unique = Array.from(new Set(list)).slice(0, 20);
+                          await editSessionKeywords(unique);
+                          setEditOpen(false);
+                        }}
+                      >
+                        Save & Sync
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
                 <Button
                   variant="default"
                   size="sm"

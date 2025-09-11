@@ -226,12 +226,82 @@ export const exploreRelated = action({
   }
 });
 
+// Edit session keywords: add/remove and (re)scan added ones
+export const editSessionKeywords = action({
+  args: {
+    sessionId: v.id("keywordResearchSessions"),
+    userId: v.id("users"),
+    keywords: v.array(v.string()),
+  },
+  handler: async (ctx, { sessionId, userId, keywords }) => {
+    await ctx.runAction(internalApi.keywordResearch.updateSessionKeywords, { sessionId, userId, keywords });
+    return { ok: true };
+  }
+});
+
 export const updateSessionStatus = internalMutation({
     args: { sessionId: v.id("keywordResearchSessions"), status: keywordResearchSessionsTableFields.status },
     handler: async (ctx, { sessionId, status }) => {
       await ctx.db.patch(sessionId, { status });
     },
   });
+
+// Internal: update session keywords and process differences
+export const updateSessionKeywords = internalAction({
+  args: {
+    sessionId: v.id("keywordResearchSessions"),
+    userId: v.id("users"),
+    keywords: v.array(v.string()),
+  },
+  handler: async (ctx, { sessionId, userId, keywords }) => {
+    const session = await ctx.runQuery(internalApi.keywordResearch._getSession, { sessionId });
+    if (!session) return;
+    const current = (session.keywords || []).map((k: string) => k.trim()).filter(Boolean);
+    // Normalize case-insensitive sets
+    const curSet = new Set(current.map(k => k.toLowerCase()));
+    const nextUnique = Array.from(new Set(keywords.map(k => k.trim()).filter(Boolean)));
+    const nextSet = new Set(nextUnique.map(k => k.toLowerCase()));
+
+    const toAdd = nextUnique.filter(k => !curSet.has(k.toLowerCase()));
+    const toRemove = current.filter(k => !nextSet.has(k.toLowerCase()));
+
+    // Remove results for removed keywords
+    if (toRemove.length > 0) {
+      await ctx.runMutation(internalApi.keywordResearch._deleteResultsForKeywords, { sessionId, keywords: toRemove });
+    }
+
+    // Scan newly added keywords
+    if (toAdd.length > 0) {
+      const ai = await callDFSKeywordVolume(toAdd);
+      const google = await callGoogleAdsVolume(toAdd);
+      const merged = (ai.items || []).map(it => {
+        const g = (google.items || []).find(x => x.keyword.toLowerCase() === it.keyword.toLowerCase());
+        return {
+          keyword: it.keyword,
+          volume: it.volume,
+          monthly: it.monthly,
+          googleVolume: g?.googleVolume,
+          googleMonthly: g?.googleMonthly,
+          googleDifficulty: g?.googleDifficulty,
+        };
+      });
+      for (const g of (google.items || [])) {
+        if (!merged.find(m => m.keyword.toLowerCase() === g.keyword.toLowerCase())) {
+          merged.push({ keyword: g.keyword, volume: undefined, monthly: undefined, googleVolume: g.googleVolume, googleMonthly: g.googleMonthly, googleDifficulty: g.googleDifficulty });
+        }
+      }
+      const totalCost = (ai.cost || 0) + (google.cost || 0);
+      await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: false });
+      const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+      if (successCount > 0) {
+        await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: 5 });
+      }
+    }
+
+    // Patch session keywords to new set via internal mutation for DB access
+    await ctx.runMutation(internalApi.keywordResearch._setSessionKeywords, { sessionId, keywords: nextUnique });
+  }
+});
 
 export const completeSession = internalMutation({
     args: { sessionId: v.id("keywordResearchSessions") },
@@ -434,5 +504,25 @@ export const _listSessionKeywords = internalQuery({
   handler: async (ctx, { sessionId }) => {
     const items = await ctx.db.query('keywordResearchResults').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect();
     return items.map(i => i.keyword);
+  }
+});
+
+export const _deleteResultsForKeywords = internalMutation({
+  args: { sessionId: v.id('keywordResearchSessions'), keywords: v.array(v.string()) },
+  handler: async (ctx, { sessionId, keywords }) => {
+    const set = new Set(keywords.map(k => k.toLowerCase()));
+    const items = await ctx.db.query('keywordResearchResults').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect();
+    for (const it of items) {
+      if (set.has((it.keyword || '').toLowerCase())) {
+        await ctx.db.delete(it._id);
+      }
+    }
+  }
+});
+
+export const _setSessionKeywords = internalMutation({
+  args: { sessionId: v.id('keywordResearchSessions'), keywords: v.array(v.string()) },
+  handler: async (ctx, { sessionId, keywords }) => {
+    await ctx.db.patch(sessionId, { keywords });
   }
 });

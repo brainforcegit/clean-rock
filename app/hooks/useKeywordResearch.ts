@@ -26,7 +26,9 @@ export function useKeywordResearch() {
 
   const startSession = useMutation(api.keywordResearch.startSession);
   const exploreRelatedInternal = useAction(api.keywordResearch.exploreRelated);
+  const editSessionKeywordsAction = useAction(api.keywordResearch.editSessionKeywords);
   const [isExploring, setIsExploring] = useState(false);
+  const [isEditingKeywords, setIsEditingKeywords] = useState(false);
   const clearUserHistory = useMutation(api.keywordResearch.clearUserHistory as any);
 
   const history = useMemo(
@@ -90,6 +92,16 @@ export function useKeywordResearch() {
         setIsExploring(false);
       }
     },
+    editSessionKeywords: async (newKeywords: string[]) => {
+      if (!userId || !selectedSessionId) return;
+      setIsEditingKeywords(true);
+      try {
+        await editSessionKeywordsAction({ userId, sessionId: selectedSessionId, keywords: newKeywords } as any);
+      } finally {
+        setIsEditingKeywords(false);
+      }
+    },
+    isEditingKeywords,
     isExploring,
     clearSelection,
     clearHistory: async () => {
