@@ -154,7 +154,8 @@ export const processRelated = internalAction({
     const suggestions = await callGoogleKeywordsForKeywords(baseKeywords, limit || 10);
     if (!suggestions.success || !suggestions.items || suggestions.items.length === 0) return;
 
-    const related = suggestions.items.map(i => i.keyword).slice(0, limit || 10);
+    // Deduplicate suggestions and avoid base keywords
+    const related = Array.from(new Set(suggestions.items.map(i => i.keyword))).slice(0, limit || 10);
     const ai = await callDFSKeywordVolume(related);
     const google = await callGoogleAdsVolume(related);
 
@@ -174,10 +175,24 @@ export const processRelated = internalAction({
         merged.push({ keyword: g.keyword, volume: undefined, monthly: undefined, googleVolume: g.googleVolume, googleMonthly: g.googleMonthly, googleDifficulty: g.googleDifficulty });
       }
     }
+    // Filter out any items already present in this session to avoid duplicates
+    const existingKeywords = await ctx.runQuery(internalApi.keywordResearch._listSessionKeywords, { sessionId });
+    const existingSet = new Set(existingKeywords.map(k => k.toLowerCase()));
+    const uniqueMerged = merged.filter(m => !existingSet.has(m.keyword.toLowerCase()));
+
+    // Also dedupe within this batch by keyword case-insensitively
+    const seen = new Set<string>();
+    const uniqueFinal = uniqueMerged.filter(m => {
+      const key = m.keyword.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
     const totalCost = (ai.cost || 0) + (google.cost || 0) + (suggestions.cost || 0);
-    await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: true });
-    // Deduct credits only for successfully populated suggestions
-    const successRelatedCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+    await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: uniqueFinal as any, cost: totalCost, isRelated: true });
+    // Deduct credits only for successfully populated unique suggestions
+    const successRelatedCount = uniqueFinal.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
     if (successRelatedCount > 0) {
       await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: 5 });
     }
@@ -397,4 +412,13 @@ export const _getSession = internalQuery({
   handler: async (ctx, { sessionId }) => {
     return await ctx.db.get(sessionId);
   },
+});
+
+// Internal: list existing keywords for a session
+export const _listSessionKeywords = internalQuery({
+  args: { sessionId: v.id('keywordResearchSessions') },
+  handler: async (ctx, { sessionId }) => {
+    const items = await ctx.db.query('keywordResearchResults').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect();
+    return items.map(i => i.keyword);
+  }
 });
