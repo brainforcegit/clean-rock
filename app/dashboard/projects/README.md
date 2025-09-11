@@ -128,7 +128,7 @@ Enter Website URL → Auto-fetch Metadata → Customize Details → Add Keywords
 - **Smart Form**: Auto-fills from website metadata
 - **Localization**: Users can select a target country and city for the project, influencing future scan results.
 - **Live Preview**: Shows how the project will appear
-- **Keyword Management**: Add keywords inline with visual badges
+- **Keyword Management**: Enter comma-separated keywords in a single input; keywords are parsed, de-duplicated, and shown as badges below for quick removal
 - **Test Mode Integration**: Allows creating a project in "test mode" which pre-fills with sample data (e.g., Ahrefs.com) and enables testing without consuming credits. A dedicated demo modal guides the user through this process. The `seedTestModeProjectData` Convex action is responsible for populating these test projects with comprehensive historical ranking data.
 - **Help Panel**: Quick tips and next steps guidance
 

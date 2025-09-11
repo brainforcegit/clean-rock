@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Globe, Building2, Plus, X, Loader2, RefreshCw, Play, Zap, AlertCircle } from "lucide-react";
+import { ArrowLeft, Globe, Building2, X, Loader2, RefreshCw, Play, Zap, AlertCircle } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { toast } from "sonner";
@@ -185,6 +185,7 @@ export default function NewProjectPage() {
         country: "United States",
         city: "New York"
       }));
+      setKeywordInput(["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"].join(", "));
       setManuallyEdited({ name: false, description: false });
       toast.success("Test mode enabled - Ahrefs data prefilled");
     } else {
@@ -201,32 +202,43 @@ export default function NewProjectPage() {
         country: "United States",
         city: "New York"
       }));
+      setKeywordInput("");
       setManuallyEdited({ name: false, description: false });
     }
   };
 
-  const addKeyword = () => {
-    if (keywordInput.trim() && !form.keywords.includes(keywordInput.trim())) {
-      setForm(prev => ({
-        ...prev,
-        keywords: [...prev.keywords, keywordInput.trim()]
-      }));
-      setKeywordInput("");
+  // Parse comma-separated keywords into unique, trimmed list
+  const parseKeywords = (value: string) => {
+    const parts = value
+      .split(",")
+      .map(k => k.trim())
+      .filter(k => k.length > 0);
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    for (const p of parts) {
+      if (!seen.has(p)) {
+        seen.add(p);
+        unique.push(p);
+      }
     }
+    return unique;
   };
 
   const removeKeyword = (keyword: string) => {
-    setForm(prev => ({
-      ...prev,
-      keywords: prev.keywords.filter(k => k !== keyword)
-    }));
+    setForm(prev => {
+      const updated = prev.keywords.filter(k => k !== keyword);
+      setKeywordInput(updated.join(", "));
+      return { ...prev, keywords: updated };
+    });
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addKeyword();
-    }
+  // Keep input text and array in sync on change
+  const handleKeywordsChange = (value: string) => {
+    setKeywordInput(value);
+    setForm(prev => ({
+      ...prev,
+      keywords: parseKeywords(value)
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -412,24 +424,12 @@ export default function NewProjectPage() {
               {/* Keywords Section - Second field */}
               <div className="space-y-2">
                 <div className="relative">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Add keywords... (Press Enter to Add)"
-                      value={keywordInput}
-                      onChange={(e) => setKeywordInput(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      className="h-10 text-sm font-normal"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={addKeyword}
-                      className="h-10 px-3"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  <Input
+                    placeholder="Enter keywords, separated by commas"
+                    value={keywordInput}
+                    onChange={(e) => handleKeywordsChange(e.target.value)}
+                    className="h-10 text-sm font-normal"
+                  />
                   {/* Keywords displayed with wrapping */}
                   {form.keywords.length > 0 && (
                     <div className="my-3 flex flex-wrap gap-1">
