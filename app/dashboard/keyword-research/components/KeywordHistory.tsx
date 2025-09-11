@@ -21,13 +21,21 @@ interface KeywordHistoryProps {
   selectedId?: string | null;
 }
 
-export default function KeywordHistory({ sessions, onSelect, onClear, loading, selectedId }: KeywordHistoryProps) {
+export default function KeywordHistory({
+  sessions,
+  onSelect,
+  onClear,
+  loading,
+  selectedId,
+}: KeywordHistoryProps) {
   return (
     <Card className="p-3 sm:p-4 h-full">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold">History</h3>
         {sessions.length > 0 && (
-          <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>Clear</Button>
+          <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>
+            Clear
+          </Button>
         )}
       </div>
       <div className="space-y-2">
@@ -48,8 +56,12 @@ export default function KeywordHistory({ sessions, onSelect, onClear, loading, s
           <button
             key={s.id}
             onClick={() => onSelect(s.id)}
-            className={`w-full text-left p-2 rounded-md border transition-colors ${selectedId === s.id ? 'bg-accent' : 'hover:bg-accent'}`}
-            title={s.status === 'failed' && s.errorMessage ? s.errorMessage : undefined}
+            className={`w-full text-left p-2 rounded-md border transition-colors ${selectedId === s.id ? "bg-primary/10 border-primary hover:bg-accent/40" : "hover:bg-accent/20"}`}
+            title={
+              s.status === "failed" && s.errorMessage
+                ? s.errorMessage
+                : undefined
+            }
           >
             <div className="text-sm font-medium break-words">
               {(() => {
@@ -61,7 +73,15 @@ export default function KeywordHistory({ sessions, onSelect, onClear, loading, s
               })()}
             </div>
             <div className="mt-1 flex items-center justify-between">
-              <Badge variant={s.status === 'completed' ? 'secondary' : s.status === 'failed' ? 'destructive' : 'default'}>
+              <Badge
+                variant={
+                  s.status === "completed"
+                    ? "secondary"
+                    : s.status === "failed"
+                      ? "destructive"
+                      : "default"
+                }
+              >
                 {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
               </Badge>
               <div className="text-xs text-muted-foreground">

@@ -61,7 +61,7 @@ export default function DemoResultsPreview() {
         </Table>
       </div>
       <div className="absolute inset-x-0 left-1/2 top-1/2 -translate-x-1/2 flex justify-center z-30">
-        <span className="text-xs sm:text-sm bg-primary/10 text-primary border border-primary/50 rounded px-3 py-1">
+        <span className="text-xs sm:text-sm bg-primary/5 text-primary border border-primary/50 rounded-full px-5 backdrop-blur-xl py-1">
           Search for some keywords to start seeing real data
         </span>
       </div>

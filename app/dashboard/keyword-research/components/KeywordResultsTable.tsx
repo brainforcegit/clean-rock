@@ -12,6 +12,8 @@ export type KeywordResult = {
   keyword: string;
   volume: number | null;
   monthly?: { year: number; month: number; volume: number }[];
+  googleVolume?: number | null;
+  googleDifficulty?: number | null;
 };
 
 interface KeywordResultsTableProps {
@@ -89,6 +91,8 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
           <TableRow>
             <TableHead>Keyword</TableHead>
             <TableHead className="text-right">AI Traffic Volume</TableHead>
+            <TableHead className="text-right">Google Volume</TableHead>
+            <TableHead className="text-right">KD (Google)</TableHead>
             <TableHead className="text-right">Trend</TableHead>
           </TableRow>
         </TableHeader>
@@ -97,6 +101,8 @@ export default function KeywordResultsTable({ results, loading, statusText }: Ke
             <TableRow key={r.keyword}>
               <TableCell className="font-medium">{r.keyword}</TableCell>
               <TableCell className="text-right">{r.volume ?? "—"}</TableCell>
+              <TableCell className="text-right">{r.googleVolume ?? "—"}</TableCell>
+              <TableCell className="text-right">{r.googleDifficulty ?? "—"}</TableCell>
               <TableCell className="text-right">
                 {r.monthly && r.monthly.length > 0 ? (
                   <div className="flex items-end justify-end gap-1 h-8">

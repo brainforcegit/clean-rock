@@ -134,6 +134,15 @@ export const keywordResearchResultsTableFields = {
       v.object({ year: v.number(), month: v.number(), volume: v.number() })
     )
   ),
+  // Google Ads monthly search volume
+  googleVolume: v.optional(v.number()),
+  googleMonthly: v.optional(
+    v.array(
+      v.object({ year: v.number(), month: v.number(), volume: v.number() })
+    )
+  ),
+  // Google Ads competition index (0-100) treated as Keyword Difficulty
+  googleDifficulty: v.optional(v.number()),
   // API cost for this session/item (store for later cost analysis)
   cost: v.optional(v.number()),
   // Legacy field retained for backward compatibility (no longer used)

@@ -177,6 +177,8 @@ export default function KeywordResearchPage() {
                     keyword: r.keyword,
                     volume: r.searchVolume ?? null,
                     monthly: r.aiMonthly,
+                    googleVolume: r.googleVolume ?? null,
+                    googleDifficulty: (r as any).googleDifficulty ?? null,
                   }))
                 : []
             }

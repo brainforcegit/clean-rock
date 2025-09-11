@@ -72,8 +72,34 @@ export const processSession = internalAction({
         if (!success || !items) {
           throw new Error(error || "Unknown DFS error");
         }
+        // Also fetch Google Ads volumes
+        const google = await callGoogleAdsVolume(keywords);
+        if (!google.success) {
+          // Non-fatal: proceed with AI results only
+          console.warn('Google Ads volume fetch failed:', google.error);
+        }
 
-        await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items, cost });
+        // Merge by keyword
+        const merged = items.map(it => {
+          const g = (google.items || []).find(x => x.keyword.toLowerCase() === it.keyword.toLowerCase());
+          return {
+            keyword: it.keyword,
+            volume: it.volume,
+            monthly: it.monthly,
+            googleVolume: g?.googleVolume,
+            googleMonthly: g?.googleMonthly,
+            googleDifficulty: g?.googleDifficulty,
+          };
+        });
+        // Include any google-only keywords
+        for (const g of (google.items || [])) {
+          if (!merged.find(m => m.keyword.toLowerCase() === g.keyword.toLowerCase())) {
+            merged.push({ keyword: g.keyword, volume: undefined, monthly: undefined, googleVolume: g.googleVolume, googleMonthly: g.googleMonthly, googleDifficulty: g.googleDifficulty });
+          }
+        }
+
+        const totalCost = (cost || 0) + (google.cost || 0);
+        await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost });
         if (typeof cost === 'number') {
           await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: keywords.length, perKeyword: 5 });
         }
@@ -119,6 +145,11 @@ export const saveResults = internalMutation({
         monthly: v.optional(
           v.array(v.object({ year: v.number(), month: v.number(), volume: v.number() }))
         ),
+        googleVolume: v.optional(v.number()),
+        googleMonthly: v.optional(
+          v.array(v.object({ year: v.number(), month: v.number(), volume: v.number() }))
+        ),
+        googleDifficulty: v.optional(v.number()),
       })
     ),
     cost: v.optional(v.number()),
@@ -132,6 +163,9 @@ export const saveResults = internalMutation({
         keyword: it.keyword,
         searchVolume: it.volume,
         aiMonthly: it.monthly,
+        googleVolume: it.googleVolume,
+        googleMonthly: it.googleMonthly,
+        googleDifficulty: it.googleDifficulty,
         cost,
         createdAt: now,
       });
@@ -156,6 +190,7 @@ export const deductCredits = internalMutation({
 
 // Call DataForSEO keyword volume live endpoint
 type DFSItem = { keyword: string; volume?: number; monthly?: { year: number; month: number; volume: number }[] };
+type GoogleItem = { keyword: string; googleVolume?: number; googleMonthly?: { year: number; month: number; volume: number }[]; googleDifficulty?: number };
 async function callDFSKeywordVolume(keywords: string[]): Promise<{ success: boolean; items?: DFSItem[]; error?: string; cost?: number }> {
   try {
     const username = process.env.DATAFORSEO_USERNAME;
@@ -194,6 +229,51 @@ async function callDFSKeywordVolume(keywords: string[]): Promise<{ success: bool
       if (!have.has(k.toLowerCase())) mapped.push({ keyword: k });
     }
     return { success: true, items: mapped, cost: task?.cost };
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : "Unknown error" };
+  }
+}
+
+// Google Ads Search Volume API
+async function callGoogleAdsVolume(keywords: string[]): Promise<{ success: boolean; items?: GoogleItem[]; error?: string; cost?: number }> {
+  try {
+    const username = process.env.DATAFORSEO_USERNAME;
+    const password = process.env.DATAFORSEO_PASSWORD;
+    if (!username || !password) {
+      return { success: true, items: keywords.map((k) => ({ keyword: k })) };
+    }
+    const endpoint = "https://api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live";
+    const credentials = btoa(`${username}:${password}`);
+    const body = [{ keywords, location_code: 2840, language_code: "en" }];
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => "");
+      return { success: false, error: `DFS Google Ads error: ${resp.status} ${resp.statusText} ${txt}` };
+    }
+    const data = await resp.json();
+    const task = data?.tasks?.[0];
+    const rawItems: any[] = task?.result?.[0]?.items || task?.result || [];
+    const items: GoogleItem[] = rawItems
+      .filter((i: any) => i && typeof i.keyword === 'string')
+      .map((i: any) => ({
+        keyword: i.keyword,
+        googleVolume: typeof i.search_volume === 'number' ? i.search_volume : undefined,
+        googleDifficulty: typeof i.competition_index === 'number' ? i.competition_index : undefined,
+        googleMonthly: Array.isArray(i.monthly_searches)
+          ? i.monthly_searches
+              .filter((m: any) => m && typeof m.year === 'number' && typeof m.month === 'number' && typeof m.search_volume === 'number')
+              .map((m: any) => ({ year: m.year, month: m.month, volume: m.search_volume }))
+          : undefined,
+      }));
+    const have = new Set(items.map(i => i.keyword.toLowerCase()));
+    for (const k of keywords) {
+      if (!have.has(k.toLowerCase())) items.push({ keyword: k });
+    }
+    return { success: true, items, cost: task?.cost };
   } catch (e) {
     return { success: false, error: e instanceof Error ? e.message : "Unknown error" };
   }
