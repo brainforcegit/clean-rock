@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CheckCircle } from "lucide-react";
 
 export type KeywordResult = {
   keyword: string;
@@ -142,6 +142,22 @@ export default function KeywordResultsTable({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+      {/* Verification badge */}
+      <div className="flex items-center justify-center w-full mb-0">
+        <div className="flex items-center justify-center gap-1 px-2 py-1 pt-0.5 rounded-md verification-badge relative overflow-hidden">
+          <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-background/30 to-transparent"></div>
+          <CheckCircle className="h-3 w-3 mt-1" strokeWidth={2} />
+          <div>
+            <span className="text-xs font-semibold">Verified by</span>
+            <a
+              href="https://trackings.ai"
+              className="text-xs font-semibold ml-1"
+            >
+              trackings.ai
+            </a>
+          </div>
+        </div>
       </div>
       <Table>
         <TableHeader>
