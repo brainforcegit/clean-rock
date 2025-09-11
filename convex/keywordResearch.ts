@@ -151,11 +151,27 @@ export const processRelated = internalAction({
     const baseKeywords = session?.keywords || [];
     if (baseKeywords.length === 0) return;
 
-    const suggestions = await callGoogleKeywordsForKeywords(baseKeywords, limit || 10);
+    const target = limit || 10;
+    const suggestions = await callGoogleKeywordsForKeywords(baseKeywords, target * 5);
     if (!suggestions.success || !suggestions.items || suggestions.items.length === 0) return;
 
-    // Deduplicate suggestions and avoid base keywords
-    const related = Array.from(new Set(suggestions.items.map(i => i.keyword))).slice(0, limit || 10);
+    // Build existing set (lowercase) to avoid duplicates and base repeats
+    const existingKeywords = await ctx.runQuery(internalApi.keywordResearch._listSessionKeywords, { sessionId });
+    const existingSet = new Set(existingKeywords.map(k => k.toLowerCase()));
+    const baseSet = new Set(baseKeywords.map(k => k.toLowerCase()));
+
+    // Normalize, dedupe suggestions, exclude existing and base; then keep first `target`
+    const related = Array.from(
+      new Set(
+        suggestions.items
+          .map(i => (i.keyword || '').trim())
+          .filter(k => k)
+      )
+    )
+      .filter(k => !existingSet.has(k.toLowerCase()))
+      .filter(k => !baseSet.has(k.toLowerCase()))
+      .slice(0, target);
+    if (related.length === 0) return;
     const ai = await callDFSKeywordVolume(related);
     const google = await callGoogleAdsVolume(related);
 
@@ -176,8 +192,6 @@ export const processRelated = internalAction({
       }
     }
     // Filter out any items already present in this session to avoid duplicates
-    const existingKeywords = await ctx.runQuery(internalApi.keywordResearch._listSessionKeywords, { sessionId });
-    const existingSet = new Set(existingKeywords.map(k => k.toLowerCase()));
     const uniqueMerged = merged.filter(m => !existingSet.has(m.keyword.toLowerCase()));
 
     // Also dedupe within this batch by keyword case-insensitively
