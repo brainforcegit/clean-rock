@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import KeywordResultsTable from "./components/KeywordResultsTable";
 import KeywordHistory from "./components/KeywordHistory";
 import DemoResultsPreview from "./components/DemoResultsPreview";
@@ -35,6 +35,8 @@ export default function KeywordResearchPage() {
     clearSelection,
     exploreRelated,
     isExploring,
+    editSessionKeywords,
+    isEditingKeywords,
   } = useKeywordResearch();
   const [showCreate, setShowCreate] = React.useState<boolean>(true);
   const [editOpen, setEditOpen] = React.useState(false);
@@ -160,8 +162,16 @@ export default function KeywordResearchPage() {
                           await editSessionKeywords(unique);
                           setEditOpen(false);
                         }}
+                        disabled={isEditingKeywords}
                       >
-                        Save & Sync
+                        {isEditingKeywords ? (
+                          <span className="inline-flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Saving…
+                          </span>
+                        ) : (
+                          'Save & Sync'
+                        )}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
