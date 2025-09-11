@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCurrentConvexUser } from "./useCurrentConvexUser";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -25,7 +25,7 @@ export function useKeywordResearch() {
   );
 
   const startSession = useMutation(api.keywordResearch.startSession);
-  const exploreRelatedInternal = useMutation(api.keywordResearch.processRelated);
+  const exploreRelatedInternal = useAction(api.keywordResearch.exploreRelated);
   const [isExploring, setIsExploring] = useState(false);
 
   const history = useMemo(

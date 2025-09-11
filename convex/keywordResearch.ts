@@ -160,6 +160,19 @@ export const processRelated = internalAction({
   },
 });
 
+// Public action to trigger processing related keywords from the client
+export const exploreRelated = action({
+  args: {
+    sessionId: v.id("keywordResearchSessions"),
+    userId: v.id("users"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { sessionId, userId, limit }) => {
+    await ctx.runAction(internalApi.keywordResearch.processRelated, { sessionId, userId, limit: limit || 10 });
+    return { ok: true };
+  }
+});
+
 export const updateSessionStatus = internalMutation({
     args: { sessionId: v.id("keywordResearchSessions"), status: keywordResearchSessionsTableFields.status },
     handler: async (ctx, { sessionId, status }) => {
