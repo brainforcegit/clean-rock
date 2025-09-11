@@ -100,8 +100,10 @@ export const processSession = internalAction({
 
         const totalCost = (cost || 0) + (google.cost || 0);
         await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost });
-        if (typeof cost === 'number') {
-          await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: keywords.length, perKeyword: 5 });
+        // Deduct credits only for successfully populated keywords
+        const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+        if (successCount > 0) {
+          await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: 5 });
         }
         await ctx.runMutation(internalApi.keywordResearch.completeSession, { sessionId });
       } catch (e) {
@@ -150,10 +152,10 @@ export const processRelated = internalAction({
     }
     const totalCost = (ai.cost || 0) + (google.cost || 0) + (suggestions.cost || 0);
     await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: true });
-    // Deduct credits based on number of related keywords processed (max 10)
-    const count = related.length;
-    if (count > 0) {
-      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: count, perKeyword: 5 });
+    // Deduct credits only for successfully populated suggestions
+    const successRelatedCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+    if (successRelatedCount > 0) {
+      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: 5 });
     }
   },
 });

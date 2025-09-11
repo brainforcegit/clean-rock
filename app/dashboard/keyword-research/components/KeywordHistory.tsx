@@ -29,7 +29,16 @@ export default function KeywordHistory({
   selectedId,
 }: KeywordHistoryProps) {
   return (
-    <Card className="p-2 max-h-[75vh] overflow-y-auto border-none shadow-none">
+    <Card
+      id="keyword-history-scroll"
+      className="p-2 border-none shadow-none"
+      style={{
+        maxHeight: "75vh",
+        overflowY: "auto",
+        scrollbarWidth: "thin",
+        scrollbarColor: "hsl(var(--muted-foreground) / 0.18) transparent",
+      }}
+    >
       <div className="flex items-center justify-between p-2 pb-0">
         <h3 className="text-md font-bold">History</h3>
         {sessions.length > 0 && (
@@ -91,6 +100,23 @@ export default function KeywordHistory({
           </button>
         ))}
       </div>
+      <style jsx>{`
+        /* WebKit-only thin scrollbar scoped to KeywordHistory */
+        #keyword-history-scroll::-webkit-scrollbar {
+          width: 1px;
+          height: 1px;
+        }
+        #keyword-history-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        #keyword-history-scroll::-webkit-scrollbar-thumb {
+          background: hsl(var(--muted-foreground) / 0.18);
+          border-radius: 9999px;
+        }
+        #keyword-history-scroll::-webkit-scrollbar-thumb:hover {
+          background: hsl(var(--muted-foreground) / 0.26);
+        }
+      `}</style>
     </Card>
   );
 }
