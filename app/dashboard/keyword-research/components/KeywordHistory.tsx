@@ -11,6 +11,8 @@ export type KeywordSession = {
   keywords: string[];
   status: "pending" | "running" | "completed" | "failed" | "scheduled";
   errorMessage?: string;
+  mode?: 'keywords' | 'domain';
+  seedDomain?: string;
 };
 
 interface KeywordHistoryProps {
@@ -71,13 +73,15 @@ export default function KeywordHistory({
             }
           >
             <div className="text-sm font-medium break-words">
-              {(() => {
-                const limit = 3;
-                const list = s.keywords || [];
-                const shown = list.slice(0, limit).join(", ");
-                const more = list.length > limit ? "…" : "";
-                return `${shown}${more}`;
-              })()}
+              {s.mode === 'domain' && s.seedDomain
+                ? s.seedDomain
+                : (() => {
+                    const limit = 3;
+                    const list = s.keywords || [];
+                    const shown = list.slice(0, limit).join(", ");
+                    const more = list.length > limit ? "…" : "";
+                    return `${shown}${more}`;
+                  })()}
             </div>
             <div className="mt-2 flex items-center justify-between">
               <Badge

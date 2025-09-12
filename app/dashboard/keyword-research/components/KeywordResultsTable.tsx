@@ -28,6 +28,8 @@ export type KeywordResult = {
   monthly?: { year: number; month: number; volume: number }[];
   googleVolume?: number | null;
   googleDifficulty?: number | null;
+  rankedPosition?: number | null;
+  rankedUrl?: string | null;
 };
 
 interface KeywordResultsTableProps {
@@ -36,6 +38,9 @@ interface KeywordResultsTableProps {
   statusText?: string | null;
   onExploreRelated?: () => void;
   exploreLoading?: boolean;
+  onLoadMore?: () => void;
+  loadMoreLoading?: boolean;
+  isDomainMode?: boolean;
 }
 
 type SortKey = "volume" | "trend" | "kd";
@@ -47,8 +52,11 @@ export default function KeywordResultsTable({
   statusText,
   onExploreRelated,
   exploreLoading,
+  onLoadMore,
+  loadMoreLoading,
+  isDomainMode,
 }: KeywordResultsTableProps) {
-  const [sortKey, setSortKey] = useState<SortKey>("volume");
+  const [sortKey, setSortKey] = useState<SortKey | "rank">("volume");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
   const sorted = useMemo(() => {
@@ -82,6 +90,7 @@ export default function KeywordResultsTable({
       return score;
     };
     const metric = (r: KeywordResult) => {
+      if (sortKey === "rank") return typeof r.rankedPosition === 'number' ? r.rankedPosition : Number.POSITIVE_INFINITY;
       if (sortKey === "volume") return r.volume || 0;
       if (sortKey === "kd") return r.googleDifficulty || 0;
       return computeTrendScore(r);
@@ -123,19 +132,21 @@ export default function KeywordResultsTable({
     );
   }
   if (!results || results.length === 0) return null;
+  const showRankCols = results.some(r => typeof r.rankedPosition === 'number' || !!r.rankedUrl);
   return (
     <Card className="relative z-0 p-4 sm:p-6">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Results</h2>
           <p className="text-sm text-muted-foreground">
-            AI Traffic Volume (raw) and trend
+            {statusText || "AI Traffic Volume (raw) and trend"}
           </p>
         </div>
+        <div className="flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="h-8">
-              Sort: {sortKey === "volume" ? "Traffic" : sortKey === "kd" ? "Keyword Difficulty" : "Trend"} •{" "}
+              Sort: {sortKey === "rank" ? "Rank" : sortKey === "volume" ? "Traffic" : sortKey === "kd" ? "Keyword Difficulty" : "Trend"} •{" "}
               {sortKey === "trend"
                 ? (sortOrder === "desc" ? "Growing" : "Shrinking")
                 : sortOrder === "desc"
@@ -147,6 +158,17 @@ export default function KeywordResultsTable({
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {isDomainMode && (
+              <>
+                <DropdownMenuItem onClick={() => { setSortKey("rank" as any); setSortOrder("asc"); }}>
+                  Rank • Low to High
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => { setSortKey("rank" as any); setSortOrder("desc"); }}>
+                  Rank • High to Low
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem
               onClick={() => {
                 setSortKey("volume");
@@ -189,6 +211,7 @@ export default function KeywordResultsTable({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </div>
       {/* Verification badge */}
       <div className="flex items-center justify-center w-full mb-0">
@@ -210,6 +233,8 @@ export default function KeywordResultsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Keyword</TableHead>
+            {showRankCols && <TableHead className="text-center">Rank</TableHead>}
+            {showRankCols && <TableHead>URL</TableHead>}
             <TableHead className="text-center">AI Search Volume</TableHead>
             <TableHead className="text-center">Google Search Volume</TableHead>
             <TableHead className="text-center">Keyword Difficulty</TableHead>
@@ -220,6 +245,20 @@ export default function KeywordResultsTable({
           {sorted.map((r, index) => (
             <TableRow key={r.keyword + "" + index}>
               <TableCell className="font-medium">{r.keyword}</TableCell>
+              {showRankCols && (
+                <TableCell className="text-center">{typeof r.rankedPosition === 'number' ? r.rankedPosition : '—'}</TableCell>
+              )}
+              {showRankCols && (
+                <TableCell className="truncate max-w-[280px]">
+                  {r.rankedUrl ? (
+                    <a href={r.rankedUrl} target="_blank" rel="noopener noreferrer" className="underline text-primary">
+                      {(() => { try { return new URL(r.rankedUrl!).hostname + new URL(r.rankedUrl!).pathname; } catch { return r.rankedUrl; } })()}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </TableCell>
+              )}
               <TableCell className="text-center">{r.volume ?? "—"}</TableCell>
               <TableCell className="text-center">
                 {r.googleVolume ?? "—"}
@@ -271,16 +310,29 @@ export default function KeywordResultsTable({
         </TableBody>
       </Table>
 
-      {/* CTA + blurred related preview */}
+      {/* CTA + blurred preview (domain: Load More; keywords: Explore Related) */}
+      {(onLoadMore || onExploreRelated) && (
       <div className="mt-4 flex items-center justify-center absolute bottom-24 z-30 left-1/2 -translate-x-1/2">
         <Button
           variant="outline"
           size="sm"
           className="h-8 px-3 border border-dashed border-primary hover:bg-primary/10 hover:text-primary"
-          onClick={onExploreRelated}
-          disabled={exploreLoading}
+          onClick={onLoadMore ? onLoadMore : onExploreRelated}
+          disabled={onLoadMore ? loadMoreLoading : exploreLoading}
         >
-          {exploreLoading ? (
+          {onLoadMore ? (
+            loadMoreLoading ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading more…
+              </span>
+            ) : (
+              <>
+                Load 10 More
+                <span className="text-xs opacity-60 font-medium ml-1">(10 Credits / keyword)</span>
+              </>
+            )
+          ) : exploreLoading ? (
             <span className="inline-flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Exploring…
@@ -295,6 +347,8 @@ export default function KeywordResultsTable({
           )}
         </Button>
       </div>
+      )}
+      {(onLoadMore || onExploreRelated) && (
       <div className="relative overflow-hidden pointer-events-none select-none border-t-1 pt-6">
         <div className="absolute inset-0 bg-gradient-to-b from-background/0 z-20 to-background" />
         <div className="blur-[5.5px] opacity-85">
@@ -366,6 +420,7 @@ export default function KeywordResultsTable({
           </Table>
         </div>
       </div>
+      )}
     </Card>
   );
 }

@@ -121,6 +121,10 @@ export const keywordResearchSessionsTableFields = {
   createdAt: v.number(),
   completedAt: v.optional(v.number()),
   errorMessage: v.optional(v.string()),
+  // New: session mode and seed domain for domain-based discovery
+  mode: v.optional(v.union(v.literal("keywords"), v.literal("domain"))),
+  seedDomain: v.optional(v.string()),
+  rankedNextToken: v.optional(v.string()),
 };
 
 export const keywordResearchResultsTableFields = {
@@ -149,6 +153,10 @@ export const keywordResearchResultsTableFields = {
   aiTraffic: v.optional(v.number()),
   // Whether keyword came from related suggestions
   isRelated: v.optional(v.boolean()),
+  // New: ranked keyword extras when session originates from a domain
+  rankedPosition: v.optional(v.number()),
+  rankedUrl: v.optional(v.string()),
+  rankedType: v.optional(v.string()),
   createdAt: v.number(),
 };
 

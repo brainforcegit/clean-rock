@@ -25,14 +25,25 @@ export function useKeywordResearch() {
   );
 
   const startSession = useMutation(api.keywordResearch.startSession);
+  const startDomainSession = useMutation(api.keywordResearch.startDomainSession as any);
   const exploreRelatedInternal = useAction(api.keywordResearch.exploreRelated);
+  const loadMoreDomainInternal = useAction((api as any).keywordResearch.loadMoreDomainKeywords);
   const editSessionKeywordsAction = useAction(api.keywordResearch.editSessionKeywords);
   const [isExploring, setIsExploring] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isEditingKeywords, setIsEditingKeywords] = useState(false);
   const clearUserHistory = useMutation(api.keywordResearch.clearUserHistory as any);
 
   const history = useMemo(
-    () => (sessions || []).map(s => ({ id: s._id as unknown as string, createdAt: s.createdAt, keywords: s.keywords, status: s.status, errorMessage: s.errorMessage })),
+    () => (sessions || []).map(s => ({
+      id: s._id as unknown as string,
+      createdAt: s.createdAt,
+      keywords: s.keywords,
+      status: s.status as any,
+      errorMessage: s.errorMessage,
+      mode: (s as any).mode,
+      seedDomain: (s as any).seedDomain,
+    })),
     [sessions]
   );
 
@@ -63,6 +74,17 @@ export function useKeywordResearch() {
     }
   }, [input, userId, startSession]);
 
+  const discoverDomain = useCallback(async (domain: string, limit: number = 10) => {
+    if (!userId) return;
+    setIsStarting(true);
+    try {
+      const id = await startDomainSession({ userId, domain, limit } as any);
+      setSelectedSessionId(id as Id<"keywordResearchSessions">);
+    } finally {
+      setIsStarting(false);
+    }
+  }, [userId, startDomainSession]);
+
   const selectSession = useCallback((id: string) => {
     setSelectedSessionId(id as unknown as Id<"keywordResearchSessions">);
   }, []);
@@ -81,6 +103,7 @@ export function useKeywordResearch() {
     error: errMsg,
     results: results ?? [],
     research,
+    discoverDomain,
     history,
     selectSession,
     exploreRelated: async () => {
@@ -90,6 +113,15 @@ export function useKeywordResearch() {
         await exploreRelatedInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
       } finally {
         setIsExploring(false);
+      }
+    },
+    loadMoreDomain: async () => {
+      if (!userId || !selectedSessionId) return;
+      setIsLoadingMore(true);
+      try {
+        await loadMoreDomainInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
+      } finally {
+        setIsLoadingMore(false);
       }
     },
     editSessionKeywords: async (newKeywords: string[]) => {
@@ -103,6 +135,7 @@ export function useKeywordResearch() {
     },
     isEditingKeywords,
     isExploring,
+    isLoadingMore,
     clearSelection,
     clearHistory: async () => {
       if (!userId) return;

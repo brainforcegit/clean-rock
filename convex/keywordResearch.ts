@@ -30,6 +30,46 @@ export const startSession = mutation({
   },
 });
 
+// Start a domain-based keyword discovery session (pull ranked keywords, then enrich)
+export const startDomainSession = mutation({
+  args: {
+    userId: v.id("users"),
+    domain: v.string(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { userId, domain, limit }) => {
+    const normalized = (() => {
+      try {
+        if (domain.startsWith("http://") || domain.startsWith("https://")) {
+          return new URL(domain).hostname.replace(/^www\./, "");
+        }
+        return domain.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+      } catch {
+        return domain;
+      }
+    })();
+
+    const now = Date.now();
+    const sessionId = await ctx.db.insert("keywordResearchSessions", {
+      userId,
+      keywords: [],
+      status: "pending",
+      createdAt: now,
+      mode: "domain",
+      seedDomain: normalized,
+    });
+
+    await ctx.scheduler.runAfter(0, internalApi.keywordResearch.processDomainSession, {
+      sessionId,
+      userId,
+      domain: normalized,
+      limit: limit ?? 10,
+    });
+
+    return sessionId as Id<"keywordResearchSessions">;
+  },
+});
+
 // List sessions for a user (newest first)
 export const listSessions = query({
   args: { userId: keywordResearchSessionsTableFields.userId },
@@ -157,15 +197,15 @@ export const processRelated = internalAction({
 
     // Build existing set (lowercase) to avoid duplicates and base repeats
     const existingKeywords = await ctx.runQuery(internalApi.keywordResearch._listSessionKeywords, { sessionId });
-    const existingSet = new Set(existingKeywords.map(k => k.toLowerCase()));
-    const baseSet = new Set(baseKeywords.map(k => k.toLowerCase()));
+    const existingSet = new Set(existingKeywords.map((k: string) => k.toLowerCase()));
+    const baseSet = new Set(baseKeywords.map((k: string) => k.toLowerCase()));
 
     // Normalize, dedupe suggestions, exclude existing and base; then keep first `target`
     const related = Array.from(
       new Set(
         suggestions.items
-          .map(i => (i.keyword || '').trim())
-          .filter(k => k)
+          .map((i: any) => (i.keyword || '').trim())
+          .filter((k: string) => k)
       )
     )
       .filter(k => !existingSet.has(k.toLowerCase()))
@@ -211,6 +251,140 @@ export const processRelated = internalAction({
       await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: CREDITS_PER_KEYWORD });
     }
   },
+});
+
+// Internal: process a domain session — get ranked keywords, enrich with volumes, persist
+export const processDomainSession = internalAction({
+  args: {
+    sessionId: v.id("keywordResearchSessions"),
+    userId: v.id("users"),
+    domain: v.string(),
+    limit: v.number(),
+  },
+  handler: async (ctx, { sessionId, userId, domain, limit }) => {
+    await ctx.runMutation(internalApi.keywordResearch.updateSessionStatus, { sessionId, status: "running" });
+    try {
+      const ranked = await callLabsRankedKeywords(domain, limit);
+      if (!ranked.success || !ranked.items || ranked.items.length === 0) {
+        throw new Error(ranked.error || "No ranked keywords found");
+      }
+      // Dedupe keywords case-insensitively within this batch
+      const keywords = Array.from(new Set(ranked.items
+        .map(i => (i.keyword || '').trim())
+        .filter(Boolean)
+        .map(k => k.toLowerCase()))).map(k => k);
+      await ctx.runMutation(internalApi.keywordResearch._setSessionKeywords, { sessionId, keywords });
+
+      const ai = await callDFSKeywordVolume(keywords);
+      const google = await callGoogleAdsVolume(keywords);
+
+      const merged = keywords.map(k => {
+        const aiItem = (ai.items || []).find(x => x.keyword.toLowerCase() === k.toLowerCase());
+        const gItem = (google.items || []).find(x => x.keyword.toLowerCase() === k.toLowerCase());
+        const rItem = ranked.items!.find(x => (x.keyword || '').toLowerCase() === k.toLowerCase());
+        return {
+          keyword: rItem?.keyword || k,
+          volume: aiItem?.volume,
+          monthly: aiItem?.monthly,
+          googleVolume: gItem?.googleVolume,
+          googleMonthly: gItem?.googleMonthly,
+          googleDifficulty: gItem?.googleDifficulty,
+          rankedPosition: rItem?.position,
+          rankedUrl: rItem?.url,
+          rankedType: rItem?.type,
+        };
+      });
+
+      const totalCost = (ai.cost || 0) + (google.cost || 0) + (ranked.cost || 0);
+      await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: false });
+
+      const availableCount = keywords.length;
+      const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+      const chargeCount = Math.min(successCount, availableCount);
+      if (chargeCount > 0) {
+        await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: chargeCount, perKeyword: CREDITS_PER_KEYWORD });
+      }
+
+      // Save next token for pagination
+      if (ranked.nextToken) {
+        await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: ranked.nextToken });
+      }
+
+      await ctx.runMutation(internalApi.keywordResearch.completeSession, { sessionId });
+    } catch (e) {
+      await ctx.runMutation(internalApi.keywordResearch.failSession, { sessionId, errorMessage: e instanceof Error ? e.message : "Unknown error" });
+    }
+  },
+});
+
+// Load the next batch of ranked keywords for a domain session (10 default), enrich, persist and charge
+export const loadMoreDomainKeywords: any = action({
+  args: {
+    sessionId: v.id('keywordResearchSessions'),
+    userId: v.id('users'),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { sessionId, userId, limit }) => {
+    const session = await ctx.runQuery(internalApi.keywordResearch._getSession, { sessionId });
+    if (!session) return { ok: false, error: 'Session not found' };
+    if (session.userId !== userId) return { ok: false, error: 'Forbidden' };
+    if (session.mode !== 'domain') return { ok: false, error: 'Not a domain session' };
+    const domain = session.seedDomain as string | undefined;
+    const nextToken = session.rankedNextToken as string | undefined;
+    if (!domain) return { ok: false, error: 'Missing seed domain' };
+    if (!nextToken) return { ok: false, done: true };
+
+    // Pull next page
+    const page = await callLabsRankedKeywords(domain, (limit ?? 10), nextToken);
+    if (!page.success || !page.items) return { ok: false, error: page.error || 'Failed to fetch ranked keywords' };
+
+    // Exclude already-present keywords in this session
+    const existing = await ctx.runQuery(internalApi.keywordResearch._listSessionKeywords, { sessionId });
+    const existingSet = new Set((existing as string[]).map((k: string) => k.toLowerCase()));
+    const newKeywords = (page.items as RankedItem[]).map(i => i.keyword).filter((k: string) => k && !existingSet.has(k.toLowerCase()));
+    if (newKeywords.length === 0) {
+      // Still update token for further pages
+      await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: page.nextToken || null });
+      return { ok: true, added: 0, done: !page.nextToken };
+    }
+
+    // Enrich volumes for the new keywords only
+    const ai = await callDFSKeywordVolume(newKeywords);
+    const google = await callGoogleAdsVolume(newKeywords);
+    const merged = newKeywords.map((k: string) => {
+      const aiItem = (ai.items || []).find((x: DFSItem) => x.keyword.toLowerCase() === k.toLowerCase());
+      const gItem = (google.items || []).find((x: GoogleItem) => x.keyword.toLowerCase() === k.toLowerCase());
+      const rItem = (page.items as RankedItem[]).find((x: RankedItem) => x.keyword.toLowerCase() === k.toLowerCase());
+      return {
+        keyword: k,
+        volume: aiItem?.volume,
+        monthly: aiItem?.monthly,
+        googleVolume: gItem?.googleVolume,
+        googleMonthly: gItem?.googleMonthly,
+        googleDifficulty: gItem?.googleDifficulty,
+        rankedPosition: rItem?.position,
+        rankedUrl: rItem?.url,
+        rankedType: rItem?.type,
+      };
+    });
+
+    const totalCost = (ai.cost || 0) + (google.cost || 0) + (page.cost || 0);
+    await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: false });
+    // Update session keywords list
+    const updatedKeywords = [...(existing as string[]), ...newKeywords];
+    await ctx.runMutation(internalApi.keywordResearch._setSessionKeywords, { sessionId, keywords: updatedKeywords });
+
+    // Charge credits just for new successfully-enriched keywords
+    const successCount = merged.filter((m: any) => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+    const chargeCount = Math.min(successCount, newKeywords.length);
+    if (chargeCount > 0) {
+      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: chargeCount, perKeyword: CREDITS_PER_KEYWORD });
+    }
+
+    // Save next token
+    await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: page.nextToken || null });
+    return { ok: true, added: newKeywords.length, done: !page.nextToken };
+  }
 });
 
 // Public action to trigger processing related keywords from the client
@@ -259,11 +433,11 @@ export const updateSessionKeywords = internalAction({
     const current = (session.keywords || []).map((k: string) => k.trim()).filter(Boolean);
     // Normalize case-insensitive sets
     const curSet = new Set(current.map(k => k.toLowerCase()));
-    const nextUnique = Array.from(new Set(keywords.map(k => k.trim()).filter(Boolean)));
-    const nextSet = new Set(nextUnique.map(k => k.toLowerCase()));
+    const nextUnique = Array.from(new Set(keywords.map((k: string) => k.trim()).filter(Boolean)));
+    const nextSet = new Set(nextUnique.map((k: string) => k.toLowerCase()));
 
-    const toAdd = nextUnique.filter(k => !curSet.has(k.toLowerCase()));
-    const toRemove = current.filter(k => !nextSet.has(k.toLowerCase()));
+    const toAdd = nextUnique.filter((k: string) => !curSet.has(k.toLowerCase()));
+    const toRemove = current.filter((k: string) => !nextSet.has(k.toLowerCase()));
 
     // Remove results for removed keywords
     if (toRemove.length > 0) {
@@ -333,6 +507,9 @@ export const saveResults = internalMutation({
           v.array(v.object({ year: v.number(), month: v.number(), volume: v.number() }))
         ),
         googleDifficulty: v.optional(v.number()),
+        rankedPosition: v.optional(v.number()),
+        rankedUrl: v.optional(v.string()),
+        rankedType: v.optional(v.string()),
       })
     ),
     cost: v.optional(v.number()),
@@ -350,6 +527,9 @@ export const saveResults = internalMutation({
         googleVolume: it.googleVolume,
         googleMonthly: it.googleMonthly,
         googleDifficulty: it.googleDifficulty,
+        rankedPosition: it.rankedPosition,
+        rankedUrl: it.rankedUrl,
+        rankedType: it.rankedType,
         cost,
         isRelated: !!isRelated,
         createdAt: now,
@@ -376,6 +556,7 @@ export const deductCredits = internalMutation({
 // Call DataForSEO keyword volume live endpoint
 type DFSItem = { keyword: string; volume?: number; monthly?: { year: number; month: number; volume: number }[] };
 type GoogleItem = { keyword: string; googleVolume?: number; googleMonthly?: { year: number; month: number; volume: number }[]; googleDifficulty?: number };
+type RankedItem = { keyword: string; position?: number; type?: string; url?: string };
 async function callDFSKeywordVolume(keywords: string[]): Promise<{ success: boolean; items?: DFSItem[]; error?: string; cost?: number }> {
   try {
     const username = process.env.DATAFORSEO_USERNAME;
@@ -490,6 +671,46 @@ async function callGoogleKeywordsForKeywords(keywords: string[], limit: number):
   }
 }
 
+// DataForSEO Labs: Google Ranked Keywords (Live) for a domain
+async function callLabsRankedKeywords(domain: string, limit: number, offsetToken?: string): Promise<{ success: boolean; items?: RankedItem[]; error?: string; cost?: number; nextToken?: string }> {
+  try {
+    const username = process.env.DATAFORSEO_USERNAME;
+    const password = process.env.DATAFORSEO_PASSWORD;
+    if (!username || !password) {
+      return { success: false, error: 'Missing DataForSEO credentials' };
+    }
+    const endpoint = 'https://api.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live';
+    const credentials = btoa(`${username}:${password}`);
+    const body: any[] = [{
+      target: domain,
+      target_type: 'domain',
+      language_name: 'English',
+      location_name: 'United States',
+      limit,
+      filters: [["ranked_serp_element.serp_item.type","<>","paid"]],
+    }];
+    if (offsetToken) body[0].offset_token = offsetToken;
+    const resp = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '');
+      return { success: false, error: `DFS ranked_keywords error: ${resp.status} ${resp.statusText} ${txt}` };
+    }
+    const data = await resp.json();
+    const task = data?.tasks?.[0];
+    const r0 = task?.result?.[0];
+    const raw: any[] = r0?.items || [];
+    const items: RankedItem[] = raw.map((it: any) => ({
+      keyword: it?.keyword_data?.keyword || it?.keyword || '',
+      position: it?.ranked_serp_element?.serp_item?.rank_group ?? it?.ranked_serp_element?.rank_group,
+      type: it?.ranked_serp_element?.serp_item?.type ?? it?.ranked_serp_element?.type,
+      url: it?.ranked_serp_element?.serp_item?.url ?? it?.ranked_serp_element?.url,
+    })).filter(i => i.keyword);
+    return { success: true, items, cost: task?.cost, nextToken: r0?.offset_token };
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : 'Unknown error' };
+  }
+}
+
 // Internal helper query to get session
 export const _getSession = internalQuery({
   args: { sessionId: v.id('keywordResearchSessions') },
@@ -524,5 +745,12 @@ export const _setSessionKeywords = internalMutation({
   args: { sessionId: v.id('keywordResearchSessions'), keywords: v.array(v.string()) },
   handler: async (ctx, { sessionId, keywords }) => {
     await ctx.db.patch(sessionId, { keywords });
+  }
+});
+
+export const _setSessionNextToken = internalMutation({
+  args: { sessionId: v.id('keywordResearchSessions'), token: v.union(v.string(), v.null()) },
+  handler: async (ctx, { sessionId, token }) => {
+    await ctx.db.patch(sessionId, { rankedNextToken: token ?? undefined });
   }
 });
