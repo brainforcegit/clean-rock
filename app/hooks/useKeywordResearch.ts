@@ -25,8 +25,8 @@ export function useKeywordResearch() {
     userId && selectedSessionId ? { userId, sessionId: selectedSessionId } : "skip"
   );
 
-  const startSession = useMutation(api.keywordResearch.startSession);
-  const startDomainSession = useMutation(api.keywordResearch.startDomainSession as any);
+  const startSession = useMutation((api as any).keywordResearch.startSession);
+  const startDomainSession = useMutation((api as any).keywordResearch.startDomainSession);
   const exploreRelatedInternal = useAction(api.keywordResearch.exploreRelated);
   const loadMoreDomainInternal = useAction((api as any).keywordResearch.loadMoreDomainKeywords);
   const editSessionKeywordsAction = useAction(api.keywordResearch.editSessionKeywords);

@@ -163,8 +163,11 @@ export default function KeywordResearchPage() {
                       className="flex-1 placeholder:opacity-40 border border-dashed border-primary shadow-md py-5"
                       value={domain}
                       onChange={(e) => setDomain(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") discoverDomain(domain, 10);
+                      onKeyDown={async (e) => {
+                        if (e.key === "Enter" && domain) {
+                          await discoverDomain(domain, 10);
+                          setDomain("");
+                        }
                       }}
                       disabled={
                         isStarting ||
@@ -176,7 +179,10 @@ export default function KeywordResearchPage() {
                       type="button"
                       variant="default"
                       disabled={isStarting || !domain}
-                      onClick={() => discoverDomain(domain, 10)}
+                      onClick={async () => {
+                        await discoverDomain(domain, 10);
+                        setDomain("");
+                      }}
                     >
                       <Search className="mr-2 h-4 w-4" />
                       {isStarting ? "Discovering…" : "Discover"}

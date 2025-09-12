@@ -38,12 +38,30 @@ export default function GlobalError({
             <Separator className="my-4" />
 
             <div className="flex flex-wrap gap-2">
-              <Button variant="default" onClick={() => reset()}>Try Again</Button>
               <Button
-                variant="secondary"
-                onClick={() => router.push("/dashboard")}
+                variant="default"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    window.location.assign("/dashboard");
+                  } else {
+                    router.push("/dashboard");
+                  }
+                }}
               >
                 Go to Dashboard
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  // Hard refresh to the dashboard to clear stuck state
+                  if (typeof window !== "undefined") {
+                    window.location.assign("/dashboard");
+                  } else {
+                    reset();
+                  }
+                }}
+              >
+                Try Again
               </Button>
             </div>
 
@@ -64,4 +82,3 @@ export default function GlobalError({
     </html>
   );
 }
-
