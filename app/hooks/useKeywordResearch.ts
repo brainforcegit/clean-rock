@@ -67,9 +67,13 @@ export function useKeywordResearch() {
     if (!userId || keywords.length === 0) return;
     setIsStarting(true);
     try {
-      const id = await startSession({ userId, keywords });
-      setSelectedSessionId(id as Id<"keywordResearchSessions">);
-      setInput("");
+      const res: any = await startSession({ userId, keywords });
+      if (res?.ok && res.sessionId) {
+        setSelectedSessionId(res.sessionId as Id<"keywordResearchSessions">);
+        setInput("");
+      } else {
+        redToast(friendly(res?.error, "Not enough credits to start scan."));
+      }
     } catch (e: any) {
       redToast(friendly(e, "Not enough credits to start scan."));
     } finally {
@@ -81,8 +85,12 @@ export function useKeywordResearch() {
     if (!userId) return;
     setIsStarting(true);
     try {
-      const id = await startDomainSession({ userId, domain, limit } as any);
-      setSelectedSessionId(id as Id<"keywordResearchSessions">);
+      const res: any = await startDomainSession({ userId, domain, limit } as any);
+      if (res?.ok && res.sessionId) {
+        setSelectedSessionId(res.sessionId as Id<"keywordResearchSessions">);
+      } else {
+        redToast(friendly(res?.error, "Not enough credits to discover domain keywords."));
+      }
     } catch (e: any) {
       redToast(friendly(e, "Not enough credits to discover domain keywords."));
     } finally {

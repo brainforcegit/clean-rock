@@ -15,7 +15,14 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
@@ -61,19 +68,21 @@ export default function KeywordResearchPage() {
       setEditText((selectedSession.keywords || []).join("\n"));
     }
   }, [selectedSession]);
-  const mappedResults = React.useMemo(() => (
-    Array.isArray(results)
-      ? results.map((r: any) => ({
-          keyword: r.keyword,
-          volume: r.searchVolume ?? null,
-          monthly: r.aiMonthly,
-          googleVolume: r.googleVolume ?? null,
-          googleDifficulty: (r as any).googleDifficulty ?? null,
-          rankedPosition: (r as any).rankedPosition ?? null,
-          rankedUrl: (r as any).rankedUrl ?? null,
-        }))
-      : []
-  ), [results]);
+  const mappedResults = React.useMemo(
+    () =>
+      Array.isArray(results)
+        ? results.map((r: any) => ({
+            keyword: r.keyword,
+            volume: r.searchVolume ?? null,
+            monthly: r.aiMonthly,
+            googleVolume: r.googleVolume ?? null,
+            googleDifficulty: (r as any).googleDifficulty ?? null,
+            rankedPosition: (r as any).rankedPosition ?? null,
+            rankedUrl: (r as any).rankedUrl ?? null,
+          }))
+        : [],
+    [results],
+  );
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
@@ -99,7 +108,7 @@ export default function KeywordResearchPage() {
         <div className="max-w-3xl w-full mx-auto lg:mx-0 lg:max-w-none">
           {showCreate ? (
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList>
+              <TabsList className="mb-2 -ml-1">
                 <TabsTrigger value="keywords">Keywords</TabsTrigger>
                 <TabsTrigger value="domain">Domain</TabsTrigger>
               </TabsList>
@@ -174,7 +183,8 @@ export default function KeywordResearchPage() {
                     </Button>
                   </div>
                   <p className="font-medium text-sm text-muted-foreground/70">
-                    Up to 10 keywords • up to {perKeywordCredits * 10} credits. We only charge for keywords actually found.
+                    Up to 10 keywords • up to {perKeywordCredits * 10} credits.
+                    We only charge for keywords actually found.
                   </p>
                 </div>
               </TabsContent>
@@ -198,49 +208,71 @@ export default function KeywordResearchPage() {
                 </Badge>
                 {selectedSession && (
                   <p className="text-sm text-muted-foreground truncate whitespace-nowrap max-w-[60vw]">
-                    {(selectedSession as any).mode === 'domain' && (selectedSession as any).seedDomain
+                    {(selectedSession as any).mode === "domain" &&
+                    (selectedSession as any).seedDomain
                       ? (selectedSession as any).seedDomain
                       : selectedSession.keywords.join(", ")}
                   </p>
                 )}
               </div>
               <div className="flex items-center gap-4 pl-4">
-                {(selectedSession as any)?.mode === 'domain' ? null : (
-                <Dialog open={editOpen} onOpenChange={setEditOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="secondary" size="sm">Edit Keywords</Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-lg">
-                    <DialogHeader>
-                      <DialogTitle>Edit Session Keywords</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">One keyword per line. Max 20 keywords. Added keywords will be scanned; removed ones will be deleted from this session.</p>
-                      <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={10} />
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
-                      <Button
-                        onClick={async () => {
-                          const list = editText.split(/\n|\r|,/).map(s => s.trim()).filter(Boolean);
-                          const unique = Array.from(new Set(list)).slice(0, 20);
-                          await editSessionKeywords(unique);
-                          setEditOpen(false);
-                        }}
-                        disabled={isEditingKeywords}
-                      >
-                        {isEditingKeywords ? (
-                          <span className="inline-flex items-center gap-2">
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Saving…
-                          </span>
-                        ) : (
-                          'Save & Sync'
-                        )}
+                {(selectedSession as any)?.mode === "domain" ? null : (
+                  <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="secondary" size="sm">
+                        Edit Keywords
                       </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-lg">
+                      <DialogHeader>
+                        <DialogTitle>Edit Session Keywords</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-2">
+                        <p className="text-sm text-muted-foreground">
+                          One keyword per line. Max 20 keywords. Added keywords
+                          will be scanned; removed ones will be deleted from
+                          this session.
+                        </p>
+                        <Textarea
+                          value={editText}
+                          onChange={(e) => setEditText(e.target.value)}
+                          rows={10}
+                        />
+                      </div>
+                      <DialogFooter>
+                        <Button
+                          variant="outline"
+                          onClick={() => setEditOpen(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={async () => {
+                            const list = editText
+                              .split(/\n|\r|,/)
+                              .map((s) => s.trim())
+                              .filter(Boolean);
+                            const unique = Array.from(new Set(list)).slice(
+                              0,
+                              20,
+                            );
+                            await editSessionKeywords(unique);
+                            setEditOpen(false);
+                          }}
+                          disabled={isEditingKeywords}
+                        >
+                          {isEditingKeywords ? (
+                            <span className="inline-flex items-center gap-2">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              Saving…
+                            </span>
+                          ) : (
+                            "Save & Sync"
+                          )}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 )}
                 <Button
                   variant="default"
@@ -288,7 +320,7 @@ export default function KeywordResearchPage() {
 
           <KeywordResultsTable
             results={mappedResults}
-            isDomainMode={(selectedSession as any)?.mode === 'domain'}
+            isDomainMode={(selectedSession as any)?.mode === "domain"}
             loading={
               resultsLoading ||
               selectedSession?.status === "running" ||
@@ -303,10 +335,25 @@ export default function KeywordResearchPage() {
                     ? "Queued…"
                     : null
             }
-            onExploreRelated={selectedSession?.mode === 'domain' ? undefined : exploreRelated}
-            exploreLoading={selectedSession?.mode === 'domain' ? false : isExploring}
-            onLoadMore={(selectedSession as any)?.mode === 'domain' && typeof (selectedSession as any)?.rankedTotalCount === 'number' && selectedSession!.keywords.length < (selectedSession as any).rankedTotalCount ? loadMoreDomain : undefined}
-            loadMoreLoading={(selectedSession as any)?.mode === 'domain' ? isLoadingMore : false}
+            onExploreRelated={
+              selectedSession?.mode === "domain" ? undefined : exploreRelated
+            }
+            exploreLoading={
+              selectedSession?.mode === "domain" ? false : isExploring
+            }
+            onLoadMore={
+              (selectedSession as any)?.mode === "domain" &&
+              typeof (selectedSession as any)?.rankedTotalCount === "number" &&
+              selectedSession!.keywords.length <
+                (selectedSession as any).rankedTotalCount
+                ? loadMoreDomain
+                : undefined
+            }
+            loadMoreLoading={
+              (selectedSession as any)?.mode === "domain"
+                ? isLoadingMore
+                : false
+            }
           />
         </div>
 

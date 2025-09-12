@@ -6,7 +6,7 @@ import { keywordResearchSessionsTableFields, keywordResearchResultsTableFields }
 import { CREDITS_PER_KEYWORD } from "./const";
 
 // Create a new keyword research session and kick off async processing
-export const startSession = mutation({
+export const startSession: any = mutation({
   args: {
     userId: keywordResearchSessionsTableFields.userId,
     keywords: keywordResearchSessionsTableFields.keywords,
@@ -18,7 +18,8 @@ export const startSession = mutation({
     const uniqueRequested = Array.from(new Set(keywords.map(k => k.trim()).filter(Boolean)));
     const needed = uniqueRequested.length * per;
     if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
-      throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+      // Return a friendly error instead of throwing to avoid dev overlay
+      return { ok: false, error: `Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.` } as any;
     }
     const now = Date.now();
     const sessionId = await ctx.db.insert("keywordResearchSessions", {
@@ -34,12 +35,12 @@ export const startSession = mutation({
       keywords,
     });
 
-    return sessionId;
+    return { ok: true, sessionId } as any;
   },
 });
 
 // Start a domain-based keyword discovery session (pull ranked keywords, then enrich)
-export const startDomainSession = mutation({
+export const startDomainSession: any = mutation({
   args: {
     userId: v.id("users"),
     domain: v.string(),
@@ -52,7 +53,7 @@ export const startDomainSession = mutation({
     const requestCount = Math.max(1, limit ?? 10);
     const needed = requestCount * per;
     if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
-      throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+      return { ok: false, error: `Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.` } as any;
     }
     const normalized = (() => {
       try {
@@ -82,7 +83,7 @@ export const startDomainSession = mutation({
       limit: limit ?? 10,
     });
 
-    return sessionId as Id<"keywordResearchSessions">;
+    return { ok: true, sessionId: sessionId as Id<"keywordResearchSessions"> } as any;
   },
 });
 
