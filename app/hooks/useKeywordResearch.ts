@@ -5,6 +5,7 @@ import { useMutation, useQuery, useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCurrentConvexUser } from "./useCurrentConvexUser";
 import type { Id } from "../../convex/_generated/dataModel";
+import { toast } from "sonner";
 
 export function useKeywordResearch() {
   const [input, setInput] = useState("");
@@ -69,6 +70,8 @@ export function useKeywordResearch() {
       const id = await startSession({ userId, keywords });
       setSelectedSessionId(id as Id<"keywordResearchSessions">);
       setInput("");
+    } catch (e: any) {
+      toast.error(e?.message || "Not enough credits to start scan.");
     } finally {
       setIsStarting(false);
     }
@@ -80,6 +83,8 @@ export function useKeywordResearch() {
     try {
       const id = await startDomainSession({ userId, domain, limit } as any);
       setSelectedSessionId(id as Id<"keywordResearchSessions">);
+    } catch (e: any) {
+      toast.error(e?.message || "Not enough credits to discover domain keywords.");
     } finally {
       setIsStarting(false);
     }
@@ -119,7 +124,10 @@ export function useKeywordResearch() {
       if (!userId || !selectedSessionId) return;
       setIsLoadingMore(true);
       try {
-        await loadMoreDomainInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
+        const res: any = await loadMoreDomainInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
+        if (res && res.error) {
+          toast.error(res.error);
+        }
       } finally {
         setIsLoadingMore(false);
       }
@@ -129,6 +137,8 @@ export function useKeywordResearch() {
       setIsEditingKeywords(true);
       try {
         await editSessionKeywordsAction({ userId, sessionId: selectedSessionId, keywords: newKeywords } as any);
+      } catch (e: any) {
+        toast.error(e?.message || "Not enough credits to add keywords.");
       } finally {
         setIsEditingKeywords(false);
       }

@@ -12,6 +12,14 @@ export const startSession = mutation({
     keywords: keywordResearchSessionsTableFields.keywords,
   },
   handler: async (ctx, { userId, keywords }) => {
+    // Pre-check credits: require enough for all requested keywords
+      const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+    const per = CREDITS_PER_KEYWORD;
+    const uniqueRequested = Array.from(new Set(keywords.map(k => k.trim()).filter(Boolean)));
+    const needed = uniqueRequested.length * per;
+    if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
+      throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+    }
     const now = Date.now();
     const sessionId = await ctx.db.insert("keywordResearchSessions", {
       userId,
@@ -38,6 +46,14 @@ export const startDomainSession = mutation({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { userId, domain, limit }) => {
+    // Pre-check credits: require enough for intended batch size
+    const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+    const per = CREDITS_PER_KEYWORD;
+    const requestCount = Math.max(1, limit ?? 10);
+    const needed = requestCount * per;
+    if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
+      throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+    }
     const normalized = (() => {
       try {
         if (domain.startsWith("http://") || domain.startsWith("https://")) {
@@ -243,10 +259,15 @@ export const processRelated = internalAction({
       return true;
     });
 
+    // Credit check before saving
+    const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+    const successRelatedCount = uniqueFinal.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
+    const needed = successRelatedCount * CREDITS_PER_KEYWORD;
+    if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
+      throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+    }
     const totalCost = (ai.cost || 0) + (google.cost || 0) + (suggestions.cost || 0);
     await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: uniqueFinal as any, cost: totalCost, isRelated: true });
-    // Deduct credits only for successfully populated unique suggestions
-    const successRelatedCount = uniqueFinal.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
     if (successRelatedCount > 0) {
       await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: CREDITS_PER_KEYWORD });
     }
@@ -301,6 +322,11 @@ export const processDomainSession = internalAction({
       const availableCount = keywords.length;
       const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
       const chargeCount = Math.min(successCount, availableCount);
+      // Pre-charge guard: ensure user still has credits (race safety)
+      const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+      if (!user || (user.currentCycleCreditsAvailable || 0) < (chargeCount * CREDITS_PER_KEYWORD)) {
+        throw new Error('Not enough credits to save domain results.');
+      }
       if (chargeCount > 0) {
         await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: chargeCount, perKeyword: CREDITS_PER_KEYWORD });
       }
@@ -351,6 +377,14 @@ export const loadMoreDomainKeywords: any = action({
       await ctx.runMutation(internalApi.keywordResearch._setSessionRankPage, { sessionId, offset: nextOffset, total: page.totalCount || total || nextOffset });
       const done = typeof (page.totalCount || total) === 'number' ? nextOffset >= (page.totalCount || total || 0) : (page.itemsCount || 0) === 0;
       return { ok: true, added: 0, done };
+    }
+
+    // Credit check: ensure user can afford the number of new keywords
+    const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+    const per = CREDITS_PER_KEYWORD;
+    const needed = newKeywords.length * per;
+    if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
+      return { ok: false, error: `Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.` };
     }
 
     // Enrich volumes for the new keywords only
@@ -450,8 +484,13 @@ export const updateSessionKeywords = internalAction({
       await ctx.runMutation(internalApi.keywordResearch._deleteResultsForKeywords, { sessionId, keywords: toRemove });
     }
 
-    // Scan newly added keywords
+    // Scan newly added keywords with credit check
     if (toAdd.length > 0) {
+      const user = await ctx.runQuery(internalApi.keywordResearch._getUser, { userId });
+      const needed = toAdd.length * CREDITS_PER_KEYWORD;
+      if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
+        throw new Error(`Not enough credits. Need ${needed}, available ${(user?.currentCycleCreditsAvailable ?? 0)}.`);
+      }
       const ai = await callDFSKeywordVolume(toAdd);
       const google = await callGoogleAdsVolume(toAdd);
       const merged = (ai.items || []).map(it => {
@@ -731,6 +770,13 @@ export const _listSessionKeywords = internalQuery({
   handler: async (ctx, { sessionId }) => {
     const items = await ctx.db.query('keywordResearchResults').withIndex('by_session', q => q.eq('sessionId', sessionId)).collect();
     return items.map(i => i.keyword);
+  }
+});
+
+export const _getUser = internalQuery({
+  args: { userId: v.id('users') },
+  handler: async (ctx, { userId }) => {
+    return await ctx.db.get(userId);
   }
 });
 
