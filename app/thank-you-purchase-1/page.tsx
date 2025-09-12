@@ -4,15 +4,13 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
+import Script from "next/script";
 import { Card, CardContent } from "../components/ui/card";
 import { CheckIcon, Plus, GraduationCap, Quote } from "lucide-react";
-import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
 import { Sidebar } from "../dashboard/components/Sidebar";
 import confetti from "canvas-confetti";
 
 export default function ThankYouPurchasePage() {
-  const convexUser = useCurrentConvexUser();
 
   useEffect(() => {
     if (window.location.search.includes('session_id')) {
@@ -21,15 +19,17 @@ export default function ThankYouPurchasePage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Sidebar */}
-      <div className="hidden lg:block">
-        <Sidebar />
-      </div>
+    <>
+      <Script src="https://tally.so/widgets/embed.js" async />
+      <div className="flex min-h-screen bg-background">
+        {/* Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar />
+        </div>
 
-      {/* Main Content */}
-      <main className="flex-1 p-4 lg:p-6">
-        <div className="max-w-6xl mx-auto h-screen flex flex-col justify-center">
+        {/* Main Content */}
+        <main className="flex-1 p-4 lg:p-6">
+          <div className="max-w-6xl mx-auto h-screen flex flex-col justify-center">
           
           {/* Compact Success Header */}
           <div className="text-center space-y-4 mb-8">
@@ -119,14 +119,14 @@ export default function ThankYouPurchasePage() {
                     </div>
                     <h3 className="text-lg font-semibold">Master Local SEO</h3>
                   </div>
-                  
+
                   <div className="flex-1 text-center lg:text-left">
                     <p className="text-sm text-muted-foreground">
-                      While you're tracking AI search rankings, don't forget about traditional search. 
+                      While you're tracking AI search rankings, don't forget about traditional search.
                       Learn advanced local SEO strategies to dominate both AI and Google search results.
                     </p>
                   </div>
-                  
+
                   <div className="flex-shrink-0">
                     <Button variant="outline" size="sm" className="text-sm px-6" asChild>
                       <a href="https://localrank.so/academy" target="_blank" rel="noopener noreferrer">
@@ -140,7 +140,19 @@ export default function ThankYouPurchasePage() {
           </div>
 
         </div>
+        <div className="mt-8 max-w-6xl mx-auto h-[600px]">
+          <iframe
+            data-tally-src="https://tally.so/r/w2p7Np?transparentBackground=1"
+            width="100%"
+            height="100%"
+            frameBorder="0"
+            marginHeight={0}
+            marginWidth={0}
+            title="Trackings.ai ONBOARDING"
+          ></iframe>
+        </div>
       </main>
     </div>
+    </>
   );
 }
