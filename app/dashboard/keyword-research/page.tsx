@@ -305,7 +305,7 @@ export default function KeywordResearchPage() {
             }
             onExploreRelated={selectedSession?.mode === 'domain' ? undefined : exploreRelated}
             exploreLoading={selectedSession?.mode === 'domain' ? false : isExploring}
-            onLoadMore={(selectedSession as any)?.mode === 'domain' && (selectedSession as any)?.rankedNextToken ? loadMoreDomain : undefined}
+            onLoadMore={(selectedSession as any)?.mode === 'domain' && typeof (selectedSession as any)?.rankedTotalCount === 'number' && selectedSession!.keywords.length < (selectedSession as any).rankedTotalCount ? loadMoreDomain : undefined}
             loadMoreLoading={(selectedSession as any)?.mode === 'domain' ? isLoadingMore : false}
           />
         </div>

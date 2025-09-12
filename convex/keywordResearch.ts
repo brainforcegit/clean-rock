@@ -264,12 +264,12 @@ export const processDomainSession = internalAction({
   handler: async (ctx, { sessionId, userId, domain, limit }) => {
     await ctx.runMutation(internalApi.keywordResearch.updateSessionStatus, { sessionId, status: "running" });
     try {
-      const ranked = await callLabsRankedKeywords(domain, limit);
+      const ranked = await callLabsRankedKeywords(domain, limit, 0);
       if (!ranked.success || !ranked.items || ranked.items.length === 0) {
         throw new Error(ranked.error || "No ranked keywords found");
       }
       // Dedupe keywords case-insensitively within this batch
-      const keywords = Array.from(new Set(ranked.items
+      const keywords = Array.from(new Set((ranked.items || [])
         .map(i => (i.keyword || '').trim())
         .filter(Boolean)
         .map(k => k.toLowerCase()))).map(k => k);
@@ -305,10 +305,12 @@ export const processDomainSession = internalAction({
         await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: chargeCount, perKeyword: CREDITS_PER_KEYWORD });
       }
 
-      // Save next token for pagination
-      if (ranked.nextToken) {
-        await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: ranked.nextToken });
-      }
+      // Save pagination state (offset & total)
+      await ctx.runMutation(internalApi.keywordResearch._setSessionRankPage, {
+        sessionId,
+        offset: ranked.itemsCount ?? keywords.length,
+        total: ranked.totalCount ?? keywords.length,
+      });
 
       await ctx.runMutation(internalApi.keywordResearch.completeSession, { sessionId });
     } catch (e) {
@@ -330,12 +332,14 @@ export const loadMoreDomainKeywords: any = action({
     if (session.userId !== userId) return { ok: false, error: 'Forbidden' };
     if (session.mode !== 'domain') return { ok: false, error: 'Not a domain session' };
     const domain = session.seedDomain as string | undefined;
-    const nextToken = session.rankedNextToken as string | undefined;
+    const offset = (session as any).rankedOffset as number | undefined;
+    const total = (session as any).rankedTotalCount as number | undefined;
     if (!domain) return { ok: false, error: 'Missing seed domain' };
-    if (!nextToken) return { ok: false, done: true };
+    if (typeof offset !== 'number') return { ok: false, done: true };
+    if (typeof total === 'number' && offset >= total) return { ok: true, added: 0, done: true };
 
     // Pull next page
-    const page = await callLabsRankedKeywords(domain, (limit ?? 10), nextToken);
+    const page = await callLabsRankedKeywords(domain, (limit ?? 10), offset);
     if (!page.success || !page.items) return { ok: false, error: page.error || 'Failed to fetch ranked keywords' };
 
     // Exclude already-present keywords in this session
@@ -343,9 +347,10 @@ export const loadMoreDomainKeywords: any = action({
     const existingSet = new Set((existing as string[]).map((k: string) => k.toLowerCase()));
     const newKeywords = (page.items as RankedItem[]).map(i => i.keyword).filter((k: string) => k && !existingSet.has(k.toLowerCase()));
     if (newKeywords.length === 0) {
-      // Still update token for further pages
-      await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: page.nextToken || null });
-      return { ok: true, added: 0, done: !page.nextToken };
+      const nextOffset = (offset || 0) + (page.itemsCount || 0);
+      await ctx.runMutation(internalApi.keywordResearch._setSessionRankPage, { sessionId, offset: nextOffset, total: page.totalCount || total || nextOffset });
+      const done = typeof (page.totalCount || total) === 'number' ? nextOffset >= (page.totalCount || total || 0) : (page.itemsCount || 0) === 0;
+      return { ok: true, added: 0, done };
     }
 
     // Enrich volumes for the new keywords only
@@ -381,9 +386,10 @@ export const loadMoreDomainKeywords: any = action({
       await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: chargeCount, perKeyword: CREDITS_PER_KEYWORD });
     }
 
-    // Save next token
-    await ctx.runMutation(internalApi.keywordResearch._setSessionNextToken, { sessionId, token: page.nextToken || null });
-    return { ok: true, added: newKeywords.length, done: !page.nextToken };
+    const nextOffset = (offset || 0) + (page.itemsCount || newKeywords.length);
+    await ctx.runMutation(internalApi.keywordResearch._setSessionRankPage, { sessionId, offset: nextOffset, total: page.totalCount || total || nextOffset });
+    const done = typeof (page.totalCount || total) === 'number' ? nextOffset >= (page.totalCount || total || 0) : (page.itemsCount || 0) === 0;
+    return { ok: true, added: newKeywords.length, done };
   }
 });
 
@@ -672,7 +678,7 @@ async function callGoogleKeywordsForKeywords(keywords: string[], limit: number):
 }
 
 // DataForSEO Labs: Google Ranked Keywords (Live) for a domain
-async function callLabsRankedKeywords(domain: string, limit: number, offsetToken?: string): Promise<{ success: boolean; items?: RankedItem[]; error?: string; cost?: number; nextToken?: string }> {
+async function callLabsRankedKeywords(domain: string, limit: number, offset?: number): Promise<{ success: boolean; items?: RankedItem[]; error?: string; cost?: number; totalCount?: number; itemsCount?: number }> {
   try {
     const username = process.env.DATAFORSEO_USERNAME;
     const password = process.env.DATAFORSEO_PASSWORD;
@@ -689,7 +695,7 @@ async function callLabsRankedKeywords(domain: string, limit: number, offsetToken
       limit,
       filters: [["ranked_serp_element.serp_item.type","<>","paid"]],
     }];
-    if (offsetToken) body[0].offset_token = offsetToken;
+    if (typeof offset === 'number' && offset > 0) body[0].offset = offset;
     const resp = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Basic ${credentials}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!resp.ok) {
       const txt = await resp.text().catch(() => '');
@@ -705,7 +711,7 @@ async function callLabsRankedKeywords(domain: string, limit: number, offsetToken
       type: it?.ranked_serp_element?.serp_item?.type ?? it?.ranked_serp_element?.type,
       url: it?.ranked_serp_element?.serp_item?.url ?? it?.ranked_serp_element?.url,
     })).filter(i => i.keyword);
-    return { success: true, items, cost: task?.cost, nextToken: r0?.offset_token };
+    return { success: true, items, cost: task?.cost, totalCount: r0?.total_count, itemsCount: r0?.items_count };
   } catch (e) {
     return { success: false, error: e instanceof Error ? e.message : 'Unknown error' };
   }
@@ -748,9 +754,9 @@ export const _setSessionKeywords = internalMutation({
   }
 });
 
-export const _setSessionNextToken = internalMutation({
-  args: { sessionId: v.id('keywordResearchSessions'), token: v.union(v.string(), v.null()) },
-  handler: async (ctx, { sessionId, token }) => {
-    await ctx.db.patch(sessionId, { rankedNextToken: token ?? undefined });
+export const _setSessionRankPage = internalMutation({
+  args: { sessionId: v.id('keywordResearchSessions'), offset: v.number(), total: v.number() },
+  handler: async (ctx, { sessionId, offset, total }) => {
+    await ctx.db.patch(sessionId, { rankedOffset: offset, rankedTotalCount: total });
   }
 });

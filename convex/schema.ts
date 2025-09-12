@@ -124,7 +124,9 @@ export const keywordResearchSessionsTableFields = {
   // New: session mode and seed domain for domain-based discovery
   mode: v.optional(v.union(v.literal("keywords"), v.literal("domain"))),
   seedDomain: v.optional(v.string()),
-  rankedNextToken: v.optional(v.string()),
+  // Pagination state for domain-ranked keywords (uses numeric offset)
+  rankedOffset: v.optional(v.number()),
+  rankedTotalCount: v.optional(v.number()),
 };
 
 export const keywordResearchResultsTableFields = {
