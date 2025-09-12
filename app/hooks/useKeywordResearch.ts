@@ -71,7 +71,7 @@ export function useKeywordResearch() {
       setSelectedSessionId(id as Id<"keywordResearchSessions">);
       setInput("");
     } catch (e: any) {
-      toast.error(e?.message || "Not enough credits to start scan.");
+      redToast(friendly(e, "Not enough credits to start scan."));
     } finally {
       setIsStarting(false);
     }
@@ -84,7 +84,7 @@ export function useKeywordResearch() {
       const id = await startDomainSession({ userId, domain, limit } as any);
       setSelectedSessionId(id as Id<"keywordResearchSessions">);
     } catch (e: any) {
-      toast.error(e?.message || "Not enough credits to discover domain keywords.");
+      redToast(friendly(e, "Not enough credits to discover domain keywords."));
     } finally {
       setIsStarting(false);
     }
@@ -116,6 +116,8 @@ export function useKeywordResearch() {
       setIsExploring(true);
       try {
         await exploreRelatedInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
+      } catch (e: any) {
+        redToast(friendly(e, "Not enough credits or provider error while exploring related keywords."));
       } finally {
         setIsExploring(false);
       }
@@ -125,9 +127,7 @@ export function useKeywordResearch() {
       setIsLoadingMore(true);
       try {
         const res: any = await loadMoreDomainInternal({ userId, sessionId: selectedSessionId, limit: 10 } as any);
-        if (res && res.error) {
-          toast.error(res.error);
-        }
+        if (res && res.error) redToast(res.error);
       } finally {
         setIsLoadingMore(false);
       }
@@ -138,7 +138,7 @@ export function useKeywordResearch() {
       try {
         await editSessionKeywordsAction({ userId, sessionId: selectedSessionId, keywords: newKeywords } as any);
       } catch (e: any) {
-        toast.error(e?.message || "Not enough credits to add keywords.");
+        redToast(friendly(e, "Not enough credits to add keywords."));
       } finally {
         setIsEditingKeywords(false);
       }
@@ -160,3 +160,19 @@ export function useKeywordResearch() {
     selectedSession: (sessions || []).find(s => s._id === selectedSessionId) || null,
   };
 }
+  const redToast = (message: string) =>
+    toast.error(message, {
+      className: "bg-destructive text-white border border-destructive",
+    });
+
+  const friendly = (e: any, fallback: string) => {
+    const msg = e?.data?.message || e?.message || e || "";
+    if (typeof msg === "string") {
+      if (msg.toLowerCase().includes("not enough credits")) return msg;
+      if (msg.toLowerCase().includes("no ranked keywords")) return "No ranking keywords found for this domain in the selected locale.";
+      if (msg.toLowerCase().includes("failed to fetch ranked keywords")) return "Couldn’t load more keywords right now. Please try again.";
+      if (msg.toLowerCase().includes("dfs")) return "Our data provider returned an error. Please try again shortly.";
+      return msg;
+    }
+    return fallback;
+  };
