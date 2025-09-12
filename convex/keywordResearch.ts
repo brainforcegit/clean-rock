@@ -127,7 +127,7 @@ export const processSession = internalAction({
         // Deduct credits only for successfully populated keywords
         const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
         if (successCount > 0) {
-          await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: 5 });
+          await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: CREDITS_PER_KEYWORD });
         }
         await ctx.runMutation(internalApi.keywordResearch.completeSession, { sessionId });
       } catch (e) {
@@ -208,7 +208,7 @@ export const processRelated = internalAction({
     // Deduct credits only for successfully populated unique suggestions
     const successRelatedCount = uniqueFinal.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
     if (successRelatedCount > 0) {
-      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: 5 });
+      await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successRelatedCount, perKeyword: CREDITS_PER_KEYWORD });
     }
   },
 });
@@ -294,7 +294,7 @@ export const updateSessionKeywords = internalAction({
       await ctx.runMutation(internalApi.keywordResearch.saveResults, { sessionId, userId, items: merged as any, cost: totalCost, isRelated: false });
       const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
       if (successCount > 0) {
-        await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: 5 });
+        await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: CREDITS_PER_KEYWORD });
       }
     }
 

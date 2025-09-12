@@ -41,7 +41,7 @@ export default function KeywordResearchPage() {
   const [showCreate, setShowCreate] = React.useState<boolean>(true);
   const [editOpen, setEditOpen] = React.useState(false);
   const [editText, setEditText] = React.useState("");
-  const perKeywordCredits = 5; // UI indicator only; server enforces real deduction
+  const perKeywordCredits = 10; // UI indicator only; server enforces real deduction
   const keywordCount = input
     .split(",")
     .map((k) => k.trim())
@@ -113,7 +113,7 @@ export default function KeywordResearchPage() {
                 </p>
               ) : (
                 <p className="font-medium text-sm text-muted-foreground/70">
-                  {`5 Credits / keyword`}
+                  {`${perKeywordCredits} Credits / keyword`}
                 </p>
               )}
             </div>

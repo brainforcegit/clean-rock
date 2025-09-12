@@ -34,8 +34,8 @@ export default function DemoResultsPreview() {
           <TableHeader>
             <TableRow>
               <TableHead>Keyword</TableHead>
-              <TableHead className="text-center">AI Traffic Volume</TableHead>
-              <TableHead className="text-center">Google Traffic Volume</TableHead>
+              <TableHead className="text-center">AI Search Volume</TableHead>
+              <TableHead className="text-center">Google Search Volume</TableHead>
               <TableHead className="text-center">Keyword Difficulty</TableHead>
               <TableHead className="text-right">Trend</TableHead>
             </TableRow>

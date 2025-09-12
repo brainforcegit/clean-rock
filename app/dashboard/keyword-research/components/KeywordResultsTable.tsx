@@ -210,8 +210,8 @@ export default function KeywordResultsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Keyword</TableHead>
-            <TableHead className="text-center">AI Traffic Volume</TableHead>
-            <TableHead className="text-center">Google Traffic Volume</TableHead>
+            <TableHead className="text-center">AI Search Volume</TableHead>
+            <TableHead className="text-center">Google Search Volume</TableHead>
             <TableHead className="text-center">Keyword Difficulty</TableHead>
             <TableHead className="text-right">Trend</TableHead>
           </TableRow>
@@ -289,7 +289,7 @@ export default function KeywordResultsTable({
             <>
               Explore Related Keywords{" "}
               <span className="text-xs opacity-60 font-medium">
-                (Max 10 Results, 5 Credits per Keyword)
+                (Max 10 Results, 10 Credits per Keyword)
               </span>
             </>
           )}
@@ -302,9 +302,9 @@ export default function KeywordResultsTable({
             <TableHeader>
               <TableRow>
                 <TableHead>Keyword</TableHead>
-                <TableHead className="text-center">AI Traffic Volume</TableHead>
+                <TableHead className="text-center">AI Search Volume</TableHead>
                 <TableHead className="text-center">
-                  Google Traffic Volume
+                  Google Search Volume
                 </TableHead>
                 <TableHead className="text-center">
                   Keyword Difficulty

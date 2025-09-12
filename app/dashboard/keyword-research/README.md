@@ -19,3 +19,6 @@ UI/UX notes
 
 Next steps
 - Replace AI traffic estimate with a proper metric or provider field if available.
+
+Credits
+- Charges 10 credits per successfully populated keyword (initial, related, and edits). UI reflects 10 credits/keyword.
