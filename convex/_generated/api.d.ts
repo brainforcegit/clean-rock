@@ -14,7 +14,6 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as apiDocs from "../apiDocs.js";
-import type * as brandSentiment from "../brandSentiment.js";
 import type * as cleanup from "../cleanup.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
@@ -42,7 +41,6 @@ import type * as utils_logger from "../utils/logger.js";
  */
 declare const fullApi: ApiFromModules<{
   apiDocs: typeof apiDocs;
-  brandSentiment: typeof brandSentiment;
   cleanup: typeof cleanup;
   const: typeof const_;
   crons: typeof crons;

@@ -50,11 +50,6 @@ const sidebarItems: SidebarItem[] = [
     icon: Search
   },
   {
-    title: "Sentiment Analysis",
-    href: "/dashboard/sentiment",
-    icon: Search
-  },
-  {
     title: "Projects",
     href: "/dashboard/projects",
     icon: FolderOpen,

@@ -162,77 +162,6 @@ export const keywordResearchResultsTableFields = {
   createdAt: v.number(),
 };
 
-// Sentiment Analysis tables — export field validators for reuse
-export const brandSentimentReportsTableFields = {
-  userId: v.id("users"),
-  projectId: v.optional(v.id("projects")),
-  brand: v.string(),
-  status: commonFields.status,
-  createdAt: v.number(),
-  completedAt: v.optional(v.number()),
-  errorMessage: v.optional(v.string()),
-};
-
-export const aiBrandSentimentsTableFields = {
-  reportId: v.id("brandSentimentReports"),
-  engine: v.union(
-    v.literal("chatgpt"),
-    v.literal("claude"),
-    v.literal("gemini"),
-    v.literal("perplexity"),
-  ),
-  summaryText: v.string(),
-  sentimentLabel: v.union(
-    v.literal("positive"),
-    v.literal("neutral"),
-    v.literal("negative"),
-  ),
-  confidence: v.number(), // 0..1
-  citations: v.array(v.object({ title: v.string(), url: v.string() })),
-  cost: v.optional(v.number()),
-  createdAt: v.number(),
-};
-
-export const aiBrandReviewsTableFields = {
-  reportId: v.id("brandSentimentReports"),
-  engine: v.union(
-    v.literal("chatgpt"),
-    v.literal("claude"),
-    v.literal("gemini"),
-    v.literal("perplexity"),
-  ),
-  rawText: v.optional(v.string()),
-  items: v.array(
-    v.object({
-      review: v.string(),
-      classification: v.union(
-        v.literal("positive"),
-        v.literal("neutral"),
-        v.literal("negative"),
-      ),
-      confidence: v.optional(v.number()),
-    }),
-  ),
-  citations: v.array(v.object({ title: v.string(), url: v.string() })),
-  createdAt: v.number(),
-};
-
-// Structured logs for Sentiment pipeline
-export const brandSentimentLogsTableFields = {
-  reportId: v.id("brandSentimentReports"),
-  engine: v.optional(v.union(
-    v.literal("chatgpt"),
-    v.literal("claude"),
-    v.literal("gemini"),
-    v.literal("perplexity"),
-  )),
-  step: v.string(), // e.g., 'opinion', 'opinion_classify', 'reviews', 'reviews_extract', 'reviews_classify'
-  level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")),
-  message: v.string(),
-  data: v.optional(v.string()), // JSON string payload (truncate client-side)
-  createdAt: v.number(),
-};
-
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -260,13 +189,4 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_session", ["sessionId"])
     .index("by_session_keyword", ["sessionId", "keyword"]),
-  // Sentiment Analysis
-  brandSentimentReports: defineTable(brandSentimentReportsTableFields)
-    .index("by_user_created", ["userId", "createdAt"]),
-  aiBrandSentiments: defineTable(aiBrandSentimentsTableFields)
-    .index("by_report_engine", ["reportId", "engine"]),
-  aiBrandReviews: defineTable(aiBrandReviewsTableFields)
-    .index("by_report_engine", ["reportId", "engine"]),
-  brandSentimentLogs: defineTable(brandSentimentLogsTableFields)
-    .index("by_report_created", ["reportId", "createdAt"]) ,
 });
