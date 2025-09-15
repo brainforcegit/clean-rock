@@ -24,7 +24,7 @@ import {
   extractFirstJsonArray,
   safeParseJSON,
 } from "./utils/openrouter";
-import { sleep, mergeCitations, monthYearLabel } from "./utils/misc";
+import { sleep, mergeCitations, monthYearLabel, normalizeCitations } from "./utils/misc";
 
 // Create a report and schedule processing
 export const createReport: any = mutation({
@@ -226,10 +226,10 @@ export const runReport = internalAction({
               const orCites = Array.isArray(parsed?.citations)
                 ? parsed.citations
                 : [];
-              const mergedCitations = mergeCitations(
+              const mergedCitations = await normalizeCitations(mergeCitations(
                 op.citations || [],
                 orCites,
-              );
+              ));
               const orCostSent = ((sentTool as any)?.cost || 0) + (cls?.cost || 0);
               await ctx.runMutation(
                 internalApi.brandSentiment.insertSentiment,
@@ -452,10 +452,10 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
                   Array.isArray(it?.citations) ? it.citations : [],
                 ),
               );
-              const mergedReviewCitations = mergeCitations(
+              const mergedReviewCitations = await normalizeCitations(mergeCitations(
                 rv.citations || [],
                 itemCites,
-              );
+              ));
               // Strip non-schema fields from items before persisting
               const cleanItems = items.map((it: any) => ({
                 review: String(it?.review || ""),

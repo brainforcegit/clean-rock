@@ -36,7 +36,7 @@ export function ReviewSentimentPie({ data }: ReviewSentimentPieProps) {
       <div className="mb-2 space-y-0.5">
         <h3 className="text-md font-semibold">Customer review mix</h3>
         <p className="text-sm text-muted-foreground">
-          Distribution of classified reviews across every engine.
+          Distribution of classified reviews across LLMs.
         </p>
       </div>
       {total === 0 ? (
@@ -44,7 +44,7 @@ export function ReviewSentimentPie({ data }: ReviewSentimentPieProps) {
           No customer reviews were extracted for this scan.
         </p>
       ) : (
-        <div className="flex h-[340px] flex-col items-center justify-center">
+        <div className="flex h-[350px] flex-col items-center justify-center">
           <ChartContainer config={chartConfig} className="h-[350px] w-[260px]">
             <PieChart>
               <Pie

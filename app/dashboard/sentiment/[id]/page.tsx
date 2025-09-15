@@ -300,10 +300,10 @@ export default function SentimentDetailPage() {
           <SentimentEngineTable rows={engineRows} />
 
           <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch">
-            <div className="w-full md:w-1/2">
+            <div className="w-full md:w-1/3">
               <ReviewSentimentPie data={pieData} />
             </div>
-            <div className="w-full md:w-1/2">
+            <div className="w-full md:w-2/3">
               <ReviewStream items={flattenedReviews} />
             </div>
           </div>
