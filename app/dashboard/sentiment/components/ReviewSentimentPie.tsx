@@ -44,8 +44,8 @@ export function ReviewSentimentPie({ data }: ReviewSentimentPieProps) {
           No customer reviews were extracted for this scan.
         </p>
       ) : (
-        <div className="flex h-[240px] flex-col items-center justify-center">
-          <ChartContainer config={chartConfig} className="h-[200px] w-[200px]">
+        <div className="flex h-[340px] flex-col items-center justify-center">
+          <ChartContainer config={chartConfig} className="h-[350px] w-[260px]">
             <PieChart>
               <Pie
                 data={data}

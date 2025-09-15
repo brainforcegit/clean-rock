@@ -39,12 +39,16 @@ export function ReviewStream({ items }: ReviewStreamProps) {
         <h3 className="text-md font-semibold">
           LLM customer reviews{total ? ` (${total})` : ""}
         </h3>
-        <p className="text-sm text-muted-foreground">All snippets pulled from AI-sourced reviews for this scan.</p>
+        <p className="text-sm text-muted-foreground">
+          All snippets pulled from AI-sourced reviews for this scan.
+        </p>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No customer reviews available.</p>
+        <p className="text-sm text-muted-foreground">
+          No customer reviews available.
+        </p>
       ) : (
-        <ScrollArea className="max-h-[280px] pr-3">
+        <ScrollArea className="max-h-[350px] pr-3 overflow-y-scroll">
           <div className="space-y-4">
             {items.map((item, idx) => (
               <div key={item.id} className="space-y-3">
@@ -53,15 +57,22 @@ export function ReviewStream({ items }: ReviewStreamProps) {
                     <Badge variant="outline" className="capitalize">
                       {engineLabel[item.engine] ?? item.engine}
                     </Badge>
-                    <Badge variant={moodVariant[item.classification]} className="capitalize">
+                    <Badge
+                      variant={moodVariant[item.classification]}
+                      className="capitalize"
+                    >
                       {item.classification}
                     </Badge>
                   </div>
                   {typeof item.confidence === "number" ? (
-                    <span className="text-xs text-muted-foreground">{Math.round(item.confidence * 100)}% sure</span>
+                    <span className="text-xs text-muted-foreground">
+                      {Math.round(item.confidence * 100)}% sure
+                    </span>
                   ) : null}
                 </div>
-                <p className="text-sm leading-relaxed text-foreground/90">“{item.review}”</p>
+                <p className="text-sm leading-relaxed text-foreground/90">
+                  “{item.review}”
+                </p>
                 {item.citationUrl ? (
                   <a
                     href={item.citationUrl}

@@ -298,7 +298,7 @@ export default function SentimentDetailPage() {
         <>
           <SentimentEngineTable rows={engineRows} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          <div className="w-full flex flex-row justify-center gap-6 items-stretch">
             <ReviewSentimentPie data={pieData} />
             <ReviewStream items={flattenedReviews} />
           </div>
