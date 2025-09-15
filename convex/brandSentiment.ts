@@ -8,7 +8,7 @@ import {
   query,
 } from "./_generated/server";
 import { internal as internalApi } from "./_generated/api";
-import { CREDITS_PER_SENTIMENT_ENGINE, BRAND_SENTIMENT_FLAT_CREDITS } from "./const";
+import { BRAND_SENTIMENT_FLAT_CREDITS } from "./const";
 import {
   brandSentimentReportsTableFields,
   aiBrandSentimentsTableFields,
@@ -666,4 +666,3 @@ export const appendReportError = internalMutation({
 // moved to utils/misc.ts: monthYearLabel
 
 // moved: estimateORCostUSD in utils/openrouter (if needed)
-

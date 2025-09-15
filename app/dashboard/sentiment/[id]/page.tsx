@@ -1,131 +1,265 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import React, { useMemo } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/../convex/_generated/api";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { ArrowLeft, Activity, Loader2 } from "lucide-react";
+import { SentimentEngineTable, EngineRow, EngineMood } from "../components/SentimentEngineTable";
+import { ReviewSentimentPie } from "../components/ReviewSentimentPie";
+import { ReviewStream } from "../components/ReviewStream";
+import { SentimentCitations } from "../components/SentimentCitations";
+import { VerifiedPill } from "../components/VerifiedPill";
+import { normalizeCitationUrl } from "../utils";
+
+const engineOrder: ("chatgpt" | "claude" | "gemini" | "perplexity")[] = [
+  "chatgpt",
+  "claude",
+  "gemini",
+  "perplexity",
+];
+
+type SentimentDoc = {
+  engine: "chatgpt" | "claude" | "gemini" | "perplexity";
+  sentimentLabel: "positive" | "neutral" | "negative";
+  confidence: number;
+  citations?: { title: string; url: string }[];
+};
+
+type ReviewDoc = {
+  engine: string;
+  items?: {
+    review: string;
+    classification: "positive" | "neutral" | "negative";
+    confidence?: number;
+    citations?: { title: string; url: string }[];
+  }[];
+  citations?: { title: string; url: string }[];
+};
 
 export default function SentimentDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const id = params?.id as string;
   const user = useCurrentConvexUser();
   const data = useQuery(api.brandSentiment.getReport as any, user?._id && id ? { reportId: id as any, userId: user._id } : "skip");
-  const logs = useQuery(api.brandSentiment.getLogs as any, user?._id && id ? { reportId: id as any, userId: user._id, limit: 50 } : "skip");
+  const logs = useQuery(api.brandSentiment.getLogs as any, user?._id && id ? { reportId: id as any, userId: user._id, limit: 1 } : "skip");
+
+  const sentiments: SentimentDoc[] = useMemo(
+    () => (Array.isArray(data?.sentiments) ? data!.sentiments : []),
+    [data],
+  );
+  const reviews: ReviewDoc[] = useMemo(
+    () => (Array.isArray(data?.reviews) ? data!.reviews : []),
+    [data],
+  );
+
+  const reviewMoodForEngine = (engine: string): EngineMood => {
+    const reviewEntry = reviews.find((r) => r.engine === engine);
+    const items = reviewEntry?.items ?? [];
+    if (!items.length) return "unknown";
+    const tally = items.reduce(
+      (acc, item) => {
+        acc[item.classification] = (acc[item.classification] || 0) + 1;
+        return acc;
+      },
+      { positive: 0, negative: 0, neutral: 0 } as Record<"positive" | "negative" | "neutral", number>,
+    );
+    if (tally.positive === tally.negative && tally.positive === tally.neutral) return "neutral";
+    if (tally.positive >= tally.negative && tally.positive >= tally.neutral) return "positive";
+    if (tally.negative >= tally.positive && tally.negative >= tally.neutral) return "negative";
+    return "neutral";
+  };
+
+  const engineRows: EngineRow[] = useMemo(() => {
+    return engineOrder
+      .map((engine) => {
+        const sentiment = sentiments.find((s) => s.engine === engine);
+        if (!sentiment) return null;
+        const reviewEntry = reviews.find((r) => r.engine === engine);
+        return {
+          engine,
+          sentimentLabel: sentiment.sentimentLabel,
+          confidence: sentiment.confidence ?? 0,
+          reviewMood: reviewMoodForEngine(engine),
+          reviewCount: reviewEntry?.items?.length ?? 0,
+        } satisfies EngineRow;
+      })
+      .filter(Boolean) as EngineRow[];
+  }, [reviews, sentiments]);
+
+  const flattenedReviews = useMemo(() => {
+    const out: {
+      id: string;
+      engine: string;
+      review: string;
+      classification: "positive" | "neutral" | "negative";
+      confidence?: number;
+      citationUrl?: string;
+    }[] = [];
+    const seen = new Set<string>();
+    reviews.forEach((rev) => {
+      (rev.items ?? []).forEach((item, idx) => {
+        const normalizedText = String(item.review || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase();
+        if (!normalizedText) return; // skip empty
+        const key = `${rev.engine}:${normalizedText}`;
+        if (seen.has(key)) return; // de-duplicate same review text within an engine
+        seen.add(key);
+        out.push({
+          id: `${rev.engine}-${idx}`,
+          engine: rev.engine,
+          review: item.review,
+          classification: item.classification,
+          confidence: item.confidence,
+          citationUrl: normalizeCitationUrl(item.citations?.[0]?.url || rev.citations?.[0]?.url),
+        });
+      });
+    });
+    return out;
+  }, [reviews]);
+
+  const pieData = useMemo(() => {
+    const totals = flattenedReviews.reduce(
+      (acc, item) => {
+        acc[item.classification] = (acc[item.classification] || 0) + 1;
+        return acc;
+      },
+      { positive: 0, neutral: 0, negative: 0 } as Record<"positive" | "neutral" | "negative", number>,
+    );
+    return ["positive", "neutral", "negative"].map((label) => ({
+      label,
+      value: totals[label as keyof typeof totals],
+    }));
+  }, [flattenedReviews]);
+
+  const citations = useMemo(() => {
+    const entries: { id: string; engine: string; title: string; url: string }[] = [];
+    const seen = new Set<string>();
+
+    sentiments.forEach((sentiment) => {
+      sentiment.citations?.forEach((citation, idx) => {
+        const normalized = normalizeCitationUrl(citation.url);
+        if (!normalized) return;
+        const key = `${sentiment.engine}-${normalized}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        entries.push({
+          id: `${sentiment.engine}-sentiment-${idx}`,
+          engine: sentiment.engine,
+          title: citation.title,
+          url: normalized,
+        });
+      });
+    });
+
+    reviews.forEach((review) => {
+      review.citations?.forEach((citation, idx) => {
+        const normalized = normalizeCitationUrl(citation.url);
+        if (!normalized) return;
+        const key = `${review.engine}-${normalized}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        entries.push({
+          id: `${review.engine}-review-${idx}`,
+          engine: review.engine,
+          title: citation.title,
+          url: normalized,
+        });
+      });
+    });
+
+    return entries;
+  }, [reviews, sentiments]);
 
   const status = data?.report?.status;
+  const latestLog = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
+
+  if (data === null) {
+    return (
+      <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
+        <Button variant="ghost" size="sm" className="w-fit px-2" onClick={() => router.push("/dashboard/sentiment")}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to sentiment
+        </Button>
+        <div className="rounded-lg border border-dashed border-border/60 bg-card/60 p-6 text-sm text-muted-foreground">
+          We couldn’t find that sentiment report. It may have been deleted or belongs to a different account.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold">{data?.report?.brand || 'Sentiment Report'}</h1>
-        {status && <Badge variant={status === 'completed' ? 'secondary' : status === 'failed' ? 'destructive' : 'default'} className="capitalize">{status}</Badge>}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-3">
+          <Button variant="ghost" size="sm" className="w-fit px-2" onClick={() => router.push("/dashboard/sentiment")}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to sentiment
+          </Button>
+          <div className="flex items-center gap-3">
+            <Activity className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">{data?.report?.brand || "Sentiment report"}</h1>
+            {status ? (
+              <Badge
+                variant={
+                  status === "completed"
+                    ? "secondary"
+                    : status === "failed"
+                      ? "destructive"
+                      : "outline"
+                }
+                className="capitalize"
+              >
+                {status}
+              </Badge>
+            ) : null}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {status === "completed"
+              ? "Completed 200-credit scan summarising AI opinions, customer reviews, and citations in real-time."
+              : "Scan is in progress. Data will begin populating as engines respond."}
+          </p>
+        </div>
       </div>
-      {data?.report?.status === 'failed' && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            {data?.report?.errorMessage || 'The sentiment report failed.'}
-          </AlertDescription>
-        </Alert>
-      )}
-      {Array.isArray(logs) && logs.length > 0 && (
-        <Card className="p-4 sm:p-6">
-          <h2 className="text-lg font-semibold mb-2">Logs</h2>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>Engine</TableHead>
-                <TableHead>Step</TableHead>
-                <TableHead>Level</TableHead>
-                <TableHead>Message</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((l: any, idx: number) => (
-                <TableRow key={idx}>
-                  <TableCell className="whitespace-nowrap text-xs">{new Date(l.createdAt).toLocaleTimeString()}</TableCell>
-                  <TableCell className="capitalize text-xs">{l.engine || '—'}</TableCell>
-                  <TableCell className="text-xs">{l.step}</TableCell>
-                  <TableCell className="text-xs capitalize">{l.level}</TableCell>
-                  <TableCell className="text-xs truncate max-w-[520px]">{l.message}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
 
-      {!data ? (
-        <div className="space-y-2">
-          {Array.from({ length: 6 }).map((_, i) => (<Skeleton key={i} className="h-10 w-full" />))}
+      {data && status !== "completed" ? (
+        <div className="rounded-lg border border-dashed border-border/70 bg-card/60 p-4 flex items-start gap-3">
+          <div className="mt-0.5">
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-foreground">Processing sentiment scan…</p>
+            <p className="text-xs text-muted-foreground">
+              {latestLog
+                ? `${new Date(latestLog.createdAt).toLocaleTimeString()} • ${latestLog.step}${latestLog.engine ? ` (${latestLog.engine})` : ""} — ${latestLog.message}`
+                : "Awaiting first update from AI engines."}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {data === undefined ? (
+        <div className="space-y-4">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-48 w-full" />
         </div>
       ) : (
         <>
-          <Card className="p-4 sm:p-6">
-            <h2 className="text-lg font-semibold mb-2">Engine Sentiment</h2>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Engine</TableHead>
-                  <TableHead>Label</TableHead>
-                  <TableHead>Confidence</TableHead>
-                  <TableHead>First Citation</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(data.sentiments || []).map((s: any, idx: number) => (
-                  <TableRow key={idx}>
-                    <TableCell className="capitalize">{s.engine}</TableCell>
-                    <TableCell>
-                      <Badge variant={s.sentimentLabel === 'positive' ? 'secondary' : s.sentimentLabel === 'negative' ? 'destructive' : 'outline'} className="capitalize">
-                        {s.sentimentLabel}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{Math.round((s.confidence || 0) * 100)}%</TableCell>
-                    <TableCell className="truncate max-w-[400px]">
-                      {s.citations?.[0]?.url ? (
-                        <a href={s.citations[0].url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{s.citations[0].title || s.citations[0].url}</a>
-                      ) : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+          <SentimentEngineTable rows={engineRows} />
 
-          <Card className="p-4 sm:p-6">
-            <h2 className="text-lg font-semibold mb-2">Engine Reviews</h2>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Engine</TableHead>
-                  <TableHead>Count</TableHead>
-                  <TableHead>First Review</TableHead>
-                  <TableHead>First Citation</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(data.reviews || []).map((r: any, idx: number) => (
-                  <TableRow key={idx}>
-                    <TableCell className="capitalize">{r.engine}</TableCell>
-                    <TableCell>{Array.isArray(r.items) ? r.items.length : 0}</TableCell>
-                    <TableCell className="truncate max-w-[480px]">{r.items?.[0]?.review || '—'}</TableCell>
-                    <TableCell className="truncate max-w-[400px]">
-                      {r.citations?.[0]?.url ? (
-                        <a href={r.citations[0].url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{r.citations[0].title || r.citations[0].url}</a>
-                      ) : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <ReviewSentimentPie data={pieData} />
+            <ReviewStream items={flattenedReviews} />
+          </div>
+          <SentimentCitations items={citations} />
         </>
       )}
     </div>
