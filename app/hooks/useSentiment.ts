@@ -11,9 +11,10 @@ export function useSentiment() {
   const userId = user?._id;
   const [brand, setBrand] = useState("");
   const [isRunning, setIsRunning] = useState(false);
-  const reports = useQuery(api.brandSentiment.listReports as any, userId ? { userId, limit: 50 } : "skip");
+  const brandSentimentApi = (api as any).brandSentiment;
+  const reports = useQuery(brandSentimentApi.listReports as any, userId ? { userId, limit: 50 } : "skip");
   const historyLoading = reports === undefined;
-  const run = useMutation(api.brandSentiment.createReport as any);
+  const run = useMutation(brandSentimentApi.createReport as any);
 
   const history = useMemo(() => (reports || []).map((r: any) => ({ id: r._id as unknown as string, brand: r.brand, status: r.status, createdAt: r.createdAt })), [reports]);
 

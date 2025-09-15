@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { api } from "@/../convex/_generated/api";
+import { api } from "../../../../convex/_generated/api";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,12 +50,13 @@ export default function SentimentDetailPage() {
   const router = useRouter();
   const id = params?.id as string;
   const user = useCurrentConvexUser();
+  const brandSentimentApi = (api as any).brandSentiment;
   const data = useQuery(
-    api.brandSentiment.getReport as any,
+    brandSentimentApi.getReport as any,
     user?._id && id ? { reportId: id as any, userId: user._id } : "skip",
   );
   const logs = useQuery(
-    api.brandSentiment.getLogs as any,
+    brandSentimentApi.getLogs as any,
     user?._id && id
       ? { reportId: id as any, userId: user._id, limit: 1 }
       : "skip",

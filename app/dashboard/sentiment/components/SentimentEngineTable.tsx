@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactElement } from "react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -47,13 +48,13 @@ const sentimentBadgeVariant: Record<
   neutral: "outline",
 };
 
-const sentimentTrendIcon: Record<string, JSX.Element> = {
+const sentimentTrendIcon: Record<string, ReactElement> = {
   positive: <TrendingUp className="h-4 w-4" />,
   negative: <TrendingDown className="h-4 w-4" />,
   neutral: <Minus className="h-4 w-4" />,
 };
 
-const reviewMoodIcon: Record<EngineMood, JSX.Element> = {
+const reviewMoodIcon: Record<EngineMood, ReactElement> = {
   positive: <Smile className="h-4 w-4" />,
   negative: <Frown className="h-4 w-4" />,
   neutral: <Meh className="h-4 w-4" />,
