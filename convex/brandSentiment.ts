@@ -289,8 +289,15 @@ export const runReport = internalAction({
                   },
                 },
               };
-              const reviewsSystem =
-                "Extract up to 10 review snippets about the brand from the passage that are from August 2025 (prefer August; July/September allowed if clearly relevant). Return ONLY a function call to report_reviews with: {items:[{review, classification, confidence?, citations:[{title,url}]}]} (max 10). Do not output prose.";
+              const reviewsSystem = `You are an information extractor. The user message contains a numbered list of customer reviews about "${report.brand}".
+Requirements:
+- Identify every numbered item in the form "1." ... "10." in the passage.
+- For each numbered review you find, return one entry in items[], preserving the review text verbatim (trim whitespace).
+- Do NOT skip items. If there are N numbered items, return exactly N items (max 10). Do not merge or summarize.
+- Classify each item as positive/neutral/negative and include optional confidence 0..1.
+- Include citations near each item when available.
+- Prefer reviews from ${monthCtx}; allow adjacent months only when clearly tied to the same content.
+Return ONLY a function call to report_reviews with: {items:[{review, classification, confidence?, citations:[{title,url}]}]}. No prose.`;
               // 1s stagger before calling OR
               await sleep(1000);
               const revTool = await openRouterToolCall(
