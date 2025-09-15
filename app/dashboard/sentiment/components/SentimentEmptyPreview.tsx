@@ -1,6 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -19,17 +20,27 @@ export function SentimentEmptyPreview() {
   ];
 
   return (
-    <Card className="relative overflow-hidden border border-dashed border-border/80 bg-card/60 p-4">
-      <div className="absolute inset-0 bg-gradient-to-br from-background via-background/80 to-background opacity-95" />
-      <div className="relative space-y-3 text-xs text-muted-foreground">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground/70">Sample sentiment snapshot</h3>
-          <p className="text-xs">Run your first report to unlock real AI perception data.</p>
+    <Card className="relative overflow-hidden border border-dashed border-border/80 bg-muted/30 p-6 text-center">
+      <div className="absolute inset-0 bg-gradient-to-br from-background via-background/70 to-background" />
+      <div className="relative space-y-4">
+        <div className="space-y-2">
+          <Badge variant="outline" className="uppercase tracking-wide text-xs">
+            Demo preview
+          </Badge>
+          <h2 className="text-lg font-semibold text-foreground">
+            No sentiment history yet
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-xl mx-auto">
+            Run your first sentiment analysis to see real AI opinions, review snippets, and citations for your brand.
+          </p>
         </div>
-        <div className="rounded-lg border border-border/40 bg-background/60 blur-[0.5px]">
+        <div className="mx-auto w-full max-w-xl rounded-xl border border-dashed border-border/60 bg-background/80 p-4 shadow-sm">
+          <p className="text-xs text-muted-foreground mb-3">
+            Example output — results will populate instantly after your first scan.
+          </p>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="text-xs">
                 <TableHead>Engine</TableHead>
                 <TableHead>Sentiment</TableHead>
                 <TableHead>Confidence</TableHead>
@@ -39,7 +50,7 @@ export function SentimentEmptyPreview() {
             </TableHeader>
             <TableBody>
               {rows.map((row) => (
-                <TableRow key={row.engine}>
+                <TableRow key={row.engine} className="text-xs text-muted-foreground/80">
                   <TableCell>{row.engine}</TableCell>
                   <TableCell>{row.sentiment}</TableCell>
                   <TableCell>{row.confidence}</TableCell>
@@ -51,7 +62,6 @@ export function SentimentEmptyPreview() {
           </Table>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-background/80 to-background" />
     </Card>
   );
 }

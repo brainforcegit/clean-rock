@@ -8,8 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSentiment } from "@/hooks/useSentiment";
 import { SentimentHistoryList } from "./components/SentimentHistoryList";
-import { SentimentEmptyPreview } from "./components/SentimentEmptyPreview";
-import { VerifiedPill } from "./components/VerifiedPill";
 import Image from "next/image";
 
 export default function SentimentPage() {
@@ -105,7 +103,6 @@ export default function SentimentPage() {
         items={history || []}
         loading={historyLoading}
         onSelect={handleSelect}
-        emptyState={<SentimentEmptyPreview />}
       />
     </div>
   );

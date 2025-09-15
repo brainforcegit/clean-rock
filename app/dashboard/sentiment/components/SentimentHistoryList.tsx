@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SentimentEmptyPreview } from "./SentimentEmptyPreview";
 
 interface HistoryItem {
   id: string;
@@ -16,15 +17,17 @@ interface SentimentHistoryListProps {
   items: HistoryItem[];
   loading?: boolean;
   onSelect: (id: string) => void;
-  emptyState?: React.ReactNode;
 }
 
 export function SentimentHistoryList({
   items,
   loading,
   onSelect,
-  emptyState,
 }: SentimentHistoryListProps) {
+  if (!loading && items.length === 0) {
+    return <SentimentEmptyPreview />;
+  }
+
   return (
     <Card className="p-4 sm:p-6 space-y-4">
       <div className="space-y-1">
@@ -40,8 +43,6 @@ export function SentimentHistoryList({
             <Skeleton key={idx} className="h-12 w-full rounded-lg" />
           ))}
         </div>
-      ) : items.length === 0 ? (
-        emptyState || null
       ) : (
         <div className="space-y-2">
           {items.map((item) => (
