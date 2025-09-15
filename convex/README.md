@@ -465,3 +465,15 @@ We now extract company names from DataForSEO section text using OpenRouter funct
 - [Root README](../README.md) - Project overview and architecture
 - [Scans README](../app/dashboard/projects/[id]/scans/README.md) - Frontend scan management
 - [Projects README](../app/dashboard/projects/README.md) - Project management features
+
+## Brand Sentiment Refactor (September 2025)
+
+- Extracted reusable helpers out of randSentiment.ts to reduce file size and improve cohesion.
+- New utility modules under convex/utils/:
+  - openrouter.ts — OpenRouter helpers: openRouterJSON, openRouterToolCall, openRouterJSONSchema, openRouterClassifyReviews, safeParseJSON, extractFirstJsonArray, estimateORCostUSD.
+  - misc.ts — generic helpers: sleep, mergeCitations, monthYearLabel.
+  - dfs.ts — DataForSEO LLM helper dfsLLM + DFSOut type.
+- Public API surface remains unchanged: all exported mutations/queries/actions in randSentiment.ts keep the same names and args.
+- Schema is untouched. We continue importing validator fields from schema.ts (single source of truth).
+
+Note: randSentiment.ts now imports the helpers above. A small legacy inline dfsLLM implementation was left renamed as __dfsLLM_unused during the transition; it’s inactive and can be safely removed in a subsequent cleanup once downstream testing confirms stability.

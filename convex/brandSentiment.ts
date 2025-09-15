@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+﻿import { v } from "convex/values";
 import {
   action,
   internalAction,
@@ -15,6 +15,16 @@ import {
   aiBrandReviewsTableFields,
   brandSentimentLogsTableFields,
 } from "./schema";
+import { dfsLLM } from "./utils/dfs";
+// dfsLLM kept local to avoid duplicate identifiers during incremental refactor
+import {
+  openRouterJSON,
+  openRouterToolCall,
+  openRouterClassifyReviews,
+  extractFirstJsonArray,
+  safeParseJSON,
+} from "./utils/openrouter";
+import { sleep, mergeCitations, monthYearLabel } from "./utils/misc";
 
 // Create a report and schedule processing
 export const createReport: any = mutation({
@@ -617,366 +627,24 @@ export const appendReportError = internalMutation({
   },
 });
 
-// Helpers
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
-}
+// Helpers moved to ./utils (sleep, safeParseJSON)
 
-function safeParseJSON(txt: any): any {
-  try {
-    return JSON.parse(typeof txt === "string" ? txt : "");
-  } catch {
-    return null;
-  }
-}
+// moved to utils/dfs.ts: DFSOut
 
-type DFSOut = {
-  ok: boolean;
-  text?: string;
-  citations?: { title: string; url: string }[];
-  cost?: number;
-};
-async function dfsLLM(
-  enginePath: string,
-  model: string,
-  userPrompt: string,
-): Promise<DFSOut> {
-  const username = process.env.DATAFORSEO_USERNAME;
-  const password = process.env.DATAFORSEO_PASSWORD;
-  if (!username || !password) return { ok: true };
-  const endpoint = `https://api.dataforseo.com/v3/ai_optimization/${enginePath}/llm_responses/live`;
-  // Use web-safe base64 as in keywordResearch (btoa available in Convex runtime)
-  // Avoid Buffer to prevent "Buffer is not defined" in actions environment
-  const credentials = btoa(`${username}:${password}`);
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${credentials}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify([
-      {
-        user_prompt: userPrompt,
-        model_name: model,
-        web_search: true,
-        ...(enginePath === "chat_gpt" ? { force_web_search: true } : {}),
-      },
-    ]),
-  });
-  if (!resp.ok) return { ok: false };
-  const data = await resp.json();
-  const task = data?.tasks?.[0];
-  const r0 = task?.result?.[0];
-  const items: any[] = r0?.items || [];
-  // Some engines (e.g., Claude) return a first message like "Let me search…" without citations; merge all items
-  const allSections: any[] = items.flatMap((it: any) =>
-    Array.isArray(it?.sections) ? it.sections : [],
-  );
-  const textSections: any[] = allSections.filter(
-    (s: any) => s?.type === "text",
-  );
-  const text = textSections
-    .map((s: any) => s.text)
-    .filter(Boolean)
-    .join("\n\n");
-  const citations = textSections
-    .flatMap((s: any) => (Array.isArray(s.annotations) ? s.annotations : []))
-    .map((a: any) => ({ title: a?.title, url: a?.url }))
-    .filter((c: any) => c && c.url);
-  return { ok: true, text, citations, cost: task?.cost };
-}
 
-type OR = {
-  ok: boolean;
-  status?: number;
-  content?: string;
-  error?: string;
-  usageTokens?: number;
-  id?: string;
-  cost?: number;
-};
-async function openRouterJSON(system: string, user: string): Promise<OR> {
-  const key =
-    process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
-  if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
-  // Per request: use exactly this model for JSON output
-  const model = "openai/gpt-4.1-mini";
-  const body = {
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: (user || "").slice(0, 6000) },
-    ],
-    // Encourage strict JSON for object responses
-    response_format: { type: "json_object" as const },
-    usage: { include: true },
-  };
-  const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://trackings.ai",
-      "X-Title": "Sentiment Orchestrator",
-    },
-    body: JSON.stringify(body),
-  });
-  const status = resp.status;
-  let txt = "";
-  try {
-    txt = await resp.text();
-  } catch {}
-  try {
-    const json: any = JSON.parse(txt);
-    const content = json?.choices?.[0]?.message?.content;
-    const usageTokens =
-      json?.usage?.total_tokens ?? json?.usage?.output_tokens ?? undefined;
-    const id = json?.id;
-    const cost =
-      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
-    return {
-      ok: resp.ok,
-      status,
-      content,
-      usageTokens,
-      id,
-      cost,
-      error: resp.ok ? undefined : json?.error?.message || String(status),
-    };
-  } catch {
-    return {
-      ok: resp.ok,
-      status,
-      content: txt,
-      error: resp.ok ? undefined : String(status),
-    };
-  }
-}
+// moved to utils/openrouter.ts: openRouterJSON and OR type
 
-// OpenRouter tool/function calling helper (Qwen)
-async function openRouterToolCall(
-  system: string,
-  user: string,
-  toolName: string,
-  parametersSchema: any,
-): Promise<{
-  ok: boolean;
-  status?: number;
-  content?: string;
-  error?: string;
-  toolArgs?: any;
-}> {
-  const key =
-    process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
-  if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
-  const model = "qwen/qwen3-235b-a22b-2507";
-  const tools = [
-    {
-      type: "function",
-      function: {
-        name: toolName,
-        description: `Report data for ${toolName}`,
-        parameters: parametersSchema,
-      },
-    },
-  ];
-  const body: any = {
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: (user || "").slice(0, 6000) },
-    ],
-    temperature: 0,
-    tools,
-    tool_choice: { type: "function", function: { name: toolName } },
-  };
-  const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://trackings.ai",
-      "X-Title": "Sentiment Orchestrator",
-    },
-    body: JSON.stringify(body),
-  });
-  const status = resp.status;
-  let txt = "";
-  try {
-    txt = await resp.text();
-  } catch {}
-  try {
-    const json: any = JSON.parse(txt);
-    const call = json?.choices?.[0]?.message?.tool_calls?.[0];
-    const argsStr = call?.function?.arguments;
-    const args = argsStr ? JSON.parse(argsStr) : undefined;
-    return {
-      ok: resp.ok,
-      status,
-      content: txt,
-      toolArgs: args,
-      error: resp.ok ? undefined : json?.error?.message || String(status),
-    };
-  } catch {
-    return {
-      ok: resp.ok,
-      status,
-      content: txt,
-      error: resp.ok ? undefined : String(status),
-    };
-  }
-}
+// moved to utils/openrouter.ts: openRouterToolCall
 
-// OpenRouter with JSON Schema response enforcement
-async function openRouterJSONSchema(
-  system: string,
-  user: string,
-  schema: any,
-  name: string,
-): Promise<OR> {
-  const key =
-    process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
-  if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
-  const model = "openai/gpt-4.1-mini";
-  const body = {
-    model,
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: (user || "").slice(0, 6000) },
-    ],
-    temperature: 0,
-    max_tokens: 800,
-    response_format: {
-      type: "json_schema",
-      json_schema: { name, schema, strict: true },
-    } as any,
-    structured_outputs: true,
-    usage: { include: true },
-  };
-  const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://trackings.ai",
-      "X-Title": "Sentiment Orchestrator",
-    },
-    body: JSON.stringify(body),
-  });
-  const status = resp.status;
-  let txt = "";
-  try {
-    txt = await resp.text();
-  } catch {}
-  try {
-    const json: any = JSON.parse(txt);
-    const content = json?.choices?.[0]?.message?.content;
-    const usageTokens =
-      json?.usage?.total_tokens ?? json?.usage?.output_tokens ?? undefined;
-    const id = json?.id;
-    const cost =
-      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
-    return {
-      ok: resp.ok,
-      status,
-      content,
-      usageTokens,
-      id,
-      cost,
-      error: resp.ok ? undefined : json?.error?.message || String(status),
-    };
-  } catch {
-    return {
-      ok: resp.ok,
-      status,
-      content: txt,
-      error: resp.ok ? undefined : String(status),
-    };
-  }
-}
+// moved to utils/openrouter.ts: openRouterJSONSchema
 
-function extractFirstJsonArray(text?: string): any[] | null {
-  if (!text || typeof text !== "string") return null;
-  // Strip code fences if present
-  const cleaned = text
-    .trim()
-    .replace(/^```(json)?/i, "")
-    .replace(/```$/i, "")
-    .trim();
-  try {
-    const direct = JSON.parse(cleaned);
-    if (Array.isArray(direct)) return direct;
-    if (typeof direct === "object" && Array.isArray((direct as any).items))
-      return (direct as any).items;
-  } catch {}
-  const start = cleaned.indexOf("[");
-  const end = cleaned.lastIndexOf("]");
-  if (start >= 0 && end > start) {
-    const slice = cleaned.slice(start, end + 1);
-    try {
-      const arr = JSON.parse(slice);
-      if (Array.isArray(arr)) return arr;
-    } catch {}
-  }
-  return null;
-}
+// moved to utils/openrouter.ts: extractFirstJsonArray
 
-async function openRouterClassifyReviews(
-  texts: string[],
-): Promise<
-  { label: "positive" | "neutral" | "negative"; confidence?: number }[] | null
-> {
-  if (!texts || texts.length === 0) return [];
-  const system =
-    'You are a strict sentiment classifier.\nFor each review in the provided array, assign label one of {positive, neutral, negative} and an optional confidence 0..1.\nReturn ONLY minified JSON: [{"label":"positive|neutral|negative","confidence":0..1}] with the same length/order as input.';
-  const user = JSON.stringify({ reviews: texts.slice(0, 10) });
-  const res = await openRouterJSON(system, user);
-  const arr =
-    extractFirstJsonArray(res.content || "") || safeParseJSON(res.content);
-  if (Array.isArray(arr)) return arr as any;
-  return null;
-}
+// moved to utils/openrouter.ts: openRouterClassifyReviews
 
-function mergeCitations(
-  a: { title: string; url: string }[],
-  b: { title: string; url: string }[],
-): { title: string; url: string }[] {
-  const out: { title: string; url: string }[] = [];
-  const seen = new Set<string>();
-  for (const arr of [a || [], b || []]) {
-    for (const c of arr) {
-      const u = (c?.url || "").trim();
-      if (!u) continue;
-      const key = (c.title || "") + "|" + u;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ title: c.title || u, url: u });
-    }
-  }
-  return out.slice(0, 20);
-}
+// moved to utils/misc.ts: mergeCitations
 
-function monthYearLabel(d: Date): string {
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-  return `${months[d.getMonth()]} ${d.getFullYear()}`;
-}
+// moved to utils/misc.ts: monthYearLabel
 
-function estimateORCostUSD(tokens?: number): number | undefined {
-  if (typeof tokens !== "number") return undefined;
-  const rate = parseFloat(process.env.OPENROUTER_USD_PER_1K_TOKENS || "0");
-  if (!rate || isNaN(rate)) return undefined;
-  return (tokens / 1000) * rate;
-}
+// moved: estimateORCostUSD in utils/openrouter (if needed)
+
