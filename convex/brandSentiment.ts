@@ -135,7 +135,7 @@ export const runReport = internalAction({
               level: "info",
               message: "Starting opinion fetch",
             });
-            const opinionPrompt = `What do you think about "${report.brand}"? Search for sources online and provide up to 10 citations (title and URL) that informed your assessment.`;
+            const opinionPrompt = `What do you think about "${report.brand}"? You may search the web, but keep objective and surface your opinions clearly and don't mince your words.`;
             const op = await dfsLLM(eng.path, eng.model, opinionPrompt);
             let localSuccess = 0;
             if (op.text) {
@@ -167,7 +167,7 @@ export const runReport = internalAction({
               const idxDelay =
                 1000 * engines.findIndex((e) => e.key === eng.key);
               if (idxDelay > 0) await sleep(idxDelay);
-              const sentimentSystem = `You are a strict sentiment classifier. Analyze and determine the sentiment about "${report.brand}" from the passage only.\nReturn ONLY by calling the function report_sentiment with fields: {label, confidence, citations:[{title,url}]}. No prose.`;
+              const sentimentSystem = `You are a strict sentiment classifier. Analyze and determine the sentiment about "${report.brand}" from the passage only.\nYou have to respond ONLY by calling the function report_sentiment with fields: {label, confidence, citations:[{title,url}]}. No prose. Make sure that you're not too leniant and not too strict aswell. Try to be objective and if sentiment is bad surface that properly. `;
               const cls = await openRouterJSON(sentimentSystem, op.text);
               // Try tool calling first
               const sentTool = await openRouterToolCall(
