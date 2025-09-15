@@ -232,7 +232,7 @@ export const runReport = internalAction({
             }
 
             const monthCtx = monthYearLabel(new Date());
-            const reviewsPrompt = `Search for up to 10 user reviews about "${report.brand}" in ${monthCtx}. Include citations (title and URL) for each (prefer ${monthCtx}; use nearest adjacent month if necessary). Format the answer exactly as a numbered list of reviews from 1 to 10. Example:\n1. "<Review 1>"\n2. "<Review 2>"`;
+            const reviewsPrompt = `Search for up to 10 customer reviews about "${report.brand}" in ${monthCtx}. Include citations (title and URL) for each (prefer ${monthCtx}; use nearest adjacent month if necessary). Format the answer exactly as a numbered list of customer/user reviews from 1 to 10. Try to fetch actual customer reviews rather than Blog/ Youtube Video Reviews etc and tell me what those reviews are. Example:\n1. "<Review 1>"\n2. "<Review 2>"`;
             const rv = await dfsLLM(eng.path, eng.model, reviewsPrompt);
             if (rv.text) {
               await ctx.runMutation(internalApi.brandSentiment.logStep, {
@@ -686,7 +686,15 @@ async function dfsLLM(
   return { ok: true, text, citations, cost: task?.cost };
 }
 
-type OR = { ok: boolean; status?: number; content?: string; error?: string };
+type OR = {
+  ok: boolean;
+  status?: number;
+  content?: string;
+  error?: string;
+  usageTokens?: number;
+  id?: string;
+  cost?: number;
+};
 async function openRouterJSON(system: string, user: string): Promise<OR> {
   const key =
     process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
@@ -699,10 +707,9 @@ async function openRouterJSON(system: string, user: string): Promise<OR> {
       { role: "system", content: system },
       { role: "user", content: (user || "").slice(0, 6000) },
     ],
-    temperature: 0,
-    max_tokens: 500,
     // Encourage strict JSON for object responses
     response_format: { type: "json_object" as const },
+    usage: { include: true },
   };
   const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -722,10 +729,18 @@ async function openRouterJSON(system: string, user: string): Promise<OR> {
   try {
     const json: any = JSON.parse(txt);
     const content = json?.choices?.[0]?.message?.content;
+    const usageTokens =
+      json?.usage?.total_tokens ?? json?.usage?.output_tokens ?? undefined;
+    const id = json?.id;
+    const cost =
+      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
     return {
       ok: resp.ok,
       status,
       content,
+      usageTokens,
+      id,
+      cost,
       error: resp.ok ? undefined : json?.error?.message || String(status),
     };
   } catch {
@@ -836,6 +851,7 @@ async function openRouterJSONSchema(
       json_schema: { name, schema, strict: true },
     } as any,
     structured_outputs: true,
+    usage: { include: true },
   };
   const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -855,10 +871,18 @@ async function openRouterJSONSchema(
   try {
     const json: any = JSON.parse(txt);
     const content = json?.choices?.[0]?.message?.content;
+    const usageTokens =
+      json?.usage?.total_tokens ?? json?.usage?.output_tokens ?? undefined;
+    const id = json?.id;
+    const cost =
+      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
     return {
       ok: resp.ok,
       status,
       content,
+      usageTokens,
+      id,
+      cost,
       error: resp.ok ? undefined : json?.error?.message || String(status),
     };
   } catch {
@@ -948,4 +972,11 @@ function monthYearLabel(d: Date): string {
     "December",
   ];
   return `${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function estimateORCostUSD(tokens?: number): number | undefined {
+  if (typeof tokens !== "number") return undefined;
+  const rate = parseFloat(process.env.OPENROUTER_USD_PER_1K_TOKENS || "0");
+  if (!rate || isNaN(rate)) return undefined;
+  return (tokens / 1000) * rate;
 }

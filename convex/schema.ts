@@ -216,6 +216,8 @@ export const aiBrandReviewsTableFields = {
   citations: v.array(v.object({ title: v.string(), url: v.string() })),
   // Optional per-record error string to capture extraction/classification issues
   error: v.optional(v.string()),
+  // Total USD cost estimate for this record (DFS cost + OR cost)
+  cost: v.optional(v.number()),
   createdAt: v.number(),
 };
 
