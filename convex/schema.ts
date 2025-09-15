@@ -214,6 +214,8 @@ export const aiBrandReviewsTableFields = {
     }),
   ),
   citations: v.array(v.object({ title: v.string(), url: v.string() })),
+  // Optional per-record error string to capture extraction/classification issues
+  error: v.optional(v.string()),
   createdAt: v.number(),
 };
 
