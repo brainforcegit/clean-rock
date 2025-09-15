@@ -8,7 +8,7 @@ import {
   query,
 } from "./_generated/server";
 import { internal as internalApi } from "./_generated/api";
-import { CREDITS_PER_SENTIMENT_ENGINE } from "./const";
+import { CREDITS_PER_SENTIMENT_ENGINE, BRAND_SENTIMENT_FLAT_CREDITS } from "./const";
 import {
   brandSentimentReportsTableFields,
   aiBrandSentimentsTableFields,
@@ -37,8 +37,8 @@ export const createReport: any = mutation({
     const user = await ctx.runQuery(internalApi.brandSentiment._getUser, {
       userId,
     });
-    const enginesCount = 4; // chatgpt, claude, gemini, perplexity
-    const needed = enginesCount * CREDITS_PER_SENTIMENT_ENGINE;
+    // Flat pricing for brand sentiment deep research
+    const needed = BRAND_SENTIMENT_FLAT_CREDITS;
     if (!user || (user.currentCycleCreditsAvailable || 0) < needed) {
       return {
         ok: false,
@@ -116,6 +116,17 @@ export const runReport = internalAction({
       reportId,
     });
     if (!report) return;
+    // Deduct flat credits upfront for the deep research session
+    await ctx.runMutation(internalApi.brandSentiment.logStep, {
+      reportId,
+      step: "billing",
+      level: "info",
+      message: `Charging flat ${BRAND_SENTIMENT_FLAT_CREDITS} credits for sentiment deep research`,
+    } as any);
+    await ctx.runMutation(internalApi.brandSentiment.deductCredits, {
+      userId,
+      credits: BRAND_SENTIMENT_FLAT_CREDITS,
+    });
     const engines = [
       { key: "chatgpt", path: "chat_gpt", model: "gpt-4o-mini" },
       { key: "claude", path: "claude", model: "claude-3-5-sonnet-latest" },
@@ -167,7 +178,7 @@ export const runReport = internalAction({
               const idxDelay =
                 1000 * engines.findIndex((e) => e.key === eng.key);
               if (idxDelay > 0) await sleep(idxDelay);
-              const sentimentSystem = `You are a strict sentiment classifier. Analyze and determine the sentiment about "${report.brand}" from the passage only.\nYou have to respond ONLY by calling the function report_sentiment with fields: {label, confidence, citations:[{title,url}]}. No prose. Make sure that you're not too leniant and not too strict aswell. Try to be objective and if sentiment is bad surface that properly. `;
+              const sentimentSystem = `You are a strict sentiment classifier. Analyze and determine the sentiment about "${report.brand}" from the passage only.\nYou have to respond ONLY by calling the function report_sentiment with fields: {label, confidence, citations:[{title,url}]}. No prose. Make sure that you're not too lenient and not too strict as well. Try to be objective and if sentiment is bad surface that properly.`;
               const cls = await openRouterJSON(sentimentSystem, op.text);
               // Try tool calling first
               const sentTool = await openRouterToolCall(
@@ -219,6 +230,7 @@ export const runReport = internalAction({
                 op.citations || [],
                 orCites,
               );
+              const orCostSent = ((sentTool as any)?.cost || 0) + (cls?.cost || 0);
               await ctx.runMutation(
                 internalApi.brandSentiment.insertSentiment,
                 {
@@ -228,7 +240,7 @@ export const runReport = internalAction({
                   sentimentLabel: label,
                   confidence,
                   citations: mergedCitations,
-                  cost: op.cost || 0,
+                  cost: (op.cost || 0) + orCostSent,
                 },
               );
               await ctx.runMutation(internalApi.brandSentiment.logStep, {
@@ -345,10 +357,13 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
               );
               let items = Array.isArray((revTool as any).toolArgs?.items)
                 ? (revTool as any).toolArgs.items
-                : extractFirstJsonArray(
-                    (await openRouterJSON(reviewsSystem, rv.text)).content ||
-                      "",
-                  ) || [];
+                : extractFirstJsonArray((await openRouterJSON(reviewsSystem, rv.text)).content || "") || [];
+              const revToolCost = (revTool as any)?.cost || 0;
+              let jsonFallbackCost = 0;
+              if (!Array.isArray((revTool as any).toolArgs?.items)) {
+                const costProbe = await openRouterJSON(reviewsSystem, rv.text);
+                jsonFallbackCost = costProbe?.cost || 0;
+              }
               if (!Array.isArray(items)) items = [];
               if (items.length === 0) {
                 await ctx.runMutation(internalApi.brandSentiment.logStep, {
@@ -381,21 +396,23 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
                     .filter(Boolean)
                     .slice(0, 10);
                   const classified = await openRouterClassifyReviews(texts);
+                  const classifyCost = classified?.cost || 0;
                   if (
-                    Array.isArray(classified) &&
-                    classified.length === texts.length
+                    classified && Array.isArray(classified.results) &&
+                    classified.results.length === texts.length
                   ) {
+                    const resArray = classified.results || [];
                     items = items.map((it: any, i: number) => ({
                       review: String(it.review || texts[i] || ""),
                       classification:
-                        classified[i]?.label === "positive" ||
-                        classified[i]?.label === "neutral" ||
-                        classified[i]?.label === "negative"
-                          ? classified[i].label
+                        resArray[i]?.label === "positive" ||
+                        resArray[i]?.label === "neutral" ||
+                        resArray[i]?.label === "negative"
+                          ? resArray[i].label
                           : "neutral",
                       confidence:
-                        typeof classified[i]?.confidence === "number"
-                          ? classified[i].confidence
+                        typeof resArray[i]?.confidence === "number"
+                          ? resArray[i].confidence
                           : undefined,
                     }));
                     await ctx.runMutation(internalApi.brandSentiment.logStep, {
@@ -405,6 +422,8 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
                       level: "info",
                       message: `Classified ${items.length} items`,
                     });
+                    // Attach total reviews cost when saving below via closure vars
+                    (globalThis as any).__reviewsClassifyCost = classifyCost;
                   } else {
                     await ctx.runMutation(internalApi.brandSentiment.logStep, {
                       reportId,
@@ -450,12 +469,15 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
                   ? { confidence: it.confidence }
                   : {}),
               }));
+              const totalReviewsCost = (rv.cost || 0) + revToolCost + jsonFallbackCost + ((globalThis as any).__reviewsClassifyCost || 0);
+              delete (globalThis as any).__reviewsClassifyCost;
               await ctx.runMutation(internalApi.brandSentiment.insertReviews, {
                 reportId,
                 engine: eng.key as any,
                 rawText: rv.text.slice(0, 8000),
                 items: cleanItems,
                 citations: mergedReviewCitations,
+                cost: totalReviewsCost || 0,
                 error:
                   items.length === 0
                     ? `No items extracted; status=${(revTool as any).status ?? "n/a"} err=${(revTool as any).error || "n/a"}`
@@ -469,6 +491,7 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
                 rawText: undefined,
                 items: [],
                 citations: [],
+                cost: rv.cost || 0,
                 error: "DFS reviews request failed",
               });
             }
@@ -487,19 +510,7 @@ Return ONLY a function call to report_reviews with: {items:[{review, classificat
       );
       successCount = results.reduce((a, b) => a + b, 0);
 
-      if (successCount > 0) {
-        const user = await ctx.runQuery(internalApi.brandSentiment._getUser, {
-          userId,
-        });
-        const charge = Math.min(successCount, 4) * CREDITS_PER_SENTIMENT_ENGINE;
-        if (!user || (user.currentCycleCreditsAvailable || 0) < charge) {
-          throw new Error("Not enough credits to finalize sentiment report.");
-        }
-        await ctx.runMutation(internalApi.brandSentiment.deductCredits, {
-          userId,
-          credits: charge,
-        });
-      }
+      // No per-engine charge; billing done upfront as a flat fee
       await ctx.runMutation(internalApi.brandSentiment.completeReport, {
         reportId,
       });
@@ -538,6 +549,7 @@ export const insertReviews = internalMutation({
     rawText: v.optional(v.string()),
     items: aiBrandReviewsTableFields.items,
     citations: aiBrandReviewsTableFields.citations,
+    cost: v.optional(v.number()),
     error: v.optional(v.string()),
   },
   handler: async (ctx, args) => {

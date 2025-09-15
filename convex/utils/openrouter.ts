@@ -69,7 +69,7 @@ export async function openRouterToolCall(
   user: string,
   toolName: string,
   parametersSchema: any,
-): Promise<{ ok: boolean; status?: number; content?: string; error?: string; toolArgs?: any }>{
+): Promise<{ ok: boolean; status?: number; content?: string; error?: string; toolArgs?: any; cost?: number }>{
   const key =
     process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
   if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
@@ -104,7 +104,8 @@ export async function openRouterToolCall(
     const call = json?.choices?.[0]?.message?.tool_calls?.[0];
     const argsStr = call?.function?.arguments;
     const args = argsStr ? JSON.parse(argsStr) : undefined;
-    return { ok: resp.ok, status, content: txt, toolArgs: args, error: resp.ok ? undefined : json?.error?.message || String(status) };
+    const cost = typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
+    return { ok: resp.ok, status, content: txt, toolArgs: args, cost, error: resp.ok ? undefined : json?.error?.message || String(status) };
   } catch {
     return { ok: resp.ok, status, content: txt, error: resp.ok ? undefined : String(status) };
   }
@@ -157,15 +158,15 @@ export async function openRouterJSONSchema(
 
 export async function openRouterClassifyReviews(
   texts: string[],
-): Promise<{ label: "positive" | "neutral" | "negative"; confidence?: number }[] | null> {
-  if (!texts || texts.length === 0) return [];
+): Promise<{ results: { label: "positive" | "neutral" | "negative"; confidence?: number }[] | null; cost?: number }> {
+  if (!texts || texts.length === 0) return { results: [], cost: 0 };
   const system =
     'You are a strict sentiment classifier.\nFor each review in the provided array, assign label one of {positive, neutral, negative} and an optional confidence 0..1.\nReturn ONLY minified JSON: [{"label":"positive|neutral|negative","confidence":0..1}] with the same length/order as input.';
   const user = JSON.stringify({ reviews: texts.slice(0, 10) });
   const res = await openRouterJSON(system, user);
   const arr = extractFirstJsonArray(res.content || "") || safeParseJSON(res.content);
-  if (Array.isArray(arr)) return arr as any;
-  return null;
+  if (Array.isArray(arr)) return { results: arr as any, cost: res.cost };
+  return { results: null, cost: res.cost };
 }
 
 export function estimateORCostUSD(tokens?: number): number | undefined {
