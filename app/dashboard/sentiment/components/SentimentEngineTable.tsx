@@ -3,8 +3,22 @@
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TrendingUp, TrendingDown, Minus, Smile, Frown, Meh } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Smile,
+  Frown,
+  Meh,
+} from "lucide-react";
 import { VerifiedPill } from "./VerifiedPill";
 
 const engineAssets: Record<string, { label: string; icon: string }> = {
@@ -24,7 +38,10 @@ export interface EngineRow {
   reviewCount: number;
 }
 
-const sentimentBadgeVariant: Record<string, "secondary" | "destructive" | "outline"> = {
+const sentimentBadgeVariant: Record<
+  string,
+  "secondary" | "destructive" | "outline"
+> = {
   positive: "secondary",
   negative: "destructive",
   neutral: "outline",
@@ -67,7 +84,10 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
         <div>
           <h2 className="text-lg font-semibold">Engine breakdown</h2>
-          <p className="text-sm text-muted-foreground">How each AI assistant feels about the brand and how customers sound in the wild.</p>
+          <p className="text-sm text-muted-foreground">
+            How each AI assistant feels about the brand and how customers sound
+            in the wild.
+          </p>
         </div>
         <div>
           <VerifiedPill />
@@ -89,13 +109,22 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
                 <TableRow key={row.engine}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Image src={asset.icon} alt={asset.label} width={28} height={28} className="object-contain" />
+                      <Image
+                        src={asset.icon}
+                        alt={asset.label}
+                        width={28}
+                        height={28}
+                        className="object-contain"
+                      />
                       <p className="text-sm font-semibold">{asset.label}</p>
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Badge variant={sentimentBadgeVariant[row.sentimentLabel]} className="capitalize">
+                      <Badge
+                        variant={sentimentBadgeVariant[row.sentimentLabel]}
+                        className="capitalize"
+                      >
                         {row.sentimentLabel}
                       </Badge>
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -105,7 +134,9 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
                     </div>
                   </TableCell>
                   <TableCell className="pl-8">
-                    <div className={`flex items-center gap-2 text-sm ${reviewMoodColor[row.reviewMood]}`}>
+                    <div
+                      className={`flex items-center gap-2 text-sm ${reviewMoodColor[row.reviewMood]}`}
+                    >
                       {reviewMoodIcon[row.reviewMood]}
                       <span>
                         {reviewMoodCopy[row.reviewMood]}

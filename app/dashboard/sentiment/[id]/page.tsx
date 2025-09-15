@@ -9,7 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Activity, Loader2 } from "lucide-react";
-import { SentimentEngineTable, EngineRow, EngineMood } from "../components/SentimentEngineTable";
+import {
+  SentimentEngineTable,
+  EngineRow,
+  EngineMood,
+} from "../components/SentimentEngineTable";
 import { ReviewSentimentPie } from "../components/ReviewSentimentPie";
 import { ReviewStream } from "../components/ReviewStream";
 import { SentimentCitations } from "../components/SentimentCitations";
@@ -46,8 +50,16 @@ export default function SentimentDetailPage() {
   const router = useRouter();
   const id = params?.id as string;
   const user = useCurrentConvexUser();
-  const data = useQuery(api.brandSentiment.getReport as any, user?._id && id ? { reportId: id as any, userId: user._id } : "skip");
-  const logs = useQuery(api.brandSentiment.getLogs as any, user?._id && id ? { reportId: id as any, userId: user._id, limit: 1 } : "skip");
+  const data = useQuery(
+    api.brandSentiment.getReport as any,
+    user?._id && id ? { reportId: id as any, userId: user._id } : "skip",
+  );
+  const logs = useQuery(
+    api.brandSentiment.getLogs as any,
+    user?._id && id
+      ? { reportId: id as any, userId: user._id, limit: 1 }
+      : "skip",
+  );
 
   const sentiments: SentimentDoc[] = useMemo(
     () => (Array.isArray(data?.sentiments) ? data!.sentiments : []),
@@ -67,11 +79,17 @@ export default function SentimentDetailPage() {
         acc[item.classification] = (acc[item.classification] || 0) + 1;
         return acc;
       },
-      { positive: 0, negative: 0, neutral: 0 } as Record<"positive" | "negative" | "neutral", number>,
+      { positive: 0, negative: 0, neutral: 0 } as Record<
+        "positive" | "negative" | "neutral",
+        number
+      >,
     );
-    if (tally.positive === tally.negative && tally.positive === tally.neutral) return "neutral";
-    if (tally.positive >= tally.negative && tally.positive >= tally.neutral) return "positive";
-    if (tally.negative >= tally.positive && tally.negative >= tally.neutral) return "negative";
+    if (tally.positive === tally.negative && tally.positive === tally.neutral)
+      return "neutral";
+    if (tally.positive >= tally.negative && tally.positive >= tally.neutral)
+      return "positive";
+    if (tally.negative >= tally.positive && tally.negative >= tally.neutral)
+      return "negative";
     return "neutral";
   };
 
@@ -118,7 +136,9 @@ export default function SentimentDetailPage() {
           review: item.review,
           classification: item.classification,
           confidence: item.confidence,
-          citationUrl: normalizeCitationUrl(item.citations?.[0]?.url || rev.citations?.[0]?.url),
+          citationUrl: normalizeCitationUrl(
+            item.citations?.[0]?.url || rev.citations?.[0]?.url,
+          ),
         });
       });
     });
@@ -131,7 +151,10 @@ export default function SentimentDetailPage() {
         acc[item.classification] = (acc[item.classification] || 0) + 1;
         return acc;
       },
-      { positive: 0, neutral: 0, negative: 0 } as Record<"positive" | "neutral" | "negative", number>,
+      { positive: 0, neutral: 0, negative: 0 } as Record<
+        "positive" | "neutral" | "negative",
+        number
+      >,
     );
     return ["positive", "neutral", "negative"].map((label) => ({
       label,
@@ -140,7 +163,12 @@ export default function SentimentDetailPage() {
   }, [flattenedReviews]);
 
   const citations = useMemo(() => {
-    const entries: { id: string; engine: string; title: string; url: string }[] = [];
+    const entries: {
+      id: string;
+      engine: string;
+      title: string;
+      url: string;
+    }[] = [];
     const seen = new Set<string>();
 
     sentiments.forEach((sentiment) => {
@@ -184,12 +212,18 @@ export default function SentimentDetailPage() {
   if (data === null) {
     return (
       <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
-        <Button variant="ghost" size="sm" className="w-fit px-2" onClick={() => router.push("/dashboard/sentiment")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-fit px-2"
+          onClick={() => router.push("/dashboard/sentiment")}
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to sentiment
         </Button>
         <div className="rounded-lg border border-dashed border-border/60 bg-card/60 p-6 text-sm text-muted-foreground">
-          We couldn’t find that sentiment report. It may have been deleted or belongs to a different account.
+          We couldn’t find that sentiment report. It may have been deleted or
+          belongs to a different account.
         </div>
       </div>
     );
@@ -199,13 +233,20 @@ export default function SentimentDetailPage() {
     <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-3">
-          <Button variant="ghost" size="sm" className="w-fit px-2" onClick={() => router.push("/dashboard/sentiment")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-fit px-2"
+            onClick={() => router.push("/dashboard/sentiment")}
+          >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to sentiment
           </Button>
           <div className="flex items-center gap-3">
             <Activity className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold">{data?.report?.brand || "Sentiment report"}</h1>
+            <h1 className="text-2xl font-bold">
+              {data?.report?.brand || "Sentiment report"}
+            </h1>
             {status ? (
               <Badge
                 variant={
@@ -235,7 +276,9 @@ export default function SentimentDetailPage() {
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">Processing sentiment scan…</p>
+            <p className="text-sm font-medium text-foreground">
+              Processing sentiment scan…
+            </p>
             <p className="text-xs text-muted-foreground">
               {latestLog
                 ? `${new Date(latestLog.createdAt).toLocaleTimeString()} • ${latestLog.step}${latestLog.engine ? ` (${latestLog.engine})` : ""} — ${latestLog.message}`

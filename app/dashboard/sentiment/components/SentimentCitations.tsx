@@ -24,13 +24,17 @@ interface SentimentCitationsProps {
 
 export function SentimentCitations({ items }: SentimentCitationsProps) {
   return (
-    <Card className="p-4 sm:p-6 overflow-y-auto max-h-[320px]">
+    <Card className="p-4 sm:p-6 overflow-y-auto max-h-[520px] mb-96">
       <div className="mb-4 space-y-1">
         <h3 className="text-md font-semibold">Citations</h3>
-        <p className="text-sm text-muted-foreground">Sources referenced by AI engines and extracted reviews.</p>
+        <p className="text-sm text-muted-foreground">
+          Sources referenced by AI engines and extracted reviews.
+        </p>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No citations were captured for this scan.</p>
+        <p className="text-sm text-muted-foreground">
+          No citations were captured for this scan.
+        </p>
       ) : (
         <div className="space-y-3 pr-3">
           {items.map((item, idx) => (
@@ -48,7 +52,9 @@ export function SentimentCitations({ items }: SentimentCitationsProps) {
                   {item.title || item.url}
                 </a>
               </div>
-              <p className="text-xs text-muted-foreground break-all">{item.url}</p>
+              <p className="text-xs text-muted-foreground break-all">
+                {item.url}
+              </p>
               {idx < items.length - 1 ? <Separator /> : null}
             </div>
           ))}
