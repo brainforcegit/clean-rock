@@ -1,7 +1,6 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -20,47 +19,42 @@ export function SentimentEmptyPreview() {
   ];
 
   return (
-    <Card className="relative overflow-hidden border border-dashed border-border/80 bg-muted/30 p-6 text-center">
-      <div className="absolute inset-0 bg-gradient-to-br from-background via-background/70 to-background" />
-      <div className="relative space-y-4">
-        <div className="space-y-2">
-          <Badge variant="outline" className="uppercase tracking-wide text-xs">
-            Demo preview
-          </Badge>
-          <h2 className="text-lg font-semibold text-foreground">
-            No sentiment history yet
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-            Run your first sentiment analysis to see real AI opinions, review snippets, and citations for your brand.
-          </p>
-        </div>
-        <div className="mx-auto w-full max-w-xl rounded-xl border border-dashed border-border/60 bg-background/80 p-4 shadow-sm">
-          <p className="text-xs text-muted-foreground mb-3">
-            Example output — results will populate instantly after your first scan.
-          </p>
-          <Table>
-            <TableHeader>
-              <TableRow className="text-xs">
-                <TableHead>Engine</TableHead>
-                <TableHead>Sentiment</TableHead>
-                <TableHead>Confidence</TableHead>
-                <TableHead>Reviews</TableHead>
-                <TableHead>Citations</TableHead>
+    <Card className="relative overflow-hidden border-0 shadow-none mt-6 pointer-events-none select-none">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/80 z-20" />
+      <div className="mb-3">
+        <h2 className="text-lg font-semibold opacity-30">Sentiment results (preview)</h2>
+        <p className="text-sm text-muted-foreground opacity-30">
+          Engines, AI opinions, and citations will appear after your first scan
+        </p>
+      </div>
+      <div className="blur-[3px] opacity-80">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Engine</TableHead>
+              <TableHead>Sentiment</TableHead>
+              <TableHead>Confidence</TableHead>
+              <TableHead>Reviews</TableHead>
+              <TableHead>Citations</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.engine}>
+                <TableCell className="font-medium">{row.engine}</TableCell>
+                <TableCell>{row.sentiment}</TableCell>
+                <TableCell>{row.confidence}</TableCell>
+                <TableCell>{row.reviews}</TableCell>
+                <TableCell>{row.citations}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.engine} className="text-xs text-muted-foreground/80">
-                  <TableCell>{row.engine}</TableCell>
-                  <TableCell>{row.sentiment}</TableCell>
-                  <TableCell>{row.confidence}</TableCell>
-                  <TableCell>{row.reviews}</TableCell>
-                  <TableCell>{row.citations}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="absolute inset-x-0 left-1/2 top-1/2 -translate-x-1/2 flex justify-center z-30">
+        <span className="text-xs sm:text-sm bg-primary/5 text-primary border border-primary/40 rounded-full px-4 py-1 backdrop-blur-sm">
+          Run a sentiment report to unlock live AI opinions
+        </span>
       </div>
     </Card>
   );
