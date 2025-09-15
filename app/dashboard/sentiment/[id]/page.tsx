@@ -230,7 +230,7 @@ export default function SentimentDetailPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-3">
           <Button
@@ -298,9 +298,13 @@ export default function SentimentDetailPage() {
         <>
           <SentimentEngineTable rows={engineRows} />
 
-          <div className="w-full flex flex-row justify-center gap-6 items-stretch">
-            <ReviewSentimentPie data={pieData} />
-            <ReviewStream items={flattenedReviews} />
+          <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch">
+            <div className="w-full md:w-1/2">
+              <ReviewSentimentPie data={pieData} />
+            </div>
+            <div className="w-full md:w-1/2">
+              <ReviewStream items={flattenedReviews} />
+            </div>
           </div>
           <SentimentCitations items={citations} />
         </>

@@ -97,9 +97,9 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="w-[160px]">LLM</TableHead>
+              <TableHead className="w-[120px]">LLM</TableHead>
               <TableHead>Sentiment</TableHead>
-              <TableHead className="pl-8">User reviews</TableHead>
+              <TableHead className="pl-4 sm:pl-8">User reviews</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -116,7 +116,7 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
                         height={28}
                         className="object-contain"
                       />
-                      <p className="text-sm font-semibold">{asset.label}</p>
+                      <p className="hidden text-sm font-semibold md:block">{asset.label}</p>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -133,7 +133,7 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="pl-8">
+                  <TableCell className="pl-4 sm:pl-8">
                     <div
                       className={`flex items-center gap-2 text-sm ${reviewMoodColor[row.reviewMood]}`}
                     >

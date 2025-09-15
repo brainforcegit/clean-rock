@@ -65,7 +65,7 @@ export default function SentimentPage() {
           >
             Brand or product to analyse
           </Label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-2">
             <Input
               id="brand"
               placeholder="e.g., trackings.ai"
@@ -75,12 +75,12 @@ export default function SentimentPage() {
                 if (e.key === "Enter") handleStart();
               }}
               disabled={isRunning}
-              className="flex-1"
+              className="flex-1 py-5"
             />
             <Button
               onClick={handleStart}
               disabled={!brand.trim() || isRunning}
-              className="sm:w-40"
+              className="sm:w-40 w-full"
             >
               {isRunning ? (
                 <span className="inline-flex items-center gap-2">
