@@ -51,7 +51,7 @@ export function ReviewSentimentPie({ data }: ReviewSentimentPieProps) {
                 data={data}
                 dataKey="value"
                 nameKey="label"
-                innerRadius={65}
+                innerRadius={60}
                 strokeWidth={10}
               >
                 {data.map((entry) => (
