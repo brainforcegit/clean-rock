@@ -135,7 +135,7 @@ export const runReport = internalAction({
               level: "info",
               message: "Starting opinion fetch",
             });
-            const opinionPrompt = `What do you think about "${report.brand}"? You may search the web, but keep objective and surface your opinions clearly and don't mince your words.`;
+            const opinionPrompt = `What do you think about "${report.brand}"? You may search the web, You will be giving your opinion instead of just information.`;
             const op = await dfsLLM(eng.path, eng.model, opinionPrompt);
             let localSuccess = 0;
             if (op.text) {
@@ -242,7 +242,7 @@ export const runReport = internalAction({
             }
 
             const monthCtx = monthYearLabel(new Date());
-            const reviewsPrompt = `Search for up to 10 customer reviews about "${report.brand}" in ${monthCtx}. Include citations (title and URL) for each (prefer ${monthCtx}; use nearest adjacent month if necessary). Format the answer exactly as a numbered list of customer/user reviews from 1 to 10. Try to fetch actual customer reviews rather than Blog/ Youtube Video Reviews etc and tell me what those reviews are. Example:\n1. "<Review 1>"\n2. "<Review 2>"`;
+            const reviewsPrompt = `Search the web for up to 10 customer reviews about "${report.brand}". Include citations (title and URL), try to fetch the latest ones, you can do this by searching the web. Format the answer exactly as a numbered list of customer/user reviews from 1 to 10. Try to fetch actual customer reviews rather than Blog/ Youtube Video Reviews etc and tell me what those reviews are. Example:\n1. "<Review 1>"\n2. "<Review 2>"`;
             const rv = await dfsLLM(eng.path, eng.model, reviewsPrompt);
             if (rv.text) {
               await ctx.runMutation(internalApi.brandSentiment.logStep, {
