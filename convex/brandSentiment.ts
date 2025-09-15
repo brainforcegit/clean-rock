@@ -146,7 +146,7 @@ export const runReport = internalAction({
               level: "info",
               message: "Starting opinion fetch",
             });
-            const opinionPrompt = `What do you think about "${report.brand}"? You may search the web, You will be giving your opinion instead of just information.`;
+            const opinionPrompt = `What do you think about "${report.brand}" in terms of its standing in the industry, competition, quality, drawbacks, price? You may search the web, You will be giving your opinion instead of just information, but try to account for bias and avoid official sources as they will be more keen to praise their own product. Keep objective and don't mince your words and search for latest information and then give me your opinion.`;
             const op = await dfsLLM(eng.path, eng.model, opinionPrompt);
             let localSuccess = 0;
             if (op.text) {
