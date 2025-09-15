@@ -70,7 +70,7 @@ export function ReviewSentimentPie({ data }: ReviewSentimentPieProps) {
               />
             </PieChart>
           </ChartContainer>
-          <div className="mt-4 flex items-center gap-4 text-xs font-medium text-muted-foreground">
+          <div className="mt-0 flex items-center gap-4 text-xs font-medium text-muted-foreground">
             {data.map((entry) => (
               <div
                 key={entry.label}
