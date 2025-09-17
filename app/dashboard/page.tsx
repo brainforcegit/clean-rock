@@ -620,7 +620,7 @@ export default function DashboardPage() {
                   citedSourcesByEngine[engines[currentEngineIndex]]?.length >
                     0 ? (
                   <>
-                    <div className="flex-1 space-y-1 overflow-y-auto max-h-34 scrollbar-hide">
+                    <div className="flex-1 space-y-1 overflow-y-auto max-h-40 scrollbar-hide">
                       {(() => {
                         const currentEngineData =
                           citedSourcesByEngine[engines[currentEngineIndex]];
@@ -680,15 +680,13 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <Button
+                      <button
                         onClick={exportToCSV}
-                        variant="secondary"
-                        size="sm"
-                        className="w-full text-xs mt-4"
+                        className="w-full text-xs mt-4 text-primary hover:text-primary/80 underline transition-colors cursor-pointer"
                       >
-                        <Download className="h-3 w-3 mr-1" />
+                        <Download className="h-3 w-3 mr-1 inline" />
                         Export All Data to CSV
-                      </Button>
+                      </button>
                     </div>
                   </>
                 ) : (
