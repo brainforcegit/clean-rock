@@ -113,7 +113,7 @@
   --destructive: oklch(0.701 0.145 12.17); /* #f87171 */
   --destructive-foreground: oklch(1 0 0); /* #ffffff */
   --border: oklch(0.245 0.008 240); /* #3a3b40 */
-  --input: oklch(0.245 0.008 240); /* #3a3b40 */
+  --input: oklch(0.35 0.005 250); /* very pronounced with grayish-white tint */
   --ring: oklch(0.615 0.18 275); /* #8c5cff */
   --chart-1: 145 75% 69%; /* Brighter Green #4ade80 - for ChatGPT */
   --chart-2: 275 81% 58%; /* Brighter Purple #8c5cff - for Perplexity */

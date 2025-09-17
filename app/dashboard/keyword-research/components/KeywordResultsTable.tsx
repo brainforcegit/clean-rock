@@ -316,7 +316,7 @@ export default function KeywordResultsTable({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 px-3 border border-dashed border-primary hover:bg-primary/10 hover:text-primary"
+          className="h-8 px-3 border border-dashed border-primary hover:bg-primary/10 hover:text-primary dark:border-white/30 dark:hover:bg-white/10 dark:hover:text-white"
           onClick={onLoadMore ? onLoadMore : onExploreRelated}
           disabled={onLoadMore ? loadMoreLoading : exploreLoading}
         >
