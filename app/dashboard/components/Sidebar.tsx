@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { 
-  FolderOpen, 
+import {
+  FolderOpen,
   ChevronDown,
   ChevronRight,
   Plus,
   LayoutDashboard,
-  Search
+  Search,
+  MessageSquare
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -52,7 +53,7 @@ const sidebarItems: SidebarItem[] = [
   {
     title: "Sentiment Analysis",
     href: "/dashboard/sentiment",
-    icon: Search
+    icon: MessageSquare
   },
   {
     title: "Projects",
@@ -98,9 +99,9 @@ const SidebarItemComponent = memo(({
           onClick={onLinkClick}
             className={cn(
               "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
-              isActive 
-                ? "sidebar-item-selected" 
-                : "text-muted-foreground hover:text-foreground sidebar-item-hover"
+              isActive
+                ? "sidebar-item-selected"
+                : "text-primary-foreground hover:text-foreground sidebar-item-hover"
             )}
         >
           <item.icon className="h-4 w-4 shrink-0" />
@@ -151,7 +152,7 @@ const SidebarItemComponent = memo(({
                         "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200 min-w-0",
                         pathname === project.href
                           ? "sidebar-item-selected"
-                          : "text-muted-foreground hover:text-foreground sidebar-item-hover"
+                          : "text-foreground/60 hover:text-foreground sidebar-item-hover"
                       )}
                   >
                     <FolderOpen className="h-3 w-3 shrink-0" />

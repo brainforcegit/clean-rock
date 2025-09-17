@@ -345,7 +345,7 @@
     @apply text-primary-foreground bg-primary/60;
   }
   .sidebar-item-hover {
-    @apply hover:border-secondary hover:border hover:bg-primary/50 rounded-md transition-colors;
+    @apply hover:border-secondary hover:border hover:bg-primary/50 rounded-md transition-colors text-foreground/80;
   }
   .sidebar-item-hover:hover {
     background-color: oklch(from var(--secondary) l c h / 0.3);
