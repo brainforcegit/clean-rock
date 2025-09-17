@@ -555,7 +555,7 @@ export default function DashboardPage() {
                       </Button>
                     )}
 
-                    <span>
+                    <span className="text-xs">
                       {citedSourcesByEngine &&
                         getEngineDisplayName(engines[currentEngineIndex])}{" "}
                       citations (global)
@@ -620,7 +620,7 @@ export default function DashboardPage() {
                   citedSourcesByEngine[engines[currentEngineIndex]]?.length >
                     0 ? (
                   <>
-                    <div className="flex-1 space-y-1 overflow-y-auto max-h-36 scrollbar-hide">
+                    <div className="flex-1 space-y-1 overflow-y-auto max-h-34 scrollbar-hide">
                       {(() => {
                         const currentEngineData =
                           citedSourcesByEngine[engines[currentEngineIndex]];
@@ -684,7 +684,7 @@ export default function DashboardPage() {
                         onClick={exportToCSV}
                         variant="secondary"
                         size="sm"
-                        className="w-full text-xs mt-2"
+                        className="w-full text-xs mt-4"
                       >
                         <Download className="h-3 w-3 mr-1" />
                         Export All Data to CSV
