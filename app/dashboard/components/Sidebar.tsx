@@ -101,15 +101,15 @@ const SidebarItemComponent = memo(({
               "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
               isActive
                 ? "sidebar-item-selected"
-                : "text-primary-foreground hover:text-foreground sidebar-item-hover"
+                : "text-sidebar-foreground hover:text-foreground sidebar-item-hover"
             )}
         >
           <item.icon className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate">{item.title}</span>
           {item.badge && (
             <div className="flex items-center gap-1">
-              <FolderOpen className="h-3 w-3 text-primary-foreground" />
-              <span className="text-xs text-primary-foreground">
+              <FolderOpen className="h-3 w-3 text-sidebar-foreground" />
+              <span className="text-xs text-sidebar-foreground">
                 {item.badge}
               </span>
             </div>

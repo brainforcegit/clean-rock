@@ -356,6 +356,20 @@
     @apply shadow-lg hover:shadow-xl transform transition-all duration-300;
   }
 
+  /* Sidebar color utilities */
+  .text-sidebar-foreground {
+    color: var(--sidebar-foreground);
+  }
+  .text-sidebar-primary {
+    color: var(--sidebar-primary);
+  }
+  .text-sidebar-primary-foreground {
+    color: var(--sidebar-primary-foreground);
+  }
+  .text-sidebar-accent-foreground {
+    color: var(--sidebar-accent-foreground);
+  }
+
   /* Enhanced card lift effect for premium feel */
   .card-lift {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
