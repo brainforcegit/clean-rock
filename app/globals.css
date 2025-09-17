@@ -415,18 +415,18 @@
   /* Verification Badge Styling */
   .verification-badge {
     background: linear-gradient(135deg,
-      oklch(from var(--primary) calc(l + 0.1) c h / 0.15) 0%,
-      oklch(from var(--primary) calc(l + 0.05) c h / 0.1) 100%);
-    border: 1px solid oklch(from var(--primary) l c h / 0.2);
-    color: var(--primary);
+      rgba(25, 135, 67, 0.15) 0%,
+      rgba(25, 135, 67, 0.1) 100%);
+    border: 1px solid rgba(25, 135, 67, 0.2);
+    color: rgb(25, 135, 67);
   }
 
   .dark .verification-badge {
     background: linear-gradient(135deg,
-      rgba(255, 255, 255, 0.15) 0%,
-      rgba(255, 255, 255, 0.1) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.9);
+      rgba(134, 239, 172, 0.15) 0%,
+      rgba(134, 239, 172, 0.1) 100%);
+    border: 1px solid rgba(134, 239, 172, 0.2);
+    color: rgb(134, 239, 172);
   }
 
   
