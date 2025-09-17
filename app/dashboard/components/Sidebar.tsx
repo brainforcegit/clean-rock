@@ -57,8 +57,8 @@ const sidebarItems: SidebarItem[] = [
     icon: MessageSquare
   },
   {
-    title: "Reddit Ranking",
-    href: "/dashboard/reddit-ranking",
+    title: "Reddit Automations",
+    href: "/dashboard/reddit-automations",
     icon: Megaphone,
   },
   {

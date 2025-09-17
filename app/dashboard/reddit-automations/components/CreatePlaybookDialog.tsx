@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useRedditPlaybookMutations } from "@/logic/useRedditEngagement";
+import { useRedditPlaybookMutations } from "@/logic/useRedditAutomations";
 import type { Id } from "../../../../convex/_generated/dataModel";
 
 interface Props {

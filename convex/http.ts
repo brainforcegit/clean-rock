@@ -1,7 +1,7 @@
 import { httpRouter } from "convex/server";
 import { updateUserSubscription, getUserInfo } from "./userApi";
 import { getApiDocs, getSwaggerUI } from "./apiDocs";
-import { ingestRedditEvent } from "./redditEngagement";
+import { ingestRedditEvent } from "./redditAutomations";
 
 const http = httpRouter();
 

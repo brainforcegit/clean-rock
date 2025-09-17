@@ -7,7 +7,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 
 export const useRedditPlaybooks = (userId?: Id<"users">) => {
   const data = useQuery(
-    api.redditEngagement.listUserPlaybooks,
+    api.redditAutomations.listUserPlaybooks,
     userId ? { userId } : "skip",
   );
 
@@ -16,9 +16,9 @@ export const useRedditPlaybooks = (userId?: Id<"users">) => {
 };
 
 export const useRedditPlaybookMutations = () => {
-  const createPlaybook = useMutation(api.redditEngagement.createPlaybook);
-  const updatePlaybook = useMutation(api.redditEngagement.updatePlaybook);
-  const deletePlaybook = useMutation(api.redditEngagement.deletePlaybook);
+  const createPlaybook = useMutation(api.redditAutomations.createPlaybook);
+  const updatePlaybook = useMutation(api.redditAutomations.updatePlaybook);
+  const deletePlaybook = useMutation(api.redditAutomations.deletePlaybook);
 
   return {
     createPlaybook,
@@ -29,14 +29,14 @@ export const useRedditPlaybookMutations = () => {
 
 export const useRedditMatches = (
   params?: {
-    playbookId?: Id<"redditPlaybooks">;
+    playbookId?: Id<"redditAutomationsPlaybooks">;
     userId?: Id<"users">;
     status?: "pending" | "responded" | "completed" | "ignored";
   },
 ) => {
   const { playbookId, userId, status } = params || {};
   const matches = useQuery(
-    api.redditEngagement.listMatches,
+    api.redditAutomations.listMatches,
     playbookId && userId
       ? {
           playbookId,
@@ -51,13 +51,13 @@ export const useRedditMatches = (
 
 export const useRedditReplies = (
   params?: {
-    matchId?: Id<"redditMatches">;
+    matchId?: Id<"redditAutomationsMatches">;
     userId?: Id<"users">;
   },
 ) => {
   const { matchId, userId } = params || {};
   const replies = useQuery(
-    api.redditEngagement.getRepliesForMatch,
+    api.redditAutomations.getRepliesForMatch,
     matchId && userId
       ? {
           matchId,
@@ -70,5 +70,5 @@ export const useRedditReplies = (
 };
 
 export const useUpdateMatchStatus = () =>
-  useMutation(api.redditEngagement.updateMatchStatus);
+  useMutation(api.redditAutomations.updateMatchStatus);
 

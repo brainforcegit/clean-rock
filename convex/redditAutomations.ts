@@ -8,9 +8,9 @@ import {
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
-  redditPlaybooksTableFields,
-  redditMatchesTableFields,
-  redditRepliesTableFields,
+  redditAutomationsPlaybooksTableFields,
+  redditAutomationsMatchesTableFields,
+  redditAutomationsRepliesTableFields,
 } from "./schema";
 import { logAudit, logWarn } from "./utils/logger";
 
@@ -36,12 +36,12 @@ export const listUserPlaybooks = query({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
     const playbooks = await ctx.db
-      .query("redditPlaybooks")
+      .query("redditAutomationsPlaybooks")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .order("desc")
       .collect();
 
-    const statusKeys: Doc<"redditMatches">["status"][] = [
+    const statusKeys: Doc<"redditAutomationsMatches">["status"][] = [
       "pending",
       "responded",
       "completed",
@@ -53,7 +53,7 @@ export const listUserPlaybooks = query({
         await Promise.all(
           statusKeys.map(async (status) => {
             const matches = await ctx.db
-              .query("redditMatches")
+              .query("redditAutomationsMatches")
               .withIndex("by_playbook_status", (q) =>
                 q.eq("playbookId", playbook._id).eq("status", status),
               )
@@ -79,7 +79,7 @@ export const listUserPlaybooks = query({
 });
 
 export const getPlaybook = query({
-  args: { playbookId: v.id("redditPlaybooks"), userId: v.id("users") },
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
   handler: async (ctx, { playbookId, userId }) => {
     const playbook = await ctx.db.get(playbookId);
     if (!playbook || playbook.userId !== userId) {
@@ -91,7 +91,7 @@ export const getPlaybook = query({
 
 // Internal: fetch without user check
 export const getPlaybookInternal = internalQuery({
-  args: { playbookId: v.id("redditPlaybooks") },
+  args: { playbookId: v.id("redditAutomationsPlaybooks") },
   handler: async (ctx, { playbookId }) => {
     return await ctx.db.get(playbookId);
   },
@@ -99,17 +99,17 @@ export const getPlaybookInternal = internalQuery({
 
 export const createPlaybook = mutation({
   args: {
-    userId: redditPlaybooksTableFields.userId,
-    name: redditPlaybooksTableFields.name,
-    description: redditPlaybooksTableFields.description,
-    includeSubreddits: redditPlaybooksTableFields.includeSubreddits,
-    excludeSubreddits: redditPlaybooksTableFields.excludeSubreddits,
-    keywords: redditPlaybooksTableFields.keywords,
-    allowNsfw: redditPlaybooksTableFields.allowNsfw,
-    status: redditPlaybooksTableFields.status,
-    discordChannelId: redditPlaybooksTableFields.discordChannelId,
-    discordWebhookUrl: redditPlaybooksTableFields.discordWebhookUrl,
-    completionTrigger: redditPlaybooksTableFields.completionTrigger,
+    userId: redditAutomationsPlaybooksTableFields.userId,
+    name: redditAutomationsPlaybooksTableFields.name,
+    description: redditAutomationsPlaybooksTableFields.description,
+    includeSubreddits: redditAutomationsPlaybooksTableFields.includeSubreddits,
+    excludeSubreddits: redditAutomationsPlaybooksTableFields.excludeSubreddits,
+    keywords: redditAutomationsPlaybooksTableFields.keywords,
+    allowNsfw: redditAutomationsPlaybooksTableFields.allowNsfw,
+    status: redditAutomationsPlaybooksTableFields.status,
+    discordChannelId: redditAutomationsPlaybooksTableFields.discordChannelId,
+    discordWebhookUrl: redditAutomationsPlaybooksTableFields.discordWebhookUrl,
+    completionTrigger: redditAutomationsPlaybooksTableFields.completionTrigger,
   },
   handler: async (ctx, args) => {
     const includeSubreddits = normalizeList(args.includeSubreddits, { lowercase: true });
@@ -118,7 +118,7 @@ export const createPlaybook = mutation({
     const completionTrigger = normalizeTrigger(args.completionTrigger);
 
     const now = Date.now();
-    return await ctx.db.insert("redditPlaybooks", {
+    return await ctx.db.insert("redditAutomationsPlaybooks", {
       userId: args.userId,
       name: args.name,
       description: args.description,
@@ -138,18 +138,18 @@ export const createPlaybook = mutation({
 
 export const updatePlaybook = mutation({
   args: {
-    playbookId: v.id("redditPlaybooks"),
+    playbookId: v.id("redditAutomationsPlaybooks"),
     userId: v.id("users"),
-    name: v.optional(redditPlaybooksTableFields.name),
-    description: v.optional(redditPlaybooksTableFields.description),
-    includeSubreddits: v.optional(redditPlaybooksTableFields.includeSubreddits),
-    excludeSubreddits: v.optional(redditPlaybooksTableFields.excludeSubreddits),
-    keywords: v.optional(redditPlaybooksTableFields.keywords),
-    allowNsfw: v.optional(redditPlaybooksTableFields.allowNsfw),
-    status: v.optional(redditPlaybooksTableFields.status),
-    discordChannelId: v.optional(redditPlaybooksTableFields.discordChannelId),
-    discordWebhookUrl: v.optional(redditPlaybooksTableFields.discordWebhookUrl),
-    completionTrigger: v.optional(redditPlaybooksTableFields.completionTrigger),
+    name: v.optional(redditAutomationsPlaybooksTableFields.name),
+    description: v.optional(redditAutomationsPlaybooksTableFields.description),
+    includeSubreddits: v.optional(redditAutomationsPlaybooksTableFields.includeSubreddits),
+    excludeSubreddits: v.optional(redditAutomationsPlaybooksTableFields.excludeSubreddits),
+    keywords: v.optional(redditAutomationsPlaybooksTableFields.keywords),
+    allowNsfw: v.optional(redditAutomationsPlaybooksTableFields.allowNsfw),
+    status: v.optional(redditAutomationsPlaybooksTableFields.status),
+    discordChannelId: v.optional(redditAutomationsPlaybooksTableFields.discordChannelId),
+    discordWebhookUrl: v.optional(redditAutomationsPlaybooksTableFields.discordWebhookUrl),
+    completionTrigger: v.optional(redditAutomationsPlaybooksTableFields.completionTrigger),
   },
   handler: async (ctx, { playbookId, userId, ...updates }) => {
     const existing = await ctx.db.get(playbookId);
@@ -157,7 +157,7 @@ export const updatePlaybook = mutation({
       throw new Error("Playbook not found or access denied");
     }
 
-    const patch: Partial<Doc<"redditPlaybooks">> = {};
+    const patch: Partial<Doc<"redditAutomationsPlaybooks">> = {};
 
     if (updates.name !== undefined) patch.name = updates.name;
     if (updates.description !== undefined) patch.description = updates.description;
@@ -188,7 +188,7 @@ export const updatePlaybook = mutation({
 });
 
 export const deletePlaybook = mutation({
-  args: { playbookId: v.id("redditPlaybooks"), userId: v.id("users") },
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
   handler: async (ctx, { playbookId, userId }) => {
     const playbook = await ctx.db.get(playbookId);
     if (!playbook || playbook.userId !== userId) {
@@ -196,13 +196,13 @@ export const deletePlaybook = mutation({
     }
 
     const matches = await ctx.db
-      .query("redditMatches")
+      .query("redditAutomationsMatches")
       .withIndex("by_playbook", (q) => q.eq("playbookId", playbookId))
       .collect();
 
     for (const match of matches) {
       const replies = await ctx.db
-        .query("redditReplies")
+        .query("redditAutomationsReplies")
         .withIndex("by_match", (q) => q.eq("matchId", match._id))
         .collect();
       for (const reply of replies) {
@@ -218,9 +218,9 @@ export const deletePlaybook = mutation({
 
 export const listMatches = query({
   args: {
-    playbookId: v.id("redditPlaybooks"),
+    playbookId: v.id("redditAutomationsPlaybooks"),
     userId: v.id("users"),
-    status: v.optional(redditMatchesTableFields.status),
+    status: v.optional(redditAutomationsMatchesTableFields.status),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { playbookId, userId, status, limit }) => {
@@ -230,13 +230,13 @@ export const listMatches = query({
     }
 
     let queryBuilder = ctx.db
-      .query("redditMatches")
+      .query("redditAutomationsMatches")
       .withIndex("by_playbook", (q) => q.eq("playbookId", playbookId))
       .order("desc");
 
     if (status) {
       queryBuilder = ctx.db
-        .query("redditMatches")
+        .query("redditAutomationsMatches")
         .withIndex("by_playbook_status", (q) =>
           q.eq("playbookId", playbookId).eq("status", status),
         )
@@ -249,7 +249,7 @@ export const listMatches = query({
 });
 
 export const getRepliesForMatch = query({
-  args: { matchId: v.id("redditMatches"), userId: v.id("users") },
+  args: { matchId: v.id("redditAutomationsMatches"), userId: v.id("users") },
   handler: async (ctx, { matchId, userId }) => {
     const match = await ctx.db.get(matchId);
     if (!match || match.userId !== userId) {
@@ -257,7 +257,7 @@ export const getRepliesForMatch = query({
     }
 
     return await ctx.db
-      .query("redditReplies")
+      .query("redditAutomationsReplies")
       .withIndex("by_match", (q) => q.eq("matchId", matchId))
       .order("desc")
       .collect();
@@ -266,16 +266,16 @@ export const getRepliesForMatch = query({
 
 export const recordMatch = mutation({
   args: {
-    playbookId: v.id("redditPlaybooks"),
-    redditId: redditMatchesTableFields.redditId,
-    subreddit: redditMatchesTableFields.subreddit,
-    kind: redditMatchesTableFields.kind,
-    title: redditMatchesTableFields.title,
-    body: redditMatchesTableFields.body,
-    permalink: redditMatchesTableFields.permalink,
-    matchedKeywords: redditMatchesTableFields.matchedKeywords,
-    discordMessageId: redditMatchesTableFields.discordMessageId,
-    discordChannelId: redditMatchesTableFields.discordChannelId,
+    playbookId: v.id("redditAutomationsPlaybooks"),
+    redditId: redditAutomationsMatchesTableFields.redditId,
+    subreddit: redditAutomationsMatchesTableFields.subreddit,
+    kind: redditAutomationsMatchesTableFields.kind,
+    title: redditAutomationsMatchesTableFields.title,
+    body: redditAutomationsMatchesTableFields.body,
+    permalink: redditAutomationsMatchesTableFields.permalink,
+    matchedKeywords: redditAutomationsMatchesTableFields.matchedKeywords,
+    discordMessageId: redditAutomationsMatchesTableFields.discordMessageId,
+    discordChannelId: redditAutomationsMatchesTableFields.discordChannelId,
   },
   handler: async (ctx, args) => {
     const playbook = await ctx.db.get(args.playbookId);
@@ -284,7 +284,7 @@ export const recordMatch = mutation({
     }
 
     const existing = await ctx.db
-      .query("redditMatches")
+      .query("redditAutomationsMatches")
       .withIndex("by_reddit_id", (q) => q.eq("redditId", args.redditId))
       .filter((q) => q.eq(q.field("playbookId"), args.playbookId))
       .first();
@@ -307,7 +307,7 @@ export const recordMatch = mutation({
       return existing._id;
     }
 
-    return await ctx.db.insert("redditMatches", {
+    return await ctx.db.insert("redditAutomationsMatches", {
       userId: playbook.userId,
       playbookId: args.playbookId,
       redditId: args.redditId,
@@ -328,11 +328,11 @@ export const recordMatch = mutation({
 
 export const recordReply = mutation({
   args: {
-    matchId: v.id("redditMatches"),
-    discordMessageId: redditRepliesTableFields.discordMessageId,
-    discordAuthorId: redditRepliesTableFields.discordAuthorId,
-    discordAuthorName: redditRepliesTableFields.discordAuthorName,
-    content: redditRepliesTableFields.content,
+    matchId: v.id("redditAutomationsMatches"),
+    discordMessageId: redditAutomationsRepliesTableFields.discordMessageId,
+    discordAuthorId: redditAutomationsRepliesTableFields.discordAuthorId,
+    discordAuthorName: redditAutomationsRepliesTableFields.discordAuthorName,
+    content: redditAutomationsRepliesTableFields.content,
   },
   handler: async (ctx, args) => {
     const match = await ctx.db.get(args.matchId);
@@ -350,7 +350,7 @@ export const recordReply = mutation({
     const completionDetected =
       normalizedContent.toUpperCase() === completionTrigger;
 
-    await ctx.db.insert("redditReplies", {
+    await ctx.db.insert("redditAutomationsReplies", {
       userId: match.userId,
       playbookId: match.playbookId,
       matchId: match._id,
@@ -378,9 +378,9 @@ export const recordReply = mutation({
 
 export const updateMatchStatus = mutation({
   args: {
-    matchId: v.id("redditMatches"),
+    matchId: v.id("redditAutomationsMatches"),
     userId: v.id("users"),
-    status: redditMatchesTableFields.status,
+    status: redditAutomationsMatchesTableFields.status,
   },
   handler: async (ctx, { matchId, userId, status }) => {
     const match = await ctx.db.get(matchId);
@@ -401,7 +401,7 @@ export const listActivePlaybooks = internalQuery({
   args: { userId: v.optional(v.id("users")) },
   handler: async (ctx, { userId }) => {
     let queryBuilder = ctx.db
-      .query("redditPlaybooks")
+      .query("redditAutomationsPlaybooks")
       .withIndex("by_status", (q) => q.eq("status", "active"));
 
     if (userId) {
@@ -443,7 +443,7 @@ export const ingestRedditEvent = httpAction(async (ctx, request) => {
   if (type === "match") {
     const input = body?.data;
     try {
-      await ctx.runMutation(api.redditEngagement.recordMatch, {
+      await ctx.runMutation(api.redditAutomations.recordMatch, {
         playbookId: input.playbookId,
         redditId: input.redditId,
         subreddit: input.subreddit,
@@ -476,7 +476,7 @@ export const ingestRedditEvent = httpAction(async (ctx, request) => {
   if (type === "reply") {
     const input = body?.data;
     try {
-      const result = await ctx.runMutation(api.redditEngagement.recordReply, {
+      const result = await ctx.runMutation(api.redditAutomations.recordReply, {
         matchId: input.matchId,
         discordMessageId: input.discordMessageId,
         discordAuthorId: input.discordAuthorId ?? null,

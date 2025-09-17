@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { useRedditPlaybooks, useRedditMatches } from "@/logic/useRedditEngagement";
+import { useRedditPlaybooks, useRedditMatches } from "@/logic/useRedditAutomations";
 import { PlaybookList } from "./components/PlaybookList";
 import CreatePlaybookDialog from "./components/CreatePlaybookDialog";
 import MatchList from "./components/MatchList";
 
-export default function RedditRankingPage() {
+export default function RedditAutomationsPage() {
   const convexUser = useCurrentConvexUser();
   const userId = convexUser?._id as Id<"users"> | undefined;
   const playbooks = useRedditPlaybooks(userId);

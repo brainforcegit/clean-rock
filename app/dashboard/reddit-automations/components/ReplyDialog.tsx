@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { Doc, Id } from "../../../../convex/_generated/dataModel";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useRedditReplies } from "@/logic/useRedditEngagement";
+import { useRedditReplies } from "@/logic/useRedditAutomations";
 
 interface Props {
   match: Doc<"redditMatches"> | null;

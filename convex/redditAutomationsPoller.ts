@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { logInfo, logWarn } from "./utils/logger";
 
-type Playbook = Doc<"redditPlaybooks">;
+type Playbook = Doc<"redditAutomationsPlaybooks">;
 
 const pick = <T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
   const out = {} as Pick<T, K>;
@@ -92,9 +92,9 @@ async function notifyDiscordWebhook(webhookUrl: string, payload: { header: strin
 }
 
 export const runPlaybookOnce = internalAction({
-  args: { playbookId: v.id("redditPlaybooks") },
+  args: { playbookId: v.id("redditAutomationsPlaybooks") },
   handler: async (ctx, { playbookId }) => {
-    const playbook = await ctx.runQuery(internal.redditEngagement.getPlaybookInternal, {
+    const playbook = await ctx.runQuery(internal.redditAutomations.getPlaybookInternal, {
       playbookId,
     });
     if (!playbook || playbook.status !== "active") return;
@@ -126,7 +126,7 @@ export const runPlaybookOnce = internalAction({
         const permalink = item.permalink || `/r/${sub}/comments/${item.id}`;
         const redditId = item.id;
 
-        const id = await ctx.runMutation(api.redditEngagement.recordMatch, {
+        const id = await ctx.runMutation(api.redditAutomations.recordMatch, {
           playbookId: playbook._id,
           redditId,
           subreddit: sub,
@@ -160,10 +160,10 @@ export const runPlaybookOnce = internalAction({
 export const runAllActivePlaybooks = internalAction({
   args: {},
   handler: async (ctx) => {
-    const active = await ctx.runQuery(internal.redditEngagement.listActivePlaybooks, { userId: undefined });
+    const active = await ctx.runQuery(internal.redditAutomations.listActivePlaybooks, { userId: undefined });
     logInfo("reddit.poller.active_count", undefined, { count: active.length });
     for (const pb of active) {
-      await ctx.runAction(internal.redditPoller.runPlaybookOnce, { playbookId: pb._id });
+      await ctx.runAction(internal.redditAutomationsPoller.runPlaybookOnce, { playbookId: pb._id });
       // small spacing to be nice to APIs
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -176,7 +176,7 @@ export const pollDiscordReplies = internalAction({
     const token = process.env.DISCORD_BOT_TOKEN;
     if (!token) return; // optional
 
-    const candidates = await ctx.runQuery(internal.redditPoller.listMatchesNeedingReplies, {});
+    const candidates = await ctx.runQuery(internal.redditAutomationsPoller.listMatchesNeedingReplies, {});
     for (const item of candidates) {
       const { match, playbook } = item;
       if (!match.discordChannelId || !match.discordMessageId) continue;
@@ -189,7 +189,7 @@ export const pollDiscordReplies = internalAction({
           const ref = m?.message_reference?.message_id;
           if (ref && String(ref) === String(match.discordMessageId)) {
             const content = String(m.content || "");
-            await ctx.runMutation(api.redditEngagement.recordReply, {
+            await ctx.runMutation(api.redditAutomations.recordReply, {
               matchId: match._id,
               discordMessageId: String(m.id),
               discordAuthorId: String(m.author?.id || ""),
@@ -210,14 +210,14 @@ export const listMatchesNeedingReplies = internalQuery({
   args: {},
   handler: async (ctx) => {
     const playbooks = await ctx.db
-      .query("redditPlaybooks")
+      .query("redditAutomationsPlaybooks")
       .withIndex("by_status", (q) => q.eq("status", "active"))
       .collect();
 
-    const items: { match: Doc<"redditMatches">; playbook: Doc<"redditPlaybooks"> }[] = [];
+    const items: { match: Doc<"redditAutomationsMatches">; playbook: Doc<"redditAutomationsPlaybooks"> }[] = [];
     for (const pb of playbooks) {
       const matches = await ctx.db
-        .query("redditMatches")
+        .query("redditAutomationsMatches")
         .withIndex("by_playbook_status", (q) => q.eq("playbookId", pb._id).eq("status", "pending"))
         .collect();
       for (const m of matches) {

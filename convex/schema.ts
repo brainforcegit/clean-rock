@@ -221,8 +221,8 @@ export const aiBrandReviewsTableFields = {
   createdAt: v.number(),
 };
 
-// Reddit engagement automation tables
-export const redditPlaybooksTableFields = {
+// Reddit Automations engagement tables
+export const redditAutomationsPlaybooksTableFields = {
   userId: v.id("users"),
   name: v.string(),
   description: v.optional(v.string()),
@@ -242,9 +242,9 @@ export const redditPlaybooksTableFields = {
   updatedAt: v.number(),
 };
 
-export const redditMatchesTableFields = {
+export const redditAutomationsMatchesTableFields = {
   userId: v.id("users"),
-  playbookId: v.id("redditPlaybooks"),
+  playbookId: v.id("redditAutomationsPlaybooks"),
   redditId: v.string(),
   subreddit: v.string(),
   kind: v.union(v.literal("post"), v.literal("comment")),
@@ -264,10 +264,10 @@ export const redditMatchesTableFields = {
   lastUpdatedAt: v.number(),
 };
 
-export const redditRepliesTableFields = {
+export const redditAutomationsRepliesTableFields = {
   userId: v.id("users"),
-  playbookId: v.id("redditPlaybooks"),
-  matchId: v.id("redditMatches"),
+  playbookId: v.id("redditAutomationsPlaybooks"),
+  matchId: v.id("redditAutomationsMatches"),
   discordMessageId: v.string(),
   discordAuthorId: v.optional(v.string()),
   discordAuthorName: v.optional(v.string()),
@@ -328,15 +328,15 @@ export default defineSchema({
     .index("by_report_engine", ["reportId", "engine"]),
   brandSentimentLogs: defineTable(brandSentimentLogsTableFields)
     .index("by_report_created", ["reportId", "createdAt"]),
-  redditPlaybooks: defineTable(redditPlaybooksTableFields)
+  redditAutomationsPlaybooks: defineTable(redditAutomationsPlaybooksTableFields)
     .index("by_user", ["userId"])
     .index("by_status", ["status"]),
-  redditMatches: defineTable(redditMatchesTableFields)
+  redditAutomationsMatches: defineTable(redditAutomationsMatchesTableFields)
     .index("by_user", ["userId"])
     .index("by_playbook", ["playbookId"])
     .index("by_playbook_status", ["playbookId", "status"])
     .index("by_reddit_id", ["redditId"]),
-  redditReplies: defineTable(redditRepliesTableFields)
+  redditAutomationsReplies: defineTable(redditAutomationsRepliesTableFields)
     .index("by_match", ["matchId"])
     .index("by_playbook", ["playbookId"]),
 });
