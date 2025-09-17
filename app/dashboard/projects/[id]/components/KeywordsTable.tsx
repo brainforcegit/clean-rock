@@ -85,7 +85,7 @@ export default function KeywordsTable({
     // In ranking context: negative change = improvement (lower rank number is better)  
     // But for display, we want to show positive numbers as good and negative as bad
     if (change < 0) return { icon: <TrendingUp className="h-3 w-3" />, color: "status-positive", text: `${Math.abs(change)}` }; // Improvement - show as positive
-    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "status-negative", text: `+${change}` }; // Decline
+    if (change > 0) return { icon: <TrendingDown className="h-3 w-3" />, color: "status-negative", text: `${change}` }; // Decline
     return { icon: <X className="h-3 w-3" />, color: "text-muted-foreground", text: "" };
   };
 
@@ -118,7 +118,7 @@ export default function KeywordsTable({
     const csvData = [];
     const headers = ['Keyword', 'Average Rank'];
     
-    if (showChangeColumn) headers.push('Position Change');
+    if (showChangeColumn) headers.push('Trend');
     headers.push('ChatGPT Rank', 'Perplexity Rank', 'Claude Rank', 'Gemini Rank', 'Google AI Overview Rank', 'Google Organic Rank', 'Scan Date');
     
     csvData.push(headers);
@@ -131,7 +131,7 @@ export default function KeywordsTable({
       
       if (showChangeColumn) {
         const change = keyword.positionChange;
-        const changeText = change ? (change > 0 ? `+${change}` : `${Math.abs(change)}`) : '';
+        const changeText = change ? (change > 0 ? `${change}` : `${Math.abs(change)}`) : '';
         row.push(changeText);
       }
       
@@ -193,9 +193,9 @@ export default function KeywordsTable({
               {showAvgColumn && (
                 <TableHead className="font-medium text-center">Avg</TableHead>
               )}
-              {showChangeColumn && (
-                <TableHead className="font-medium text-center">Change</TableHead>
-              )}
+               {showChangeColumn && (
+                 <TableHead className="font-medium text-center">Trend</TableHead>
+               )}
               <TableHead className="font-medium text-center">
                 <Tooltip>
                   <TooltipTrigger asChild>
