@@ -9,7 +9,7 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRedditReplies } from "@/logic/useRedditAutomations";
 
 interface Props {
-  match: Doc<"redditMatches"> | null;
+  match: Doc<"redditAutomationsMatches"> | null;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -18,7 +18,7 @@ export default function ReplyDialog({ match, onOpenChange }: Props) {
   const convexUser = useCurrentConvexUser();
   const replies = useRedditReplies(
     match && convexUser?._id
-      ? { matchId: match._id as Id<"redditMatches">, userId: convexUser._id }
+      ? { matchId: match._id as Id<"redditAutomationsMatches">, userId: convexUser._id }
       : undefined,
   );
 

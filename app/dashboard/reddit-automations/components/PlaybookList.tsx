@@ -17,15 +17,15 @@ interface PlaybookStats {
 }
 
 export interface PlaybookListItem {
-  playbook: Doc<"redditPlaybooks">;
+  playbook: Doc<"redditAutomationsPlaybooks">;
   stats: PlaybookStats;
 }
 
 interface PlaybookListProps {
   items: PlaybookListItem[] | undefined;
   isLoading: boolean;
-  selectedId?: Id<"redditPlaybooks">;
-  onSelect: (id: Id<"redditPlaybooks">) => void;
+  selectedId?: Id<"redditAutomationsPlaybooks">;
+  onSelect: (id: Id<"redditAutomationsPlaybooks">) => void;
   onCreate: () => void;
 }
 

@@ -11,7 +11,7 @@ import type { Doc, Id } from "../../../../convex/_generated/dataModel";
 import ReplyDialog from "./ReplyDialog";
 
 interface Props {
-  matches: Doc<"redditMatches">[] | undefined;
+  matches: Doc<"redditAutomationsMatches">[] | undefined;
   userId: Id<"users">;
 }
 
@@ -21,8 +21,8 @@ function snippet(text?: string, n: number = 160) {
 }
 
 export default function MatchList({ matches, userId }: Props) {
-  const updateStatus = useMutation(api.redditEngagement.updateMatchStatus);
-  const [replyFor, setReplyFor] = React.useState<Doc<"redditMatches"> | null>(null);
+  const updateStatus = useMutation(api.redditAutomations.updateMatchStatus);
+  const [replyFor, setReplyFor] = React.useState<Doc<"redditAutomationsMatches"> | null>(null);
 
   if (!matches) {
     return (
