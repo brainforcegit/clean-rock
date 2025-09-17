@@ -39,7 +39,6 @@ export default function KeywordCompetitorAnalysisDrawer() {
 
   // Use provided competitors from store or live data from Convex
   const competitorData = competitors || competitorAnalysis?.competitors;
-  const projectRank = competitorAnalysis?.projectRank;
   const isLoading = selectedKeyword && !competitorAnalysis && !competitors;
   const hasNoData = !isLoading && (!competitorData || competitorData.length === 0);
 
@@ -193,41 +192,6 @@ export default function KeywordCompetitorAnalysisDrawer() {
           </SheetTitle>
         </SheetHeader>
         <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3 pb-4 sm:pb-6 flex flex-col flex-1 min-h-0 h-full">
-          {/* Project Ranking Summary - Compressed */}
-          {projectRank && (
-            <Card className="p-2 sm:p-3 bg-primary/5 border-primary/20 shrink-0">
-              <div className="space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
-                <div className="flex-1">
-                  <p className="text-xs font-medium mb-1">Your Project's Rankings</p>
-                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-6 text-xs text-muted-foreground">
-                    <span>ChatGPT: #{projectRank.chatgpt || '--'}</span>
-                    <span>Perplexity: #{projectRank.perplexity || '--'}</span>
-                    <span>Claude: #{projectRank.claude || '--'}</span>
-                    <span>Gemini: #{projectRank.gemini || '--'}</span>
-                    <span>Google AI: #{projectRank.google_ai_overview || '--'}</span>
-                    <span>Google Organic: #{(projectRank as any).google_organic || '--'}</span>
-                  </div>
-                </div>
-                <div className="text-left sm:text-right">
-                  <p className="text-xs text-muted-foreground mb-1">Avg. Rank</p>
-                  {(() => {
-                    const ranks = [projectRank.chatgpt, projectRank.perplexity, projectRank.claude, projectRank.gemini, projectRank.google_ai_overview, (projectRank as any).google_organic].filter(rank => rank !== null && rank !== undefined);
-                    if (ranks.length > 0) {
-                      const avgRank = Math.round(ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length);
-                      return (
-                        <Badge variant="outline" className={`${getRankingColor(avgRank)}`}>
-                          #{avgRank}
-                        </Badge>
-                      );
-                    } else {
-                      return <span className="text-sm text-muted-foreground">--</span>;
-                    }
-                  })()}
-                </div>
-              </div>
-            </Card>
-          )}
-
           {/* Loading State */}
           {isLoading && (
             <div className="space-y-3 sm:space-y-4">
