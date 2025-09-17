@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download, CheckCircle, Star } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, X, AlertCircle, HelpCircle, Eye, Download, CheckCircle, Star, ChevronRight, Search, ExternalLink } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
 import Image from "next/image";
@@ -826,7 +826,7 @@ export default function KeywordsTable({
                             className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary transition-colors"
                             onClick={() => openDrawer(item.keyword)}
                           >
-                            <Eye className="h-4 w-4 text-foreground" />
+                            <ExternalLink className="h-4 w-4 text-foreground" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
