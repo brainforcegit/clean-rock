@@ -333,34 +333,24 @@ export default function NewProjectPage() {
                 </p>
               </div>
             </div>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Test Mode Toggle */}
-              <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border border-primary/40'} min-w-0`}>
-                <Switch
-                  id="testModeToggle"
-                  checked={form.testMode}
-                  onCheckedChange={handleTestModeToggle}
-                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-primary/20 flex-shrink-0"
-                />
-                <Label 
-                  htmlFor="testModeToggle" 
-                  className="text-sm font-medium text-foreground whitespace-nowrap"
-                >
-                  <Zap className="h-4 w-4 inline mr-1 text-primary" />
-                  Test Mode
-                </Label>
-              </div>
-              
-              {/* Upgrade Plan Button - always show */}
-              <Button 
-                variant="default"
-                size="default"
-                className="h-10 px-6 whitespace-nowrap"
-                onClick={() => router.push('/dashboard/billing')}
-              >
-                Upgrade Plan
-              </Button>
-            </div>
+             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+               {/* Test Mode Toggle */}
+               <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border border-primary/40'} min-w-0`}>
+                 <Switch
+                   id="testModeToggle"
+                   checked={form.testMode}
+                   onCheckedChange={handleTestModeToggle}
+                   className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-primary/20 flex-shrink-0"
+                 />
+                 <Label
+                   htmlFor="testModeToggle"
+                   className="text-sm font-medium text-foreground whitespace-nowrap"
+                 >
+                   <Zap className="h-4 w-4 inline mr-1 text-primary" />
+                   Test Mode
+                 </Label>
+               </div>
+             </div>
           </div>
         </div>
       )}
@@ -394,10 +384,14 @@ export default function NewProjectPage() {
             <CardContent className="space-y-3">
               {/* Website URL - First field */}
               <div className="space-y-1">
+                <Label htmlFor="website-url" className="text-sm font-medium text-foreground">
+                  Website URL
+                </Label>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Website URL *"
+                    id="website-url"
+                    placeholder="https://example.com"
                     value={websiteInput}
                     onChange={(e) => setWebsiteInput(e.target.value)}
                     className="pl-10 pr-10 h-10 text-sm font-normal"
@@ -423,8 +417,12 @@ export default function NewProjectPage() {
 
               {/* Keywords Section - Second field */}
               <div className="space-y-2">
+                <Label htmlFor="keywords" className="text-sm font-medium text-foreground">
+                  Keywords
+                </Label>
                 <div className="relative">
                   <Input
+                    id="keywords"
                     placeholder="Enter keywords, separated by commas"
                     value={keywordInput}
                     onChange={(e) => handleKeywordsChange(e.target.value)}
@@ -490,41 +488,34 @@ export default function NewProjectPage() {
             </CardContent>
           </Card>
 
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.back()}
-              className="h-9 text-sm font-normal"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="default"
-              disabled={isLoading || !websiteInput || !form.name || isFetchingMetadata || (user?.currentCycleCreditsAvailable === 0 && !form.testMode)}
-              className="h-9 text-sm font-normal"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Creating Project...
-                </>
-              ) : form.testMode ? (
-                <>
-                  <Play className="h-4 w-4 mr-2" />
-                  Run Test Scan
-                </>
-              ) : user?.currentCycleCreditsAvailable === 0 ? (
-                'No Credits Available'
-              ) : (
-                <>
-                  <Play className="h-4 w-4 mr-2" />
-                  Create First Scan
-                </>
-              )}
-            </Button>
-            </div>
+           <div className="flex gap-3">
+             <Button
+               type={user?.currentCycleCreditsAvailable === 0 && !form.testMode ? "button" : "submit"}
+               variant="default"
+               disabled={isLoading || !websiteInput || !form.name || isFetchingMetadata}
+               className={`h-9 text-sm font-normal ${user?.currentCycleCreditsAvailable === 0 && !form.testMode ? 'bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200' : ''}`}
+               onClick={user?.currentCycleCreditsAvailable === 0 && !form.testMode ? () => router.push('/dashboard/billing') : undefined}
+             >
+               {isLoading ? (
+                 <>
+                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                   Creating Project...
+                 </>
+               ) : form.testMode ? (
+                 <>
+                   <Play className="h-4 w-4 mr-2" />
+                   Run Test Scan
+                 </>
+               ) : user?.currentCycleCreditsAvailable === 0 ? (
+                 'Upgrade Plan'
+               ) : (
+                 <>
+                   <Play className="h-4 w-4 mr-2" />
+                   Create First Scan
+                 </>
+               )}
+             </Button>
+             </div>
           </form>
         </div>
       </div>
