@@ -29,6 +29,7 @@ const engineOrder: ("chatgpt" | "claude" | "gemini" | "perplexity")[] = [
 
 type SentimentDoc = {
   engine: "chatgpt" | "claude" | "gemini" | "perplexity";
+  summaryText?: string;
   sentimentLabel: "positive" | "neutral" | "negative";
   confidence: number;
   citations?: { title: string; url: string }[];
@@ -102,6 +103,7 @@ export default function SentimentDetailPage() {
         const reviewEntry = reviews.find((r) => r.engine === engine);
         return {
           engine,
+          summaryText: sentiment.summaryText,
           sentimentLabel: sentiment.sentimentLabel,
           confidence: sentiment.confidence ?? 0,
           reviewMood: reviewMoodForEngine(engine),
@@ -220,7 +222,7 @@ export default function SentimentDetailPage() {
           onClick={() => router.push("/dashboard/sentiment")}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to sentiment
+          Back
         </Button>
         <div className="rounded-lg border border-dashed border-border/60 bg-card/60 p-6 text-sm text-muted-foreground">
           We couldn’t find that sentiment report. It may have been deleted or
@@ -241,7 +243,7 @@ export default function SentimentDetailPage() {
             onClick={() => router.push("/dashboard/sentiment")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to sentiment
+            Back
           </Button>
           <div className="flex items-center gap-3">
             <Activity className="h-6 w-6 text-primary" />
@@ -263,11 +265,11 @@ export default function SentimentDetailPage() {
               </Badge>
             ) : null}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {status === "completed"
-              ? "Completed 200-credit scan summarising AI opinions, customer reviews, and citations in real-time."
-              : "Scan is in progress. Data will begin populating as engines respond."}
-          </p>
+          {status === "completed" ? (
+            <p className="text-sm text-muted-foreground">
+              Completed 200-credit scan summarising AI opinions, customer reviews, and citations in real-time.
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -297,15 +299,17 @@ export default function SentimentDetailPage() {
         </div>
       ) : (
         <>
-          <SentimentEngineTable rows={engineRows} />
-
           <div className="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch">
+            <div className="w-full md:w-2/3">
+              <SentimentEngineTable rows={engineRows} />
+            </div>
             <div className="w-full md:w-1/3">
               <ReviewSentimentPie data={pieData} />
             </div>
-            <div className="w-full md:w-2/3">
-              <ReviewStream items={flattenedReviews} />
-            </div>
+          </div>
+
+          <div className="w-full">
+            <ReviewStream items={flattenedReviews} />
           </div>
           <SentimentCitations items={citations} />
         </>
