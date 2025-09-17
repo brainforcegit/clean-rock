@@ -73,9 +73,25 @@ export default function KeywordHistory({
             }
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="min-w-0 text-sm font-medium break-words">
+                {s.mode === 'domain' && s.seedDomain
+                  ? s.seedDomain
+                  : (() => {
+                      const limit = 3;
+                      const list = s.keywords || [];
+                      const shown = list.slice(0, limit).join(", ");
+                      const more = list.length > limit ? "…" : "";
+                      return `${shown}${more}`;
+                    })()}
+              </div>
+              <div className="text-xs text-muted-foreground whitespace-nowrap">
+                {new Date(s.createdAt).toLocaleString()}
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span
-                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
                     s.status === "completed"
                       ? "bg-secondary"
                       : s.status === "failed"
@@ -88,20 +104,9 @@ export default function KeywordHistory({
                   }`}
                   aria-hidden
                 />
-                <div className="text-sm font-medium break-words">
-                  {s.mode === 'domain' && s.seedDomain
-                    ? s.seedDomain
-                    : (() => {
-                        const limit = 3;
-                        const list = s.keywords || [];
-                        const shown = list.slice(0, limit).join(", ");
-                        const more = list.length > limit ? "…" : "";
-                        return `${shown}${more}`;
-                      })()}
-                </div>
-              </div>
-              <div className="text-xs text-muted-foreground whitespace-nowrap">
-                {new Date(s.createdAt).toLocaleString()}
+                <span className="capitalize">
+                  {s.status}
+                </span>
               </div>
             </div>
           </button>
