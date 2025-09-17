@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Clock, Target, Hash, Play, Zap, Download, CheckCircle } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import KeywordCompetitorAnalysisDrawer from "../../../../components/KeywordCompetitorAnalysisDrawer";
+import KeywordCompetitorAnalysisModal from "../../../../components/KeywordCompetitorAnalysisModal";
 import KeywordsTable from "../../../../components/KeywordsTable";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useQuery } from "convex/react";
@@ -396,7 +396,7 @@ export default function ScanRunDetailPage() {
       </Card>
 
       {/* Global Keyword Competitor Analysis Drawer */}
-      <KeywordCompetitorAnalysisDrawer />
+      <KeywordCompetitorAnalysisModal />
     </div>
   );
 }

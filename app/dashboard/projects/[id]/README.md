@@ -87,7 +87,8 @@ useProjectData Hook (Single source of truth)
 - Tool: `report_company_list({ companies: string[] })` ensures clean names and correct order (order = rank).
 - Regex parsing remains as a fallback for resilience.
 - Effects in UI:
-  - Cleaner competitor names in `KeywordCompetitorAnalysisDrawer`
+  - Cleaner competitor names in `KeywordCompetitorAnalysisModal`
+  - Drawer now uses a modal (`Dialog`) and a compact competitors table (shadcn/ui `Table`) instead of cards
   - Stable ordering without markdown/bold artifacts
   - Improved downstream average-rank sorting and display
 

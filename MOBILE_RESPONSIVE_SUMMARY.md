@@ -55,7 +55,7 @@ grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  /* Responsive grids */
 5. **Scan Detail Pages** (`app/dashboard/projects/[id]/scans/[scanId]/`)
 6. **Charts & Analytics** (`RankingPerformanceChart.tsx`)
 7. **Tables** (`KeywordsTable.tsx`)
-8. **Drawers** (`KeywordCompetitorAnalysisDrawer.tsx`)
+8. **Modal** (`KeywordCompetitorAnalysisModal.tsx`)
 
 ## 📊 Impact Metrics
 

@@ -9,7 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Clock, Target, Hash, Trash2, Loader2, Play, RotateCcw, Repeat, PlayCircle, Zap, Download, CheckCircle } from "lucide-react";
 import { getRankingColor, formatDate } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
-import KeywordCompetitorAnalysisDrawer from "../../components/KeywordCompetitorAnalysisDrawer";
+import KeywordCompetitorAnalysisModal from "../../components/KeywordCompetitorAnalysisModal";
 import KeywordsTable from "../../components/KeywordsTable";
 // Remove complex transformations - using direct Convex data
 import { useLiveScanData, useScanOperations } from "../../logic/useScanOperations";
@@ -704,7 +704,7 @@ export default function ScanDetailPage() {
       </Card>
 
       {/* Global Keyword Competitor Analysis Drawer */}
-      <KeywordCompetitorAnalysisDrawer />
+      <KeywordCompetitorAnalysisModal />
     </div>
   );
 }

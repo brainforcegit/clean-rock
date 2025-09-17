@@ -69,7 +69,7 @@ projects/
 │   ├── components/
 │   │   ├── ProjectsPreview.tsx               # Component displayed when no projects exist and no search query is active
 │   │   ├── KeywordsSection.tsx               # Keywords management section (formerly KeywordTab)
-│   │   ├── KeywordCompetitorAnalysisDrawer.tsx # Competitor analysis (formerly KeywordDrawer)
+│   │   ├── KeywordCompetitorAnalysisModal.tsx # Competitor analysis (formerly KeywordDrawer)
 │   │   ├── KeywordsTable.tsx                 # Reusable keywords table component
 │   │   ├── ProjectHeader.tsx                 # Live project header with Convex data
 │   │   ├── CompactScansList.tsx              # Displays recent scans
@@ -81,7 +81,7 @@ projects/
 
 #### Component Naming Improvements (January 2025)
 - **`KeywordTab.tsx`** (formerly `KeywordsSection.tsx`): More accurate name for the tab content
-- **`KeywordCompetitorAnalysisDrawer.tsx`** (formerly `KeywordDrawer.tsx`): Clearer about its purpose
+- **`KeywordCompetitorAnalysisModal.tsx`** (formerly `KeywordDrawer.tsx`): Clearer about its purpose
 - **Better Descriptive Names**: All component names now clearly indicate their functionality
 
 ## Key Features

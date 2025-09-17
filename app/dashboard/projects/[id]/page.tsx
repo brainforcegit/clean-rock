@@ -6,7 +6,7 @@ import { useQuery } from "convex/react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ProjectHeader from "./components/ProjectHeader";
 import KeywordsSection from "./components/KeywordsSection";
-import KeywordCompetitorAnalysisDrawer from "./components/KeywordCompetitorAnalysisDrawer";
+import KeywordCompetitorAnalysisModal from "./components/KeywordCompetitorAnalysisModal";
 import CompactScansList from "./components/CompactScansList";
 import ScansPreview from "./components/ScansPreview";
 import { api } from "../../../../convex/_generated/api";
@@ -156,7 +156,7 @@ export default function ProjectDetailPage() {
       </div>
       
       {/* Global Keyword Competitor Analysis Drawer */}
-      <KeywordCompetitorAnalysisDrawer />
+      <KeywordCompetitorAnalysisModal />
     </div>
   );
 }
