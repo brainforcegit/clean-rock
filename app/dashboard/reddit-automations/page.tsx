@@ -1,27 +1,19 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
-import { Card } from "@/components/ui/card";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useRedditPlaybooks, useRedditMatches } from "@/logic/useRedditAutomations";
-import {
-  Plus,
-  RefreshCw,
-  CheckCircle,
-  Clock,
-  MessageCircle,
-  ExternalLink,
-  AlertCircle,
-  Activity
-} from "lucide-react";
+import { Plus, RefreshCw, CheckCircle, Clock, MessageCircle, AlertCircle, Activity } from "lucide-react";
 import CreateAutomationDialog from "./components/CreateAutomationDialog";
 import AutomationCard from "./components/AutomationCard";
 import TicketCard from "./components/TicketCard";
+import MatchDetails from "./components/MatchDetails";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 
 export default function RedditAutomationsPage() {
   const convexUser = useCurrentConvexUser();
@@ -31,22 +23,17 @@ export default function RedditAutomationsPage() {
   const [selectedAutomation, setSelectedAutomation] = useState<Id<"redditAutomationsPlaybooks"> | undefined>(undefined);
   const [createOpen, setCreateOpen] = useState(false);
   const [tab, setTab] = useState<"pending" | "responded" | "completed">("pending");
+  const [selectedMatch, setSelectedMatch] = useState<any | null>(null);
 
   const selected = playbooks?.find((p) => p.playbook._id === selectedAutomation)?.playbook;
-
   const matches = useRedditMatches(
     selected && userId
-      ? {
-          playbookId: selected._id,
-          userId,
-          status: tab,
-        }
+      ? { playbookId: selected._id, userId, status: tab }
       : undefined,
   );
 
   const stats = React.useMemo(() => {
     if (!playbooks) return { total: 0, active: 0, pending: 0, completed: 0 };
-
     return playbooks.reduce((acc, { playbook, stats }) => {
       acc.total += stats.total;
       acc.pending += stats.pending;
@@ -58,196 +45,75 @@ export default function RedditAutomationsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Reddit Automations</h1>
-          <p className="text-muted-foreground">
-            Monitor Reddit conversations and engage with your target audience
-          </p>
+          <p className="text-muted-foreground">Monitor Reddit conversations and engage with your target audience</p>
         </div>
-        <Button
-          size="lg"
-          onClick={() => setCreateOpen(true)}
-          className="gap-2 shadow-lg"
-        >
-          <Plus className="h-5 w-5" />
-          Create Automation
+        <Button size="lg" onClick={() => setCreateOpen(true)} className="gap-2">
+          <Plus className="h-5 w-5" /> Create Automation
         </Button>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-blue-500" />
-            <span className="text-sm text-muted-foreground">Active</span>
-          </div>
-          <div className="text-2xl font-bold mt-1">{stats.active}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-orange-500" />
-            <span className="text-sm text-muted-foreground">Pending</span>
-          </div>
-          <div className="text-2xl font-bold mt-1">{stats.pending}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="h-4 w-4 text-green-500" />
-            <span className="text-sm text-muted-foreground">Completed</span>
-          </div>
-          <div className="text-2xl font-bold mt-1">{stats.completed}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-purple-500" />
-            <span className="text-sm text-muted-foreground">Total</span>
-          </div>
-          <div className="text-2xl font-bold mt-1">{stats.total}</div>
-        </Card>
-      </div>
+      {/* Stats row removed per request */}
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Automations List */}
-        <div className="lg:col-span-1">
-          <Card className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Your Automations</h2>
-              {playbooks?.some(p => p.playbook.status === "active") && (
-                <div className="flex items-center gap-1 text-green-600">
-                  <RefreshCw className="h-3 w-3 animate-spin" />
-                  <span className="text-xs font-medium">Monitoring</span>
-                </div>
-              )}
+      <ResizablePanelGroup direction="horizontal" className="min-h-[60vh] rounded-lg border">
+        <ResizablePanel defaultSize={28} minSize={20} className="p-4">
+          <div className="h-full flex flex-col">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Automations</h2>
+              <Button size="sm" variant="secondary" onClick={() => setCreateOpen(true)} className="h-7">New</Button>
             </div>
-
-            <div className="space-y-3">
-              {playbooks === undefined ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-24" />
-                ))
-              ) : playbooks.length === 0 ? (
-                <Card className="p-6 border-dashed">
-                  <div className="text-center space-y-3">
-                    <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto" />
-                    <div>
-                      <p className="font-medium">No automations yet</p>
-                      <p className="text-sm text-muted-foreground">
-                        Create your first automation to start monitoring Reddit
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => setCreateOpen(true)}
-                      className="w-full"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create First Automation
-                    </Button>
-                  </div>
-                </Card>
-              ) : (
-                playbooks.map(({ playbook, stats }) => (
-                  <AutomationCard
-                    key={playbook._id}
-                    playbook={playbook}
-                    stats={stats}
-                    isSelected={selectedAutomation === playbook._id}
-                    onSelect={() => setSelectedAutomation(playbook._id)}
-                  />
-                ))
-              )}
+            <div className="flex-1 overflow-y-auto">
+              <div className="space-y-1">
+                {playbooks === undefined ? (
+                  Array.from({ length: 3 }).map((_, i) => (<Skeleton key={i} className="h-14" />))
+                ) : playbooks.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-muted-foreground">No automations yet.</div>
+                ) : (
+                  playbooks.map(({ playbook, stats }) => (
+                    <AutomationCard
+                      key={playbook._id}
+                      automation={playbook}
+                      stats={stats}
+                      isSelected={selectedAutomation === playbook._id}
+                      onSelect={() => { setSelectedAutomation(playbook._id); setSelectedMatch(null); }}
+                    />
+                  ))
+                )}
+              </div>
             </div>
-          </Card>
-        </div>
-
-        {/* Tickets Section */}
-        <div className="lg:col-span-2">
-          <Card className="p-6">
+          </div>
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={42} minSize={30} className="p-4">
+          <div className="p-2 h-full">
             {!selectedAutomation ? (
               <div className="text-center py-12">
-                <div className="mb-4">
-                  <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                    <MessageCircle className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">Select an Automation</h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    Choose an automation from the list to view and manage conversation tickets
-                  </p>
-                </div>
+                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4"><MessageCircle className="h-8 w-8 text-muted-foreground" /></div>
+                <h3 className="text-lg font-semibold mb-2">Select an Automation</h3>
+                <p className="text-muted-foreground text-sm">Choose an automation from the list to view tickets</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {/* Automation Header */}
+              <div className="space-y-4 h-full">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center gap-2">
-                      {selected?.name}
-                      {selected?.status === "active" && (
-                        <Badge variant="default" className="text-xs">
-                          Active
-                        </Badge>
-                      )}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {selected?.includeSubreddits.join(", ")} • {selected?.keywords.join(", ")}
-                    </p>
+                    <h3 className="text-lg font-semibold flex items-center gap-2">{selected?.name}{selected?.status === "active" && (<Badge variant="default" className="text-xs">Active</Badge>)}</h3>
+                    <p className="text-sm text-muted-foreground">{selected?.includeSubreddits.join(", ")} • {selected?.keywords.join(", ")}</p>
                   </div>
-                  <div className="flex items-center gap-1 text-green-600">
-                    <RefreshCw className="h-3 w-3 animate-spin" />
-                    <span className="text-xs">Live</span>
-                  </div>
+                  <div className="flex items-center gap-1 text-green-600"><RefreshCw className="h-3 w-3 animate-spin" /><span className="text-xs">Live</span></div>
                 </div>
-
-                {/* Tabs */}
-                <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="pending" className="flex items-center gap-2">
-                      <Clock className="h-4 w-4" />
-                      Pending
-                    </TabsTrigger>
-                    <TabsTrigger value="responded" className="flex items-center gap-2">
-                      <MessageCircle className="h-4 w-4" />
-                      Responded
-                    </TabsTrigger>
-                    <TabsTrigger value="completed" className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4" />
-                      Completed
-                    </TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value={tab} className="mt-4">
+                <Tabs value={tab} onValueChange={(v) => setTab(v as any)} className="h-[calc(100%-44px)] flex flex-col">
+                  <TabsList className="grid w-full grid-cols-3"><TabsTrigger value="pending">Pending</TabsTrigger><TabsTrigger value="responded">Responded</TabsTrigger><TabsTrigger value="completed">Completed</TabsTrigger></TabsList>
+                  <TabsContent value={tab} className="mt-3 flex-1 overflow-y-auto">
                     {matches === undefined ? (
-                      <div className="space-y-3">
-                        {Array.from({ length: 3 }).map((_, i) => (
-                          <Skeleton key={i} className="h-32" />
-                        ))}
-                      </div>
+                      <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => (<Skeleton key={i} className="h-32" />))}</div>
                     ) : matches.length === 0 ? (
-                      <Card className="p-8 border-dashed">
-                        <div className="text-center">
-                          <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-                          <p className="font-medium mb-1">No {tab} tickets</p>
-                          <p className="text-sm text-muted-foreground">
-                            {tab === "pending"
-                              ? "No new conversations found yet. The automation is actively monitoring Reddit."
-                              : tab === "responded"
-                              ? "No responses pending completion."
-                              : "No completed conversations yet."
-                            }
-                          </p>
-                        </div>
-                      </Card>
+                      <div className="p-8 text-center text-sm text-muted-foreground">No {tab} tickets</div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-1">
                         {matches.map((match) => (
-                          <TicketCard
-                            key={match._id}
-                            match={match}
-                            userId={userId!}
-                          />
+                          <TicketCard key={match._id} match={match} userId={userId!} isSelected={selectedMatch?._id === match._id} onSelect={setSelectedMatch} />
                         ))}
                       </div>
                     )}
@@ -255,15 +121,15 @@ export default function RedditAutomationsPage() {
                 </Tabs>
               </div>
             )}
-          </Card>
-        </div>
-      </div>
+          </div>
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={30} minSize={20} className="p-4">
+          <MatchDetails match={selectedMatch} />
+        </ResizablePanel>
+      </ResizablePanelGroup>
 
-      <CreateAutomationDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        userId={userId}
-      />
+      <CreateAutomationDialog open={createOpen} onOpenChange={setCreateOpen} userId={userId} />
     </div>
   );
 }

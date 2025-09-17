@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,31 +23,29 @@ interface PlaybookStats {
 }
 
 interface Props {
-  playbook: Doc<"redditAutomationsPlaybooks">;
+  automation: Doc<"redditAutomationsPlaybooks">;
   stats: PlaybookStats;
   isSelected: boolean;
   onSelect: () => void;
 }
 
-export default function AutomationCard({ playbook, stats, isSelected, onSelect }: Props) {
-  const isActive = playbook.status === "active";
+export default function AutomationCard({ automation, stats, isSelected, onSelect }: Props) {
+  const isActive = automation.status === "active";
 
   return (
-    <Card
+    <div
       className={cn(
-        "cursor-pointer transition-all duration-200 border-2",
-        isSelected
-          ? "border-primary bg-primary/5 shadow-md"
-          : "border-border hover:border-primary/50 hover:shadow-sm"
+        "cursor-pointer transition-colors duration-150 rounded-md px-3 py-3",
+        isSelected ? "bg-primary/10" : "hover:bg-muted/40"
       )}
       onClick={onSelect}
     >
-      <div className="p-4 space-y-3">
+      <div className="space-y-3">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-sm truncate pr-2">
-              {playbook.name}
+              {automation.name}
             </h3>
             <div className="flex items-center gap-2 mt-1">
               {isActive ? (
@@ -61,7 +58,7 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
                   Paused
                 </Badge>
               )}
-              {playbook.allowNsfw && (
+              {automation.allowNsfw && (
                 <Badge variant="outline" className="text-xs">
                   NSFW
                 </Badge>
@@ -82,9 +79,9 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
         </div>
 
         {/* Description */}
-        {playbook.description && (
+        {automation.description && (
           <p className="text-xs text-muted-foreground line-clamp-2">
-            {playbook.description}
+            {automation.description}
           </p>
         )}
 
@@ -93,14 +90,14 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
           <div>
             <p className="text-xs text-muted-foreground mb-1">Subreddits</p>
             <div className="flex flex-wrap gap-1">
-              {playbook.includeSubreddits.slice(0, 3).map((sub, i) => (
+              {automation.includeSubreddits.slice(0, 3).map((sub, i) => (
                 <Badge key={i} variant="outline" className="text-xs">
                   r/{sub}
                 </Badge>
               ))}
-              {playbook.includeSubreddits.length > 3 && (
+              {automation.includeSubreddits.length > 3 && (
                 <Badge variant="outline" className="text-xs text-muted-foreground">
-                  +{playbook.includeSubreddits.length - 3}
+                  +{automation.includeSubreddits.length - 3}
                 </Badge>
               )}
             </div>
@@ -109,14 +106,14 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
           <div>
             <p className="text-xs text-muted-foreground mb-1">Keywords</p>
             <div className="flex flex-wrap gap-1">
-              {playbook.keywords.slice(0, 3).map((keyword, i) => (
+              {automation.keywords.slice(0, 3).map((keyword, i) => (
                 <Badge key={i} variant="outline" className="text-xs">
                   {keyword}
                 </Badge>
               ))}
-              {playbook.keywords.length > 3 && (
+              {automation.keywords.length > 3 && (
                 <Badge variant="outline" className="text-xs text-muted-foreground">
-                  +{playbook.keywords.length - 3}
+                  +{automation.keywords.length - 3}
                 </Badge>
               )}
             </div>
@@ -124,7 +121,7 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border">
+        <div className="grid grid-cols-3 gap-2 pt-2">
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 text-orange-600">
               <Clock className="h-3 w-3" />
@@ -150,12 +147,12 @@ export default function AutomationCard({ playbook, stats, isSelected, onSelect }
 
         {/* Live indicator */}
         {isActive && stats.total > 0 && (
-          <div className="flex items-center justify-center gap-1 text-xs text-green-600 bg-green-50 rounded py-1">
+          <div className="flex items-center justify-center gap-1 text-xs text-green-600">
             <RefreshCw className="h-3 w-3 animate-spin" />
             <span>Monitoring {stats.pending} conversations</span>
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

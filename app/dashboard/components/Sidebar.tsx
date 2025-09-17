@@ -56,11 +56,7 @@ const sidebarItems: SidebarItem[] = [
     href: "/dashboard/sentiment",
     icon: MessageSquare
   },
-  {
-    title: "Reddit Automations",
-    href: "/dashboard/reddit-automations",
-    icon: Megaphone,
-  },
+  // Reddit Automations item is inserted conditionally below based on admin email
   {
     title: "Projects",
     href: "/dashboard/projects",
@@ -194,6 +190,8 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const [searchQuery, setSearchQuery] = useState("");
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser(); // Real-time user data from Convex
+  const ADMIN_EMAILS = ["hassanhamza930@gmail.com","hello@indexsy.com","alertspeteralerts@gmail.com"];
+  const isAdmin = (convexUser?.email || "").toLowerCase() && ADMIN_EMAILS.includes((convexUser?.email || "").toLowerCase());
   
   // Get real projects data from Convex
   const projects = useQuery(
@@ -228,14 +226,14 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     setSearchQuery(e.target.value);
   }, []);
 
-  // Update sidebar items with real project count
-  const sidebarItemsWithBadge = useMemo(() => 
-    sidebarItems.map(item => 
-      item.title === "Projects" 
-        ? { ...item, badge: projects?.length?.toString() || "0" }
-        : item
-    ), [projects]
-  );
+  // Compose items conditionally (Reddit Automations for admins only) and add project badge
+  const sidebarItemsWithBadge = useMemo(() => {
+    const items: SidebarItem[] = [...sidebarItems];
+    if (isAdmin) {
+      items.splice(3, 0, { title: "Reddit Automations", href: "/dashboard/reddit-automations", icon: Megaphone });
+    }
+    return items.map(item => item.title === "Projects" ? { ...item, badge: projects?.length?.toString() || "0" } : item);
+  }, [projects, isAdmin]);
 
   const handleLinkClick = () => {
     onClose?.();

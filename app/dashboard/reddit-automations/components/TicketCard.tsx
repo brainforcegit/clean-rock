@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,9 +18,11 @@ import {
 interface Props {
   match: Doc<"redditAutomationsMatches">;
   userId: Id<"users">;
+  isSelected?: boolean;
+  onSelect?: (m: Doc<"redditAutomationsMatches">) => void;
 }
 
-export default function TicketCard({ match, userId }: Props) {
+export default function TicketCard({ match, userId, isSelected, onSelect }: Props) {
   const formatDate = (timestamp: number) => {
     return new Date(timestamp).toLocaleDateString('en-US', {
       month: 'short',
@@ -62,7 +63,10 @@ export default function TicketCard({ match, userId }: Props) {
   const preview = content.slice(0, 150) + (content.length > 150 ? "..." : "");
 
   return (
-    <Card className="p-4 hover:shadow-md transition-shadow duration-200">
+    <div
+      className={`px-3 py-3 transition-colors duration-150 cursor-pointer ${isSelected ? "bg-primary/10" : "hover:bg-muted/40"}`}
+      onClick={() => onSelect && onSelect(match)}
+    >
       <div className="space-y-3">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -113,7 +117,7 @@ export default function TicketCard({ match, userId }: Props) {
         </div>
 
         {/* Match Info */}
-        <div className="flex items-center justify-between pt-2 border-t border-border">
+        <div className="flex items-center justify-between pt-2">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-medium">
               N/A
@@ -173,6 +177,6 @@ export default function TicketCard({ match, userId }: Props) {
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
