@@ -95,38 +95,38 @@
 
 .dark {
   --background: oklch(
-    0.18 0.01 240
-  ); /* lighter background for easier reading */
+    0.21 0.01 240
+  ); /* softer background for better readability */
   --foreground: oklch(0.941 0 0); /* #f0f0f0 */
-  --card: oklch(0.145 0.005 240); /* #222327 */
+  --card: oklch(0.26 0.005 240); /* much lighter card background */
   --card-foreground: oklch(0.941 0 0); /* #f0f0f0 */
-  --popover: oklch(0.145 0.005 240); /* #222327 */
+  --popover: oklch(0.26 0.005 240); /* #3a3b40 */
   --popover-foreground: oklch(0.941 0 0); /* #f0f0f0 */
   --primary: oklch(0.615 0.18 275); /* #8c5cff */
   --primary-foreground: oklch(1 0 0); /* #ffffff */
-  --secondary: oklch(0.45 0.12 275); /* lighter shade of primary purple */
+  --secondary: oklch(0.615 0.18 275 / 0.8); /* same color with slight transparency for distinction */
   --secondary-foreground: oklch(1 0 0); /* pure white for better contrast */
-  --muted: oklch(0.18 0.01 240); /* #2a2c33 */
+  --muted: oklch(0.22 0.01 240); /* #35363d */
   --muted-foreground: oklch(0.627 0 0); /* #a0a0a0 */
-  --accent: oklch(0.185 0.02 220); /* #1e293b */
+  --accent: oklch(0.215 0.02 220); /* #253040 */
   --accent-foreground: oklch(0.749 0.08 225); /* #79c0ff */
   --destructive: oklch(0.701 0.145 12.17); /* #f87171 */
   --destructive-foreground: oklch(1 0 0); /* #ffffff */
-  --border: oklch(0.215 0.008 240); /* #33353a */
-  --input: oklch(0.215 0.008 240); /* #33353a */
+  --border: oklch(0.245 0.008 240); /* #3a3b40 */
+  --input: oklch(0.245 0.008 240); /* #3a3b40 */
   --ring: oklch(0.615 0.18 275); /* #8c5cff */
   --chart-1: 145 75% 69%; /* Brighter Green #4ade80 - for ChatGPT */
   --chart-2: 275 81% 58%; /* Brighter Purple #8c5cff - for Perplexity */
   --chart-3: 15 95% 82%; /* Light Coral #fca5a5 - for Claude */
   --chart-4: 213 89% 67%; /* Brighter Blue #5993f4 - for Gemini */
   --chart-5: 0 0% 63%; /* Light Gray #a0a0a0 */
-  --sidebar: oklch(0.098 0.005 240); /* #161618 */
+  --sidebar: oklch(0.145 0.005 240); /* #1e1f23 */
   --sidebar-foreground: oklch(0.941 0 0); /* #f0f0f0 */
   --sidebar-primary: oklch(0.615 0.18 275); /* #8c5cff */
   --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
-  --sidebar-accent: oklch(0.18 0.01 240); /* #2a2c33 */
+  --sidebar-accent: oklch(0.22 0.01 240); /* #35363d */
   --sidebar-accent-foreground: oklch(0.615 0.18 275); /* #8c5cff */
-  --sidebar-border: oklch(0.215 0.008 240); /* #33353a */
+  --sidebar-border: oklch(0.245 0.008 240); /* #3a3b40 */
   --sidebar-ring: oklch(0.615 0.18 275); /* #8c5cff */
 
   /* Alert/Status Colors for Dark Mode */
@@ -400,13 +400,22 @@
 
   /* Verification Badge Styling */
   .verification-badge {
-    background: linear-gradient(135deg, 
-      oklch(from var(--primary) calc(l + 0.1) c h / 0.15) 0%, 
+    background: linear-gradient(135deg,
+      oklch(from var(--primary) calc(l + 0.1) c h / 0.15) 0%,
       oklch(from var(--primary) calc(l + 0.05) c h / 0.1) 100%);
     border: 1px solid oklch(from var(--primary) l c h / 0.2);
     color: var(--primary);
   }
 
+  .dark .verification-badge {
+    background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.15) 0%,
+      rgba(255, 255, 255, 0.1) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  
   /* Google OAuth Button Full Width Styling */
   .google-oauth-button {
     width: 100% !important;

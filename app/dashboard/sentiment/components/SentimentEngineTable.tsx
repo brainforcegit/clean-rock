@@ -118,6 +118,9 @@ export function SentimentEngineTable({ rows }: SentimentEngineTableProps) {
                         width={28}
                         height={28}
                         className="object-contain"
+                        style={{
+                          filter: row.engine !== 'gemini' ? 'invert(1) hue-rotate(180deg)' : 'none'
+                        }}
                       />
                       <p className="hidden text-sm font-semibold md:block">
                         {asset.label}
