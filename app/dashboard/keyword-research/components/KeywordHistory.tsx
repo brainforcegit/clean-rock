@@ -3,7 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
+// Removed Badge for status chips; using dot indicator instead
 
 export type KeywordSession = {
   id: string;
@@ -72,30 +72,35 @@ export default function KeywordHistory({
                 : undefined
             }
           >
-            <div className="text-sm font-medium break-words">
-              {s.mode === 'domain' && s.seedDomain
-                ? s.seedDomain
-                : (() => {
-                    const limit = 3;
-                    const list = s.keywords || [];
-                    const shown = list.slice(0, limit).join(", ");
-                    const more = list.length > limit ? "…" : "";
-                    return `${shown}${more}`;
-                  })()}
-            </div>
-            <div className="mt-2 flex items-center justify-between">
-              <Badge
-                variant={
-                  s.status === "completed"
-                    ? "secondary"
-                    : s.status === "failed"
-                      ? "destructive"
-                      : "default"
-                }
-              >
-                {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
-              </Badge>
-              <div className="text-xs text-muted-foreground">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                    s.status === "completed"
+                      ? "bg-secondary"
+                      : s.status === "failed"
+                        ? "bg-destructive"
+                        : s.status === "running"
+                          ? "bg-primary"
+                          : s.status === "pending"
+                            ? "bg-primary/50"
+                            : "bg-muted-foreground/40"
+                  }`}
+                  aria-hidden
+                />
+                <div className="text-sm font-medium break-words">
+                  {s.mode === 'domain' && s.seedDomain
+                    ? s.seedDomain
+                    : (() => {
+                        const limit = 3;
+                        const list = s.keywords || [];
+                        const shown = list.slice(0, limit).join(", ");
+                        const more = list.length > limit ? "…" : "";
+                        return `${shown}${more}`;
+                      })()}
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground whitespace-nowrap">
                 {new Date(s.createdAt).toLocaleString()}
               </div>
             </div>
