@@ -262,10 +262,14 @@ export default function KeywordHistoricalChart({ keyword, projectId, isShareMode
                       <ChartTooltip
                         content={
                           <ChartTooltipContent
-                            formatter={(value, name) => [
-                              `#${value}`,
-                              chartConfig[name as keyof typeof chartConfig]?.label || name
-                            ]}
+                            formatter={(value, name) => (
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-foreground">#{value as number}</span>
+                                <span className="text-muted-foreground">
+                                  {chartConfig[name as keyof typeof chartConfig]?.label || (name as string)}
+                                </span>
+                              </div>
+                            )}
                           />
                         }
                       />
