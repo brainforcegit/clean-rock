@@ -121,3 +121,17 @@ export const generateDailyStatsAction = internalAction({
     }
   },
 });
+
+// Reddit automation: poll active playbooks frequently
+crons.cron(
+  "redditPoller",
+  "* * * * *", // every 1 minute
+  internal.redditPoller.runAllActivePlaybooks,
+);
+
+// Discord replies poller (optional; only runs if bot token present)
+crons.cron(
+  "discordRepliesPoller",
+  "*/5 * * * *", // every 5 minutes
+  internal.redditPoller.pollDiscordReplies,
+);

@@ -221,6 +221,61 @@ export const aiBrandReviewsTableFields = {
   createdAt: v.number(),
 };
 
+// Reddit engagement automation tables
+export const redditPlaybooksTableFields = {
+  userId: v.id("users"),
+  name: v.string(),
+  description: v.optional(v.string()),
+  includeSubreddits: v.array(v.string()),
+  excludeSubreddits: v.optional(v.array(v.string())),
+  keywords: v.array(v.string()),
+  allowNsfw: v.boolean(),
+  status: v.union(
+    v.literal("active"),
+    v.literal("paused"),
+    v.literal("archived"),
+  ),
+  discordChannelId: v.optional(v.string()),
+  discordWebhookUrl: v.optional(v.string()),
+  completionTrigger: v.string(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+};
+
+export const redditMatchesTableFields = {
+  userId: v.id("users"),
+  playbookId: v.id("redditPlaybooks"),
+  redditId: v.string(),
+  subreddit: v.string(),
+  kind: v.union(v.literal("post"), v.literal("comment")),
+  title: v.optional(v.string()),
+  body: v.optional(v.string()),
+  permalink: v.string(),
+  matchedKeywords: v.array(v.string()),
+  discordMessageId: v.optional(v.string()),
+  discordChannelId: v.optional(v.string()),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("responded"),
+    v.literal("completed"),
+    v.literal("ignored"),
+  ),
+  firstSeenAt: v.number(),
+  lastUpdatedAt: v.number(),
+};
+
+export const redditRepliesTableFields = {
+  userId: v.id("users"),
+  playbookId: v.id("redditPlaybooks"),
+  matchId: v.id("redditMatches"),
+  discordMessageId: v.string(),
+  discordAuthorId: v.optional(v.string()),
+  discordAuthorName: v.optional(v.string()),
+  content: v.string(),
+  completionDetected: v.boolean(),
+  createdAt: v.number(),
+};
+
 // Structured logs for Sentiment pipeline
 export const brandSentimentLogsTableFields = {
   reportId: v.id("brandSentimentReports"),
@@ -272,5 +327,16 @@ export default defineSchema({
   aiBrandReviews: defineTable(aiBrandReviewsTableFields)
     .index("by_report_engine", ["reportId", "engine"]),
   brandSentimentLogs: defineTable(brandSentimentLogsTableFields)
-    .index("by_report_created", ["reportId", "createdAt"]) ,
+    .index("by_report_created", ["reportId", "createdAt"]),
+  redditPlaybooks: defineTable(redditPlaybooksTableFields)
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"]),
+  redditMatches: defineTable(redditMatchesTableFields)
+    .index("by_user", ["userId"])
+    .index("by_playbook", ["playbookId"])
+    .index("by_playbook_status", ["playbookId", "status"])
+    .index("by_reddit_id", ["redditId"]),
+  redditReplies: defineTable(redditRepliesTableFields)
+    .index("by_match", ["matchId"])
+    .index("by_playbook", ["playbookId"]),
 });

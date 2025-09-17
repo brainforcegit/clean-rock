@@ -15,7 +15,8 @@ import {
   Plus,
   LayoutDashboard,
   Search,
-  MessageSquare
+  MessageSquare,
+  Megaphone,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -54,6 +55,11 @@ const sidebarItems: SidebarItem[] = [
     title: "Sentiment Analysis",
     href: "/dashboard/sentiment",
     icon: MessageSquare
+  },
+  {
+    title: "Reddit Ranking",
+    href: "/dashboard/reddit-ranking",
+    icon: Megaphone,
   },
   {
     title: "Projects",

@@ -1,0 +1,229 @@
+import { internalAction, internalQuery } from "./_generated/server";
+import { internal, api } from "./_generated/api";
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { logInfo, logWarn } from "./utils/logger";
+
+type Playbook = Doc<"redditPlaybooks">;
+
+const pick = <T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+  const out = {} as Pick<T, K>;
+  for (const k of keys) (out[k] = obj[k]);
+  return out;
+};
+
+const ensureArray = (v?: string[] | null) => (Array.isArray(v) ? v : []);
+
+const compilePatterns = (keywords: string[]) => {
+  return keywords
+    .filter(Boolean)
+    .map((kw) => {
+      const trimmed = kw.trim();
+      const src = /\s/.test(trimmed) ? trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : `\\b${trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`;
+      return new RegExp(src, "i");
+    });
+};
+
+const anyMatch = (text: string, patterns: RegExp[]) => patterns.some((p) => p.test(text || ""));
+const findMatches = (text: string, keywords: string[]) => keywords.filter((k) => new RegExp(/\s/.test(k) ? k : `\\b${k}\\b`, "i").test(text || ""));
+
+function base64Encode(str: string): string {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+  const bytes = new TextEncoder().encode(str);
+  let output = "";
+  let i = 0;
+  while (i < bytes.length) {
+    const a = bytes[i++];
+    const b = i < bytes.length ? bytes[i++] : undefined;
+    const c = i < bytes.length ? bytes[i++] : undefined;
+    const b1 = a >> 2;
+    const b2 = ((a & 0x03) << 4) | ((b !== undefined ? b : 0) >> 4);
+    const b3 = b !== undefined ? (((b & 0x0f) << 2) | ((c !== undefined ? c : 0) >> 6)) : 64;
+    const b4 = c !== undefined ? (c & 0x3f) : 64;
+    output += chars[b1] + chars[b2] + chars[b3] + chars[b4];
+  }
+  return output;
+}
+
+async function getRedditToken(): Promise<string | null> {
+  const cid = process.env.REDDIT_CLIENT_ID;
+  const secret = process.env.REDDIT_CLIENT_SECRET;
+  const ua = process.env.REDDIT_USER_AGENT || "trackings.ai-reddit/0.1";
+  if (!cid || !secret) return null;
+  const creds = base64Encode(`${cid}:${secret}`);
+  const resp = await fetch("https://www.reddit.com/api/v1/access_token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${creds}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": ua,
+    },
+    body: new URLSearchParams({ grant_type: "client_credentials" }),
+  });
+  if (!resp.ok) return null;
+  const data = (await resp.json()) as any;
+  return data?.access_token ?? null;
+}
+
+async function fetchSubredditItems(token: string, sub: string, kind: "posts" | "comments", limit = 25) {
+  const ua = process.env.REDDIT_USER_AGENT || "trackings.ai-reddit/0.1";
+  const base = "https://oauth.reddit.com";
+  const path = kind === "posts" ? `/r/${sub}/new` : `/r/${sub}/comments`;
+  const url = `${base}${path}?limit=${Math.min(Math.max(limit, 1), 100)}`;
+  const resp = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": ua },
+  });
+  if (!resp.ok) return [] as any[];
+  const json = (await resp.json()) as any;
+  const children = json?.data?.children || [];
+  return children.map((c: any) => c.data).filter(Boolean);
+}
+
+async function notifyDiscordWebhook(webhookUrl: string, payload: { header: string; snippet: string; url: string }) {
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: `**${payload.header}**\n${payload.snippet}\n${payload.url}` }),
+    });
+  } catch (e) {
+    // best-effort
+  }
+}
+
+export const runPlaybookOnce = internalAction({
+  args: { playbookId: v.id("redditPlaybooks") },
+  handler: async (ctx, { playbookId }) => {
+    const playbook = await ctx.runQuery(internal.redditEngagement.getPlaybookInternal, {
+      playbookId,
+    });
+    if (!playbook || playbook.status !== "active") return;
+
+    const includes = ensureArray(playbook.includeSubreddits);
+    const excludes = new Set((playbook.excludeSubreddits || []).map((s: string) => s.toLowerCase()));
+    const keywords = ensureArray(playbook.keywords);
+    if (!includes.length || !keywords.length) return;
+
+    const token = await getRedditToken();
+    if (!token) return;
+
+    const patterns = compilePatterns(keywords);
+
+    for (const rawSub of includes) {
+      const sub = rawSub.trim();
+      if (!sub || excludes.has(sub.toLowerCase())) continue;
+      const [posts, comments] = await Promise.all([
+        fetchSubredditItems(token, sub, "posts", 25),
+        fetchSubredditItems(token, sub, "comments", 25),
+      ]);
+
+      const handleItem = async (item: any, kind: "post" | "comment") => {
+        const title = kind === "post" ? item.title || "" : undefined;
+        const body = kind === "post" ? item.selftext || "" : item.body || "";
+        const text = `${title || ""}\n${body || ""}`.trim();
+        if (!anyMatch(text, patterns)) return;
+        const hits = findMatches(text, keywords);
+        const permalink = item.permalink || `/r/${sub}/comments/${item.id}`;
+        const redditId = item.id;
+
+        const id = await ctx.runMutation(api.redditEngagement.recordMatch, {
+          playbookId: playbook._id,
+          redditId,
+          subreddit: sub,
+          kind,
+          title: title === undefined || title === "" ? undefined : title,
+          body: body === undefined || body === "" ? undefined : body,
+          permalink,
+          matchedKeywords: hits,
+          discordMessageId: undefined,
+          discordChannelId: undefined,
+        });
+
+        const webhook = process.env.DISCORD_WEBHOOK_URL;
+        if (webhook) {
+          const header = `[${kind.toUpperCase()}] r/${sub} | ${hits.join(", ")}`;
+          const snippet = text.length <= 200 ? text : text.slice(0, 200) + "…";
+          await notifyDiscordWebhook(webhook, {
+            header,
+            snippet,
+            url: `https://www.reddit.com${permalink}`,
+          });
+        }
+      };
+
+      for (const p of posts) await handleItem(p, "post");
+      for (const c of comments) await handleItem(c, "comment");
+    }
+  },
+});
+
+export const runAllActivePlaybooks = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    const active = await ctx.runQuery(internal.redditEngagement.listActivePlaybooks, { userId: undefined });
+    logInfo("reddit.poller.active_count", undefined, { count: active.length });
+    for (const pb of active) {
+      await ctx.runAction(internal.redditPoller.runPlaybookOnce, { playbookId: pb._id });
+      // small spacing to be nice to APIs
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  },
+});
+
+export const pollDiscordReplies = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return; // optional
+
+    const candidates = await ctx.runQuery(internal.redditPoller.listMatchesNeedingReplies, {});
+    for (const item of candidates) {
+      const { match, playbook } = item;
+      if (!match.discordChannelId || !match.discordMessageId) continue;
+      try {
+        const url = `https://discord.com/api/v10/channels/${match.discordChannelId}/messages?limit=50`;
+        const resp = await fetch(url, { headers: { Authorization: `Bot ${token}` } });
+        if (!resp.ok) continue;
+        const msgs = (await resp.json()) as any[];
+        for (const m of msgs) {
+          const ref = m?.message_reference?.message_id;
+          if (ref && String(ref) === String(match.discordMessageId)) {
+            const content = String(m.content || "");
+            await ctx.runMutation(api.redditEngagement.recordReply, {
+              matchId: match._id,
+              discordMessageId: String(m.id),
+              discordAuthorId: String(m.author?.id || ""),
+              discordAuthorName: String(m.author?.username || ""),
+              content,
+            });
+          }
+        }
+      } catch (e) {
+        logWarn("discord.poll.error", undefined, { matchId: match._id });
+      }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  },
+});
+
+export const listMatchesNeedingReplies = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const playbooks = await ctx.db
+      .query("redditPlaybooks")
+      .withIndex("by_status", (q) => q.eq("status", "active"))
+      .collect();
+
+    const items: { match: Doc<"redditMatches">; playbook: Doc<"redditPlaybooks"> }[] = [];
+    for (const pb of playbooks) {
+      const matches = await ctx.db
+        .query("redditMatches")
+        .withIndex("by_playbook_status", (q) => q.eq("playbookId", pb._id).eq("status", "pending"))
+        .collect();
+      for (const m of matches) {
+        if (m.discordMessageId && m.discordChannelId) items.push({ match: m, playbook: pb });
+      }
+    }
+    return items;
+  },
+});
