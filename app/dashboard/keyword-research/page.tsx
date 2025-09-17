@@ -99,9 +99,7 @@ export default function KeywordResearchPage() {
             Keyword Research
           </h1>
         </div>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          Explore opportunities and find exploding keywords to target
-        </p>
+        {/* Removed tagline per request */}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
