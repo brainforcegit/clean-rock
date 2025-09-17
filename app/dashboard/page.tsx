@@ -43,7 +43,14 @@ import {
   Download,
   ChevronLeft,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardDescription, CardFooter, CardTitle } from "../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardDescription,
+  CardFooter,
+  CardTitle,
+} from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
@@ -63,7 +70,7 @@ export default function DashboardPage() {
   // Helper function to extract domain from URL
   const extractDomain = (url: string) => {
     try {
-      return new URL(url).hostname.replace('www.', '');
+      return new URL(url).hostname.replace("www.", "");
     } catch {
       return url;
     }
@@ -73,16 +80,22 @@ export default function DashboardPage() {
   const convexUser = useCurrentConvexUser();
   const projects = useQuery(
     api.projects.getUserProjects,
-    convexUser?._id ? { userId: convexUser._id } : "skip"
+    convexUser?._id ? { userId: convexUser._id } : "skip",
   );
   const hasScans = useQuery(
     api.projectScanRuns.hasUserScanRuns,
-    convexUser?._id ? { userId: convexUser._id } : "skip"
+    convexUser?._id ? { userId: convexUser._id } : "skip",
   );
   // Use global data for cited sources - fetched asynchronously from Next.js API route
-  type SourceData = { domain: string; count: number; lastSeen: number; sampleTitle: string };
+  type SourceData = {
+    domain: string;
+    count: number;
+    lastSeen: number;
+    sampleTitle: string;
+  };
   type CitedSourcesByEngine = Record<string, SourceData[]>;
-  const [citedSourcesByEngine, setCitedSourcesByEngine] = useState<CitedSourcesByEngine | null>(null);
+  const [citedSourcesByEngine, setCitedSourcesByEngine] =
+    useState<CitedSourcesByEngine | null>(null);
 
   // Redirect free users to billing page
   useEffect(() => {
@@ -93,9 +106,27 @@ export default function DashboardPage() {
 
   // State for onboarding checklist
   const [onboardingSteps, setOnboardingSteps] = useState([
-    { id: 1, title: "Complete your profile", description: "Add your details and preferences", completed: true, link: "/dashboard" },
-    { id: 2, title: "Create your first project", description: "Set up your first AI ranking project", completed: false, link: "/dashboard/projects/new" },
-    { id: 3, title: "Run your first scan", description: "Check your ranking across AI search platforms", completed: false, link: "/dashboard/projects" },
+    {
+      id: 1,
+      title: "Complete your profile",
+      description: "Add your details and preferences",
+      completed: true,
+      link: "/dashboard",
+    },
+    {
+      id: 2,
+      title: "Create your first project",
+      description: "Set up your first AI ranking project",
+      completed: false,
+      link: "/dashboard/projects/new",
+    },
+    {
+      id: 3,
+      title: "Run your first scan",
+      description: "Check your ranking across AI search platforms",
+      completed: false,
+      link: "/dashboard/projects",
+    },
   ]);
 
   const [showChecklist, setShowChecklist] = useState(true);
@@ -106,7 +137,9 @@ export default function DashboardPage() {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch('/api/global-top-sources', { cache: 'no-store' });
+        const res = await fetch("/api/global-top-sources", {
+          cache: "no-store",
+        });
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled) setCitedSourcesByEngine(data);
@@ -115,40 +148,53 @@ export default function DashboardPage() {
       }
     };
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Carousel state for sources
-  const engines = ['chatgpt', 'perplexity', 'claude', 'gemini', 'google_ai_overview', 'google_organic'] as const;
+  const engines = [
+    "chatgpt",
+    "perplexity",
+    "claude",
+    "gemini",
+    "google_ai_overview",
+    "google_organic",
+  ] as const;
   const [currentEngineIndex, setCurrentEngineIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Calculate progress
-  const completedSteps = onboardingSteps.filter(step => step.completed).length;
+  const completedSteps = onboardingSteps.filter(
+    (step) => step.completed,
+  ).length;
   const progress = Math.round((completedSteps / onboardingSteps.length) * 100);
 
   // Toggle step completion
   const toggleStep = (id: number) => {
-    setOnboardingSteps(onboardingSteps.map(step =>
-      step.id === id ? { ...step, completed: !step.completed } : step
-    ));
+    setOnboardingSteps(
+      onboardingSteps.map((step) =>
+        step.id === id ? { ...step, completed: !step.completed } : step,
+      ),
+    );
   };
 
   // Auto-complete steps based on data
   useEffect(() => {
     if (projects && projects.length > 0) {
-      setOnboardingSteps(prev =>
-        prev.map(step =>
-          step.id === 2 ? { ...step, completed: true } : step
-        )
+      setOnboardingSteps((prev) =>
+        prev.map((step) =>
+          step.id === 2 ? { ...step, completed: true } : step,
+        ),
       );
     }
 
     if (hasScans === true) {
-      setOnboardingSteps(prev =>
-        prev.map(step =>
-          step.id === 3 ? { ...step, completed: true } : step
-        )
+      setOnboardingSteps((prev) =>
+        prev.map((step) =>
+          step.id === 3 ? { ...step, completed: true } : step,
+        ),
       );
     }
   }, [projects, hasScans]);
@@ -181,7 +227,9 @@ export default function DashboardPage() {
   };
 
   const goToPrevEngine = () => {
-    setCurrentEngineIndex((prevIndex) => (prevIndex - 1 + engines.length) % engines.length);
+    setCurrentEngineIndex(
+      (prevIndex) => (prevIndex - 1 + engines.length) % engines.length,
+    );
     // Reset the auto-scroll timer when manually navigating
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -206,7 +254,7 @@ export default function DashboardPage() {
 
   const handleTouchEnd = () => {
     if (!touchStart || !touchEnd) return;
-    
+
     const distance = touchStart - touchEnd;
     const isLeftSwipe = distance > 50;
     const isRightSwipe = distance < -50;
@@ -221,12 +269,12 @@ export default function DashboardPage() {
   // Helper function to get engine display name
   const getEngineDisplayName = (engine: string) => {
     const names: Record<string, string> = {
-      chatgpt: 'ChatGPT',
-      perplexity: 'Perplexity',
-      claude: 'Claude',
-      gemini: 'Gemini',
-      google_ai_overview: 'Google AI Overview',
-      google_organic: 'Google Organic',
+      chatgpt: "ChatGPT",
+      perplexity: "Perplexity",
+      claude: "Claude",
+      gemini: "Gemini",
+      google_ai_overview: "Google AI Overview",
+      google_organic: "Google Organic",
     };
     return names[engine] || engine;
   };
@@ -234,27 +282,27 @@ export default function DashboardPage() {
   // Helper function to get engine color
   const getEngineColor = (engine: string) => {
     const colors: Record<string, string> = {
-      chatgpt: 'bg-primary/60',
-      perplexity: 'bg-primary/80',
-      claude: 'bg-secondary/60',
-      gemini: 'bg-secondary/70',
-      google_ai_overview: 'bg-blue-500/70', // Google's signature blue
-      google_organic: 'bg-blue-500/60',
+      chatgpt: "bg-primary/60",
+      perplexity: "bg-primary/80",
+      claude: "bg-secondary/60",
+      gemini: "bg-secondary/70",
+      google_ai_overview: "bg-blue-500/70", // Google's signature blue
+      google_organic: "bg-blue-500/60",
     };
-    return colors[engine] || 'bg-gray-500';
+    return colors[engine] || "bg-gray-500";
   };
 
   // Helper function to get engine icon
   const getEngineIcon = (engine: string) => {
     const icons: Record<string, string> = {
-      chatgpt: '/3.png',
-      perplexity: '/perplexity.png',
-      claude: '/1.png',
-      gemini: '/2.png',
-      google_ai_overview: '/2.png', // Using Gemini icon as placeholder for now (Google product)
-      google_organic: '/google.png',
+      chatgpt: "/3.png",
+      perplexity: "/perplexity.png",
+      claude: "/1.png",
+      gemini: "/2.png",
+      google_ai_overview: "/2.png", // Using Gemini icon as placeholder for now (Google product)
+      google_organic: "/google.png",
     };
-    return icons[engine] || '/3.png';
+    return icons[engine] || "/3.png";
   };
 
   // CSV export functionality
@@ -262,35 +310,49 @@ export default function DashboardPage() {
     if (!citedSourcesByEngine) return;
 
     const csvData = [];
-    csvData.push(['Engine', 'Domain', 'Citation Count', 'Last Seen', 'Sample Citation']);
+    csvData.push([
+      "Engine",
+      "Domain",
+      "Citation Count",
+      "Last Seen",
+      "Sample Citation",
+    ]);
 
-    engines.forEach(engine => {
+    engines.forEach((engine) => {
       const engineData = citedSourcesByEngine[engine] || [];
-      engineData.forEach(source => {
+      engineData.forEach((source) => {
         csvData.push([
           getEngineDisplayName(engine),
           source.domain,
           source.count.toString(),
           new Date(source.lastSeen).toLocaleDateString(),
-          `"${source.sampleTitle.replace(/"/g, '""')}"` // Escape quotes in CSV
+          `"${source.sampleTitle.replace(/"/g, '""')}"`, // Escape quotes in CSV
         ]);
       });
     });
 
-    const csvContent = csvData.map(row => row.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const csvContent = csvData.map((row) => row.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `global-data-sources-${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
+    link.setAttribute("href", url);
+    link.setAttribute(
+      "download",
+      `global-data-sources-${new Date().toISOString().split("T")[0]}.csv`,
+    );
+    link.style.visibility = "hidden";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   // Show loading skeleton while any data is loading
-  const isDataLoading = isAuthLoading || !convexUser || projects === undefined || hasScans === undefined || citedSourcesByEngine === undefined;
+  const isDataLoading =
+    isAuthLoading ||
+    !convexUser ||
+    projects === undefined ||
+    hasScans === undefined ||
+    citedSourcesByEngine === undefined;
 
   if (isDataLoading) {
     return (
@@ -315,16 +377,23 @@ export default function DashboardPage() {
       <div className="text-center mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            <span className="inline-block animate-wave mr-2" style={{ transformOrigin: '70% 70%', animationDelay: '1s', animationFillMode: 'both' }}>👋</span>
+            <span
+              className="inline-block animate-wave mr-2"
+              style={{
+                transformOrigin: "70% 70%",
+                animationDelay: "1s",
+                animationFillMode: "both",
+              }}
+            >
+              👋
+            </span>
             Welcome to trackings.ai
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">AI Search Engine Ranking Tracker</p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-foreground mt-12">
-            How can we help you <span className="text-primary italic">track</span> and <span className="text-primary italic">optimize</span> AI rankings?
-          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+            AI Search Engine Ranking Tracker
+          </p>
         </div>
       </div>
-
 
       {/* Onboarding Checklist - Show when not complete */}
       {showChecklist && progress < 100 && (
@@ -340,12 +409,18 @@ export default function DashboardPage() {
             </Button>
 
             <CardHeader className="pb-4 sm:pb-6">
-              <CardTitle className="text-lg sm:text-xl">Get started with trackings.ai</CardTitle>
-              <CardDescription className="text-sm sm:text-base">Complete these steps to start tracking AI search rankings</CardDescription>
+              <CardTitle className="text-lg sm:text-xl">
+                Get started with trackings.ai
+              </CardTitle>
+              <CardDescription className="text-sm sm:text-base">
+                Complete these steps to start tracking AI search rankings
+              </CardDescription>
 
               <div className="mt-2">
                 <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span>{completedSteps} of {onboardingSteps.length} completed</span>
+                  <span>
+                    {completedSteps} of {onboardingSteps.length} completed
+                  </span>
                   <span className="font-medium">{progress}%</span>
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden mt-1">
@@ -374,10 +449,14 @@ export default function DashboardPage() {
 
                     <div className="flex-1">
                       <Link href={step.link} className="group">
-                        <p className={`text-sm sm:text-base font-medium ${step.completed ? 'text-muted-foreground line-through' : 'text-foreground group-hover:text-primary'}`}>
+                        <p
+                          className={`text-sm sm:text-base font-medium ${step.completed ? "text-muted-foreground line-through" : "text-foreground group-hover:text-primary"}`}
+                        >
                           {step.title}
                         </p>
-                        <p className={`text-xs sm:text-sm ${step.completed ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}>
+                        <p
+                          className={`text-xs sm:text-sm ${step.completed ? "text-muted-foreground/60" : "text-muted-foreground"}`}
+                        >
                           {step.description}
                         </p>
                       </Link>
@@ -396,7 +475,9 @@ export default function DashboardPage() {
 
             {progress === 100 && (
               <CardFooter className="bg-muted/30 border-t border-border flex justify-between">
-                <span className="text-sm text-foreground font-medium">All steps completed!</span>
+                <span className="text-sm text-foreground font-medium">
+                  All steps completed!
+                </span>
                 <Button
                   onClick={() => setShowChecklist(false)}
                   variant="ghost"
@@ -414,74 +495,54 @@ export default function DashboardPage() {
       {/* Main Action Cards - Only show when onboarding is complete */}
       {progress === 100 && (
         <div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          <div className="flex flex-row justify-center items-center gap-5 max-w-4xl mx-auto">
             {/* Create New Project */}
-            <Link
-              href="/dashboard/projects/new"
-              className="block h-full"
-            >
-              <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
-                <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center h-full">
-                  <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-primary/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-primary/30 transition-colors">
-                    <Zap className="h-5 w-5 sm:h-7 sm:w-7 text-primary" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-foreground">Create New Project</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
-                    Set up a new client project and start tracking their AI search visibility across all major platforms.
-                  </p>
-                  <Button variant="default" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
-                    Create Project
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    2-3 minutes setup
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
-
-            {/* Track Rankings */}
-            <Link
-              href="/dashboard/projects"
-              className="block h-full"
-            >
-              <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]">
-                <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center h-full">
-                  <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-full bg-accent/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-accent/30 transition-colors">
-                    <BarChart3 className="h-5 w-5 sm:h-7 sm:w-7 text-primary" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3 text-foreground">Track AI Rankings</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
-                    Monitor your existing projects and rankings across ChatGPT, Perplexity, Claude, and Gemini search results.
-                  </p>
-                  <Button variant="secondary" className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 sm:h-10 shadow-md">
-                    Track Rankings
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    {projects?.length || 0} active projects
-                  </p>
-                </CardContent>
-              </Card>
+            <Link href="/dashboard/projects/new" className="block">
+              <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02] rounded-lg border border-border/50 p-4 flex flex-col items-center text-center">
+                <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-primary/30 transition-colors">
+                  <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                </div>
+                <h3 className="text-base sm:text-lg font-semibold mb-2 sm:mb-3 text-foreground">
+                  Create New Project
+                </h3>
+                <p className="text-sm sm:text-base text-muted-foreground mb-4 flex-grow leading-relaxed">
+                  Set up a new client project and start tracking their AI search
+                  visibility across all major platforms.
+                </p>
+                <Button
+                  variant="default"
+                  className="w-full inline-flex items-center justify-center gap-2 text-sm sm:text-base h-9 shadow-md"
+                >
+                  Create Project
+                  <ArrowUpRight className="h-4 w-4" />
+                </Button>
+                <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  2-3 minutes setup
+                </p>
+              </div>
             </Link>
 
             {/* Top Data Sources */}
-            <Card className="card-3d border-0 h-full bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative">
-              {/* Header with touch/swipe support */}
-              <div 
+            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
+              <div
                 className="flex items-center justify-center relative"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
               >
+                {/* Header with touch/swipe support */}
                 <div className="text-center w-full flex flex-col justify-center items-center bg-transparent">
-                  <div style={{backgroundImage:`url('${getEngineIcon(engines[currentEngineIndex])}')`}} className="bg-contain bg-no-repeat bg-center h-14 w-2/4 my-2 dark:invert flex items-center justify-center transition-all duration-500">
-                  
-                  </div>
-                  <CardTitle className="py-0 text-lg sm:text-xl font-semibold text-foreground">Top Data Sources</CardTitle>
-                  <CardDescription className="text-xs sm:text-sm text-muted-foreground flex items-center justify-center gap-3">
+                  <div
+                    style={{
+                      backgroundImage: `url('${getEngineIcon(engines[currentEngineIndex])}')`,
+                    }}
+                    className="bg-contain bg-no-repeat bg-center h-10 w-1/3 my-2 dark:invert flex items-center justify-center transition-all duration-500"
+                  ></div>
+                  <h3 className="text-base sm:text-lg font-semibold text-foreground">
+                    Top Data Sources
+                  </h3>
+                  <p className="text-sm text-muted-foreground flex items-center justify-center gap-3">
                     {/* Left Navigation Arrow */}
                     {citedSourcesByEngine && (
                       <Button
@@ -493,9 +554,11 @@ export default function DashboardPage() {
                         <ChevronLeft className="h-3 w-3" />
                       </Button>
                     )}
-                    
+
                     <span>
-                      {citedSourcesByEngine && getEngineDisplayName(engines[currentEngineIndex])} citations (global)
+                      {citedSourcesByEngine &&
+                        getEngineDisplayName(engines[currentEngineIndex])}{" "}
+                      citations (global)
                     </span>
 
                     {/* Right Navigation Arrow */}
@@ -509,12 +572,12 @@ export default function DashboardPage() {
                         <ChevronRight className="h-3 w-3" />
                       </Button>
                     )}
-                  </CardDescription>
+                  </p>
                 </div>
               </div>
 
-              <CardContent 
-                className="flex flex-col h-full"
+              <div
+                className="flex flex-col mt-5"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -522,7 +585,7 @@ export default function DashboardPage() {
                 {citedSourcesByEngine === null ? (
                   // Loading state
                   <>
-                    <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36">
+                    <div className="overflow-y-auto h-full">
                       {Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className="space-y-1">
                           <div className="flex items-center justify-between">
@@ -537,32 +600,48 @@ export default function DashboardPage() {
                       ))}
                     </div>
 
-                    <div className="mt-2 pt-2 border-t border-border space-y-1.5">
+                    <div className="mt-1 pt-1 border-t border-border space-y-1">
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <Skeleton className="h-3 w-24" />
                         <Skeleton className="h-3 w-16" />
                       </div>
-                      <Button disabled variant="secondary" size="sm" className="w-full text-xs mt-2">
+                      <Button
+                        disabled
+                        variant="secondary"
+                        size="sm"
+                        className="w-full text-xs mt-2"
+                      >
                         <Download className="h-3 w-3 mr-1" />
                         Preparing data...
                       </Button>
                     </div>
                   </>
-                ) : citedSourcesByEngine && citedSourcesByEngine[engines[currentEngineIndex]]?.length > 0 ? (
+                ) : citedSourcesByEngine &&
+                  citedSourcesByEngine[engines[currentEngineIndex]]?.length >
+                    0 ? (
                   <>
-                    <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36 scrollbar-hide">
+                    <div className="flex-1 space-y-1 overflow-y-auto max-h-36 scrollbar-hide">
                       {(() => {
-                        const currentEngineData = citedSourcesByEngine[engines[currentEngineIndex]];
-                        const maxCount = Math.max(...currentEngineData.map(d => d.count));
+                        const currentEngineData =
+                          citedSourcesByEngine[engines[currentEngineIndex]];
+                        const maxCount = Math.max(
+                          ...currentEngineData.map((d) => d.count),
+                        );
 
                         return currentEngineData.map((source, index) => {
-                          const percentage = maxCount > 0 ? (source.count / maxCount) * 100 : 0;
+                          const percentage =
+                            maxCount > 0 ? (source.count / maxCount) * 100 : 0;
 
                           return (
                             <div key={source.domain} className="space-y-0.5">
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                                  <ExternalLink onClick={()=>{window.open("https://"+source.domain)}} className="h-3 w-3 text-muted-foreground shrink-0 cursor-pointer" />
+                                  <ExternalLink
+                                    onClick={() => {
+                                      window.open("https://" + source.domain);
+                                    }}
+                                    className="h-3 w-3 text-muted-foreground shrink-0 cursor-pointer"
+                                  />
                                   <span className="text-sm font-medium text-foreground truncate">
                                     {source.domain}
                                   </span>
@@ -583,14 +662,21 @@ export default function DashboardPage() {
                       })()}
                     </div>
 
-                    <div className="mt-2 pt-2 border-t border-border space-y-1.5">
+                    <div className="mt-1 pt-1 border-t border-border space-y-1">
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Database className="h-3 w-3" />
-                          {citedSourcesByEngine[engines[currentEngineIndex]].length} domains
+                          {
+                            citedSourcesByEngine[engines[currentEngineIndex]]
+                              .length
+                          }{" "}
+                          domains
                         </span>
                         <span>
-                          {citedSourcesByEngine[engines[currentEngineIndex]].reduce((sum, s) => sum + s.count, 0)} citations
+                          {citedSourcesByEngine[
+                            engines[currentEngineIndex]
+                          ].reduce((sum, s) => sum + s.count, 0)}{" "}
+                          citations
                         </span>
                       </div>
 
@@ -606,16 +692,18 @@ export default function DashboardPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="flex flex-col items-center justify-center flex-1 text-center py-6">
-                    <BarChart3 className="h-12 w-12 text-muted-foreground/50 mb-3" />
-                    <p className="text-sm text-muted-foreground mb-1">No sources tracked yet</p>
+                  <div className="flex flex-col items-center justify-center flex-1 text-center py-3">
+                    <BarChart3 className="h-8 w-8 text-muted-foreground/50 mb-2" />
+                    <p className="text-sm text-muted-foreground mb-1">
+                      No sources tracked yet
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       Run keyword scans to see data sources
                     </p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -630,7 +718,8 @@ export default function DashboardPage() {
                   Need help getting started?
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  We're here to help! Get support or watch our intro video to learn how to track AI rankings.
+                  We're here to help! Get support or watch our intro video to
+                  learn how to track AI rankings.
                 </p>
               </div>
 
@@ -640,8 +729,8 @@ export default function DashboardPage() {
                   size="sm"
                   className="inline-flex items-center gap-1.5"
                   onClick={() => {
-                    if (typeof window !== 'undefined' && window.$crisp) {
-                      window.$crisp.push(['do', 'chat:open']);
+                    if (typeof window !== "undefined" && window.$crisp) {
+                      window.$crisp.push(["do", "chat:open"]);
                     }
                   }}
                 >

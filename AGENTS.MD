@@ -1,10 +1,9 @@
+### VERY VERY IMPORATANT:
+For all tasks unless user explicitly states the word "ultrathink", you must prioritize speed and not think too hard however if user mentions "ultrathink" that means that user is asking you to deeply trace and think about the problem so do that and gather and trace through entire data flow and context, In all other cases, just prioritize speed to the maximum so user can quickly experiment and don't think too hard.
+If the user doesn't type "ultrathink" treat their query as a simple problem and don't spend too much time on it.
+----------------------------------------
 
-## Try your best to work with existing schema but if changes needed tell user and ask for approval before making them
-The schema is the immutable foundation of the application. If you encounter limitations or need functionality that seems to require schema changes:
-1. First, check if the existing data structure can be used.
-2. Find creative workarounds using the current schema
-3. If absolutely no workaround exists, inform the user about the limitation and ask for approval before making changes.
-4. The schema is sacred - all functionality must be built around it, not the other way around
+
 
 
 ## 🧱 Code Structure & Modularity
