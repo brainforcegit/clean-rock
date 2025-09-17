@@ -91,6 +91,26 @@ async function notifyDiscordWebhook(webhookUrl: string, payload: { header: strin
   }
 }
 
+async function postDiscordBotMessage(channelId: string, content: string): Promise<{ id: string } | null> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) return null;
+  try {
+    const resp = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bot ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ content }),
+    });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    return { id: String(json?.id) };
+  } catch {
+    return null;
+  }
+}
+
 export const runPlaybookOnce = internalAction({
   args: { playbookId: v.id("redditAutomationsPlaybooks") },
   handler: async (ctx, { playbookId }) => {
@@ -139,15 +159,27 @@ export const runPlaybookOnce = internalAction({
           discordChannelId: undefined,
         });
 
-        const webhook = process.env.DISCORD_WEBHOOK_URL;
-        if (webhook) {
-          const header = `[${kind.toUpperCase()}] r/${sub} | ${hits.join(", ")}`;
-          const snippet = text.length <= 200 ? text : text.slice(0, 200) + "…";
-          await notifyDiscordWebhook(webhook, {
-            header,
-            snippet,
-            url: `https://www.reddit.com${permalink}`,
-          });
+        const header = `[${kind.toUpperCase()}] r/${sub} | ${hits.join(", ")}`;
+        const snippet = text.length <= 200 ? text : text.slice(0, 200) + "…";
+        const alertText = `**${header}**\n${snippet}\nhttps://www.reddit.com${permalink}`;
+
+        // Prefer bot posting (reply tracking), fallback to webhook
+        const targetChannel = (playbook as any).discordChannelId || process.env.DISCORD_CHANNEL_ID_DEFAULT;
+        if (targetChannel) {
+          const sent = await postDiscordBotMessage(String(targetChannel), alertText);
+          if (sent?.id) {
+            // Save mapping for reply tracking using a mutation (actions can't write DB)
+            await ctx.runMutation(api.redditAutomations.updateMatchDiscordMapping, {
+              matchId: id as Id<"redditAutomationsMatches">,
+              discordMessageId: String(sent.id),
+              discordChannelId: String(targetChannel),
+            });
+          }
+        } else {
+          const webhook = process.env.DISCORD_WEBHOOK_URL;
+          if (webhook) {
+            await notifyDiscordWebhook(webhook, { header, snippet, url: `https://www.reddit.com${permalink}` });
+          }
         }
       };
 

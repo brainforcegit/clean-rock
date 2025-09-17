@@ -326,6 +326,23 @@ export const recordMatch = mutation({
   },
 });
 
+export const updateMatchDiscordMapping = mutation({
+  args: {
+    matchId: v.id("redditAutomationsMatches"),
+    discordMessageId: v.string(),
+    discordChannelId: v.string(),
+  },
+  handler: async (ctx, { matchId, discordMessageId, discordChannelId }) => {
+    const match = await ctx.db.get(matchId);
+    if (!match) throw new Error("Match not found");
+    await ctx.db.patch(matchId, {
+      discordMessageId,
+      discordChannelId,
+    });
+    return { success: true };
+  },
+});
+
 export const recordReply = mutation({
   args: {
     matchId: v.id("redditAutomationsMatches"),
