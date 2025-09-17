@@ -711,7 +711,7 @@ export default function DashboardPage() {
       {/* Need help getting started section */}
       <div className="max-w-5xl mx-auto">
         <Card className="border border-border bg-gradient-to-r from-muted/30 to-background">
-          <CardContent className="p-3 sm:p-4">
+          <CardContent className="py-0">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-center sm:text-left">
                 <h3 className="text-sm font-semibold text-foreground">
