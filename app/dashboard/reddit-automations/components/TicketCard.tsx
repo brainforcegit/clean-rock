@@ -1,19 +1,7 @@
 "use client";
 
 import React from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { Doc, Id } from "../../../../convex/_generated/dataModel";
-import {
-  MessageCircle,
-  ExternalLink,
-  Clock,
-  CheckCircle,
-  User,
-  Hash,
-  Calendar
-} from "lucide-react";
 
 interface Props {
   match: Doc<"redditAutomationsMatches">;
@@ -22,160 +10,81 @@ interface Props {
   onSelect?: (m: Doc<"redditAutomationsMatches">) => void;
 }
 
-export default function TicketCard({ match, userId, isSelected, onSelect }: Props) {
-  const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+const formatDateTime = (value?: number) => {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return "—";
+  }
+};
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "text-orange-600 bg-orange-50 border-orange-200";
-      case "responded":
-        return "text-blue-600 bg-blue-50 border-blue-200";
-      case "completed":
-        return "text-green-600 bg-green-50 border-green-200";
-      default:
-        return "text-muted-foreground bg-muted/50 border-border";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "pending":
-        return <Clock className="h-4 w-4" />;
-      case "responded":
-        return <MessageCircle className="h-4 w-4" />;
-      case "completed":
-        return <CheckCircle className="h-4 w-4" />;
-      default:
-        return <MessageCircle className="h-4 w-4" />;
-    }
-  };
-
-  const isPost = match.kind === "post";
-  const content = match.body || match.title || "";
-  const preview = content.slice(0, 150) + (content.length > 150 ? "..." : "");
+export default function TicketCard({ match, isSelected, onSelect }: Props) {
+  const createdAt = match.createdUtc ? new Date(match.createdUtc * 1000) : new Date(match.firstSeenAt);
+  const createdDisplay = formatDateTime(createdAt.getTime());
+  const replies = match.replyCount ?? 0;
+  const score = typeof match.score === "number" ? match.score : "—";
+  const lastReply = match.lastReplyAt ? formatDateTime(match.lastReplyAt) : "—";
+  const previewSource = `${match.title ? `${match.title}\n\n` : ""}${match.body || ""}`.trim();
+  const preview = previewSource ? previewSource.slice(0, 220) + (previewSource.length > 220 ? "…" : "") : "No content";
 
   return (
     <div
-      className={`px-3 py-3 transition-colors duration-150 cursor-pointer ${isSelected ? "bg-primary/10" : "hover:bg-muted/40"}`}
-      onClick={() => onSelect && onSelect(match)}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect?.(match)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.(match);
+        }
+      }}
+      className={`rounded-xl border px-4 py-3 transition shadow-sm hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isSelected ? "border-primary/60 bg-primary/5" : "border-border/70 bg-background"}`}
     >
-      <div className="space-y-3">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <Badge
-                variant="outline"
-                className={cn("text-xs gap-1", getStatusColor(match.status))}
-              >
-                {getStatusIcon(match.status)}
-                {match.status.charAt(0).toUpperCase() + match.status.slice(1)}
-              </Badge>
-              <Badge variant="secondary" className="text-xs gap-1">
-                {isPost ? <Hash className="h-3 w-3" /> : <MessageCircle className="h-3 w-3" />}
-                {isPost ? "Post" : "Comment"}
-              </Badge>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-              <Calendar className="h-3 w-3" />
-              <span>{formatDate(match.firstSeenAt)}</span>
-              <span className="h-1 w-1 rounded-full bg-muted-foreground" aria-hidden />
-              <Hash className="h-3 w-3" />
-              <span>{match.redditId}</span>
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs gap-1"
-            onClick={() => window.open(`https://reddit.com${match.permalink}`, '_blank')}
-          >
-            <ExternalLink className="h-3 w-3" />
-            View
-          </Button>
-        </div>
-
-        {/* Content */}
-        <div className="space-y-2">
-          <h4 className="font-medium text-sm leading-tight line-clamp-2">
-            {match.title || (isPost ? "Post" : "Comment")}
-          </h4>
-
-          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-            {preview}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground/70">{match.status}</p>
+          <h3 className="mt-1 text-sm font-semibold text-foreground line-clamp-1">
+            {match.title || (match.kind === "post" ? "Reddit post" : "Comment thread")}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {createdDisplay} • r/{match.subreddit}
           </p>
         </div>
+        <a
+          href={`https://www.reddit.com${match.permalink}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs font-medium text-primary hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          Open
+        </a>
+      </div>
 
-        {/* Match Info */}
-        <div className="flex items-center justify-between pt-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-medium">
-              N/A
-            </span>
-            <span className="h-1 w-1 rounded-full bg-muted-foreground" aria-hidden />
-            <span>r/{match.subreddit}</span>
-          </div>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground line-clamp-3 whitespace-pre-line">
+        {preview}
+      </p>
 
-          <div className="flex items-center gap-1 text-xs text-primary">
-            <MessageCircle className="h-3 w-3" />
-            <span>N/A</span>
-          </div>
+      {match.matchedKeywords?.length ? (
+        <div className="mt-3 text-[11px] text-muted-foreground/80">
+          Matched keywords: <span className="text-foreground/90">{match.matchedKeywords.join(", ")}</span>
         </div>
+      ) : null}
 
-        {/* Action Buttons */}
-        {match.status === "pending" && (
-          <div className="flex gap-2 pt-2">
-            <Button
-              variant="default"
-              size="sm"
-              className="flex-1 text-xs h-8"
-              // TODO: Implement respond action
-              onClick={() => {
-                // Will connect to Discord/respond functionality
-              }}
-            >
-              Respond
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs h-8"
-              // TODO: Implement dismiss action
-              onClick={() => {
-                // Will implement dismiss functionality
-              }}
-            >
-              Dismiss
-            </Button>
-          </div>
-        )}
-
-        {match.status === "responded" && (
-          <div className="pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-xs h-8 gap-1"
-              // TODO: Implement mark complete action
-              onClick={() => {
-                // Will implement mark complete functionality
-              }}
-            >
-              <CheckCircle className="h-3 w-3" />
-              Mark Complete
-            </Button>
-          </div>
-        )}
+      <div className="mt-4 grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
+        <div>
+          <p className="font-medium text-foreground">{score}</p>
+          <p className="text-[11px] uppercase tracking-wide mt-1">Score</p>
+        </div>
+        <div>
+          <p className="font-medium text-foreground">{replies}</p>
+          <p className="text-[11px] uppercase tracking-wide mt-1">Replies captured</p>
+        </div>
+        <div>
+          <p className="font-medium text-foreground">{lastReply}</p>
+          <p className="text-[11px] uppercase tracking-wide mt-1">Last reply</p>
+        </div>
       </div>
     </div>
   );

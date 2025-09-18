@@ -1,19 +1,7 @@
 "use client";
 
 import React from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import type { Doc, Id } from "../../../../convex/_generated/dataModel";
-import {
-  RefreshCw,
-  MessageCircle,
-  Clock,
-  CheckCircle,
-  MoreVertical,
-  Pause,
-  Play
-} from "lucide-react";
+import type { Doc } from "../../../../convex/_generated/dataModel";
 
 interface PlaybookStats {
   pending: number;
@@ -25,144 +13,73 @@ interface PlaybookStats {
 interface Props {
   automation: Doc<"redditAutomationsPlaybooks">;
   stats: PlaybookStats;
-  isSelected: boolean;
   onSelect: () => void;
-  onSync?: (id: Id<"redditAutomationsPlaybooks">) => Promise<void> | void;
 }
 
-export default function AutomationCard({ automation, stats, isSelected, onSelect, onSync }: Props) {
-  const isActive = automation.status === "active";
-  const [syncing, setSyncing] = React.useState(false);
+const formatDate = (value?: number) => {
+  if (!value) return "Never";
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return "";
+  }
+};
+
+export default function AutomationCard({ automation, stats, onSelect }: Props) {
+  const statusCopy = automation.status === "active" ? "Active" : automation.status === "paused" ? "Paused" : "Archived";
+  const keywordPreview = automation.keywords.slice(0, 3).join(", ");
+  const moreKeywords = automation.keywords.length > 3 ? ` +${automation.keywords.length - 3}` : "";
+  const subredditPreview = automation.includeSubreddits.slice(0, 3).map((s) => `r/${s}`).join(", ");
+  const moreSubs = automation.includeSubreddits.length > 3 ? ` +${automation.includeSubreddits.length - 3}` : "";
 
   return (
     <div
-      className={cn(
-        "cursor-pointer transition-colors duration-150 rounded-md px-3 py-3",
-        isSelected ? "bg-primary/10" : "hover:bg-muted/40"
-      )}
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className="rounded-xl border border-border/70 bg-background/80 px-4 py-3 shadow-sm transition hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <div className="space-y-3">
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm truncate pr-2">
-              {automation.name}
-            </h3>
-            <div className="flex items-center gap-2 mt-1">
-              {isActive ? (
-                <Badge variant="default" className="text-xs gap-1">
-                  <RefreshCw className="h-3 w-3 animate-spin" />
-                  Active
-                </Badge>
-              ) : (
-                <Badge variant="secondary" className="text-xs">
-                  Paused
-                </Badge>
-              )}
-              {automation.allowNsfw && (
-                <Badge variant="outline" className="text-xs">
-                  NSFW
-                </Badge>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="h-7"
-              onClick={async (e) => {
-                e.stopPropagation();
-                if (!onSync || syncing) return;
-                try {
-                  setSyncing(true);
-                  await onSync(automation._id as Id<"redditAutomationsPlaybooks">);
-                } finally {
-                  setSyncing(false);
-                }
-              }}
-            >
-              <RefreshCw className={cn("h-3 w-3 mr-1", syncing && "animate-spin")} />
-              Sync now
-            </Button>
-          </div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground truncate">{automation.name}</p>
+          <p className="text-xs text-muted-foreground mt-1 truncate">{statusCopy}</p>
         </div>
-
-        {/* Description */}
-        {automation.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            {automation.description}
-          </p>
-        )}
-
-        {/* Targets */}
-        <div className="space-y-2">
-          <div>
-            <p className="text-xs text-muted-foreground mb-1">Subreddits</p>
-            <div className="flex flex-wrap gap-1">
-              {automation.includeSubreddits.slice(0, 3).map((sub, i) => (
-                <Badge key={i} variant="outline" className="text-xs">
-                  r/{sub}
-                </Badge>
-              ))}
-              {automation.includeSubreddits.length > 3 && (
-                <Badge variant="outline" className="text-xs text-muted-foreground">
-                  +{automation.includeSubreddits.length - 3}
-                </Badge>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted-foreground mb-1">Keywords</p>
-            <div className="flex flex-wrap gap-1">
-              {automation.keywords.slice(0, 3).map((keyword, i) => (
-                <Badge key={i} variant="outline" className="text-xs">
-                  {keyword}
-                </Badge>
-              ))}
-              {automation.keywords.length > 3 && (
-                <Badge variant="outline" className="text-xs text-muted-foreground">
-                  +{automation.keywords.length - 3}
-                </Badge>
-              )}
-            </div>
-          </div>
+        <div className="text-right text-xs text-muted-foreground">
+          <p>Updated {formatDate(automation.updatedAt)}</p>
+          <p className="mt-1">Created {formatDate(automation.createdAt)}</p>
         </div>
+      </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 pt-2">
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-orange-600">
-              <Clock className="h-3 w-3" />
-              <span className="text-xs font-medium">{stats.pending}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">Pending</p>
-          </div>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-blue-600">
-              <MessageCircle className="h-3 w-3" />
-              <span className="text-xs font-medium">{stats.responded}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">Responded</p>
-          </div>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-green-600">
-              <CheckCircle className="h-3 w-3" />
-              <span className="text-xs font-medium">{stats.completed}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">Completed</p>
-          </div>
+      {automation.description && (
+        <p className="mt-3 text-sm text-muted-foreground line-clamp-2 whitespace-pre-line">
+          {automation.description}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{stats.pending}</span>
+        <span>pending</span>
+        <span className="font-medium text-foreground">{stats.responded}</span>
+        <span>responded</span>
+        <span className="font-medium text-foreground">{stats.completed}</span>
+        <span>completed</span>
+      </div>
+
+      <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+        <div>
+          <p className="uppercase tracking-wide text-[10px] mb-1 text-muted-foreground/80">Keywords</p>
+          <p className="text-foreground/90 truncate">{keywordPreview}{moreKeywords}</p>
         </div>
-
-        {/* Live indicator */}
-        {isActive && stats.total > 0 && (
-          <div className="flex items-center justify-center gap-1 text-xs text-green-600">
-            <RefreshCw className="h-3 w-3 animate-spin" />
-            <span>Monitoring {stats.pending} conversations</span>
-          </div>
-        )}
+        <div>
+          <p className="uppercase tracking-wide text-[10px] mb-1 text-muted-foreground/80">Subreddits</p>
+          <p className="text-foreground/90 truncate">{subredditPreview}{moreSubs}</p>
+        </div>
       </div>
     </div>
   );

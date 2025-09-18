@@ -21,11 +21,15 @@ User Flow (VA‑oriented)
 4) Completion: If the VA posts the trigger word (e.g., DONE), the Match is marked completed in real time.
 5) Review: Users filter by Pending/Responded/Completed and export insights later (future work).
 
-UI Structure (app/dashboard/reddit-automations)
-- Playbook List (left column): All Playbooks with open/completed counts; create new.
-- Match Workspace (right): Tabs for Pending, Responded, Completed, All; actions to open Reddit, view replies, mark completed.
-- Create Playbook Dialog: Clear instructions for subreddits/keywords/trigger and NSFW toggle.
-- Reply Dialog: Lists Discord replies linked to the selected Match and highlights completion.
+UI Structure
+- Landing (app/dashboard/reddit-automations)
+  - Hero input asking for comma-separated keywords. Primary CTA “Start automation”.
+  - Modal collects company, website, elevator pitch, and target subreddits before creating an automation.
+  - Active automation list rendered as simple rows (no shadcn cards), each showing status, keyword/subreddit preview, and open/respond/completed counts.
+- Detail View (app/dashboard/reddit-automations/[id])
+  - Header summarises automation status, keywords/subreddits, and aggregate stats with a prominent “Sync now” button.
+  - Conversation list (tabs: Pending, Responded, Completed) with redesigned tickets showing Reddit score, reply count, and last reply timestamp.
+  - Match details panel surfaces full Reddit metadata (score, ratio, comments, author), Discord signal timestamps, matched keywords, and reply timeline.
 
 Input Format (Create Playbook)
 - Include subreddits: Comma‑separated slugs without r/ (e.g., ChatGPT, MachineLearning). Case‑insensitive.
@@ -69,9 +73,9 @@ Matching Rules
 - Exclusions: excludeSubreddits are checked per item; NSFW filtering is best‑effort based on metadata availability.
 
 Rate Limits & Cadence
-- Reddit polling every 10 minutes over several subreddits with limit=25 is conservative (use 1 minute while testing).
-- Discord replies poll every 10 minutes in production (1 minute while testing).
-- If we scale, consider per‑playbook pacing or round‑robin windows and store nextPollAt per Playbook.
+- Reddit polling every 10 minutes (1 minute during local testing) over several subreddits with limit=25.
+- Discord replies poll every 10 minutes in production (1 minute while testing) capturing inline + thread replies.
+- Consider per-playbook pacing or nextPollAt if scale requires.
 
 Security
 - Secrets live in Convex env; never in UI.
