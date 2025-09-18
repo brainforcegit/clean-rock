@@ -1,147 +1,173 @@
 # Reddit Automations — Feature Documentation
 
-This feature (internally referred to as **reddit automations**) lets a user specify keywords and subreddits they care about, automatically monitors Reddit for matching conversations, pushes alerts to Discord, and tracks follow-up replies until completion.
+This feature (internally referred to as **reddit automations**) is being rebuilt around SERP-driven Reddit discovery. Starting from a client domain, we derive high-intent keywords, identify Reddit threads that rank in Google, hydrate their context, and prime the UI for AI-assisted outreach. Legacy Discord alerting/polling is paused while this flow ships.
 
 ---
 
 ## 1. Product Summary
-- **Goal**: Surface Reddit conversations worth engaging, route them to a VA, and confirm completion once the VA reports back.
-- **Audience**: Agency operators and VAs who need a prioritized, auditable queue.
+- **Goal**: Turn a customer domain into a prioritized list of Reddit threads worth engaging, complete with brand context and comment excerpts.
+- **Audience**: Agency strategists and operators who need actionable Reddit opportunities for their clients.
 - **Primary Experience**:
-  1. User enters keywords on the lander and confirms details in a modal.
-  2. System creates a playbook (watchlist) and begins polling Reddit.
-  3. Matches are sent to Discord (bot) and stored in Convex with rich metadata.
-  4. Conversations are reviewed in a two-pane dashboard; replies are harvested from Discord threads.
+  1. User lands on the Reddit Automations page and submits a domain + business details.
+  2. System snapshots the homepage for metadata and runs the DataForSEO → OpenRouter pipeline.
+  3. High-intent keywords and SERP-ranked Reddit threads populate the two-pane dashboard.
+  4. strategists review each thread, use the captured business summary for AI copy, and track outreach status.
 
 ---
 
 ## 2. UX Architecture
 
 ### 2.1 Landing (app/dashboard/reddit-automations/page.tsx)
-- Hero masthead with keyline input (`Input`) and single CTA (`Start automation`).
+- Hero masthead with single CTA (`Start discovery`).
 - Modal collects:
-  - Company name (labelled text input)
-  - Website
-  - Open-text "About" paragraph
-  - Target subreddits (comma separated)
-- Active automations list renders as lightweight div rows (`AutomationCard`). Each row shows:
-  - Status copy (Active / Paused / Archived)
-  - Created/updated timestamps
-  - Pending/responded/completed counts
-  - Keyword + subreddit preview (first three + overflow badge)
-- No shadcn cards or button-like badges; layout relies on borders/spacing.
+  - Company name
+  - Domain (required)
+  - Business description (feeds OpenRouter prompt)
+  - Optional target subreddits / notes
+- Active automations listed as div rows (`AutomationCard`) with:
+  - Status chip (Active / Paused / Archived)
+  - Last discovery run timestamp
+  - Count of high-intent keywords retained
+  - Count of Reddit threads hydrated from SERP
+- Layout stays cardless (divs + tokens) to avoid shadcn border stacking.
 
 ### 2.2 Detail Page (app/dashboard/reddit-automations/[id]/page.tsx)
-- Header:
-  - Back link to landing
-  - Title + keywords/subreddits summary
-  - Status chip + `Sync now` CTA (triggers pipeline action)
-  - Stat strip: pending/responded/completed/total
-- Conversation pane:
-  - Tabs: Pending / Responded / Completed
-  - `TicketCard` redesign emphasises status, last reply, Reddit score, matched keywords, open link.
-- Match details pane (`MatchDetails`):
-  - Reddit metadata (score, ratio, comments, author) & Discord event timeline (alert sent, first reply, last reply, reply count).
-  - Full content rendered with whitespace preserved.
-  - Reply history list with timestamp + completion indicator.
+- Header block with back link, domain summary, status chip, and `Run discovery` CTA.
+- Stat strip: Ranked seeds fetched / Ads suggestions merged / High-intent kept / Reddit threads hydrated.
+- Left pane: keyword tabs (High-Intent, Ranked Seeds, Suggestions) filter the SERP result list.
+- Right pane: thread viewer presenting Reddit metadata, top 10 comments + direct replies, and a business summary card for prompt crafting.
+- Secondary drawer shows raw homepage snapshot (title, meta description, hero image URL, cleaned text excerpt).
 
 ---
 
 ## 3. Data Model (Convex)
 
 ### 3.1 Tables
-- **redditAutomationsPlaybooks**
-  - `userId`, `name`, `description`, `includeSubreddits`, `excludeSubreddits`, `keywords`, `allowNsfw`, `status`, `completionTrigger`, `discordChannelId?`, `discordWebhookUrl?`, timestamps.
-- **redditAutomationsMatches** (rich metadata)
-  - Core: `userId`, `playbookId`, `redditId`, `subreddit`, `kind`, `title?`, `body?`, `permalink`, `matchedKeywords`, `status`, `firstSeenAt`, `lastUpdatedAt`.
-  - Discord: `discordMessageId?`, `discordChannelId?`, `discordThreadId?`, `discordNotifiedAt?`, `replyCount?`, `firstReplyAt?`, `lastReplyAt?`.
-  - Reddit extras: `redditAuthor?`, `redditAuthorId?`, `subredditId?`, `createdUtc?`, `score?`, `upvoteRatio?`, `numComments?`, `url?`, `flairText?`, `over18?`, `isSelf?`, `linkId?`, `parentId?`, `commentDepth?`, `media?` (stringified JSON), `redditRaw?` (full JSON snapshot).
-- **redditAutomationsReplies**
-  - `userId`, `playbookId`, `matchId`, `discordMessageId`, `channelId?`, `threadId?`, `discordAuthorId?`, `discordAuthorName?`, `content`, `completionDetected`, `createdAt`.
+- **redditAutomationsPlaybooks** (new fields bolded)
+  - `userId`, `domain`, `name`, `description`, `status`, `createdAt`, `updatedAt`
+  - `includeSubreddits?`, `notes?`
+  - **`businessSummary`** (cleaned text snapshot)
+  - **`businessMetadata`** (JSON: `{ title, description, image }`)
+  - **`rankedKeywords`** (array of seeds from DFS ranked keywords)
+  - **`adsKeywordSuggestions`** (array from Google Ads keywords-for-keywords)
+  - **`recommendedKeywords`** (final high-intent list shown in UI)
+- **redditAutomationsMatches**
+  - Core Reddit fields: `playbookId`, `redditId`, `title`, `body`, `permalink`, `subreddit`, `score`, `upvoteRatio`, `numComments`, `createdUtc`, `redditAuthor`, `redditRaw`
+  - SERP metadata: **`keyword`**, **`serpRank`**, **`serpSnippet`**, **`serpCheckUrl`**
+  - Comment payload: **`topComments`** (JSON array capped at 10 with shallow replies)
+  - Lifecycle: `status`, `firstSeenAt`, `lastUpdatedAt`
+- **redditAutomationsReplies** (legacy; keep for backward compatibility)
+  - `discordMessageId?`, `content`, `createdAt`, etc. — currently unused while Discord flow is paused.
 
 ### 3.2 Validators
-- Validators exported from `convex/schema.ts` under `redditAutomations*TableFields`. Import and reuse inside functions (create/update).
+- Export field validators from `convex/schema.ts` (e.g., `redditAutomationsPlaybooksTableFields`).
+- Reuse validators in mutations/actions to keep schema and runtime in sync.
 
 ---
 
-## 4. Backend Pipeline
+## 4. Keyword Discovery & SERP Pipeline
 
-### 4.1 Core Actions & Queries
-- `runPlaybookPipelineOnce` (internal action)
-  - Calls `runPlaybookOnce` (fetch Reddit, record matches) then `pollDiscordRepliesForPlaybook` (harvest replies).
-  - Used by cron and `Sync now` button.
-- `runPlaybookOncePublic` (public action)
-  - Security: ensures playbook belongs to requesting user, then invokes pipeline.
-- `runPlaybookOnce` (internal action)
-  - For each included subreddit, fetch `/new` posts and `/comments` via OAuth token.
-  - Matching rules: escape regex, word-boundary for single words, substring for phrases.
-  - `recordMatch` mutation returns `{ id, created }`; Discord alert sent only when `created === true`.
-- `pollDiscordReplies` / `pollDiscordRepliesForPlaybook`
-  - Reads inline replies referencing the alert and thread replies if the Reddit alert spawns a thread.
-  - Dedupes by `discordMessageId` before storing.
+### 4.1 Homepage Snapshot
+- Server action fetches domain HTML, strips scripts/styles, collapses whitespace.
+- Extract `title`, `meta[name="description"]`, and `og:image`.
+- Store cleaned text + metadata on the playbook (used in OpenRouter prompts).
 
-### 4.2 Cron Schedule (convex/crons.ts)
-- **Temporarily paused** while iterating on Reddit ↔ Discord integration (cron entries commented out).
-- Previous cadence: both pollers executed every 10 minutes (swap to `* * * * *` for local rapid testing).
+### 4.2 Ranked Seeds (DataForSEO Labs)
+- **Endpoint**: `POST https://api.dataforseo.com/v3/dataforseo_labs/google/ranked_keywords/live`
+- **Payload example**:
+  ```json
+  [{
+    "target": "localrank.so",
+    "location_code": 2840,
+    "language_code": "en",
+    "limit": 50
+  }]
+  ```
+- **Key fields**: `.items[].keyword_data.keyword`, `.items[].ranked_serp_element.serp_item.rank_absolute`, `.items[].keyword_data.keyword_info.search_volume`.
 
-### 4.3 Match Lifecycle
-1. **Create** – matched keywords saved, Discord alert posted, metadata captured.
-2. **Update** – re-run merges keywords + updates metadata if Reddit item reappears.
-3. **Reply** – `recordReply` inserts logs, increments reply counters, advances status (`pending` → `responded` → `completed`).
-4. **Completion** – triggered automatically when reply equals `completionTrigger` (case-insensitive) or manually via future UI.
+### 4.3 Google Ads Expansion (Keywords-for-Keywords)
+- **Endpoint**: `POST https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_keywords/live`
+- **Payload example**:
+  ```json
+  [{
+    "keywords": ["local rank tracker", "local rank checker"],
+    "location_code": 2840,
+    "language_id": 1000,
+    "limit": 20
+  }]
+  ```
+- **Key fields**: `.result[].keyword`, `.result[].search_volume`, `.result[].competition`, `.result[].low_top_of_page_bid`.
+- Rate limit: 12 requests/minute; keep batches under 20 seeds each.
+
+### 4.4 Aggregation + Filtering
+- Merge ranked seeds + Ads suggestions.
+- Deduplicate case-insensitive.
+- Apply lightweight heuristics (require "local"/"rank"/"seo" tokens) to drop irrelevant suggestions.
+- Sort by `search_volume` (fallback to ranked position or Ads CPC when missing) and keep ~40.
+
+### 4.5 High-Intent Rewrite (OpenRouter)
+- Model: `gpt-4o-mini` via `https://openrouter.ai/api/v1/chat/completions`.
+- Prompt includes business summary + JSON instructions; response must be an array `{ original, rewritten }`.
+- Trim to top 20 using the original volume weights to maintain priority.
+
+### 4.6 SERP Fetch → Reddit Hydration
+- **Endpoint**: `POST https://api.dataforseo.com/v3/serp/google/organic/live/advanced`
+  - Filter the `.result[0].items` list to `domain` containing `reddit.com`.
+- For each Reddit URL:
+  - Resolve with `/comments/{id}.json` (OAuth). Cap to 10 top-level comments and immediate replies.
+  - Skip `morechildren` unless within those top entries.
+- Persist matches with SERP + comment context in Convex.
+
+### 4.7 Legacy Discord Polling
+- Crons remain commented out; no Discord messages are sent until follow-on implementation.
 
 ---
 
 ## 5. Frontend Components
-- `page.tsx` (landing) — hero, modal, automation rows.
-- `[id]/page.tsx` — detail layout, includes stats, tabs, and new cards.
-- `components/AutomationCard.tsx`
-  - Stateless row; handles focus/keyboard accessibility.
-- `components/TicketCard.tsx`
-  - Highlights Reddit + Discord signals, open link, reply counts.
-- `components/MatchDetails.tsx`
-  - Renders metadata sections and reply history.
-- `logic/useRedditAutomations.ts`
-  - Hooks: `useRedditPlaybooks`, `useRedditMatches`, `useRedditReplies`, `useRunPlaybookNow`.
+- `page.tsx` — domain intake, modal, automation list.
+- `[id]/page.tsx` — keyword tabs + thread viewer.
+- `components/AutomationCard.tsx` — row with stats + status controls.
+- `components/TicketCard.tsx` — displays SERP rank, Reddit engagement metrics, and CTA to open thread.
+- `components/MatchDetails.tsx` — shows metadata, top comments, and business summary for prompts.
+- `logic/useRedditAutomations.ts` — hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
 
 ---
 
 ## 6. Environment Variables
-Configure via `npx convex env set ...` (dev deployment by default).
+Configure with `npx convex env set` (dev deployment by default).
 
 | Variable | Purpose |
 | --- | --- |
-| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | OAuth client credentials |
-| `REDDIT_USER_AGENT` | Unique UA string required by Reddit |
-| `DISCORD_BOT_TOKEN` | Bot auth token (required for rich flow) |
-| `DISCORD_CHANNEL_ID_DEFAULT` | Default channel for alerts when playbook lacks override |
-| `DISCORD_WEBHOOK_URL` | Optional fallback webhook |
-| `REDDIT_AUTOMATION_SECRET` | Optional shared secret for ingestion endpoint |
+| `DATAFORSEO_USERNAME` / `DATAFORSEO_PASSWORD` | Auth for DataForSEO Labs + Google Ads endpoints |
+| `OPENROUTER_API_KEY` | High-intent rewrite step |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | OAuth credentials for Reddit API |
+| `REDDIT_USER_AGENT` | Required user agent string |
+| `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID_DEFAULT` | Legacy integration (currently paused) |
 
-Secrets are **not** stored in UI; use Convex env management.
+Secrets are managed via Convex; do not surface them in the UI.
 
 ---
 
 ## 7. Testing & QA
-1. **Smoke**: create an automation with `ChatGPT` keywords and `ChatGPT` subreddit → wait for match.
-2. **Discord Reply**: respond “DONE” in Discord thread → status moves to `completed`, reply timeline updates.
-3. **Sync button**: click `Sync now` after posting on Reddit to confirm manual trigger.
-4. **Thread replies**: reply inside Discord thread; ensure capture + dedupe.
-5. **Metadata spot-check**: inspect Convex dashboard to verify `score`, `upvoteRatio`, `replyCount`, `discordNotifiedAt` stored.
+1. Run discovery for a known SEO domain (e.g., `localrank.so`).
+2. Confirm ranked keyword list matches DFS output (positions + URLs).
+3. Validate Google Ads expansion returns relevant modifiers (no off-topic trackers).
+4. Check OpenRouter response is valid JSON and produces “best/top/for” style rewrites.
+5. Inspect SERP payload to ensure Reddit results are captured; verify hydrated comments capped at 10 + replies.
+6. Confirm Convex records include `businessSummary`, `recommendedKeywords`, and `serpRank`.
+7. Manual regression: ensure legacy Discord actions remain no-ops while paused.
 
 ---
 
 ## 8. Future Enhancements
-- Per-playbook Discord destinations in the UI (currently optional fields only).
-- Bulk actions (pause/resume) and editing playbooks after creation.
-- Export/reporting: CSV of matches + outcomes.
-- Automated follow-up reminders if `pending` for N hours.
-- Surface response SLAs using `firstReplyAt` / `lastReplyAt` timestamps.
+- Reinstate Discord or in-app notifications once new flow stabilizes.
+- Layer realtime monitoring & historical tabs using the same keyword set.
+- Add AI-generated outreach drafts using business summary + comment context.
+- Provide CSV exports of high-intent keywords and Reddit matches.
 
 ---
 
 ## 9. Reference
-- Convex functions: `convex/redditAutomations.ts`, `convex/redditAutomationsPoller.ts`.
-- UI entry points: `app/dashboard/reddit-automations/page.tsx`, `app/dashboard/reddit-automations/[id]/page.tsx`.
-- Hooks: `app/logic/useRedditAutomations.ts`.
-- Styling tokens follow global design system (no custom hex overrides).
+- Convex backend: `convex/redditAutomations.ts`, `convex/redditAutomationsPoller.ts` (legacy), forthcoming discovery actions TBD.
+- Keyword plan blueprint: `app/dashboard/reddit-automations/RedditGapFinder.md`.
+- Design tokens live under `app/globals.css`; never hardcode colors.

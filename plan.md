@@ -1,16 +1,36 @@
-There is an issue in my app where i am seeing my own company name in the competitor analysis results.
+# Implementation Plan — Reddit Automations SERP Pipeline
 
-i think we can massively simplify the process of rank extracting and competitor analysis extraction,
+## Objective
+Rebuild the reddit automations feature around SERP-ranked discovery using DataForSEO, OpenRouter, and Reddit APIs. Starting input is a customer domain; output is a curated list of Reddit threads ready for AI-assisted outreach.
 
-" Normalize list to include you: if a position is found and your project name isn’t already in the list, your project name is injected into the rankings array at the detected position."
+## Milestones
+1. **Infra & Config**
+   - Verify required env vars in `.env.local` and `convex/.env.local` (`DATAFORSEO_*`, `OPENROUTER_API_KEY`, `REDDIT_*`).
+   - Scaffold Convex actions for HTTP fetch (homepage snapshot) and DFS/OpenRouter calls.
 
- ok this is completley unneceessary as there is no way where this will trigger,
+2. **Keyword Pipeline**
+   - Fetch ranked keywords via `dataforseo_labs/google/ranked_keywords/live`.
+   - Batch ranked seeds through `keywords_data/google_ads/keywords_for_keywords/live` (limit ≤20 per request).
+   - Merge + dedupe results, apply token heuristics, persist raw arrays on playbook.
 
- i think we can do this to simplify our process,
+3. **High-Intent Rewrite**
+   - Call OpenRouter (`gpt-4o-mini`) with business summary + keyword list; enforce JSON schema.
+   - Store final high-intent list (`recommendedKeywords`).
 
- Scan runs -> DataforSEOcall made for each keyword for each engine -> results extracted via regex into a cleaned list -> openrouter call to detect company position -> we store them into convex -> when we wanna calculate competitor anaylsis -> we make 4 lists for each keyword across each engine -> in each list we remove the index at which our company was found in that keyword in tahht engine (this will make suure that our company name is not included in competitors list) -> we then aggregate all those lists together while maintianing and calculating their rankings + we dedupe similar results based on regex meaning that if lets say chatGPT gives out a competitor as Ahrefs and Claude gives it as  Ahrefs.com SEO service etc they get merged and have a combined ranking in the competitor anaylsis resutls -> we then show this aggregated list in a ranked fashion highest average first in the competitor analysis drawer, 
+4. **SERP & Reddit Hydration**
+   - For each high-intent keyword, run DFS SERP Advanced and filter `reddit.com` domains.
+   - Resolve Reddit threads (`/comments/{id}.json`), cap to top 10 comments + one reply level.
+   - Persist matches with SERP rank, snippet, comment payloads.
 
- I think this will massively simplify our process and improve reliability making sure that our own project never gets mixed with competitors.
+5. **UI Wiring**
+   - Landing modal updates (domain + business info intake).
+   - Detail view: keyword tabs, stats, thread viewer, business summary card.
 
-Also we need to keep in mind this potential BUG:
- Also one thing to take into account is that lets say our project is at rank 3 so when we are calculating the aggregated  list of  competitors the entry at 4 should stay at number 4 even after we have removed our project from that list that  way we will make sure there is no confusion otherwise another compay would become ranked 3rd in that engine, i want you to make a plan and go ahead and implement this.
+6. **Docs & QA**
+   - Keep `RedditGapFinder.md` and route README up to date (current doc).
+   - Write test checklist covering DFS calls, OpenRouter output, SERP filtering, Convex persistence.
+
+## Open Questions
+- How aggressively should we filter Ads suggestions? (Current heuristic: require `local` OR `rank` OR `seo`).
+- Should SERP fetch parallelize or throttle to respect DFS credit usage? (To evaluate during implementation.)
+- Timeline for reintroducing Discord alerts once discovery flow stabilizes.
