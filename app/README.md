@@ -25,6 +25,13 @@ The main Next.js application directory containing all frontend components, pages
 - **Layout**: Sidebar navigation with responsive design
 - **Documentation**: See `dashboard/README.md` for detailed information
 
+#### 🤖 `dashboard/reddit-automations/` - Reddit Automations
+- **Purpose**: Create and manage reddit automations that monitor Reddit and route conversations to Discord.
+- **Lander**: Keyword prompt input + modal collects business context before creating a playbook.
+- **Detail View**: Two-pane layout with conversation tabs, match timeline, and Discord reply history.
+- **Logic hooks**: `useRedditAutomations` provides playbook/match/reply queries and the manual “Sync now” action.
+- **Documentation**: See `dashboard/reddit-automations/README.md` for full flow, data model, and backend integration.
+
 #### 🎨 `components/ui/` - Design System
 - **Purpose**: shadcn/ui component library for consistent UI
 - **Components**: 30+ pre-built components (buttons, forms, tables, etc.)

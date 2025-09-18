@@ -192,6 +192,17 @@ graph TD
 ```
 *Set-and-forget automation with bulletproof reliability*
 
+#### 🤖 **Reddit Automations**
+```
+✅ Lander that converts keyword prompts into reddit automations in seconds
+✅ Auto-created playbooks with keywords, target subreddits, and business context
+✅ Discord bot alerts enriched with Reddit metadata plus reply tracking
+✅ Rich match timeline (score, upvote ratio, reply counts, completion trigger)
+✅ Manual “Sync now” pipeline aligned with 10-minute crons
+✅ Thread + inline reply ingestion keeps VA work auditable
+```
+*Monitor key Reddit conversations, alert VAs instantly, and close the loop with completion telemetry*
+
 ---
 
 ### 🚀 **DataForSEO AI Engine Integration** *(Production Validated)*

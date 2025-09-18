@@ -35,6 +35,12 @@ dashboard/
 - **User Profile Section**: Shows user avatar, name, and plan type
 - **Settings & Help**: Quick access to account settings and support
 
+### 🤖 Reddit Automations (February 2025)
+- **Landing**: Keyword intake flow that spins up reddit automations from a modal-driven wizard.
+- **Detail Route**: `/dashboard/reddit-automations/[id]` renders a two-pane experience with conversation tabs and match details.
+- **Sync now**: Manual trigger wired to the same pipeline as the 10-minute cron.
+- **Documentation**: `dashboard/reddit-automations/README.md` covers schema, cron cadence, and Discord integration.
+
 ### 🎨 Design System
 - **Color Coding**: Semantic color system for rankings and status indicators
 - **Typography**: Light font weights throughout for modern, clean appearance
