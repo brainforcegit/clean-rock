@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { useRedditPlaybooks, useRedditMatches } from "@/logic/useRedditAutomations";
+import { useRedditPlaybooks, useRedditMatches, useRunPlaybookNow } from "@/logic/useRedditAutomations";
 import { Plus, RefreshCw, CheckCircle, Clock, MessageCircle, AlertCircle, Activity } from "lucide-react";
 import CreateAutomationDialog from "./components/CreateAutomationDialog";
 import AutomationCard from "./components/AutomationCard";
@@ -43,6 +43,12 @@ export default function RedditAutomationsPage() {
     }, { total: 0, active: 0, pending: 0, completed: 0 });
   }, [playbooks]);
 
+  const runPlaybookNow = useRunPlaybookNow();
+  const handleSyncNow = async (id: Id<"redditAutomationsPlaybooks">) => {
+    if (!userId) return;
+    await runPlaybookNow({ playbookId: id, userId });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -78,6 +84,7 @@ export default function RedditAutomationsPage() {
                       stats={stats}
                       isSelected={selectedAutomation === playbook._id}
                       onSelect={() => { setSelectedAutomation(playbook._id); setSelectedMatch(null); }}
+                      onSync={handleSyncNow}
                     />
                   ))
                 )}

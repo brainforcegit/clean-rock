@@ -125,13 +125,13 @@ export const generateDailyStatsAction = internalAction({
 // Reddit Automations: poll active playbooks frequently
 crons.cron(
   "redditAutomationsPoller",
-  "*/5 * * * *", // every 5 minutes
+  "*/10 * * * *", // every 10 minutes
   internal.redditAutomationsPoller.runAllActivePlaybooks,
 );
 
 // Discord replies poller (optional; only runs if bot token present)
 crons.cron(
   "discordAutomationsRepliesPoller",
-  "*/5 * * * *", // every 5 minutes
+  "*/10 * * * *", // every 10 minutes
   internal.redditAutomationsPoller.pollDiscordReplies,
 );

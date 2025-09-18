@@ -47,11 +47,11 @@ Data Model (Convex)
   - userId, playbookId, matchId, discordMessageId, discordAuthorId?, discordAuthorName?, content, completionDetected (bool), createdAt
 
 Backend Processes
-- Cron: redditPoller (every 1 minute)
+- Cron: redditPoller (every 10 minutes)
   - OAuth Client Credentials → fetch /r/{sub}/new (posts) + /r/{sub}/comments (comments), limit 25 each.
   - Apply include/exclude, NSFW check where possible, keyword match, dedupe by (playbookId, redditId).
   - Insert/patch redditMatches; optionally POST to Discord via DISCORD_WEBHOOK_URL.
-- Cron: discordRepliesPoller (every 5 minutes, optional)
+- Cron: discordRepliesPoller (every 10 minutes, optional)
   - If DISCORD_BOT_TOKEN set and a match has discordChannelId/discordMessageId, fetch recent messages and store replies that reference the alert.
   - If reply content equals completionTrigger, set match.status = completed.
 - HTTP Ingest (optional): POST /api/reddit/event
@@ -69,7 +69,8 @@ Matching Rules
 - Exclusions: excludeSubreddits are checked per item; NSFW filtering is best‑effort based on metadata availability.
 
 Rate Limits & Cadence
-- Reddit polling every 1 minute over several subreddits with limit=25 is conservative.
+- Reddit polling every 10 minutes over several subreddits with limit=25 is conservative (use 1 minute while testing).
+- Discord replies poll every 10 minutes in production (1 minute while testing).
 - If we scale, consider per‑playbook pacing or round‑robin windows and store nextPollAt per Playbook.
 
 Security
@@ -80,7 +81,7 @@ Files
 - Schema: convex/schema.ts (redditPlaybooks, redditMatches, redditReplies)
 - Functions: convex/redditEngagement.ts (CRUD + recordMatch/recordReply + listings)
 - Pollers: convex/redditPoller.ts (Reddit OAuth polling + optional Discord replies)
-- Crons: convex/crons.ts (1m redditPoller, 5m discordRepliesPoller)
+- Crons: convex/crons.ts (10m redditPoller, 10m discordRepliesPoller)
 - HTTP: convex/http.ts (/api/reddit/event)
 - Hooks: app/logic/useRedditEngagement.ts
 - UI: app/dashboard/reddit-automations/*

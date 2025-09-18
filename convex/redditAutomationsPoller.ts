@@ -25,7 +25,9 @@ const compilePatterns = (keywords: string[]) => {
 };
 
 const anyMatch = (text: string, patterns: RegExp[]) => patterns.some((p) => p.test(text || ""));
-const findMatches = (text: string, keywords: string[]) => keywords.filter((k) => new RegExp(/\s/.test(k) ? k : `\\b${k}\\b`, "i").test(text || ""));
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const findMatches = (text: string, keywords: string[]) =>
+  keywords.filter((k) => new RegExp(/\s/.test(k) ? escapeRe(k) : `\\b${escapeRe(k)}\\b`, "i").test(text || ""));
 
 function base64Encode(str: string): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
@@ -146,7 +148,7 @@ export const runPlaybookOnce = internalAction({
         const permalink = item.permalink || `/r/${sub}/comments/${item.id}`;
         const redditId = item.id;
 
-        const id = await ctx.runMutation(api.redditAutomations.recordMatch, {
+        const res = await ctx.runMutation(api.redditAutomations.recordMatch, {
           playbookId: playbook._id,
           redditId,
           subreddit: sub,
@@ -157,7 +159,26 @@ export const runPlaybookOnce = internalAction({
           matchedKeywords: hits,
           discordMessageId: undefined,
           discordChannelId: undefined,
+          redditAuthor: String(item.author || item.author_fullname || ""),
+          redditAuthorId: String(item.author_fullname || ""),
+          subredditId: String(item.subreddit_id || ""),
+          createdUtc: typeof item.created_utc === "number" ? item.created_utc : undefined,
+          score: typeof item.score === "number" ? item.score : undefined,
+          upvoteRatio: typeof item.upvote_ratio === "number" ? item.upvote_ratio : undefined,
+          numComments: typeof item.num_comments === "number" ? item.num_comments : undefined,
+          url: typeof item.url === "string" ? item.url : undefined,
+          flairText: typeof item.link_flair_text === "string" ? item.link_flair_text : undefined,
+          over18: typeof item.over_18 === "boolean" ? item.over_18 : undefined,
+          isSelf: typeof item.is_self === "boolean" ? item.is_self : undefined,
+          linkId: typeof item.link_id === "string" ? item.link_id : undefined,
+          parentId: typeof item.parent_id === "string" ? item.parent_id : undefined,
+          commentDepth: typeof item.depth === "number" ? item.depth : undefined,
+          media: item.media || item.preview ? JSON.stringify({ media: item.media, preview: item.preview }) : undefined,
+          redditRaw: JSON.stringify(item),
         });
+
+        // Only notify on first-time insert to avoid duplicate alerts
+        if (!(res as any)?.created) return;
 
         const header = `[${kind.toUpperCase()}] r/${sub} | ${hits.join(", ")}`;
         const snippet = text.length <= 200 ? text : text.slice(0, 200) + "…";
@@ -170,15 +191,22 @@ export const runPlaybookOnce = internalAction({
           if (sent?.id) {
             // Save mapping for reply tracking using a mutation (actions can't write DB)
             await ctx.runMutation(api.redditAutomations.updateMatchDiscordMapping, {
-              matchId: id as Id<"redditAutomationsMatches">,
+              matchId: (res as any).id as Id<"redditAutomationsMatches">,
               discordMessageId: String(sent.id),
               discordChannelId: String(targetChannel),
+              notifiedAt: Date.now(),
             });
           }
         } else {
           const webhook = process.env.DISCORD_WEBHOOK_URL;
           if (webhook) {
             await notifyDiscordWebhook(webhook, { header, snippet, url: `https://www.reddit.com${permalink}` });
+            await ctx.runMutation(api.redditAutomations.updateMatchDiscordMapping, {
+              matchId: (res as any).id as Id<"redditAutomationsMatches">,
+              discordMessageId: String("webhook"),
+              discordChannelId: String(targetChannel ?? "webhook"),
+              notifiedAt: Date.now(),
+            });
           }
         }
       };
@@ -195,7 +223,7 @@ export const runAllActivePlaybooks = internalAction({
     const active = await ctx.runQuery(internal.redditAutomations.listActivePlaybooks, { userId: undefined });
     logInfo("reddit.poller.active_count", undefined, { count: active.length });
     for (const pb of active) {
-      await ctx.runAction(internal.redditAutomationsPoller.runPlaybookOnce, { playbookId: pb._id });
+      await ctx.runAction(internal.redditAutomationsPoller.runPlaybookPipelineOnce, { playbookId: pb._id });
       // small spacing to be nice to APIs
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -213,21 +241,62 @@ export const pollDiscordReplies = internalAction({
       const { match, playbook } = item;
       if (!match.discordChannelId || !match.discordMessageId) continue;
       try {
+        // 1) Scan parent channel for inline replies referencing the alert message
         const url = `https://discord.com/api/v10/channels/${match.discordChannelId}/messages?limit=50`;
         const resp = await fetch(url, { headers: { Authorization: `Bot ${token}` } });
-        if (!resp.ok) continue;
-        const msgs = (await resp.json()) as any[];
-        for (const m of msgs) {
-          const ref = m?.message_reference?.message_id;
-          if (ref && String(ref) === String(match.discordMessageId)) {
-            const content = String(m.content || "");
-            await ctx.runMutation(api.redditAutomations.recordReply, {
-              matchId: match._id,
-              discordMessageId: String(m.id),
-              discordAuthorId: String(m.author?.id || ""),
-              discordAuthorName: String(m.author?.username || ""),
-              content,
+        if (resp.ok) {
+          const msgs = (await resp.json()) as any[];
+          for (const m of msgs) {
+            const ref = m?.message_reference?.message_id;
+            if (ref && String(ref) === String(match.discordMessageId)) {
+              const content = String(m.content || "");
+              await ctx.runMutation(api.redditAutomations.recordReply, {
+                matchId: match._id,
+                discordMessageId: String(m.id),
+                channelId: String(match.discordChannelId),
+                threadId: undefined,
+                discordAuthorId: String(m.author?.id || ""),
+                discordAuthorName: String(m.author?.username || ""),
+                content,
+              });
+            }
+          }
+        }
+
+        // 2) If a thread was created from the alert message, scan messages inside that thread as well
+        const parentUrl = `https://discord.com/api/v10/channels/${match.discordChannelId}/messages/${match.discordMessageId}`;
+        const parentResp = await fetch(parentUrl, { headers: { Authorization: `Bot ${token}` } });
+        if (parentResp.ok) {
+          const parentMsg = (await parentResp.json()) as any;
+          const threadId = parentMsg?.thread?.id;
+          if (threadId) {
+            const threadResp = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages?limit=50`, {
+              headers: { Authorization: `Bot ${token}` },
             });
+            if (threadResp.ok) {
+              const tmsgs = (await threadResp.json()) as any[];
+              // Persist discovered threadId on the match for convenience
+              await ctx.runMutation(api.redditAutomations.updateMatchDiscordMapping, {
+                matchId: match._id,
+                discordMessageId: match.discordMessageId!,
+                discordChannelId: match.discordChannelId!,
+                discordThreadId: String(threadId),
+              });
+              for (const m of tmsgs) {
+                // Skip if somehow the starter message shows up; dedupe in mutation will also protect
+                if (String(m.id) === String(match.discordMessageId)) continue;
+                const content = String(m.content || "");
+                await ctx.runMutation(api.redditAutomations.recordReply, {
+                  matchId: match._id,
+                  discordMessageId: String(m.id),
+                  channelId: String(threadId),
+                  threadId: String(threadId),
+                  discordAuthorId: String(m.author?.id || ""),
+                  discordAuthorName: String(m.author?.username || ""),
+                  content,
+                });
+              }
+            }
           }
         }
       } catch (e) {
@@ -248,14 +317,111 @@ export const listMatchesNeedingReplies = internalQuery({
 
     const items: { match: Doc<"redditAutomationsMatches">; playbook: Doc<"redditAutomationsPlaybooks"> }[] = [];
     for (const pb of playbooks) {
-      const matches = await ctx.db
+      const pending = await ctx.db
         .query("redditAutomationsMatches")
         .withIndex("by_playbook_status", (q) => q.eq("playbookId", pb._id).eq("status", "pending"))
         .collect();
-      for (const m of matches) {
+      const responded = await ctx.db
+        .query("redditAutomationsMatches")
+        .withIndex("by_playbook_status", (q) => q.eq("playbookId", pb._id).eq("status", "responded"))
+        .collect();
+      for (const m of [...pending, ...responded]) {
         if (m.discordMessageId && m.discordChannelId) items.push({ match: m, playbook: pb });
       }
     }
     return items;
+  },
+});
+
+export const listMatchesNeedingRepliesForPlaybook = internalQuery({
+  args: { playbookId: v.id("redditAutomationsPlaybooks") },
+  handler: async (ctx, { playbookId }) => {
+    const pb = await ctx.db.get(playbookId);
+    if (!pb) return [] as { match: Doc<"redditAutomationsMatches">; playbook: Doc<"redditAutomationsPlaybooks"> }[];
+
+    const pending = await ctx.db
+      .query("redditAutomationsMatches")
+      .withIndex("by_playbook_status", (q) => q.eq("playbookId", playbookId).eq("status", "pending"))
+      .collect();
+    const responded = await ctx.db
+      .query("redditAutomationsMatches")
+      .withIndex("by_playbook_status", (q) => q.eq("playbookId", playbookId).eq("status", "responded"))
+      .collect();
+    const items: { match: Doc<"redditAutomationsMatches">; playbook: Doc<"redditAutomationsPlaybooks"> }[] = [];
+    for (const m of [...pending, ...responded]) {
+      if (m.discordMessageId && m.discordChannelId) items.push({ match: m, playbook: pb });
+    }
+    return items;
+  },
+});
+
+export const pollDiscordRepliesForPlaybook = internalAction({
+  args: { playbookId: v.id("redditAutomationsPlaybooks") },
+  handler: async (ctx, { playbookId }) => {
+    const token = process.env.DISCORD_BOT_TOKEN;
+    if (!token) return;
+    const candidates = await ctx.runQuery(internal.redditAutomationsPoller.listMatchesNeedingRepliesForPlaybook, { playbookId });
+    for (const item of candidates) {
+      const { match } = item;
+      if (!match.discordChannelId || !match.discordMessageId) continue;
+      try {
+        // Inline replies
+        const url = `https://discord.com/api/v10/channels/${match.discordChannelId}/messages?limit=50`;
+        const resp = await fetch(url, { headers: { Authorization: `Bot ${token}` } });
+        if (resp.ok) {
+          const msgs = (await resp.json()) as any[];
+          for (const m of msgs) {
+            const ref = m?.message_reference?.message_id;
+            if (ref && String(ref) === String(match.discordMessageId)) {
+              const content = String(m.content || "");
+              await ctx.runMutation(api.redditAutomations.recordReply, {
+                matchId: match._id,
+                discordMessageId: String(m.id),
+                discordAuthorId: String(m.author?.id || ""),
+                discordAuthorName: String(m.author?.username || ""),
+                content,
+              });
+            }
+          }
+        }
+        // Thread replies
+        const parentUrl = `https://discord.com/api/v10/channels/${match.discordChannelId}/messages/${match.discordMessageId}`;
+        const parentResp = await fetch(parentUrl, { headers: { Authorization: `Bot ${token}` } });
+        if (parentResp.ok) {
+          const parentMsg = (await parentResp.json()) as any;
+          const threadId = parentMsg?.thread?.id;
+          if (threadId) {
+            const threadResp = await fetch(`https://discord.com/api/v10/channels/${threadId}/messages?limit=50`, {
+              headers: { Authorization: `Bot ${token}` },
+            });
+            if (threadResp.ok) {
+              const tmsgs = (await threadResp.json()) as any[];
+              for (const m of tmsgs) {
+                if (String(m.id) === String(match.discordMessageId)) continue;
+                const content = String(m.content || "");
+                await ctx.runMutation(api.redditAutomations.recordReply, {
+                  matchId: match._id,
+                  discordMessageId: String(m.id),
+                  discordAuthorId: String(m.author?.id || ""),
+                  discordAuthorName: String(m.author?.username || ""),
+                  content,
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        logWarn("discord.poll.error", undefined, { matchId: match._id });
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  },
+});
+
+export const runPlaybookPipelineOnce = internalAction({
+  args: { playbookId: v.id("redditAutomationsPlaybooks") },
+  handler: async (ctx, { playbookId }) => {
+    await ctx.runAction(internal.redditAutomationsPoller.runPlaybookOnce, { playbookId });
+    await ctx.runAction(internal.redditAutomationsPoller.pollDiscordRepliesForPlaybook, { playbookId });
   },
 });

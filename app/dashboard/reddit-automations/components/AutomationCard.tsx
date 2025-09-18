@@ -27,10 +27,12 @@ interface Props {
   stats: PlaybookStats;
   isSelected: boolean;
   onSelect: () => void;
+  onSync?: (id: Id<"redditAutomationsPlaybooks">) => Promise<void> | void;
 }
 
-export default function AutomationCard({ automation, stats, isSelected, onSelect }: Props) {
+export default function AutomationCard({ automation, stats, isSelected, onSelect, onSync }: Props) {
   const isActive = automation.status === "active";
+  const [syncing, setSyncing] = React.useState(false);
 
   return (
     <div
@@ -65,17 +67,26 @@ export default function AutomationCard({ automation, stats, isSelected, onSelect
               )}
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-            onClick={(e) => {
-              e.stopPropagation();
-              // TODO: Show actions menu
-            }}
-          >
-            <MoreVertical className="h-3 w-3" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-7"
+              onClick={async (e) => {
+                e.stopPropagation();
+                if (!onSync || syncing) return;
+                try {
+                  setSyncing(true);
+                  await onSync(automation._id as Id<"redditAutomationsPlaybooks">);
+                } finally {
+                  setSyncing(false);
+                }
+              }}
+            >
+              <RefreshCw className={cn("h-3 w-3 mr-1", syncing && "animate-spin")} />
+              Sync now
+            </Button>
+          </div>
         </div>
 
         {/* Description */}

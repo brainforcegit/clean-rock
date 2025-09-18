@@ -4,8 +4,9 @@ import {
   query,
   internalQuery,
   httpAction,
+  action,
 } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   redditAutomationsPlaybooksTableFields,
@@ -276,6 +277,24 @@ export const recordMatch = mutation({
     matchedKeywords: redditAutomationsMatchesTableFields.matchedKeywords,
     discordMessageId: redditAutomationsMatchesTableFields.discordMessageId,
     discordChannelId: redditAutomationsMatchesTableFields.discordChannelId,
+    discordThreadId: redditAutomationsMatchesTableFields.discordThreadId,
+    discordNotifiedAt: redditAutomationsMatchesTableFields.discordNotifiedAt,
+    redditAuthor: redditAutomationsMatchesTableFields.redditAuthor,
+    redditAuthorId: redditAutomationsMatchesTableFields.redditAuthorId,
+    subredditId: redditAutomationsMatchesTableFields.subredditId,
+    createdUtc: redditAutomationsMatchesTableFields.createdUtc,
+    score: redditAutomationsMatchesTableFields.score,
+    upvoteRatio: redditAutomationsMatchesTableFields.upvoteRatio,
+    numComments: redditAutomationsMatchesTableFields.numComments,
+    url: redditAutomationsMatchesTableFields.url,
+    flairText: redditAutomationsMatchesTableFields.flairText,
+    over18: redditAutomationsMatchesTableFields.over18,
+    isSelf: redditAutomationsMatchesTableFields.isSelf,
+    linkId: redditAutomationsMatchesTableFields.linkId,
+    parentId: redditAutomationsMatchesTableFields.parentId,
+    commentDepth: redditAutomationsMatchesTableFields.commentDepth,
+    media: redditAutomationsMatchesTableFields.media,
+    redditRaw: redditAutomationsMatchesTableFields.redditRaw,
   },
   handler: async (ctx, args) => {
     const playbook = await ctx.db.get(args.playbookId);
@@ -302,12 +321,30 @@ export const recordMatch = mutation({
         matchedKeywords: mergedKeywords,
         discordMessageId: args.discordMessageId ?? existing.discordMessageId,
         discordChannelId: args.discordChannelId ?? existing.discordChannelId,
+        discordThreadId: args.discordThreadId ?? existing.discordThreadId,
+        discordNotifiedAt: args.discordNotifiedAt ?? existing.discordNotifiedAt,
+        redditAuthor: args.redditAuthor ?? existing.redditAuthor,
+        redditAuthorId: args.redditAuthorId ?? existing.redditAuthorId,
+        subredditId: args.subredditId ?? existing.subredditId,
+        createdUtc: args.createdUtc ?? existing.createdUtc,
+        score: args.score ?? existing.score,
+        upvoteRatio: args.upvoteRatio ?? existing.upvoteRatio,
+        numComments: args.numComments ?? existing.numComments,
+        url: args.url ?? existing.url,
+        flairText: args.flairText ?? existing.flairText,
+        over18: args.over18 ?? existing.over18,
+        isSelf: args.isSelf ?? existing.isSelf,
+        linkId: args.linkId ?? existing.linkId,
+        parentId: args.parentId ?? existing.parentId,
+        commentDepth: args.commentDepth ?? existing.commentDepth,
+        media: args.media ?? existing.media,
+        redditRaw: args.redditRaw ?? existing.redditRaw,
         lastUpdatedAt: now,
       });
-      return existing._id;
+      return { id: existing._id, created: false } as const;
     }
 
-    return await ctx.db.insert("redditAutomationsMatches", {
+    const insertedId = await ctx.db.insert("redditAutomationsMatches", {
       userId: playbook.userId,
       playbookId: args.playbookId,
       redditId: args.redditId,
@@ -319,10 +356,30 @@ export const recordMatch = mutation({
       matchedKeywords,
       discordMessageId: args.discordMessageId,
       discordChannelId: args.discordChannelId,
+      discordThreadId: args.discordThreadId,
+      discordNotifiedAt: args.discordNotifiedAt,
+      redditAuthor: args.redditAuthor,
+      redditAuthorId: args.redditAuthorId,
+      subredditId: args.subredditId,
+      createdUtc: args.createdUtc,
+      score: args.score,
+      upvoteRatio: args.upvoteRatio,
+      numComments: args.numComments,
+      url: args.url,
+      flairText: args.flairText,
+      over18: args.over18,
+      isSelf: args.isSelf,
+      linkId: args.linkId,
+      parentId: args.parentId,
+      commentDepth: args.commentDepth,
+      media: args.media,
+      redditRaw: args.redditRaw,
       status: "pending",
+      replyCount: 0,
       firstSeenAt: now,
       lastUpdatedAt: now,
     });
+    return { id: insertedId, created: true } as const;
   },
 });
 
@@ -331,13 +388,17 @@ export const updateMatchDiscordMapping = mutation({
     matchId: v.id("redditAutomationsMatches"),
     discordMessageId: v.string(),
     discordChannelId: v.string(),
+    discordThreadId: v.optional(v.string()),
+    notifiedAt: v.optional(v.number()),
   },
-  handler: async (ctx, { matchId, discordMessageId, discordChannelId }) => {
+  handler: async (ctx, { matchId, discordMessageId, discordChannelId, discordThreadId, notifiedAt }) => {
     const match = await ctx.db.get(matchId);
     if (!match) throw new Error("Match not found");
     await ctx.db.patch(matchId, {
       discordMessageId,
       discordChannelId,
+      discordThreadId: discordThreadId ?? match.discordThreadId,
+      discordNotifiedAt: notifiedAt ?? match.discordNotifiedAt,
     });
     return { success: true };
   },
@@ -347,6 +408,8 @@ export const recordReply = mutation({
   args: {
     matchId: v.id("redditAutomationsMatches"),
     discordMessageId: redditAutomationsRepliesTableFields.discordMessageId,
+    channelId: redditAutomationsRepliesTableFields.channelId,
+    threadId: redditAutomationsRepliesTableFields.threadId,
     discordAuthorId: redditAutomationsRepliesTableFields.discordAuthorId,
     discordAuthorName: redditAutomationsRepliesTableFields.discordAuthorName,
     content: redditAutomationsRepliesTableFields.content,
@@ -362,6 +425,16 @@ export const recordReply = mutation({
       throw new Error("Playbook missing for match");
     }
 
+    // Dedupe by discordMessageId for this match
+    const existing = await ctx.db
+      .query("redditAutomationsReplies")
+      .withIndex("by_match", (q) => q.eq("matchId", match._id))
+      .filter((q) => q.eq(q.field("discordMessageId"), args.discordMessageId))
+      .first();
+    if (existing) {
+      return { completionDetected: existing.completionDetected } as const;
+    }
+
     const completionTrigger = normalizeTrigger(playbook.completionTrigger);
     const normalizedContent = args.content.trim();
     const completionDetected =
@@ -372,6 +445,8 @@ export const recordReply = mutation({
       playbookId: match.playbookId,
       matchId: match._id,
       discordMessageId: args.discordMessageId,
+      channelId: args.channelId,
+      threadId: args.threadId,
       discordAuthorId: args.discordAuthorId,
       discordAuthorName: args.discordAuthorName,
       content: normalizedContent,
@@ -380,14 +455,14 @@ export const recordReply = mutation({
     });
 
     const nextStatus = completionDetected ? "completed" : "responded";
-    if (match.status !== nextStatus) {
-      await ctx.db.patch(match._id, {
-        status: nextStatus,
-        lastUpdatedAt: Date.now(),
-      });
-    } else {
-      await ctx.db.patch(match._id, { lastUpdatedAt: Date.now() });
-    }
+    const now = Date.now();
+    await ctx.db.patch(match._id, {
+      status: nextStatus,
+      lastUpdatedAt: now,
+      firstReplyAt: match.firstReplyAt ?? now,
+      lastReplyAt: now,
+      replyCount: (match.replyCount ?? 0) + 1,
+    });
 
     return { completionDetected };
   },
@@ -518,4 +593,17 @@ export const ingestRedditEvent = httpAction(async (ctx, request) => {
   }
 
   return new Response("Unsupported event type", { status: 400 });
+});
+
+// Public action to trigger a one-off poll for a playbook (owner-only)
+export const runPlaybookOncePublic = action({
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
+  handler: async (ctx, { playbookId, userId }) => {
+    const playbook = await ctx.runQuery(internal.redditAutomations.getPlaybookInternal, { playbookId });
+    if (!playbook || playbook.userId !== userId) {
+      throw new Error("Playbook not found or access denied");
+    }
+    await ctx.runAction(internal.redditAutomationsPoller.runPlaybookPipelineOnce, { playbookId });
+    return { ok: true } as const;
+  },
 });

@@ -254,12 +254,34 @@ export const redditAutomationsMatchesTableFields = {
   matchedKeywords: v.array(v.string()),
   discordMessageId: v.optional(v.string()),
   discordChannelId: v.optional(v.string()),
+  discordThreadId: v.optional(v.string()),
+  discordNotifiedAt: v.optional(v.number()),
+  replyCount: v.optional(v.number()),
+  firstReplyAt: v.optional(v.number()),
+  lastReplyAt: v.optional(v.number()),
   status: v.union(
     v.literal("pending"),
     v.literal("responded"),
     v.literal("completed"),
     v.literal("ignored"),
   ),
+  // Additional Reddit metadata (optional; best-effort)
+  redditAuthor: v.optional(v.string()),
+  redditAuthorId: v.optional(v.string()),
+  subredditId: v.optional(v.string()),
+  createdUtc: v.optional(v.number()),
+  score: v.optional(v.number()),
+  upvoteRatio: v.optional(v.number()),
+  numComments: v.optional(v.number()),
+  url: v.optional(v.string()),
+  flairText: v.optional(v.string()),
+  over18: v.optional(v.boolean()),
+  isSelf: v.optional(v.boolean()),
+  linkId: v.optional(v.string()), // for comments
+  parentId: v.optional(v.string()), // for comments
+  commentDepth: v.optional(v.number()),
+  media: v.optional(v.string()), // JSON string
+  redditRaw: v.optional(v.string()), // JSON string of full payload
   firstSeenAt: v.number(),
   lastUpdatedAt: v.number(),
 };
@@ -269,6 +291,8 @@ export const redditAutomationsRepliesTableFields = {
   playbookId: v.id("redditAutomationsPlaybooks"),
   matchId: v.id("redditAutomationsMatches"),
   discordMessageId: v.string(),
+  channelId: v.optional(v.string()),
+  threadId: v.optional(v.string()),
   discordAuthorId: v.optional(v.string()),
   discordAuthorName: v.optional(v.string()),
   content: v.string(),
