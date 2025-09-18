@@ -81,8 +81,8 @@ This feature (internally referred to as **reddit automations**) lets a user spec
   - Dedupes by `discordMessageId` before storing.
 
 ### 4.2 Cron Schedule (convex/crons.ts)
-- `redditAutomationsPoller`: every 10 minutes (use `* * * * *` locally for rapid testing).
-- `discordAutomationsRepliesPoller`: every 10 minutes.
+- **Temporarily paused** while iterating on Reddit ↔ Discord integration (cron entries commented out).
+- Previous cadence: both pollers executed every 10 minutes (swap to `* * * * *` for local rapid testing).
 
 ### 4.3 Match Lifecycle
 1. **Create** – matched keywords saved, Discord alert posted, metadata captured.
@@ -145,4 +145,3 @@ Secrets are **not** stored in UI; use Convex env management.
 - UI entry points: `app/dashboard/reddit-automations/page.tsx`, `app/dashboard/reddit-automations/[id]/page.tsx`.
 - Hooks: `app/logic/useRedditAutomations.ts`.
 - Styling tokens follow global design system (no custom hex overrides).
-
