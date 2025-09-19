@@ -45,10 +45,7 @@ export default function RedditAutomationsLander() {
     <div className="container mx-auto max-w-6xl px-4 py-6">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 text-center">
         <div className="space-y-2">
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary mt-8">
-            Reddit Automations
-          </span>
-          <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl lg:text-4xl leading-tight">
+          <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl lg:text-4xl leading-tight mt-8">
             Track Reddit threads that rank<br />for your domains
           </h1>
           <p className="mx-auto max-w-xl text-balance text-xs leading-relaxed text-muted-foreground md:text-sm">
