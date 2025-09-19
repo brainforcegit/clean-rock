@@ -1,7 +1,6 @@
 import { httpRouter } from "convex/server";
 import { updateUserSubscription, getUserInfo } from "./userApi";
 import { getApiDocs, getSwaggerUI } from "./apiDocs";
-import { ingestRedditEvent } from "./redditAutomations";
 
 const http = httpRouter();
 
@@ -29,12 +28,6 @@ http.route({
   path: "/api/docs/ui",
   method: "GET",
   handler: getSwaggerUI,
-});
-
-http.route({
-  path: "/api/reddit/event",
-  method: "POST",
-  handler: ingestRedditEvent,
 });
 
 export default http;

@@ -6,32 +6,22 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
 export const useRedditPlaybooks = (userId?: Id<"users">) => {
-  const data = useQuery(
+  const result = useQuery(
     api.redditAutomations.listUserPlaybooks,
     userId ? { userId } : "skip",
   );
 
-  const playbooks = useMemo(() => data ?? [], [data]);
-  return playbooks;
+  return useMemo(() => result ?? [], [result]);
 };
 
-export const useRedditPlaybookMutations = () => {
-  const createPlaybook = useMutation(api.redditAutomations.createPlaybook);
-  const updatePlaybook = useMutation(api.redditAutomations.updatePlaybook);
-  const deletePlaybook = useMutation(api.redditAutomations.deletePlaybook);
-
-  return {
-    createPlaybook,
-    updatePlaybook,
-    deletePlaybook,
-  };
-};
+export const useDeletePlaybook = () =>
+  useMutation(api.redditAutomations.deletePlaybook);
 
 export const useRedditMatches = (
   params?: {
     playbookId?: Id<"redditAutomationsPlaybooks">;
     userId?: Id<"users">;
-    status?: "pending" | "responded" | "completed" | "ignored";
+    status?: "pending" | "replied" | "archived";
   },
 ) => {
   const { playbookId, userId, status } = params || {};
@@ -49,28 +39,64 @@ export const useRedditMatches = (
   return matches ?? [];
 };
 
-export const useRedditReplies = (
+export const useDiscoveryLogs = (
   params?: {
-    matchId?: Id<"redditAutomationsMatches">;
+    playbookId?: Id<"redditAutomationsPlaybooks">;
     userId?: Id<"users">;
+    limit?: number;
   },
 ) => {
-  const { matchId, userId } = params || {};
-  const replies = useQuery(
-    api.redditAutomations.getRepliesForMatch,
-    matchId && userId
+  const { playbookId, userId, limit } = params || {};
+  const logs = useQuery(
+    api.redditAutomations.listDiscoveryLogs,
+    playbookId && userId
       ? {
-          matchId,
+          playbookId,
           userId,
+          limit,
         }
       : "skip",
   );
 
-  return replies ?? [];
+  return logs ?? [];
 };
 
 export const useUpdateMatchStatus = () =>
   useMutation(api.redditAutomations.updateMatchStatus);
 
-export const useRunPlaybookNow = () =>
-  useAction(api.redditAutomations.runPlaybookOncePublic);
+export const usePreviewDiscovery = () =>
+  useAction(api.redditAutomations.previewDiscovery);
+
+export const useStartDiscovery = () =>
+  useMutation(api.redditAutomations.startDiscovery);
+
+export const useRerunDiscovery = () =>
+  useAction(api.redditAutomations.rerunDiscovery);
+
+export const useRunDiscovery = () =>
+  useAction(api.redditAutomations.runDiscovery);
+
+export const useGenerateAiReply = () =>
+  useAction(api.redditAutomations.generateAiReply);
+
+// Back-compat: some components expect a consolidated hook
+// that returns commonly used mutations/actions together.
+export const useRedditPlaybookMutations = () => {
+  const start = useMutation(api.redditAutomations.startDiscovery);
+  const rerun = useAction(api.redditAutomations.rerunDiscovery);
+  const del = useMutation(api.redditAutomations.deletePlaybook);
+  const updateStatus = useMutation(api.redditAutomations.updateMatchStatus);
+  const genReply = useMutation(api.redditAutomations.generateAiReply);
+  const preview = useAction(api.redditAutomations.previewDiscovery);
+  const run = useAction(api.redditAutomations.runDiscovery);
+
+  return {
+    startDiscovery: start,
+    rerunDiscovery: rerun,
+    deletePlaybook: del,
+    updateMatchStatus: updateStatus,
+    generateAiReply: genReply,
+    previewDiscovery: preview,
+    runDiscovery: run,
+  } as const;
+};

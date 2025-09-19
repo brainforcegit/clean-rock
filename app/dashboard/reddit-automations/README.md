@@ -159,7 +159,24 @@ Secrets are managed via Convex; do not surface them in the UI.
 
 ---
 
-## 8. Future Enhancements
+## 8. Backend Code Structure (September 19, 2025)
+- Convex logic for this feature now lives in a modular folder at `convex/redditAutomations/`.
+- `redditAutomations.ts` only wires queries/actions together (420 lines) while helpers live beside it:
+  - `dataForSeo.ts` handles DataForSEO API calls + keyword merging.
+  - `redditClient.ts` manages OAuth + thread hydration.
+  - `serpPipeline.ts` converts hydrated threads into `DiscoveryMatch` payloads.
+  - `openRouter.ts` provides a reusable chat completion helper for rewrites and AI replies.
+  - `matchUtils.ts` centralizes status normalization and archiving.
+- All network calls now happen inside Convex actions, so mutations remain fetch-free (`startDiscovery` no longer throws “Can't use fetch() in queries and mutations”).
+- Validators for discovery payloads live in `validators.ts` to keep runtime checks aligned with `schema.ts`.
+
+### 8.1 Discovery Phase Tracking
+- `redditAutomationsPlaybooks` now stores `latestDiscoveryPhase` (queued → collecting-serp → hydrating-threads → saving-results → completed).
+- `performDiscovery` patches the phase as the action progresses, so the UI can surface real-time status messages.
+- The detail page renders a progress list with human-readable copy for each phase, ensuring users always know which step is running.
+- Per-keyword actions log to `redditAutomationsLogs` (step, level, metadata) so the UI can stream detailed activity alongside the phase timeline.
+
+## 9. Future Enhancements
 - Reinstate Discord or in-app notifications once new flow stabilizes.
 - Layer realtime monitoring & historical tabs using the same keyword set.
 - Add AI-generated outreach drafts using business summary + comment context.
@@ -167,7 +184,7 @@ Secrets are managed via Convex; do not surface them in the UI.
 
 ---
 
-## 9. Reference
+## 10. Reference
 - Convex backend: `convex/redditAutomations.ts`, `convex/redditAutomationsPoller.ts` (legacy), forthcoming discovery actions TBD.
 - Keyword plan blueprint: `app/dashboard/reddit-automations/RedditGapFinder.md`.
 - Design tokens live under `app/globals.css`; never hardcode colors.

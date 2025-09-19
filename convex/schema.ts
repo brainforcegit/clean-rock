@@ -222,22 +222,79 @@ export const aiBrandReviewsTableFields = {
 };
 
 // Reddit Automations engagement tables
+const redditReplySchema = v.object({
+  id: v.string(),
+  author: v.optional(v.string()),
+  body: v.string(),
+  score: v.optional(v.number()),
+  createdUtc: v.optional(v.number()),
+});
+
+const redditCommentSchema = v.object({
+  id: v.string(),
+  author: v.optional(v.string()),
+  body: v.string(),
+  score: v.optional(v.number()),
+  createdUtc: v.optional(v.number()),
+  replies: v.optional(v.array(redditReplySchema)),
+});
+
 export const redditAutomationsPlaybooksTableFields = {
   userId: v.id("users"),
+  domain: v.string(),
   name: v.string(),
-  description: v.optional(v.string()),
-  includeSubreddits: v.array(v.string()),
-  excludeSubreddits: v.optional(v.array(v.string())),
-  keywords: v.array(v.string()),
-  allowNsfw: v.boolean(),
-  status: v.union(
-    v.literal("active"),
-    v.literal("paused"),
-    v.literal("archived"),
+  status: v.union(v.literal("active"), v.literal("paused")),
+  businessSummary: v.optional(v.string()),
+  businessMetadata: v.optional(
+    v.object({
+      title: v.optional(v.string()),
+      description: v.optional(v.string()),
+      image: v.optional(v.string()),
+      icon: v.optional(v.string()),
+    }),
   ),
-  discordChannelId: v.optional(v.string()),
-  discordWebhookUrl: v.optional(v.string()),
-  completionTrigger: v.string(),
+  additionalNotes: v.optional(v.string()),
+  rankedKeywords: v.optional(
+    v.array(
+      v.object({
+        keyword: v.string(),
+        volume: v.optional(v.number()),
+        position: v.optional(v.number()),
+        landingUrl: v.optional(v.string()),
+      }),
+    ),
+  ),
+  adsKeywordSuggestions: v.optional(
+    v.array(
+      v.object({
+        keyword: v.string(),
+        volume: v.optional(v.number()),
+        competition: v.optional(v.string()),
+        cpc: v.optional(v.number()),
+      }),
+    ),
+  ),
+  recommendedKeywords: v.array(
+    v.object({
+      original: v.string(),
+      rewritten: v.string(),
+      volume: v.optional(v.number()),
+    }),
+  ),
+  lastDiscoveryStartedAt: v.optional(v.number()),
+  lastDiscoveryCompletedAt: v.optional(v.number()),
+  latestDiscoveryStatus: v.optional(commonFields.status),
+  latestDiscoveryPhase: v.optional(
+    v.union(
+      v.literal("queued"),
+      v.literal("collecting-serp"),
+      v.literal("hydrating-threads"),
+      v.literal("saving-results"),
+      v.literal("completed"),
+    ),
+  ),
+  lastDiscoveryError: v.optional(v.string()),
+  lastDiscoveryCost: v.optional(v.number()),
   createdAt: v.number(),
   updatedAt: v.number(),
 };
@@ -245,58 +302,56 @@ export const redditAutomationsPlaybooksTableFields = {
 export const redditAutomationsMatchesTableFields = {
   userId: v.id("users"),
   playbookId: v.id("redditAutomationsPlaybooks"),
+  keyword: v.optional(v.string()),
+  originalKeyword: v.optional(v.string()),
   redditId: v.string(),
   subreddit: v.string(),
-  kind: v.union(v.literal("post"), v.literal("comment")),
-  title: v.optional(v.string()),
+  title: v.string(),
   body: v.optional(v.string()),
   permalink: v.string(),
-  matchedKeywords: v.array(v.string()),
-  discordMessageId: v.optional(v.string()),
-  discordChannelId: v.optional(v.string()),
-  discordThreadId: v.optional(v.string()),
-  discordNotifiedAt: v.optional(v.number()),
-  replyCount: v.optional(v.number()),
-  firstReplyAt: v.optional(v.number()),
-  lastReplyAt: v.optional(v.number()),
+  url: v.string(),
+  author: v.optional(v.string()),
+  score: v.optional(v.number()),
+  numComments: v.optional(v.number()),
+  createdUtc: v.optional(v.number()),
+  serpRank: v.optional(v.number()),
+  serpTitle: v.optional(v.string()),
+  serpSnippet: v.optional(v.string()),
+  serpCheckUrl: v.optional(v.string()),
+  topComments: v.optional(v.array(redditCommentSchema)),
   status: v.union(
     v.literal("pending"),
+    v.literal("replied"),
+    v.literal("archived"),
     v.literal("responded"),
     v.literal("completed"),
     v.literal("ignored"),
   ),
-  // Additional Reddit metadata (optional; best-effort)
-  redditAuthor: v.optional(v.string()),
-  redditAuthorId: v.optional(v.string()),
-  subredditId: v.optional(v.string()),
-  createdUtc: v.optional(v.number()),
-  score: v.optional(v.number()),
-  upvoteRatio: v.optional(v.number()),
-  numComments: v.optional(v.number()),
-  url: v.optional(v.string()),
-  flairText: v.optional(v.string()),
-  over18: v.optional(v.boolean()),
-  isSelf: v.optional(v.boolean()),
-  linkId: v.optional(v.string()), // for comments
-  parentId: v.optional(v.string()), // for comments
-  commentDepth: v.optional(v.number()),
-  media: v.optional(v.string()), // JSON string
-  redditRaw: v.optional(v.string()), // JSON string of full payload
-  firstSeenAt: v.number(),
-  lastUpdatedAt: v.number(),
+  repliedAt: v.optional(v.number()),
+  replyNotes: v.optional(v.string()),
+  lastAiReply: v.optional(v.string()),
+  lastAiReplyGeneratedAt: v.optional(v.number()),
+  redditRaw: v.optional(v.string()),
+  discoveryRunAt: v.optional(v.number()),
 };
 
-export const redditAutomationsRepliesTableFields = {
-  userId: v.id("users"),
+export const redditAutomationsLogsTableFields = {
   playbookId: v.id("redditAutomationsPlaybooks"),
-  matchId: v.id("redditAutomationsMatches"),
-  discordMessageId: v.string(),
-  channelId: v.optional(v.string()),
-  threadId: v.optional(v.string()),
-  discordAuthorId: v.optional(v.string()),
-  discordAuthorName: v.optional(v.string()),
-  content: v.string(),
-  completionDetected: v.boolean(),
+  userId: v.id("users"),
+  keyword: v.optional(v.string()),
+  phase: v.optional(
+    v.union(
+      v.literal("queued"),
+      v.literal("collecting-serp"),
+      v.literal("hydrating-threads"),
+      v.literal("saving-results"),
+      v.literal("completed"),
+    ),
+  ),
+  step: v.string(),
+  level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")),
+  message: v.string(),
+  metadata: v.optional(v.string()),
   createdAt: v.number(),
 };
 
@@ -359,8 +414,9 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_playbook", ["playbookId"])
     .index("by_playbook_status", ["playbookId", "status"])
+    .index("by_playbook_keyword", ["playbookId", "keyword"])
     .index("by_reddit_id", ["redditId"]),
-  redditAutomationsReplies: defineTable(redditAutomationsRepliesTableFields)
-    .index("by_match", ["matchId"])
-    .index("by_playbook", ["playbookId"]),
+  redditAutomationsLogs: defineTable(redditAutomationsLogsTableFields)
+    .index("by_playbook_created", ["playbookId", "createdAt"])
+    .index("by_playbook_keyword", ["playbookId", "keyword", "createdAt"]),
 });

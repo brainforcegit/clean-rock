@@ -1,9 +1,14 @@
 "use client";
 
-import * as React from "react";
+import React, { useState, useTransition } from "react";
+import { CheckCircle2, RefreshCw, Reply, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+
 import type { Doc, Id } from "../../../../convex/_generated/dataModel";
-import { useRedditReplies } from "@/logic/useRedditAutomations";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useGenerateAiReply, useUpdateMatchStatus } from "@/logic/useRedditAutomations";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface Props {
   match?: Doc<"redditAutomationsMatches"> | null;
@@ -18,124 +23,238 @@ const formatDate = (value?: number) => {
   }
 };
 
+const statusButtonLabel = (status: Doc<"redditAutomationsMatches">["status"]) => {
+  const normalized = normalizeStatus(status);
+  switch (normalized) {
+    case "pending":
+      return "Mark as replied";
+    case "replied":
+      return "Mark as pending";
+    case "archived":
+      return "Restore to pending";
+    default:
+      return "Update status";
+  }
+};
+
+const nextStatus = (status: Doc<"redditAutomationsMatches">["status"]) => {
+  const normalized = normalizeStatus(status);
+  switch (normalized) {
+    case "pending":
+      return "replied";
+    case "replied":
+      return "pending";
+    case "archived":
+      return "pending";
+    default:
+      return "pending";
+  }
+};
+
+const normalizeStatus = (
+  status: Doc<"redditAutomationsMatches">["status"],
+): "pending" | "replied" | "archived" => {
+  if (status === "responded" || status === "completed") return "replied";
+  if (status === "ignored") return "archived";
+  return status;
+};
+
 export default function MatchDetails({ match }: Props) {
   const convexUser = useCurrentConvexUser();
-  const replies = useRedditReplies(
-    match && convexUser?._id
-      ? { matchId: match._id as Id<"redditAutomationsMatches">, userId: convexUser._id }
-      : undefined,
-  );
+  const updateMatchStatus = useUpdateMatchStatus();
+  const generateAiReply = useGenerateAiReply();
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [isGenerating, startTransition] = useTransition();
 
   if (!match) {
     return (
-      <div className="h-full flex items-center justify-center text-sm text-muted-foreground px-6 text-center">
-        Select a conversation to see Reddit content and Discord replies.
+      <div className="h-full flex items-center justify-center px-6 text-center text-sm text-muted-foreground">
+        Select a Reddit thread to review details, generate AI replies, and track outreach.
       </div>
     );
   }
 
-  const text = (match.title ? match.title + "\n\n" : "") + (match.body || "");
-  const created = match.createdUtc ? formatDate(match.createdUtc * 1000) : formatDate(match.firstSeenAt);
-  const notified = formatDate(match.discordNotifiedAt);
-  const firstReply = formatDate(match.firstReplyAt);
-  const lastReply = formatDate(match.lastReplyAt);
-  const upvotes = typeof match.score === "number" ? match.score : "—";
-  const ratio = typeof match.upvoteRatio === "number" ? `${Math.round(match.upvoteRatio * 100)}%` : "—";
-  const comments = typeof match.numComments === "number" ? match.numComments : "—";
+  const handleStatusUpdate = async (
+    target: "pending" | "replied" | "archived",
+    opts?: { archive?: boolean },
+  ) => {
+    if (!convexUser?._id) return;
+    if (opts?.archive) setIsArchiving(true); else setIsUpdatingStatus(true);
+    try {
+      await updateMatchStatus({
+        matchId: match._id as Id<"redditAutomationsMatches">,
+        userId: convexUser._id,
+        status: target,
+        replyNotes: match.replyNotes,
+      });
+      toast.success(`Marked as ${target}.`);
+    } catch (error) {
+      console.error(error);
+      toast.error(error instanceof Error ? error.message : "Failed to update status");
+    } finally {
+      setIsUpdatingStatus(false);
+      setIsArchiving(false);
+    }
+  };
+
+  const handleGenerateReply = () => {
+    if (!convexUser?._id) return;
+    startTransition(async () => {
+      try {
+        const response = await generateAiReply({
+          userId: convexUser._id,
+          playbookId: match.playbookId as Id<"redditAutomationsPlaybooks">,
+          matchId: match._id as Id<"redditAutomationsMatches">,
+        });
+        toast.success("Draft reply generated");
+        if (response.reply) {
+          navigator?.clipboard?.writeText?.(response.reply).catch(() => undefined);
+        }
+      } catch (error) {
+        console.error(error);
+        toast.error(error instanceof Error ? error.message : "Failed to generate reply");
+      }
+    });
+  };
+
+  const topComments = match.topComments ?? [];
 
   return (
-    <div className="h-full flex flex-col">
-      <header className="border-b border-border/70 px-5 py-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground/70">r/{match.subreddit} • {match.kind}</p>
-            <h2 className="mt-2 text-base font-semibold text-foreground line-clamp-2">
-              {match.title || (match.kind === "post" ? "Reddit post" : "Comment")}
+    <div className="flex h-full flex-col">
+      <header className="border-b border-border/70 px-5 py-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Badge variant="outline">r/{match.subreddit}</Badge>
+              {match.keyword ? <Badge variant="secondary">{match.keyword}</Badge> : null}
+            </div>
+            <h2 className="text-base font-semibold text-foreground line-clamp-2">
+              {match.title || "Reddit thread"}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">{created}</p>
+            <p className="text-xs text-muted-foreground">{match.createdUtc ? formatDate(match.createdUtc * 1000) : "—"}</p>
           </div>
           <a
-            href={`https://www.reddit.com${match.permalink}`}
+            href={match.permalink}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
-            Open on Reddit
+            View on Reddit
           </a>
+        </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+          <Badge variant="outline">Status: {normalizeStatus(match.status)}</Badge>
+          {match.serpRank ? <Badge variant="secondary">SERP #{match.serpRank}</Badge> : null}
+          <div className="ml-auto flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isGenerating}
+              onClick={handleGenerateReply}
+            >
+              {isGenerating ? (
+                <>
+                  <RefreshCw className="mr-2 h-3 w-3 animate-spin" /> Generating…
+                </>
+              ) : (
+                <>
+                  <Reply className="mr-2 h-3 w-3" /> Generate AI reply
+                </>
+              )}
+            </Button>
+            <Button
+              variant={match.status === "replied" ? "outline" : "default"}
+              size="sm"
+              disabled={isUpdatingStatus || isArchiving}
+              onClick={() => handleStatusUpdate(nextStatus(match.status))}
+            >
+              {isUpdatingStatus ? (
+                <RefreshCw className="h-3 w-3 animate-spin" />
+              ) : match.status === "replied" ? (
+                <Undo2 className="mr-2 h-3 w-3" />
+              ) : (
+                <CheckCircle2 className="mr-2 h-3 w-3" />
+              )}
+              {statusButtonLabel(match.status)}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isArchiving || isUpdatingStatus}
+              onClick={() => handleStatusUpdate("archived", { archive: true })}
+            >
+              {isArchiving ? <RefreshCw className="h-3 w-3 animate-spin" /> : "Archive"}
+            </Button>
+          </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-        <section>
-          <h3 className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-2">Content</h3>
+      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+        <section className="space-y-3">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground/70">Post</p>
           <p className="text-sm text-muted-foreground whitespace-pre-line">
-            {text || "No content"}
+            {(match.body && match.body.trim()) || "No body content"}
           </p>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2 text-xs text-muted-foreground">
-          <div>
-            <p className="uppercase tracking-wide text-[10px] text-muted-foreground/70">Reddit metrics</p>
-            <div className="mt-2 space-y-1">
-              <div className="flex items-center justify-between"><span>Score</span><span className="text-foreground font-medium">{upvotes}</span></div>
-              <div className="flex items-center justify-between"><span>Upvote ratio</span><span className="text-foreground font-medium">{ratio}</span></div>
-              <div className="flex items-center justify-between"><span>Comments</span><span className="text-foreground font-medium">{comments}</span></div>
-            </div>
-          </div>
-          <div>
-            <p className="uppercase tracking-wide text-[10px] text-muted-foreground/70">Discord activity</p>
-            <div className="mt-2 space-y-1">
-              <div className="flex items-center justify-between"><span>Alert sent</span><span className="text-foreground font-medium">{notified}</span></div>
-              <div className="flex items-center justify-between"><span>First reply</span><span className="text-foreground font-medium">{firstReply}</span></div>
-              <div className="flex items-center justify-between"><span>Last reply</span><span className="text-foreground font-medium">{lastReply}</span></div>
-              <div className="flex items-center justify-between"><span>Reply count</span><span className="text-foreground font-medium">{match.replyCount ?? 0}</span></div>
-            </div>
-          </div>
+        <section className="grid gap-4 sm:grid-cols-3 text-xs text-muted-foreground">
+          <Metric label="Score" value={match.score ?? "—"} />
+          <Metric label="Comments" value={match.numComments ?? "—"} />
+          <Metric label="Last AI Reply" value={match.lastAiReplyGeneratedAt ? formatDate(match.lastAiReplyGeneratedAt) : "—"} />
         </section>
 
-        {match.matchedKeywords?.length ? (
-          <section>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-2">Matched keywords</p>
-            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-              {match.matchedKeywords.map((keyword) => (
-                <span
-                  key={keyword}
-                  className="rounded-full border border-border/70 px-3 py-1 bg-muted/20 text-foreground/90"
-                >
-                  {keyword}
-                </span>
-              ))}
+        {match.lastAiReply ? (
+          <section className="space-y-2">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground/70">AI draft reply</p>
+            <div className="rounded-xl border border-border/70 bg-muted/10 px-3 py-3 text-sm text-foreground whitespace-pre-line">
+              {match.lastAiReply}
             </div>
           </section>
         ) : null}
 
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground/70">Discord replies</p>
-            <span className="text-[11px] text-muted-foreground">{replies?.length ?? 0} captured</span>
-          </div>
-          {(!replies || replies.length === 0) ? (
-            <div className="rounded-lg border border-dashed border-muted-foreground/40 py-6 text-center text-sm text-muted-foreground">
-              No replies yet.
-            </div>
-          ) : (
+        {topComments.length ? (
+          <section className="space-y-3">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground/70">Top comments</p>
             <div className="space-y-3">
-              {replies.map((reply) => (
-                <div key={reply._id} className="rounded-xl border border-border/70 bg-muted/10 px-3 py-3">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{reply.discordAuthorName || reply.discordAuthorId || "Member"}</span>
-                    <span>{formatDate(reply.createdAt)}</span>
-                  </div>
-                  <p className="mt-2 text-sm text-foreground whitespace-pre-line">{reply.content}</p>
-                  {reply.completionDetected && (
-                    <p className="mt-2 text-[11px] uppercase tracking-wide text-green-600">Marked complete</p>
-                  )}
-                </div>
+              {topComments.map((comment) => (
+                <CommentCard key={comment.id} comment={comment} />
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-foreground">{value}</p>
+      <p className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground/70">{label}</p>
+    </div>
+  );
+}
+
+function CommentCard({ comment }: { comment: NonNullable<Doc<"redditAutomationsMatches">["topComments"]>[number] }) {
+  return (
+    <div className="rounded-xl border border-border/70 bg-muted/10 px-3 py-3 space-y-2">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{comment.author || "Redditor"}</span>
+        <span>{comment.score ?? "—"} points</span>
+      </div>
+      <p className="text-sm text-muted-foreground whitespace-pre-line">{comment.body}</p>
+      {comment.replies && comment.replies.length ? (
+        <div className="mt-2 space-y-2 border-l border-dashed border-border/60 pl-3">
+          {comment.replies.slice(0, 3).map((reply) => (
+            <div key={reply.id} className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{reply.author || "User"}</span>: {reply.body}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

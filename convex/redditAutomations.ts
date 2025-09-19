@@ -1,81 +1,51 @@
+import { action, mutation, query } from "./_generated/server";
+import { api } from "./_generated/api";
 import { v } from "convex/values";
-import {
-  mutation,
-  query,
-  internalQuery,
-  httpAction,
-  action,
-} from "./_generated/server";
-import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+
+import { mergeKeywordPools, getRankedKeywords, getKeywordsForKeywords, rewriteKeywords } from "./redditAutomations/dataForSeo";
+import type { HighIntentKeyword } from "./redditAutomations/dataForSeo";
+import { buildBusinessSummary, fetchHomepageMetadata } from "./redditAutomations/metadata";
+import { requestChatCompletion } from "./redditAutomations/openRouter";
+import { upsertMatches } from "./redditAutomations/serpPipeline";
+import { buildReplyPrompt, findComment } from "./redditAutomations/reply";
+import { aggregateMatchCounts } from "./redditAutomations/matchUtils";
 import {
-  redditAutomationsPlaybooksTableFields,
-  redditAutomationsMatchesTableFields,
-  redditAutomationsRepliesTableFields,
-} from "./schema";
-import { logAudit, logWarn } from "./utils/logger";
+  adsKeywordValidator,
+  discoveryMatchValidator,
+  highIntentKeywordValidator,
+  rankedKeywordValidator,
+} from "./redditAutomations/validators";
+import { normalizeDomain } from "./redditAutomations/utils";
+import { performDiscovery } from "./redditAutomations/discovery";
+import {
+  insertDiscoveryLog,
+  type DiscoveryLogLevel,
+  type DiscoveryLogStep,
+  type DiscoveryLogInput,
+} from "./redditAutomations/logs";
 
-const COMPLETION_DEFAULT = "DONE";
+const HIGH_INTENT_SYSTEM_PROMPT =
+  "You rewrite keywords into high-intent local SEO variations. Reply in strict JSON.";
 
-const normalizeList = (items: string[] | undefined, opts?: { lowercase?: boolean }) => {
-  if (!items) return [];
-  const mapped = items
-    .map((item) => item?.trim())
-    .filter((item): item is string => !!item);
-  const normalized = opts?.lowercase
-    ? mapped.map((item) => item.toLowerCase())
-    : mapped;
-  return Array.from(new Set(normalized));
-};
-
-const normalizeTrigger = (trigger: string | undefined) => {
-  const value = (trigger || COMPLETION_DEFAULT).trim();
-  return value.length ? value.toUpperCase() : COMPLETION_DEFAULT;
-};
+const AI_REPLY_SYSTEM_PROMPT =
+  "You are a helpful community manager. Craft subtle, value-first Reddit replies without hard pitching.";
 
 export const listUserPlaybooks = query({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
     const playbooks = await ctx.db
       .query("redditAutomationsPlaybooks")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", userId))
       .order("desc")
       .collect();
 
-    const statusKeys: Doc<"redditAutomationsMatches">["status"][] = [
-      "pending",
-      "responded",
-      "completed",
-    ];
-
-    const results = await Promise.all(
+    return Promise.all(
       playbooks.map(async (playbook) => {
-        const counts: Record<string, number> = {};
-        await Promise.all(
-          statusKeys.map(async (status) => {
-            const matches = await ctx.db
-              .query("redditAutomationsMatches")
-              .withIndex("by_playbook_status", (q) =>
-                q.eq("playbookId", playbook._id).eq("status", status),
-              )
-              .collect();
-            counts[status] = matches.length;
-          }),
-        );
-        const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
-        return {
-          playbook,
-          stats: {
-            pending: counts.pending ?? 0,
-            responded: counts.responded ?? 0,
-            completed: counts.completed ?? 0,
-            total,
-          },
-        };
+        const counts = await aggregateMatchCounts(ctx, playbook._id);
+        return { playbook, stats: counts };
       }),
     );
-
-    return results;
   },
 });
 
@@ -83,105 +53,322 @@ export const getPlaybook = query({
   args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
   handler: async (ctx, { playbookId, userId }) => {
     const playbook = await ctx.db.get(playbookId);
-    if (!playbook || playbook.userId !== userId) {
-      return null;
+    if (!playbook || playbook.userId !== userId) return null;
+    const stats = await aggregateMatchCounts(ctx, playbookId);
+    return { playbook, stats };
+  },
+});
+
+export const listMatches = query({
+  args: {
+    playbookId: v.id("redditAutomationsPlaybooks"),
+    userId: v.id("users"),
+    status: v.optional(v.union(v.literal("pending"), v.literal("replied"), v.literal("archived"))),
+  },
+  handler: async (ctx, { playbookId, userId, status }) => {
+    const playbook = await ctx.db.get(playbookId);
+    if (!playbook || playbook.userId !== userId) return [];
+
+    let matchesQuery = ctx.db
+      .query("redditAutomationsMatches")
+      .withIndex("by_playbook", (q: any) => q.eq("playbookId", playbookId))
+      .order("desc");
+
+    if (status) {
+      matchesQuery = ctx.db
+        .query("redditAutomationsMatches")
+        .withIndex("by_playbook_status", (q: any) =>
+          q.eq("playbookId", playbookId).eq("status", status),
+        )
+        .order("desc");
     }
+
+    return await matchesQuery.collect();
+  },
+});
+
+export const listDiscoveryLogs = query({
+  args: {
+    playbookId: v.id("redditAutomationsPlaybooks"),
+    userId: v.id("users"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { playbookId, userId, limit }) => {
+    const playbook = await ctx.db.get(playbookId);
+    if (!playbook || playbook.userId !== userId) return [];
+
+    const logs = await ctx.db
+      .query("redditAutomationsLogs")
+      .withIndex("by_playbook_created", (q: any) => q.eq("playbookId", playbookId))
+      .order("desc")
+      .collect();
+
+    return typeof limit === "number" ? logs.slice(0, limit) : logs;
+  },
+});
+
+export const getMatchById = query({
+  args: { matchId: v.id("redditAutomationsMatches"), userId: v.id("users") },
+  handler: async (ctx, { matchId, userId }) => {
+    const match = await ctx.db.get(matchId);
+    if (!match || match.userId !== userId) return null;
+    return match;
+  },
+});
+
+export const patchMatchById = mutation({
+  args: {
+    matchId: v.id("redditAutomationsMatches"),
+    values: v.object({
+      lastAiReply: v.optional(v.string()),
+      lastAiReplyGeneratedAt: v.optional(v.number()),
+    }),
+  },
+  handler: async (ctx, { matchId, values }) => {
+    await ctx.db.patch(matchId, values);
+    return { ok: true };
+  },
+});
+
+const discoveryPhaseValidator = v.union(
+  v.literal("queued"),
+  v.literal("collecting-serp"),
+  v.literal("hydrating-threads"),
+  v.literal("saving-results"),
+  v.literal("completed"),
+);
+
+const discoveryLevelValidator = v.union(
+  v.literal("info"),
+  v.literal("warn"),
+  v.literal("error"),
+);
+
+export const appendDiscoveryLog = mutation({
+  args: {
+    playbookId: v.id("redditAutomationsPlaybooks"),
+    userId: v.id("users"),
+    keyword: v.optional(v.string()),
+    phase: v.optional(discoveryPhaseValidator),
+    step: v.string(),
+    level: v.optional(discoveryLevelValidator),
+    message: v.string(),
+    metadata: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    await insertDiscoveryLog(ctx, {
+      playbookId: args.playbookId,
+      userId: args.userId,
+      keyword: args.keyword ?? undefined,
+      phase: args.phase ?? undefined,
+      step: args.step as DiscoveryLogStep,
+      level: (args.level ?? "info") as DiscoveryLogLevel,
+      message: args.message,
+      metadata:
+        args.metadata && typeof args.metadata === "object"
+          ? (args.metadata as Record<string, unknown>)
+          : undefined,
+    } satisfies DiscoveryLogInput);
+
+    return { ok: true };
+  },
+});
+
+export const previewDiscovery = action({
+  args: {
+    userId: v.id("users"),
+    domain: v.string(),
+    additionalInfo: v.optional(v.string()),
+  },
+  handler: async (_ctx, { domain, additionalInfo }) => {
+    const normalizedDomain = normalizeDomain(domain);
+    const metadata = await fetchHomepageMetadata(normalizedDomain);
+    const businessSummary = buildBusinessSummary(metadata, additionalInfo);
+
+    const ranked = await getRankedKeywords(normalizedDomain);
+    const rankedSeeds = ranked.slice(0, 10).map((item) => item.keyword);
+    const ads = await getKeywordsForKeywords(rankedSeeds);
+
+    const merged = mergeKeywordPools(ranked, ads);
+    const highIntentInput = merged.map((item) => ({
+      keyword: item.keyword,
+      volume: item.volume,
+    }));
+
+    const rewritten = await generateHighIntentKeywords(highIntentInput, {
+      businessSummary,
+      metadata,
+    });
+
+    return {
+      domain: normalizedDomain,
+      metadata,
+      businessSummary,
+      rankedKeywords: ranked,
+      adsKeywordSuggestions: ads,
+      mergedKeywords: merged,
+      highIntentKeywords: rewritten,
+    };
+  },
+});
+
+export const startDiscovery = mutation({
+  args: {
+    userId: v.id("users"),
+    name: v.string(),
+    domain: v.string(),
+    businessSummary: v.optional(v.string()),
+    businessMetadata: v.optional(
+      v.object({
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        image: v.optional(v.string()),
+        icon: v.optional(v.string()),
+      }),
+    ),
+    additionalNotes: v.optional(v.string()),
+    rankedKeywords: v.array(rankedKeywordValidator),
+    adsKeywordSuggestions: v.array(adsKeywordValidator),
+    highIntentKeywords: v.array(highIntentKeywordValidator),
+  },
+  handler: async (
+    ctx,
+    {
+      userId,
+      name,
+      domain,
+      businessSummary,
+      businessMetadata,
+      additionalNotes,
+      rankedKeywords,
+      adsKeywordSuggestions,
+      highIntentKeywords,
+    },
+  ) => {
+    if (!highIntentKeywords.length) {
+      throw new Error("At least one high-intent keyword is required");
+    }
+
+    const normalizedDomain = normalizeDomain(domain);
+    const now = Date.now();
+
+    const playbookId = await ctx.db.insert("redditAutomationsPlaybooks", {
+      userId,
+      domain: normalizedDomain,
+      name,
+      status: "active",
+      businessSummary,
+      businessMetadata,
+      additionalNotes,
+      rankedKeywords,
+      adsKeywordSuggestions,
+      recommendedKeywords: highIntentKeywords,
+      lastDiscoveryStartedAt: now,
+      latestDiscoveryStatus: "running",
+      latestDiscoveryPhase: "queued",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return { playbookId };
+  },
+});
+
+export const getPlaybookRaw = query({
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
+  handler: async (ctx, { playbookId, userId }) => {
+    const playbook = await ctx.db.get(playbookId);
+    if (!playbook || playbook.userId !== userId) return null;
     return playbook;
   },
 });
 
-// Internal: fetch without user check
-export const getPlaybookInternal = internalQuery({
-  args: { playbookId: v.id("redditAutomationsPlaybooks") },
-  handler: async (ctx, { playbookId }) => {
-    return await ctx.db.get(playbookId);
-  },
-});
-
-export const createPlaybook = mutation({
-  args: {
-    userId: redditAutomationsPlaybooksTableFields.userId,
-    name: redditAutomationsPlaybooksTableFields.name,
-    description: redditAutomationsPlaybooksTableFields.description,
-    includeSubreddits: redditAutomationsPlaybooksTableFields.includeSubreddits,
-    excludeSubreddits: redditAutomationsPlaybooksTableFields.excludeSubreddits,
-    keywords: redditAutomationsPlaybooksTableFields.keywords,
-    allowNsfw: redditAutomationsPlaybooksTableFields.allowNsfw,
-    status: redditAutomationsPlaybooksTableFields.status,
-    discordChannelId: redditAutomationsPlaybooksTableFields.discordChannelId,
-    discordWebhookUrl: redditAutomationsPlaybooksTableFields.discordWebhookUrl,
-    completionTrigger: redditAutomationsPlaybooksTableFields.completionTrigger,
-  },
-  handler: async (ctx, args) => {
-    const includeSubreddits = normalizeList(args.includeSubreddits, { lowercase: true });
-    const excludeSubreddits = normalizeList(args.excludeSubreddits, { lowercase: true });
-    const keywords = normalizeList(args.keywords);
-    const completionTrigger = normalizeTrigger(args.completionTrigger);
-
-    const now = Date.now();
-    return await ctx.db.insert("redditAutomationsPlaybooks", {
-      userId: args.userId,
-      name: args.name,
-      description: args.description,
-      includeSubreddits,
-      excludeSubreddits,
-      keywords,
-      allowNsfw: args.allowNsfw,
-      status: args.status,
-      discordChannelId: args.discordChannelId,
-      discordWebhookUrl: args.discordWebhookUrl,
-      completionTrigger,
-      createdAt: now,
-      updatedAt: now,
-    });
-  },
-});
-
-export const updatePlaybook = mutation({
+export const patchPlaybookStatus = mutation({
   args: {
     playbookId: v.id("redditAutomationsPlaybooks"),
-    userId: v.id("users"),
-    name: v.optional(redditAutomationsPlaybooksTableFields.name),
-    description: v.optional(redditAutomationsPlaybooksTableFields.description),
-    includeSubreddits: v.optional(redditAutomationsPlaybooksTableFields.includeSubreddits),
-    excludeSubreddits: v.optional(redditAutomationsPlaybooksTableFields.excludeSubreddits),
-    keywords: v.optional(redditAutomationsPlaybooksTableFields.keywords),
-    allowNsfw: v.optional(redditAutomationsPlaybooksTableFields.allowNsfw),
-    status: v.optional(redditAutomationsPlaybooksTableFields.status),
-    discordChannelId: v.optional(redditAutomationsPlaybooksTableFields.discordChannelId),
-    discordWebhookUrl: v.optional(redditAutomationsPlaybooksTableFields.discordWebhookUrl),
-    completionTrigger: v.optional(redditAutomationsPlaybooksTableFields.completionTrigger),
+    values: v.object({
+      lastDiscoveryStartedAt: v.optional(v.number()),
+      lastDiscoveryCompletedAt: v.optional(v.number()),
+      latestDiscoveryStatus: v.optional(
+        v.union(
+          v.literal("pending"),
+          v.literal("running"),
+          v.literal("completed"),
+          v.literal("failed"),
+          v.literal("scheduled"),
+        ),
+      ),
+      latestDiscoveryPhase: v.optional(
+        v.union(
+          v.literal("queued"),
+          v.literal("collecting-serp"),
+          v.literal("hydrating-threads"),
+          v.literal("saving-results"),
+          v.literal("completed"),
+        ),
+      ),
+      lastDiscoveryError: v.optional(v.string()),
+      updatedAt: v.optional(v.number()),
+    }),
   },
-  handler: async (ctx, { playbookId, userId, ...updates }) => {
-    const existing = await ctx.db.get(playbookId);
-    if (!existing || existing.userId !== userId) {
+  handler: async (ctx, { playbookId, values }) => {
+    await ctx.db.patch(playbookId, values);
+    return { ok: true };
+  },
+});
+
+export const saveDiscoveryBatch = mutation({
+  args: {
+    userId: v.id("users"),
+    playbookId: v.id("redditAutomationsPlaybooks"),
+    seenIds: v.array(v.string()),
+    matches: v.array(discoveryMatchValidator),
+  },
+  handler: async (ctx, { userId, playbookId, matches, seenIds }) => {
+    const playbook = await ctx.db.get(playbookId);
+    if (!playbook || playbook.userId !== userId) {
       throw new Error("Playbook not found or access denied");
     }
 
-    const patch: Partial<Doc<"redditAutomationsPlaybooks">> = {};
+    await upsertMatches(ctx, { userId, playbookId }, { matches, seenIds });
+    return { count: seenIds.length };
+  },
+});
 
-    if (updates.name !== undefined) patch.name = updates.name;
-    if (updates.description !== undefined) patch.description = updates.description;
-    if (updates.includeSubreddits !== undefined) {
-      patch.includeSubreddits = normalizeList(updates.includeSubreddits, { lowercase: true });
-    }
-    if (updates.excludeSubreddits !== undefined) {
-      patch.excludeSubreddits = normalizeList(updates.excludeSubreddits, { lowercase: true });
-    }
-    if (updates.keywords !== undefined) {
-      patch.keywords = normalizeList(updates.keywords);
-    }
-    if (updates.allowNsfw !== undefined) patch.allowNsfw = updates.allowNsfw;
-    if (updates.status !== undefined) patch.status = updates.status;
-    if (updates.discordChannelId !== undefined) patch.discordChannelId = updates.discordChannelId;
-    if (updates.discordWebhookUrl !== undefined) patch.discordWebhookUrl = updates.discordWebhookUrl;
-    if (updates.completionTrigger !== undefined) {
-      patch.completionTrigger = normalizeTrigger(updates.completionTrigger);
+export const runDiscovery = action({
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
+  handler: async (ctx, { playbookId, userId }) => {
+    return await performDiscovery(ctx, { playbookId, userId });
+  },
+});
+
+export const rerunDiscovery = action({
+  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
+  handler: async (ctx, { playbookId, userId }) => {
+    return await performDiscovery(ctx, { playbookId, userId });
+  },
+});
+
+export const updateMatchStatus = mutation({
+  args: {
+    matchId: v.id("redditAutomationsMatches"),
+    userId: v.id("users"),
+    status: v.union(v.literal("pending"), v.literal("replied"), v.literal("archived")),
+    replyNotes: v.optional(v.string()),
+  },
+  handler: async (ctx, { matchId, userId, status, replyNotes }) => {
+    const match = await ctx.db.get(matchId);
+    if (!match || match.userId !== userId) {
+      throw new Error("Match not found or access denied");
     }
 
-    await ctx.db.patch(playbookId, {
-      ...patch,
-      updatedAt: Date.now(),
+    await ctx.db.patch(matchId, {
+      status,
+      replyNotes,
+      repliedAt: status === "replied" ? Date.now() : match.repliedAt,
+      lastAiReply: match.lastAiReply,
+      lastAiReplyGeneratedAt: match.lastAiReplyGeneratedAt,
+      discoveryRunAt: match.discoveryRunAt,
     });
 
     return { success: true };
@@ -198,412 +385,80 @@ export const deletePlaybook = mutation({
 
     const matches = await ctx.db
       .query("redditAutomationsMatches")
-      .withIndex("by_playbook", (q) => q.eq("playbookId", playbookId))
+      .withIndex("by_playbook", (q: any) => q.eq("playbookId", playbookId))
       .collect();
 
-    for (const match of matches) {
-      const replies = await ctx.db
-        .query("redditAutomationsReplies")
-        .withIndex("by_match", (q) => q.eq("matchId", match._id))
-        .collect();
-      for (const reply of replies) {
-        await ctx.db.delete(reply._id);
-      }
-      await ctx.db.delete(match._id);
-    }
-
+    await Promise.all(matches.map((match) => ctx.db.delete(match._id)));
     await ctx.db.delete(playbookId);
+
     return { success: true };
   },
 });
 
-export const listMatches = query({
+export const generateAiReply = action({
   args: {
-    playbookId: v.id("redditAutomationsPlaybooks"),
     userId: v.id("users"),
-    status: v.optional(redditAutomationsMatchesTableFields.status),
-    limit: v.optional(v.number()),
-  },
-  handler: async (ctx, { playbookId, userId, status, limit }) => {
-    const playbook = await ctx.db.get(playbookId);
-    if (!playbook || playbook.userId !== userId) {
-      return [];
-    }
-
-    let queryBuilder = ctx.db
-      .query("redditAutomationsMatches")
-      .withIndex("by_playbook", (q) => q.eq("playbookId", playbookId))
-      .order("desc");
-
-    if (status) {
-      queryBuilder = ctx.db
-        .query("redditAutomationsMatches")
-        .withIndex("by_playbook_status", (q) =>
-          q.eq("playbookId", playbookId).eq("status", status),
-        )
-        .order("desc");
-    }
-
-    const matches = await queryBuilder.collect();
-    return limit ? matches.slice(0, limit) : matches;
-  },
-});
-
-export const getRepliesForMatch = query({
-  args: { matchId: v.id("redditAutomationsMatches"), userId: v.id("users") },
-  handler: async (ctx, { matchId, userId }) => {
-    const match = await ctx.db.get(matchId);
-    if (!match || match.userId !== userId) {
-      return [];
-    }
-
-    return await ctx.db
-      .query("redditAutomationsReplies")
-      .withIndex("by_match", (q) => q.eq("matchId", matchId))
-      .order("desc")
-      .collect();
-  },
-});
-
-export const recordMatch = mutation({
-  args: {
     playbookId: v.id("redditAutomationsPlaybooks"),
-    redditId: redditAutomationsMatchesTableFields.redditId,
-    subreddit: redditAutomationsMatchesTableFields.subreddit,
-    kind: redditAutomationsMatchesTableFields.kind,
-    title: redditAutomationsMatchesTableFields.title,
-    body: redditAutomationsMatchesTableFields.body,
-    permalink: redditAutomationsMatchesTableFields.permalink,
-    matchedKeywords: redditAutomationsMatchesTableFields.matchedKeywords,
-    discordMessageId: redditAutomationsMatchesTableFields.discordMessageId,
-    discordChannelId: redditAutomationsMatchesTableFields.discordChannelId,
-    discordThreadId: redditAutomationsMatchesTableFields.discordThreadId,
-    discordNotifiedAt: redditAutomationsMatchesTableFields.discordNotifiedAt,
-    redditAuthor: redditAutomationsMatchesTableFields.redditAuthor,
-    redditAuthorId: redditAutomationsMatchesTableFields.redditAuthorId,
-    subredditId: redditAutomationsMatchesTableFields.subredditId,
-    createdUtc: redditAutomationsMatchesTableFields.createdUtc,
-    score: redditAutomationsMatchesTableFields.score,
-    upvoteRatio: redditAutomationsMatchesTableFields.upvoteRatio,
-    numComments: redditAutomationsMatchesTableFields.numComments,
-    url: redditAutomationsMatchesTableFields.url,
-    flairText: redditAutomationsMatchesTableFields.flairText,
-    over18: redditAutomationsMatchesTableFields.over18,
-    isSelf: redditAutomationsMatchesTableFields.isSelf,
-    linkId: redditAutomationsMatchesTableFields.linkId,
-    parentId: redditAutomationsMatchesTableFields.parentId,
-    commentDepth: redditAutomationsMatchesTableFields.commentDepth,
-    media: redditAutomationsMatchesTableFields.media,
-    redditRaw: redditAutomationsMatchesTableFields.redditRaw,
-  },
-  handler: async (ctx, args) => {
-    const playbook = await ctx.db.get(args.playbookId);
-    if (!playbook) {
-      throw new Error("Playbook not found");
-    }
-
-    const existing = await ctx.db
-      .query("redditAutomationsMatches")
-      .withIndex("by_reddit_id", (q) => q.eq("redditId", args.redditId))
-      .filter((q) => q.eq(q.field("playbookId"), args.playbookId))
-      .first();
-
-    const now = Date.now();
-    const matchedKeywords = normalizeList(args.matchedKeywords);
-
-    if (existing) {
-      const mergedKeywords = Array.from(
-        new Set([...(existing.matchedKeywords || []), ...matchedKeywords]),
-      );
-      await ctx.db.patch(existing._id, {
-        title: args.title ?? existing.title,
-        body: args.body ?? existing.body,
-        matchedKeywords: mergedKeywords,
-        discordMessageId: args.discordMessageId ?? existing.discordMessageId,
-        discordChannelId: args.discordChannelId ?? existing.discordChannelId,
-        discordThreadId: args.discordThreadId ?? existing.discordThreadId,
-        discordNotifiedAt: args.discordNotifiedAt ?? existing.discordNotifiedAt,
-        redditAuthor: args.redditAuthor ?? existing.redditAuthor,
-        redditAuthorId: args.redditAuthorId ?? existing.redditAuthorId,
-        subredditId: args.subredditId ?? existing.subredditId,
-        createdUtc: args.createdUtc ?? existing.createdUtc,
-        score: args.score ?? existing.score,
-        upvoteRatio: args.upvoteRatio ?? existing.upvoteRatio,
-        numComments: args.numComments ?? existing.numComments,
-        url: args.url ?? existing.url,
-        flairText: args.flairText ?? existing.flairText,
-        over18: args.over18 ?? existing.over18,
-        isSelf: args.isSelf ?? existing.isSelf,
-        linkId: args.linkId ?? existing.linkId,
-        parentId: args.parentId ?? existing.parentId,
-        commentDepth: args.commentDepth ?? existing.commentDepth,
-        media: args.media ?? existing.media,
-        redditRaw: args.redditRaw ?? existing.redditRaw,
-        lastUpdatedAt: now,
-      });
-      return { id: existing._id, created: false } as const;
-    }
-
-    const insertedId = await ctx.db.insert("redditAutomationsMatches", {
-      userId: playbook.userId,
-      playbookId: args.playbookId,
-      redditId: args.redditId,
-      subreddit: args.subreddit,
-      kind: args.kind,
-      title: args.title,
-      body: args.body,
-      permalink: args.permalink,
-      matchedKeywords,
-      discordMessageId: args.discordMessageId,
-      discordChannelId: args.discordChannelId,
-      discordThreadId: args.discordThreadId,
-      discordNotifiedAt: args.discordNotifiedAt,
-      redditAuthor: args.redditAuthor,
-      redditAuthorId: args.redditAuthorId,
-      subredditId: args.subredditId,
-      createdUtc: args.createdUtc,
-      score: args.score,
-      upvoteRatio: args.upvoteRatio,
-      numComments: args.numComments,
-      url: args.url,
-      flairText: args.flairText,
-      over18: args.over18,
-      isSelf: args.isSelf,
-      linkId: args.linkId,
-      parentId: args.parentId,
-      commentDepth: args.commentDepth,
-      media: args.media,
-      redditRaw: args.redditRaw,
-      status: "pending",
-      replyCount: 0,
-      firstSeenAt: now,
-      lastUpdatedAt: now,
-    });
-    return { id: insertedId, created: true } as const;
-  },
-});
-
-export const updateMatchDiscordMapping = mutation({
-  args: {
     matchId: v.id("redditAutomationsMatches"),
-    discordMessageId: v.string(),
-    discordChannelId: v.string(),
-    discordThreadId: v.optional(v.string()),
-    notifiedAt: v.optional(v.number()),
+    commentId: v.optional(v.string()),
   },
-  handler: async (ctx, { matchId, discordMessageId, discordChannelId, discordThreadId, notifiedAt }) => {
-    const match = await ctx.db.get(matchId);
-    if (!match) throw new Error("Match not found");
-    await ctx.db.patch(matchId, {
-      discordMessageId,
-      discordChannelId,
-      discordThreadId: discordThreadId ?? match.discordThreadId,
-      discordNotifiedAt: notifiedAt ?? match.discordNotifiedAt,
+  handler: async (ctx, { userId, playbookId, matchId, commentId }) => {
+    const playbook = await ctx.runQuery(api.redditAutomations.getPlaybookRaw as any, {
+      playbookId,
+      userId,
     });
-    return { success: true };
-  },
-});
-
-export const recordReply = mutation({
-  args: {
-    matchId: v.id("redditAutomationsMatches"),
-    discordMessageId: redditAutomationsRepliesTableFields.discordMessageId,
-    channelId: redditAutomationsRepliesTableFields.channelId,
-    threadId: redditAutomationsRepliesTableFields.threadId,
-    discordAuthorId: redditAutomationsRepliesTableFields.discordAuthorId,
-    discordAuthorName: redditAutomationsRepliesTableFields.discordAuthorName,
-    content: redditAutomationsRepliesTableFields.content,
-  },
-  handler: async (ctx, args) => {
-    const match = await ctx.db.get(args.matchId);
-    if (!match) {
-      throw new Error("Match not found");
-    }
-
-    const playbook = await ctx.db.get(match.playbookId);
-    if (!playbook) {
-      throw new Error("Playbook missing for match");
-    }
-
-    // Dedupe by discordMessageId for this match
-    const existing = await ctx.db
-      .query("redditAutomationsReplies")
-      .withIndex("by_match", (q) => q.eq("matchId", match._id))
-      .filter((q) => q.eq(q.field("discordMessageId"), args.discordMessageId))
-      .first();
-    if (existing) {
-      return { completionDetected: existing.completionDetected } as const;
-    }
-
-    const completionTrigger = normalizeTrigger(playbook.completionTrigger);
-    const normalizedContent = args.content.trim();
-    const completionDetected =
-      normalizedContent.toUpperCase() === completionTrigger;
-
-    await ctx.db.insert("redditAutomationsReplies", {
-      userId: match.userId,
-      playbookId: match.playbookId,
-      matchId: match._id,
-      discordMessageId: args.discordMessageId,
-      channelId: args.channelId,
-      threadId: args.threadId,
-      discordAuthorId: args.discordAuthorId,
-      discordAuthorName: args.discordAuthorName,
-      content: normalizedContent,
-      completionDetected,
-      createdAt: Date.now(),
-    });
-
-    const nextStatus = completionDetected ? "completed" : "responded";
-    const now = Date.now();
-    await ctx.db.patch(match._id, {
-      status: nextStatus,
-      lastUpdatedAt: now,
-      firstReplyAt: match.firstReplyAt ?? now,
-      lastReplyAt: now,
-      replyCount: (match.replyCount ?? 0) + 1,
-    });
-
-    return { completionDetected };
-  },
-});
-
-export const updateMatchStatus = mutation({
-  args: {
-    matchId: v.id("redditAutomationsMatches"),
-    userId: v.id("users"),
-    status: redditAutomationsMatchesTableFields.status,
-  },
-  handler: async (ctx, { matchId, userId, status }) => {
-    const match = await ctx.db.get(matchId);
-    if (!match || match.userId !== userId) {
-      throw new Error("Match not found or access denied");
-    }
-
-    await ctx.db.patch(matchId, {
-      status,
-      lastUpdatedAt: Date.now(),
-    });
-
-    return { success: true };
-  },
-});
-
-export const listActivePlaybooks = internalQuery({
-  args: { userId: v.optional(v.id("users")) },
-  handler: async (ctx, { userId }) => {
-    let queryBuilder = ctx.db
-      .query("redditAutomationsPlaybooks")
-      .withIndex("by_status", (q) => q.eq("status", "active"));
-
-    if (userId) {
-      queryBuilder = queryBuilder.filter((q) => q.eq(q.field("userId"), userId));
-    }
-
-    return await queryBuilder.collect();
-  },
-});
-
-const getSharedSecret = () => {
-  const secret = process.env.REDDIT_AUTOMATION_SECRET;
-  if (!secret) {
-    logWarn("reddit.automation.secret.missing");
-  }
-  return secret;
-};
-
-export const ingestRedditEvent = httpAction(async (ctx, request) => {
-  const secret = getSharedSecret();
-  if (secret) {
-    const authHeader = request.headers.get("authorization");
-    if (authHeader !== `Bearer ${secret}`) {
-      return new Response("Unauthorized", { status: 401 });
-    }
-  }
-
-  let body: any;
-  try {
-    body = await request.json();
-  } catch (error) {
-    logWarn("reddit.automation.invalid_json", undefined, {
-      error: error instanceof Error ? error.message : "unknown",
-    });
-    return new Response("Invalid JSON", { status: 400 });
-  }
-
-  const type = body?.type;
-  if (type === "match") {
-    const input = body?.data;
-    try {
-      await ctx.runMutation(api.redditAutomations.recordMatch, {
-        playbookId: input.playbookId,
-        redditId: input.redditId,
-        subreddit: input.subreddit,
-        kind: input.kind,
-        title: input.title ?? null,
-        body: input.body ?? null,
-        permalink: input.permalink,
-        matchedKeywords: input.matchedKeywords ?? [],
-        discordMessageId: input.discordMessageId ?? null,
-        discordChannelId: input.discordChannelId ?? null,
-      });
-    } catch (error) {
-      logWarn("reddit.automation.match_error", undefined, {
-        playbookId: input?.playbookId,
-        redditId: input?.redditId,
-        error: error instanceof Error ? error.message : "unknown",
-      });
-      return new Response("Match ingestion failed", { status: 400 });
-    }
-    logAudit("reddit.automation.match_ingested", undefined, {
-      playbookId: input?.playbookId,
-      redditId: input?.redditId,
-    });
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  if (type === "reply") {
-    const input = body?.data;
-    try {
-      const result = await ctx.runMutation(api.redditAutomations.recordReply, {
-        matchId: input.matchId,
-        discordMessageId: input.discordMessageId,
-        discordAuthorId: input.discordAuthorId ?? null,
-        discordAuthorName: input.discordAuthorName ?? null,
-        content: input.content,
-      });
-      logAudit("reddit.automation.reply_ingested", undefined, {
-        matchId: input?.matchId,
-        completion: result.completionDetected,
-      });
-    } catch (error) {
-      logWarn("reddit.automation.reply_error", undefined, {
-        matchId: input?.matchId,
-        error: error instanceof Error ? error.message : "unknown",
-      });
-      return new Response("Reply ingestion failed", { status: 400 });
-    }
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  return new Response("Unsupported event type", { status: 400 });
-});
-
-// Public action to trigger a one-off poll for a playbook (owner-only)
-export const runPlaybookOncePublic = action({
-  args: { playbookId: v.id("redditAutomationsPlaybooks"), userId: v.id("users") },
-  handler: async (ctx, { playbookId, userId }) => {
-    const playbook = await ctx.runQuery(internal.redditAutomations.getPlaybookInternal, { playbookId });
     if (!playbook || playbook.userId !== userId) {
       throw new Error("Playbook not found or access denied");
     }
-    await ctx.runAction(internal.redditAutomationsPoller.runPlaybookPipelineOnce, { playbookId });
-    return { ok: true } as const;
+
+    const match = await ctx.runQuery(api.redditAutomations.getMatchById as any, {
+      matchId,
+      userId,
+    });
+    if (!match || match.playbookId !== playbookId) {
+      throw new Error("Match not found or access denied");
+    }
+
+    const comment = commentId ? findComment(match.topComments ?? [], commentId) : undefined;
+    const prompt = buildReplyPrompt({ playbook, match, comment });
+
+    const reply = await requestChatCompletion(
+      [
+        { role: "system", content: AI_REPLY_SYSTEM_PROMPT },
+        { role: "user", content: prompt },
+      ],
+      { model: "gpt-4o-mini", temperature: 0.4, maxTokens: 400 },
+    );
+
+    await ctx.runMutation(api.redditAutomations.patchMatchById as any, {
+      matchId,
+      values: {
+        lastAiReply: reply,
+        lastAiReplyGeneratedAt: Date.now(),
+      },
+    });
+
+    return { reply };
   },
 });
+
+async function generateHighIntentKeywords(
+  keywords: Array<{ keyword: string; volume?: number }>,
+  context: {
+    businessSummary?: string;
+    metadata?: { title?: string; description?: string };
+  },
+): Promise<HighIntentKeyword[]> {
+  return rewriteKeywords(keywords, {
+    businessSummary: context.businessSummary,
+    metadata: context.metadata,
+    fetcher: (prompt, maxTokens) =>
+      requestChatCompletion(
+        [
+          { role: "system", content: HIGH_INTENT_SYSTEM_PROMPT },
+          { role: "user", content: prompt },
+        ],
+        { model: "gpt-4o-mini", temperature: 0.2, maxTokens },
+      ),
+  });
+}
