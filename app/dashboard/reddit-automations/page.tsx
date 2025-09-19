@@ -58,7 +58,7 @@ export default function RedditAutomationsLander() {
             Reddit Automations
           </span>
           <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl lg:text-4xl leading-tight">
-            Track Reddit threads that rank for your domains
+            Track Reddit threads that rank<br />for your domains
           </h1>
           <p className="mx-auto max-w-xl text-balance text-xs leading-relaxed text-muted-foreground md:text-sm">
             Monitor domains automatically. We'll find high-intent keywords, locate ranking Reddit conversations, and prepare AI-ready replies.
