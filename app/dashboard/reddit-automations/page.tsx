@@ -13,6 +13,7 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useDeletePlaybook, useRedditPlaybooks, useRerunDiscovery } from "@/logic/useRedditAutomations";
 import AutomationCard from "./components/AutomationCard";
+import ScanConfigModal from "./components/ScanConfigModal";
 
 export default function RedditAutomationsLander() {
   const router = useRouter();
@@ -22,10 +23,32 @@ export default function RedditAutomationsLander() {
   const rerunDiscovery = useRerunDiscovery();
   const deletePlaybook = useDeletePlaybook();
 
-  // UI-only for now; will wire to preview/start later
   const [domains, setDomains] = useState("");
+  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
 
   const hasPlaybooks = useMemo(() => (playbooks?.length ?? 0) > 0, [playbooks]);
+
+  // Parse domains from textarea
+  const domainsList = useMemo(() => {
+    return domains
+      .split('\n')
+      .map(d => d.trim())
+      .filter(d => d.length > 0);
+  }, [domains]);
+
+  const handleStartScan = () => {
+    if (domainsList.length === 0) {
+      toast.error("Please enter at least one domain to scan");
+      return;
+    }
+    setIsConfigModalOpen(true);
+  };
+
+  const handleConfirmScan = async (config: { domains: string[]; testMode: boolean; additionalNotes?: string }) => {
+    // TODO: Integrate with actual scan logic
+    console.log("Starting scan with config:", config);
+    toast.success(`Started ${config.testMode ? 'test' : 'production'} scan for ${config.domains.length} domain(s)`);
+  };
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-6">
@@ -48,14 +71,15 @@ export default function RedditAutomationsLander() {
             <Textarea
               value={domains}
               onChange={(e) => setDomains(e.target.value)}
-              placeholder="e.g. localrank.so
-example.com"
-              className="min-h-[100px] resize-none text-sm"
+              placeholder={`localrank.so
+shopify.com
+stripe.com`}
+              className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
             />
             <p className="text-xs text-muted-foreground">One domain per line. We'll handle normalization automatically.</p>
           </div>
 
-          <Button type="button" size="lg" className="w-full">
+          <Button type="button" size="lg" className="w-full" onClick={handleStartScan}>
             Start Scan
           </Button>
         </div>
@@ -129,6 +153,14 @@ example.com"
           </div>
         </section>
       )}
+
+      {/* Scan Configuration Modal */}
+      <ScanConfigModal
+        isOpen={isConfigModalOpen}
+        onClose={() => setIsConfigModalOpen(false)}
+        domains={domainsList}
+        onStartScan={handleConfirmScan}
+      />
     </div>
   );
 }

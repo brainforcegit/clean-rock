@@ -1,4 +1,4 @@
-# Reddit Automations — Feature Documentation
+﻿# Reddit Automations â€” Feature Documentation
 
 This feature (internally referred to as **reddit automations**) is being rebuilt around SERP-driven Reddit discovery. Starting from a client domain, we derive high-intent keywords, identify Reddit threads that rank in Google, hydrate their context, and prime the UI for AI-assisted outreach. Legacy Discord alerting/polling is paused while this flow ships.
 
@@ -9,7 +9,7 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 - **Audience**: Agency strategists and operators who need actionable Reddit opportunities for their clients.
 - **Primary Experience**:
   1. User lands on the Reddit Automations page and submits a domain + business details.
-  2. System snapshots the homepage for metadata and runs the DataForSEO → OpenRouter pipeline.
+  2. System snapshots the homepage for metadata and runs the DataForSEO â†’ OpenRouter pipeline.
   3. High-intent keywords and SERP-ranked Reddit threads populate the two-pane dashboard.
   4. strategists review each thread, use the captured business summary for AI copy, and track outreach status.
 
@@ -17,21 +17,7 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 
 ## 2. UX Architecture
 
-### 2.1 Landing (app/dashboard/reddit-automations/page.tsx)
-- Hero masthead with single CTA (`Start discovery`).
-- Modal collects:
-  - Company name
-  - Domain (required)
-  - Business description (feeds OpenRouter prompt)
-  - Optional target subreddits / notes
-- Active automations listed as div rows (`AutomationCard`) with:
-  - Status chip (Active / Paused / Archived)
-  - Last discovery run timestamp
-  - Count of high-intent keywords retained
-  - Count of Reddit threads hydrated from SERP
-- Layout stays cardless (divs + tokens) to avoid shadcn border stacking.
-
-### 2.2 Detail Page (app/dashboard/reddit-automations/[id]/page.tsx)
+### 2.1 Landing (app/dashboard/reddit-automations/page.tsx)\n- Centered hero with tagline, supporting copy, and a large textarea for the campaign brief.\n- Preset chips (Local SEO gaps, Personal blog, Waitlist push, Fitness tracker, Ecommerce growth) inject sample prompts for fast experimentation.\n- Action row houses an Attach context button (future file/meta uploader) and the primary Start discovery CTA.\n- Existing automations render beneath the hero using AutomationCard, keeping stats and management controls accessible.\n- Layout relies on shadcn/ui primitives (Card, Textarea, Button) with design tokens for theming.\n\n### 2.2 Detail Page (app/dashboard/reddit-automations/[id]/page.tsx)
 - Header block with back link, domain summary, status chip, and `Run discovery` CTA.
 - Stat strip: Ranked seeds fetched / Ads suggestions merged / High-intent kept / Reddit threads hydrated.
 - Left pane: keyword tabs (High-Intent, Ranked Seeds, Suggestions) filter the SERP result list.
@@ -57,7 +43,7 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
   - Comment payload: **`topComments`** (JSON array capped at 10 with shallow replies)
   - Lifecycle: `status`, `firstSeenAt`, `lastUpdatedAt`
 - **redditAutomationsReplies** (legacy; keep for backward compatibility)
-  - `discordMessageId?`, `content`, `createdAt`, etc. — currently unused while Discord flow is paused.
+  - `discordMessageId?`, `content`, `createdAt`, etc. â€” currently unused while Discord flow is paused.
 
 ### 3.2 Validators
 - Export field validators from `convex/schema.ts` (e.g., `redditAutomationsPlaybooksTableFields`).
@@ -110,7 +96,7 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 - Prompt includes business summary + JSON instructions; response must be an array `{ original, rewritten }`.
 - Trim to top 20 using the original volume weights to maintain priority.
 
-### 4.6 SERP Fetch → Reddit Hydration
+### 4.6 SERP Fetch â†’ Reddit Hydration
 - **Endpoint**: `POST https://api.dataforseo.com/v3/serp/google/organic/live/advanced`
   - Filter the `.result[0].items` list to `domain` containing `reddit.com`.
 - For each Reddit URL:
@@ -124,12 +110,12 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 ---
 
 ## 5. Frontend Components
-- `page.tsx` — domain intake, modal, automation list.
-- `[id]/page.tsx` — keyword tabs + thread viewer.
-- `components/AutomationCard.tsx` — row with stats + status controls.
-- `components/TicketCard.tsx` — displays SERP rank, Reddit engagement metrics, and CTA to open thread.
-- `components/MatchDetails.tsx` — shows metadata, top comments, and business summary for prompts.
-- `logic/useRedditAutomations.ts` — hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
+- `page.tsx` â€” domain intake, modal, automation list.
+- `[id]/page.tsx` â€” keyword tabs + thread viewer.
+- `components/AutomationCard.tsx` â€” row with stats + status controls.
+- `components/TicketCard.tsx` â€” displays SERP rank, Reddit engagement metrics, and CTA to open thread.
+- `components/MatchDetails.tsx` â€” shows metadata, top comments, and business summary for prompts.
+- `logic/useRedditAutomations.ts` â€” hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
 
 ---
 
@@ -152,7 +138,7 @@ Secrets are managed via Convex; do not surface them in the UI.
 1. Run discovery for a known SEO domain (e.g., `localrank.so`).
 2. Confirm ranked keyword list matches DFS output (positions + URLs).
 3. Validate Google Ads expansion returns relevant modifiers (no off-topic trackers).
-4. Check OpenRouter response is valid JSON and produces “best/top/for” style rewrites.
+4. Check OpenRouter response is valid JSON and produces â€œbest/top/forâ€ style rewrites.
 5. Inspect SERP payload to ensure Reddit results are captured; verify hydrated comments capped at 10 + replies.
 6. Confirm Convex records include `businessSummary`, `recommendedKeywords`, and `serpRank`.
 7. Manual regression: ensure legacy Discord actions remain no-ops while paused.
@@ -167,11 +153,11 @@ Secrets are managed via Convex; do not surface them in the UI.
   - `serpPipeline.ts` converts hydrated threads into `DiscoveryMatch` payloads.
   - `openRouter.ts` provides a reusable chat completion helper for rewrites and AI replies.
   - `matchUtils.ts` centralizes status normalization and archiving.
-- All network calls now happen inside Convex actions, so mutations remain fetch-free (`startDiscovery` no longer throws “Can't use fetch() in queries and mutations”).
+- All network calls now happen inside Convex actions, so mutations remain fetch-free (`startDiscovery` no longer throws â€œCan't use fetch() in queries and mutationsâ€).
 - Validators for discovery payloads live in `validators.ts` to keep runtime checks aligned with `schema.ts`.
 
 ### 8.1 Discovery Phase Tracking
-- `redditAutomationsPlaybooks` now stores `latestDiscoveryPhase` (queued → collecting-serp → hydrating-threads → saving-results → completed).
+- `redditAutomationsPlaybooks` now stores `latestDiscoveryPhase` (queued â†’ collecting-serp â†’ hydrating-threads â†’ saving-results â†’ completed).
 - `performDiscovery` patches the phase as the action progresses, so the UI can surface real-time status messages.
 - The detail page renders a progress list with human-readable copy for each phase, ensuring users always know which step is running.
 - Per-keyword actions log to `redditAutomationsLogs` (step, level, metadata) so the UI can stream detailed activity alongside the phase timeline.
@@ -188,3 +174,4 @@ Secrets are managed via Convex; do not surface them in the UI.
 - Convex backend: `convex/redditAutomations.ts`, `convex/redditAutomationsPoller.ts` (legacy), forthcoming discovery actions TBD.
 - Keyword plan blueprint: `app/dashboard/reddit-automations/RedditGapFinder.md`.
 - Design tokens live under `app/globals.css`; never hardcode colors.
+
