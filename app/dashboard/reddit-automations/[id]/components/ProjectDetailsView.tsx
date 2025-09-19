@@ -20,6 +20,8 @@ import {
   TrendingUp,
   ExternalLink,
   Star,
+  Icon,
+  RefreshCcw,
 } from "lucide-react";
 
 interface ProjectDetailsViewProps {
@@ -56,6 +58,24 @@ export default function ProjectDetailsView({
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const getRelativeTime = (timestamp: number) => {
+    const now = Date.now();
+    const diff = now - timestamp;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor(diff / (1000 * 60));
+
+    if (days > 0) {
+      return `${days} day${days === 1 ? "" : "s"} ago`;
+    } else if (hours > 0) {
+      return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    } else if (minutes > 0) {
+      return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    } else {
+      return "Just now";
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -146,26 +166,9 @@ export default function ProjectDetailsView({
                 {project.description}
               </p>
             )}
-            <div className="flex items-center gap-4 flex-wrap">
-              <Badge
-                variant="secondary"
-                className={getStatusColor(project.status)}
-              >
-                {project.status}
-              </Badge>
-              {project.testMode && (
-                <Badge
-                  variant="outline"
-                  className="text-orange-600 border-orange-200"
-                >
-                  Test Mode
-                </Badge>
-              )}
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar className="h-4 w-4" />
-                Created {formatDate(project.createdAt)}
-              </div>
-            </div>
+            <p className="text-xs text-muted-foreground">
+              Created {getRelativeTime(project.createdAt)}
+            </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm">
@@ -202,7 +205,7 @@ export default function ProjectDetailsView({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="serp-monitor" className="mt-0">
+        <TabsContent value="serp-monitor" className="mt-0 space-y-6">
           {/* Overview Card */}
           <Card className="w-full rounded-none border-0 p-0">
             <CardContent className="p-0">
@@ -223,9 +226,9 @@ export default function ProjectDetailsView({
                 {/* Search Volume */}
                 <div className="p-4 space-y-1">
                   <div className="flex items-center gap-1">
-                    <BarChart3 className="h-3 w-3 text-muted-foreground" />
+                    <Search className="h-3 w-3 text-muted-foreground" />
                     <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                      Combined Search Volume
+                      Search Volume
                     </span>
                   </div>
                   <div className="text-2xl font-bold">
@@ -291,19 +294,52 @@ export default function ProjectDetailsView({
               </div>
 
               {/* Keywords Preview */}
-              <div className="grid grid-cols-12 border-t border-l border-r border-b">
-                <div className="col-span-1 bg-primary/5 dark:bg-white/50 flex items-center justify-center">
-                  <span className="text-xs font-semibold uppercase font-mono text-black/80 dark:text-black">
-                    Keywords
-                  </span>
-                </div>
-                <div className="col-span-10 p-2">
-                  <div className="relative">
-                    <p className="text-xs text-muted-foreground/80 font-mono font-semibold tracking-tighter whitespace-nowrap overflow-hidden">
-                      {project.keywords?.join(" || ") ||
-                        "No keywords available"}
-                    </p>
-                    <div className="absolute top-0 right-0 bg-gradient-to-l from-background via-background to-transparent w-16 h-full pointer-events-none"></div>
+              <div className="border-t border-l border-r border-b">
+                <div className="flex">
+                  <div className="bg-gray-100 dark:bg-gray-800 px-4 py-1.5 border-r flex items-center justify-center min-w-[80px]">
+                    <span className="text-xs font-semibold uppercase font-mono text-black/80 dark:text-black">
+                      Keywords
+                    </span>
+                  </div>
+                  <div className="flex flex-1 relative">
+                    <div className="flex divide-x overflow-hidden flex-1">
+                      {project.keywords && project.keywords.length > 0 ? (
+                        project.keywords.slice(0, 6).map((keyword, index) => (
+                          <div
+                            key={index}
+                            className="px-3 py-1.5 min-w-0 flex-shrink-0 flex items-center"
+                          >
+                            <span className="text-xs font-medium text-muted-foreground/80 whitespace-nowrap truncate">
+                              {keyword}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="px-3 py-1.5 flex items-center">
+                          <span className="text-xs font-medium text-muted-foreground/80">
+                            No keywords available
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Fade Gradient */}
+                    {project.keywords && project.keywords.length > 0 && (
+                      <div className="absolute top-0 right-20 bg-gradient-to-l from-transparent to-transparent via-background/60 w-16 h-full pointer-events-none"></div>
+                    )}
+
+                    {/* View All Button */}
+                    {project.keywords && project.keywords.length > 0 && (
+                      <div className="border-l px-3 py-1.5 bg-background flex items-center z-10 relative">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-auto p-1 text-xs font-medium text-primary hover:text-primary/80"
+                        >
+                          View All ({project.keywords.length})
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -311,16 +347,21 @@ export default function ProjectDetailsView({
           </Card>
 
           {/* Two Pane Layout */}
-          <div className="grid grid-cols-10 gap-6 h-[600px]">
+          <div className="grid grid-cols-10 h-[600px] border">
             {/* Left Pane - Reddit Threads List (30%) */}
-            <div className="col-span-3">
-              <Card className="h-full">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg">Reddit Threads</CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    Threads currently ranking in SERP
-                  </p>
-                </CardHeader>
+            <div className="col-span-3 border-r">
+              <Card className="h-full rounded-none border-0 p-0 gap-0">
+                <CardTitle className="p-4 text-sm font-medium flex flex-row justify-between items-center border-b-2 border-border">
+                  Reddit Threads
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-1 text-xs font-medium text-primary hover:text-primary/80"
+                  >
+                    <RefreshCcw />
+                    Scan Again
+                  </Button>
+                </CardTitle>
                 <CardContent className="p-0">
                   <div className="space-y-0 max-h-[500px] overflow-y-auto">
                     {mockThreads.map((thread) => (
@@ -366,7 +407,7 @@ export default function ProjectDetailsView({
 
             {/* Right Pane - Thread Details (70%) */}
             <div className="col-span-7">
-              <Card className="h-full">
+              <Card className="h-full rounded-none border-0">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg">SERP Details</CardTitle>
                   <p className="text-sm text-muted-foreground">
