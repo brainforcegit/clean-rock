@@ -142,10 +142,10 @@ export const useKeywordDiscovery = () => {
             source: "manual" as const,
           }));
         } else {
-          const volumes = await fetchSearchVolumes(seedKeywords.slice(0, 20));
-          resultManualKeywords = volumes.map((vol) => ({
-            keyword: vol.keyword,
-            volume: vol.volume,
+          // For manual keywords, we'll get volume from Keywords for Keywords API below
+          resultManualKeywords = seedKeywords.slice(0, 20).map((keyword) => ({
+            keyword,
+            volume: 0, // Will be updated by Keywords for Keywords API
             selected: true,
             source: "manual" as const,
           }));
@@ -412,60 +412,6 @@ async function fetchKeywordsForSite(
   }));
 }
 
-// Helper function to fetch search volumes for manual keywords
-async function fetchSearchVolumes(
-  keywords: string[],
-): Promise<Array<{ keyword: string; volume: number }>> {
-  const dataforSeoUsername = process.env.NEXT_PUBLIC_DATAFORSEO_USERNAME;
-  const dataforSeoPassword = process.env.NEXT_PUBLIC_DATAFORSEO_PASSWORD;
-
-  if (!dataforSeoUsername || !dataforSeoPassword) {
-    throw new Error("DataForSEO credentials not configured");
-  }
-
-  const response = await fetch(
-    "https://api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${dataforSeoUsername}:${dataforSeoPassword}`).toString("base64")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify([
-        {
-          keywords,
-          location_code: 2840, // United States
-          language_id: 1000, // English
-        },
-      ]),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      `DataForSEO API error: ${response.status} ${response.statusText}`,
-    );
-  }
-
-  const data = await response.json();
-
-  if (!data.tasks?.[0]?.result) {
-    console.warn("⚠️ No results in search volume response");
-    return keywords.map((keyword) => ({ keyword, volume: 0 }));
-  }
-
-  // The response structure: data.tasks[0].result is an array of keyword objects
-  const resultArray = data.tasks[0].result;
-  if (!Array.isArray(resultArray)) {
-    console.warn("⚠️ Result is not an array in search volume response");
-    return keywords.map((keyword) => ({ keyword, volume: 0 }));
-  }
-
-  return resultArray.map((item: any) => ({
-    keyword: item.keyword || "",
-    volume: item.search_volume || 0,
-  }));
-}
 
 // Helper function to fetch keyword expansions via Keywords for Keywords
 // Note: This API doesn't support limit parameter, returns up to 20,000 results
@@ -613,7 +559,8 @@ Example format:
   );
   const parsed = parseHighIntentJson(messageContent);
   if (parsed && parsed.length > 0) {
-    return normalizeCoverage(parsed, cappedKeywords);
+    // Trust OpenRouter response completely - no merging back missing keywords
+    return parsed;
   }
 
   console.warn(
@@ -736,37 +683,6 @@ function safeJson(text: string): any {
   }
 }
 
-function normalizeCoverage(
-  parsed: Array<{ original: string; rewritten: string }>,
-  originals: string[],
-): Array<{ original: string; rewritten: string }> {
-  const seen = new Map<string, { original: string; rewritten: string }>();
-  parsed.forEach((item) => {
-    if (!item || typeof item.original !== "string") return;
-    const key = item.original.trim().toLowerCase();
-    if (!seen.has(key)) {
-      seen.set(key, {
-        original: item.original,
-        rewritten:
-          typeof item.rewritten === "string" && item.rewritten.trim().length > 0
-            ? item.rewritten
-            : item.original,
-      });
-    }
-  });
-
-  const result: Array<{ original: string; rewritten: string }> = [];
-  originals.forEach((keyword) => {
-    const key = keyword.trim().toLowerCase();
-    if (seen.has(key)) {
-      result.push(seen.get(key)!);
-    } else {
-      result.push({ original: keyword, rewritten: keyword });
-    }
-  });
-
-  return result;
-}
 
 function uniquePreserveOrder(list: string[]): string[] {
   const seen = new Set<string>();
