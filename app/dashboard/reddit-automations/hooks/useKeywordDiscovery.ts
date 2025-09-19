@@ -91,6 +91,7 @@ export const useKeywordDiscovery = () => {
         }
 
         console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
+        console.log(`🏆 Ranked keywords:`, rankedKeywords.map(k => `${k.keyword} (${k.volume})`));
         setStatus("fetch_ranked", "completed");
       }
 
@@ -120,6 +121,7 @@ export const useKeywordDiscovery = () => {
         }
 
         console.log(`🌐 Site keywords fetched: ${siteKeywords.length}`);
+        console.log(`🌐 Site keywords:`, siteKeywords.map(k => `${k.keyword} (${k.volume})`));
         setStatus("fetch_site", "completed");
       }
 
@@ -137,12 +139,14 @@ export const useKeywordDiscovery = () => {
 
       if (!hasDomains && seedKeywords.length > 0) {
         if (args.testMode) {
-          resultManualKeywords = seedKeywords.slice(0, 20).map((keyword, index) => ({
-            keyword,
-            volume: 800 - index * 15,
-            selected: true,
-            source: "manual" as const,
-          }));
+          resultManualKeywords = seedKeywords
+            .slice(0, 20)
+            .map((keyword, index) => ({
+              keyword,
+              volume: 800 - index * 15,
+              selected: true,
+              source: "manual" as const,
+            }));
         } else {
           // For manual keywords, we'll get volume from Keywords for Keywords API below
           resultManualKeywords = seedKeywords.slice(0, 20).map((keyword) => ({
@@ -174,12 +178,14 @@ export const useKeywordDiscovery = () => {
             source: "expanded" as const,
           }));
         } else {
-          expandedKeywords = await fetchKeywordsForKeywords(limitedSeedKeywords);
+          expandedKeywords =
+            await fetchKeywordsForKeywords(limitedSeedKeywords);
           // Already limited to 10 in the function
         }
       }
 
       console.log(`🔄 Expanded keywords fetched: ${expandedKeywords.length}`);
+      console.log(`🔄 Expanded keywords:`, expandedKeywords.map(k => `${k.keyword} (${k.volume})`));
 
       if (hasDomains && resultDomains.length > 0) {
         resultDomains[0].keywords = [
@@ -198,8 +204,12 @@ export const useKeywordDiscovery = () => {
         ...resultManualKeywords,
       ];
 
-      console.log(`📊 Combined keywords before dedup: ${combinedKeywords.length}`);
-      console.log(`📊 Domain keywords: ${resultDomains.flatMap(d => d.keywords).length}`);
+      console.log(
+        `📊 Combined keywords before dedup: ${combinedKeywords.length}`,
+      );
+      console.log(
+        `📊 Domain keywords: ${resultDomains.flatMap((d) => d.keywords).length}`,
+      );
       console.log(`📊 Manual keywords: ${resultManualKeywords.length}`);
 
       const dedupedKeywordsMap = new Map<string, KeywordData>();
@@ -212,7 +222,10 @@ export const useKeywordDiscovery = () => {
 
       const cappedKeywords = Array.from(dedupedKeywordsMap.values());
 
-      console.log(`🔍 Sending ${cappedKeywords.length} keywords to OpenRouter for high-intent filtering`);
+      console.log(
+        `🔍 Sending ${cappedKeywords.length} keywords to OpenRouter for high-intent filtering`,
+      );
+      console.log(`🔍 Keywords to OpenRouter:`, cappedKeywords.map(k => `${k.keyword} (${k.volume})`));
 
       // Transform via OpenRouter
       setStatus("ai_filtering", "loading");
@@ -250,6 +263,10 @@ export const useKeywordDiscovery = () => {
           };
         },
       );
+
+      console.log(`🎯 OpenRouter returned ${transformedKeywords.length} high-intent keywords`);
+      console.log(`🎯 OpenRouter results:`, transformedKeywords.map(k => `${k.original} → ${k.rewritten}`));
+      console.log(`🎯 Final high-intent keywords:`, highIntentKeywords.map(k => `${k.keyword} (${k.volume})`));
 
       const totalKeywords = highIntentKeywords.length;
 
@@ -410,7 +427,9 @@ async function fetchKeywordsForSite(
     return [];
   }
 
-  console.log(`🚨 Google Ads Keywords for Site: API returned ${result.length} results, limiting to ${limit}`);
+  console.log(
+    `🚨 Google Ads Keywords for Site: API returned ${result.length} results, limiting to ${limit}`,
+  );
 
   // Google Ads API doesn't respect limit parameter - apply client-side limiting
   const keywords = result.map((item: any) => ({
@@ -426,10 +445,12 @@ async function fetchKeywordsForSite(
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
     .slice(0, limit);
 
-  console.log(`✅ Returning ${limitedKeywords.length} top keywords by search volume`);
+  console.log(
+    `✅ Returning ${limitedKeywords.length} top keywords by search volume`,
+  );
+  console.log(`✅ Site keywords details:`, limitedKeywords.map(k => `${k.keyword} (${k.volume})`));
   return limitedKeywords;
 }
-
 
 // Helper function to fetch keyword expansions via Keywords for Keywords
 // Note: This API doesn't support limit parameter, returns up to 20,000 results
@@ -474,7 +495,9 @@ async function fetchKeywordsForKeywords(
     return [];
   }
 
-  console.log(`🚨 KFK API returned ${result.length} raw results, limiting to 10`);
+  console.log(
+    `🚨 KFK API returned ${result.length} raw results, limiting to 10`,
+  );
 
   // Limit to top 10 results by search volume to prevent passing thousands to OpenRouter
   const limitedResults = result
@@ -489,6 +512,7 @@ async function fetchKeywordsForKeywords(
     .slice(0, 10);
 
   console.log(`✅ KFK returning ${limitedResults.length} limited results`);
+  console.log(`✅ KFK keywords details:`, limitedResults.map(k => `${k.keyword} (${k.volume})`));
   return limitedResults;
 }
 
@@ -501,11 +525,15 @@ async function transformHighIntentKeywords(
     process.env.NEXT_PUBLIC_OPENROUTER_KEY;
 
   if (!openRouterApiKey) {
-    return keywords
-      .map((keyword) => ({ original: keyword, rewritten: keyword }));
+    return keywords.map((keyword) => ({
+      original: keyword,
+      rewritten: keyword,
+    }));
   }
 
   const cappedKeywords = keywords; // No manual capping - should be ~30 from API limits
+
+  console.log(`🤖 OpenRouter input: ${cappedKeywords.length} keywords -`, cappedKeywords);
 
   const prompt = `You are a keyword intent analyzer. Given this list of keywords, identify which ones have HIGH commercial/purchase intent and rewrite them to be more conversion-focused.
 
@@ -530,7 +558,7 @@ Example format:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "openai/gpt-4.1-mini",
+        model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: "You must respond with valid JSON only." },
           { role: "user", content: prompt },
@@ -586,6 +614,7 @@ Example format:
   );
   const parsed = parseHighIntentJson(messageContent);
   if (parsed && parsed.length > 0) {
+    console.log(`🤖 OpenRouter output: ${parsed.length} keywords -`, parsed);
     // Trust OpenRouter response completely - no merging back missing keywords
     return parsed;
   }
@@ -709,7 +738,6 @@ function safeJson(text: string): any {
     return null;
   }
 }
-
 
 function uniquePreserveOrder(list: string[]): string[] {
   const seen = new Set<string>();
