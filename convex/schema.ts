@@ -238,6 +238,129 @@ export const brandSentimentLogsTableFields = {
   createdAt: v.number(),
 };
 
+// Reddit Automations — Project-based Reddit monitoring and discovery
+export const redditAutomationProjectsTableFields = {
+  userId: v.id("users"), // Project owner
+  name: v.string(), // Project name from user input
+  description: v.optional(v.string()), // Optional project description
+  // Keyword source tracking
+  keywordSource: v.union(v.literal("domain_extraction"), v.literal("manual_entry")), // How keywords were discovered
+  // Domain analysis data (if keywordSource is domain_extraction)
+  domains: v.optional(v.array(v.string())), // Input domains for analysis
+  businessSummary: v.optional(v.string()), // Extracted business context from homepage
+  businessMetadata: v.optional(
+    v.object({
+      title: v.optional(v.string()), // Homepage title
+      description: v.optional(v.string()), // Meta description
+      image: v.optional(v.string()), // Primary image URL
+    }),
+  ), // Homepage metadata for context
+  // Keywords (either discovered or manually entered)
+  keywords: v.array(v.string()), // Final curated keyword list for Reddit discovery
+  // Processing state
+  status: commonFields.status, // Project processing state
+  progress: v.optional(v.number()), // Processing completion percentage (0-100)
+  progressMessage: v.optional(v.string()), // Current processing step description
+  // Results summary
+  totalRedditThreads: v.optional(v.number()), // Count of discovered Reddit threads
+  totalComments: v.optional(v.number()), // Count of extracted comments
+  // Test mode support
+  testMode: v.optional(v.boolean()), // Whether this is a test mode project
+  // Timestamps
+  createdAt: v.number(),
+  completedAt: v.optional(v.number()),
+  lastRunAt: v.optional(v.number()),
+  errorMessage: v.optional(v.string()),
+};
+
+// Reddit Threads — SERP-discovered Reddit threads linked to projects and keywords
+export const redditThreadsTableFields = {
+  userId: v.id("users"), // Thread owner
+  projectId: v.id("redditAutomationProjects"), // Parent project
+  // Discovery context
+  keyword: v.string(), // Keyword that discovered this thread
+  serpPosition: v.number(), // Position in SERP when discovered (1-20)
+  serpSnippet: v.optional(v.string()), // SERP snippet text
+  // Reddit thread metadata (from Reddit API)
+  redditId: v.string(), // Reddit thread ID (e.g., "1e3psy4")
+  url: v.string(), // Full Reddit URL
+  title: v.string(), // Thread title
+  selftext: v.optional(v.string()), // Thread body text
+  selftextHtml: v.optional(v.string()), // Thread body HTML
+  subreddit: v.string(), // Subreddit name without r/ prefix
+  subredditPrefixed: v.string(), // Subreddit with r/ prefix (e.g., "r/localseo")
+  subredditSubscribers: v.optional(v.number()), // Subreddit subscriber count
+  author: v.string(), // Thread author username
+  authorFullname: v.optional(v.string()), // Reddit author fullname (t2_xxx)
+  // Thread metrics
+  score: v.number(), // Upvotes minus downvotes
+  upvoteRatio: v.optional(v.number()), // Ratio of upvotes (0.0-1.0)
+  numComments: v.number(), // Total comment count
+  // Thread status
+  isLocked: v.optional(v.boolean()), // Whether thread is locked
+  isArchived: v.optional(v.boolean()), // Whether thread is archived
+  over18: v.optional(v.boolean()), // NSFW status
+  // Timestamps
+  createdUtc: v.number(), // Reddit thread creation timestamp
+  editedUtc: v.optional(v.number()), // Last edit timestamp if edited
+  // Processing metadata
+  commentsHydrated: v.optional(v.boolean()), // Whether comments have been fetched
+  commentsCount: v.optional(v.number()), // Number of comments we've stored
+  createdAt: v.number(), // When we discovered this thread
+  updatedAt: v.optional(v.number()), // Last time we updated this record
+};
+
+// Reddit Comments — Top-level comments and replies from discovered threads
+export const redditCommentsTableFields = {
+  userId: v.id("users"), // Comment owner
+  projectId: v.id("redditAutomationProjects"), // Parent project
+  threadId: v.id("redditThreads"), // Parent thread
+  // Reddit comment metadata
+  redditId: v.string(), // Reddit comment ID (e.g., "n97qqmc")
+  parentId: v.optional(v.string()), // Parent comment ID (null for top-level)
+  linkId: v.string(), // Link to parent thread (t3_xxx format)
+  // Comment content
+  body: v.string(), // Comment text
+  bodyHtml: v.string(), // Comment HTML
+  author: v.string(), // Comment author username
+  authorFullname: v.optional(v.string()), // Reddit author fullname (t2_xxx)
+  // Comment metrics
+  score: v.number(), // Comment score (upvotes - downvotes)
+  ups: v.optional(v.number()), // Upvote count
+  downs: v.optional(v.number()), // Downvote count
+  controversiality: v.optional(v.number()), // Controversy score
+  // Comment hierarchy
+  depth: v.number(), // Nesting level (0 for top-level, 1 for reply, etc.)
+  isSubmitter: v.optional(v.boolean()), // Whether author is the thread submitter
+  // Comment status
+  isEdited: v.optional(v.boolean()), // Whether comment was edited
+  isRemoved: v.optional(v.boolean()), // Whether comment was removed/deleted
+  isStickied: v.optional(v.boolean()), // Whether comment is stickied
+  // Timestamps
+  createdUtc: v.number(), // Reddit comment creation timestamp
+  editedUtc: v.optional(v.number()), // Last edit timestamp if edited
+  // Processing metadata
+  createdAt: v.number(), // When we stored this comment
+};
+
+// Reddit Automation Logs — Processing logs for project-specific operations
+export const redditAutomationLogsTableFields = {
+  userId: v.id("users"), // Log owner
+  projectId: v.id("redditAutomationProjects"), // Related project
+  // Log metadata
+  step: v.string(), // Processing step (e.g., 'domain_analysis', 'keyword_discovery', 'serp_search', 'reddit_hydration')
+  level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")), // Log level
+  message: v.string(), // Log message
+  // Context data
+  keyword: v.optional(v.string()), // Related keyword if applicable
+  domain: v.optional(v.string()), // Related domain if applicable
+  data: v.optional(v.string()), // JSON string payload (API responses, errors, etc.)
+  // Cost tracking
+  cost: v.optional(v.number()), // API cost for this operation
+  // Timestamps
+  createdAt: v.number(),
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -274,4 +397,30 @@ export default defineSchema({
     .index("by_report_engine", ["reportId", "engine"]),
   brandSentimentLogs: defineTable(brandSentimentLogsTableFields)
     .index("by_report_created", ["reportId", "createdAt"]),
+  // Reddit Automations
+  redditAutomationProjects: defineTable(redditAutomationProjectsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_status", ["status"]),
+  redditThreads: defineTable(redditThreadsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_project_keyword", ["projectId", "keyword"])
+    .index("by_keyword", ["keyword"])
+    .index("by_subreddit", ["subreddit"])
+    .index("by_reddit_id", ["redditId"])
+    .index("by_created", ["createdAt"]),
+  redditComments: defineTable(redditCommentsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_thread", ["threadId"])
+    .index("by_reddit_id", ["redditId"])
+    .index("by_author", ["author"])
+    .index("by_depth", ["depth"])
+    .index("by_score", ["score"]),
+  redditAutomationLogs: defineTable(redditAutomationLogsTableFields)
+    .index("by_project", ["projectId"])
+    .index("by_project_created", ["projectId", "createdAt"])
+    .index("by_step", ["step"])
+    .index("by_level", ["level"]),
 });

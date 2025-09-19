@@ -7,6 +7,8 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Loader2, Globe } from "lucide-react";
 import { toast } from "sonner";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useCreateRedditProject } from "../logic/useRedditAutomations";
 
 interface ScanConfigModalProps {
   isOpen: boolean;
@@ -34,9 +36,13 @@ export default function ScanConfigModal({
   const [testMode, setTestMode] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
 
-  const availableCredits = 1000; // Placeholder for credits
-  const CREDITS_PER_ITEM = inputType === "domains" ? 50 : 25; // Different rates for domains vs keywords
-  const creditsRequired = testMode ? 0 : domains.length * CREDITS_PER_ITEM;
+  const convexUser = useCurrentConvexUser();
+  const createProject = useCreateRedditProject();
+
+  // Get real user credits
+  const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
+  const CREDITS_PER_DOMAIN = 200; // Updated to 200 credits per domain
+  const creditsRequired = testMode ? 0 : domains.length * CREDITS_PER_DOMAIN;
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -48,13 +54,42 @@ export default function ScanConfigModal({
       return;
     }
 
+    if (!convexUser) {
+      toast.error("User not authenticated");
+      return;
+    }
+
+    // Check credits before proceeding (only for non-test mode)
+    if (!testMode && creditsRequired > availableCredits) {
+      toast.error(
+        `Insufficient credits. Required: ${formatNumber(creditsRequired)}, Available: ${formatNumber(availableCredits)}`
+      );
+      return;
+    }
+
     setIsStarting(true);
     try {
+      // Create Reddit automation project
+      const projectId = await createProject({
+        userId: convexUser._id,
+        name: projectName.trim(),
+        keywordSource: inputType === "domains" ? "domain_extraction" : "manual_entry",
+        domains: inputType === "domains" ? domains : undefined,
+        keywords: inputType === "keywords" ? domains : undefined, // domains array contains keywords when inputType is keywords
+        testMode,
+      });
+
+      toast.success(
+        `Project "${projectName.trim()}" created successfully! ${testMode ? "(Test Mode)" : `Credits charged: ${formatNumber(creditsRequired)}`}`
+      );
+
+      // Call the original onStartScan for backward compatibility
       await onStartScan({
         projectName: projectName.trim(),
         domains,
         testMode,
       });
+
       setProjectName("");
       setTestMode(false);
       onClose();
@@ -150,16 +185,25 @@ export default function ScanConfigModal({
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-medium">Credits Required</h4>
-                <p className="text-sm text-gray-500">
-                  Will be deducted from your balance
+                <p className="text-sm text-muted-foreground">
+                  {inputType === "domains" ? "200 credits per domain" : "Keywords use manual entry (no processing cost)"}
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-2xl font-bold">
+                <span className={`text-2xl font-bold ${
+                  !testMode && creditsRequired > availableCredits ? "text-red-500" : ""
+                }`}>
                   {formatNumber(creditsRequired)}
                 </span>
-                <p className="text-sm text-gray-500">
+                <p className={`text-sm ${
+                  !testMode && creditsRequired > availableCredits ? "text-red-500" : "text-muted-foreground"
+                }`}>
                   Available: {formatNumber(availableCredits)}
+                  {!testMode && creditsRequired > availableCredits && (
+                    <span className="block text-red-500 text-xs mt-1">
+                      Insufficient credits
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
