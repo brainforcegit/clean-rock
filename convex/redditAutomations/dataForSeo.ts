@@ -189,7 +189,6 @@ export function mergeKeywordPools(
   }
 
   return Array.from(map.values())
-    .filter((item) => /local|rank|seo/i.test(item.keyword))
     .sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0))
     .slice(0, MAX_KEYWORDS_PREVIEW);
 }
