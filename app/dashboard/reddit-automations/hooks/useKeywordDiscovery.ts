@@ -379,7 +379,7 @@ async function fetchKeywordsForSite(
   }
 
   const response = await fetch(
-    "https://api.dataforseo.com/v3/dataforseo_labs/google/keywords_for_site/live",
+    "https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_site/live",
     {
       method: "POST",
       headers: {
@@ -390,8 +390,8 @@ async function fetchKeywordsForSite(
         {
           target: domain,
           location_code: 2840, // United States
-          language_code: "en", // DataForSEO Labs uses language_code instead of language_id
-          limit,
+          language_id: 1000, // English - Google Ads API uses language_id
+          // Note: Google Ads API ignores limit parameter
         },
       ]),
     },
@@ -410,15 +410,24 @@ async function fetchKeywordsForSite(
     return [];
   }
 
-  console.log(`🚨 DataForSEO Labs Keywords for Site: API returned ${result.length} results (limit: ${limit})`);
+  console.log(`🚨 Google Ads Keywords for Site: API returned ${result.length} results, limiting to ${limit}`);
 
-  return result.map((item: any) => ({
+  // Google Ads API doesn't respect limit parameter - apply client-side limiting
+  const keywords = result.map((item: any) => ({
     keyword: item.keyword || "",
     volume: item.search_volume || 0,
-    difficulty: item.keyword_info?.difficulty || undefined,
+    difficulty: item.competition_index || undefined,
     selected: true,
     source: "expanded" as const,
   }));
+
+  // Sort by search volume and limit to specified count
+  const limitedKeywords = keywords
+    .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+    .slice(0, limit);
+
+  console.log(`✅ Returning ${limitedKeywords.length} top keywords by search volume`);
+  return limitedKeywords;
 }
 
 
