@@ -24,10 +24,13 @@ export const useCreateRedditProject = () => {
   return useMutation(api.redditAutomations.createProject);
 };
 
-export const useGetRedditProject = (projectId: Id<"redditAutomationProjects"> | undefined) => {
+export const useGetRedditProject = (
+  projectId: Id<"redditAutomationProjects"> | undefined,
+  userId: Id<"users"> | undefined
+) => {
   return useQuery(
     api.redditAutomations.getProject,
-    projectId ? { projectId } : "skip"
+    projectId && userId ? { projectId, userId } : "skip"
   );
 };
 
@@ -39,10 +42,13 @@ export const useDeleteRedditProject = () => {
   return useMutation(api.redditAutomations.deleteProject);
 };
 
-export const useRedditProjectLogs = (projectId: Id<"redditAutomationProjects"> | undefined) => {
+export const useRedditProjectLogs = (
+  projectId: Id<"redditAutomationProjects"> | undefined,
+  userId: Id<"users"> | undefined
+) => {
   return useQuery(
     api.redditAutomations.getProjectLogs,
-    projectId ? { projectId } : "skip"
+    projectId && userId ? { projectId, userId } : "skip"
   );
 };
 
