@@ -96,7 +96,6 @@ ai search optimization`}
       <div className="mt-12 p-8">
         <div className="mx-auto max-w-2xl space-y-4 text-center">
           <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-foreground leading-tight">See Reddit Automations in Action</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Watch how we automatically track Reddit conversations for your domains
             </p>
