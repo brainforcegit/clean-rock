@@ -68,14 +68,6 @@ export default function KeywordSelectionScreen({
 }: KeywordSelectionScreenProps) {
   return (
     <>
-      {/* Header */}
-      <div className="p-6 border-b flex-shrink-0">
-        <h2 className="text-lg font-semibold">Select Keywords</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Choose which keywords to track for Reddit conversations
-        </p>
-      </div>
-
       {/* Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="px-6 py-4 space-y-2 flex-shrink-0 border-b">
@@ -177,7 +169,9 @@ export default function KeywordSelectionScreen({
 
                 {/* Domain Keywords */}
                 {domainData.enabled &&
-                  domainData.keywords.map((keyword, idx) => (
+                  domainData.keywords
+                    .sort((a, b) => b.volume - a.volume)
+                    .map((keyword, idx) => (
                     <div
                       key={idx}
                       className="flex items-center justify-between py-2 px-3 ml-6 hover:bg-muted/50"
@@ -219,7 +213,9 @@ export default function KeywordSelectionScreen({
             ))}
 
             {/* Manual Keywords */}
-            {manualKeywords.map((keyword, idx) => (
+            {manualKeywords
+              .sort((a, b) => b.volume - a.volume)
+              .map((keyword, idx) => (
               <div
                 key={`manual-${idx}`}
                 className="flex items-center justify-between py-2 px-3 hover:bg-muted/50"
