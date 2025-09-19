@@ -354,7 +354,12 @@ export default function RedditAutomationsLander() {
                     return (
                       <TableRow key={item.rewritten} onClick={() => handleToggleKeyword(item)} className="cursor-pointer">
                         <TableCell className="align-middle">
-                          <Checkbox checked={checked} onCheckedChange={() => handleToggleKeyword(item)} aria-label={`Select ${item.rewritten}`} />
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => handleToggleKeyword(item)}
+                            onClick={(event) => event.stopPropagation()}
+                            aria-label={`Select ${item.rewritten}`}
+                          />
                         </TableCell>
                         <TableCell className="text-sm">{item.rewritten}</TableCell>
                         <TableCell className="text-right text-xs text-muted-foreground">
@@ -388,7 +393,21 @@ export default function RedditAutomationsLander() {
         )}
       </div>
     );
-  }, [activeStep, additionalInfo, businessSummary, customKeywords, domain, isPreviewing, modalOpen, previewData, previewError, previewDiscovery, selectedKeywords]);
+  }, [
+    activeStep,
+    additionalInfo,
+    businessSummary,
+    customKeywords,
+    domain,
+    isFetchingMetadata,
+    isPreviewing,
+    keywordInput,
+    modalOpen,
+    previewData,
+    previewError,
+    previewDiscovery,
+    selectedKeywords,
+  ]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10">
