@@ -5,32 +5,40 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
 
 import ScanConfigModal from "./components/ScanConfigModal";
 
 export default function RedditAutomationsLander() {
+  const [activeTab, setActiveTab] = useState("domains");
   const [domains, setDomains] = useState("");
+  const [keywords, setKeywords] = useState("");
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
 
-  // Parse domains from textarea
-  const domainsList = useMemo(() => {
-    return domains
+  // Parse input based on active tab
+  const inputList = useMemo(() => {
+    const input = activeTab === "domains" ? domains : keywords;
+    return input
       .split('\n')
-      .map(d => d.trim())
-      .filter(d => d.length > 0);
-  }, [domains]);
+      .map(item => item.trim())
+      .filter(item => item.length > 0);
+  }, [activeTab, domains, keywords]);
 
   const handleStartScan = () => {
-    if (domainsList.length === 0) {
-      toast.error("Please enter at least one domain to scan");
+    if (inputList.length === 0) {
+      const inputType = activeTab === "domains" ? "domain" : "keyword";
+      toast.error(`Please enter at least one ${inputType} to scan`);
       return;
     }
     setIsConfigModalOpen(true);
   };
 
-  const handleConfirmScan = async (config: { domains: string[]; testMode: boolean; additionalNotes?: string }) => {
+  const handleConfirmScan = async (config: { projectName: string; domains: string[]; testMode: boolean; additionalNotes?: string }) => {
     console.log("Starting scan with config:", config);
-    toast.success(`Started ${config.testMode ? 'test' : 'production'} scan for ${config.domains.length} domain(s)`);
+    const inputType = activeTab === "domains" ? "domain" : "keyword";
+    const count = activeTab === "domains" ? config.domains.length : inputList.length;
+    toast.success(`Started ${config.testMode ? 'test' : 'production'} scan for project "${config.projectName}" with ${count} ${inputType}(s)`);
   };
 
   return (
@@ -49,18 +57,38 @@ export default function RedditAutomationsLander() {
         </div>
 
         <div className="w-full max-w-xl space-y-4 text-left">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-foreground">Domains to track</label>
-            <Textarea
-              value={domains}
-              onChange={(e) => setDomains(e.target.value)}
-              placeholder={`localrank.so
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="mb-4 w-fit rounded-none bg-transparent border-b border-border p-0 h-auto mx-auto">
+              <TabsTrigger value="domains" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent bg-transparent px-4 py-2 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary text-muted-foreground data-[state=active]:text-primary">Domains</TabsTrigger>
+              <TabsTrigger value="keywords" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent bg-transparent px-4 py-2 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary text-muted-foreground data-[state=active]:text-primary">Keywords</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="domains" className="space-y-2">
+              <Label className="text-sm font-semibold text-foreground">Domains to track</Label>
+              <Textarea
+                value={domains}
+                onChange={(e) => setDomains(e.target.value)}
+                placeholder={`localrank.so
 shopify.com
 stripe.com`}
-              className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
-            />
-            <p className="text-xs text-muted-foreground">One domain per line. We'll handle normalization automatically.</p>
-          </div>
+                className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
+              />
+              <p className="text-xs text-muted-foreground">One domain per line. We'll discover keywords automatically from each domain.</p>
+            </TabsContent>
+
+            <TabsContent value="keywords" className="space-y-2">
+              <Label className="text-sm font-semibold text-foreground">Keywords to track</Label>
+              <Textarea
+                value={keywords}
+                onChange={(e) => setKeywords(e.target.value)}
+                placeholder={`best local seo tool
+rank tracker for agencies
+ai search optimization`}
+                className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
+              />
+              <p className="text-xs text-muted-foreground">One keyword per line. We'll find Reddit threads where these keywords rank.</p>
+            </TabsContent>
+          </Tabs>
 
           <Button type="button" size="lg" className="w-full" onClick={handleStartScan}>
             Start Scan
@@ -97,7 +125,8 @@ stripe.com`}
       <ScanConfigModal
         isOpen={isConfigModalOpen}
         onClose={() => setIsConfigModalOpen(false)}
-        domains={domainsList}
+        domains={inputList}
+        inputType={activeTab === "domains" ? "domains" : "keywords"}
         onStartScan={handleConfirmScan}
       />
     </div>
