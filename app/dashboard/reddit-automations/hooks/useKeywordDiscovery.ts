@@ -173,10 +173,7 @@ export const useKeywordDiscovery = () => {
           }));
         } else {
           expandedKeywords = await fetchKeywordsForKeywords(limitedSeedKeywords);
-          // Client-side limit to 10 since API doesn't support limit parameter
-          expandedKeywords = expandedKeywords
-            .sort((a, b) => (b.volume || 0) - (a.volume || 0))
-            .slice(0, 10);
+          // Already limited to 10 in the function
         }
       }
 
@@ -206,6 +203,8 @@ export const useKeywordDiscovery = () => {
       });
 
       const cappedKeywords = Array.from(dedupedKeywordsMap.values());
+
+      console.log(`🔍 Sending ${cappedKeywords.length} keywords to OpenRouter for high-intent filtering`);
 
       // Transform via OpenRouter
       setStatus("ai_filtering", "loading");
@@ -456,13 +455,17 @@ async function fetchKeywordsForKeywords(
     return [];
   }
 
-  return result.map((item: any) => ({
-    keyword: item.keyword || "",
-    volume: item.search_volume || 0,
-    difficulty: item.competition_index || undefined,
-    selected: true,
-    source: "expanded" as const,
-  }));
+  // Limit to top 10 results by search volume to prevent passing thousands to OpenRouter
+  return result
+    .map((item: any) => ({
+      keyword: item.keyword || "",
+      volume: item.search_volume || 0,
+      difficulty: item.competition_index || undefined,
+      selected: true,
+      source: "expanded" as const,
+    }))
+    .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+    .slice(0, 10);
 }
 
 // Helper to transform keywords into high intent variations using OpenRouter
