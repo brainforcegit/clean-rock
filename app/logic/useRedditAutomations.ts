@@ -86,7 +86,7 @@ export const useRedditPlaybookMutations = () => {
   const rerun = useAction(api.redditAutomations.rerunDiscovery);
   const del = useMutation(api.redditAutomations.deletePlaybook);
   const updateStatus = useMutation(api.redditAutomations.updateMatchStatus);
-  const genReply = useMutation(api.redditAutomations.generateAiReply);
+  const genReply = useAction(api.redditAutomations.generateAiReply);
   const preview = useAction(api.redditAutomations.previewDiscovery);
   const run = useAction(api.redditAutomations.runDiscovery);
 
