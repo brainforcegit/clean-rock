@@ -465,8 +465,8 @@ export default function RedditAutomationsLander() {
       </section>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-none sm:max-w-none md:max-w-none lg:max-w-none w-[min(70vw,70vh)] h-[min(70vw,70vh)] aspect-square overflow-hidden">
-          <div className="flex flex-col h-full">
+        <DialogContent className="max-w-3xl w-[min(90vw,900px)] max-h-[90vh] p-0 overflow-hidden">
+          <div className="flex h-full max-h-[90vh] flex-col">
             <DialogHeader className="px-6 pt-6">
               <DialogTitle>{activeStep === 1 ? "Review business details" : "Select high-intent keywords"}</DialogTitle>
               <DialogDescription>
@@ -476,7 +476,9 @@ export default function RedditAutomationsLander() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="px-6 py-4 flex-1 overflow-y-auto min-h-0">{modalContent}</div>
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="space-y-6 pb-6">{modalContent}</div>
+            </div>
 
             <DialogFooter className="px-6 pb-6 flex flex-col justify-end gap-2 sm:flex-row sm:items-center">
               <Button variant="ghost" onClick={() => setModalOpen(false)} disabled={isSubmitting}>
