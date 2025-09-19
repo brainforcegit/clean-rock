@@ -65,79 +65,91 @@ export const useKeywordDiscovery = () => {
         }));
       }
 
-      // Ranked keywords (domain only)
-      let rankedKeywords: KeywordData[] = [];
+      // Parallel keyword fetching for domain-based discovery
+      let expandedResult1: KeywordData[] = [];
+      let expandedResult2: KeywordData[] = [];
+
       if (hasDomains) {
         const targetDomain = normalizedDomains[0];
+
         setStatus("fetch_ranked", "loading");
+        setStatus("fetch_site", "loading");
         onStep("fetch_ranked", `Fetching ranked keywords for ${targetDomain}`);
+        onStep("fetch_site", `Generating site suggestions for ${targetDomain}`);
 
         if (args.testMode) {
-          rankedKeywords = Array.from({ length: 10 }).map((_, index) => ({
+          // Test mode - generate mock data
+          const rankedKeywords = Array.from({ length: 10 }).map((_, index) => ({
             keyword: `${targetDomain.split(".")[0]} ranked keyword ${index + 1}`,
             volume: 1200 - index * 25,
             selected: true,
             source: "ranked" as const,
           }));
-        } else {
-          rankedKeywords = await fetchRankedKeywords(targetDomain, 10);
-        }
 
-        if (resultDomains.length > 0) {
-          resultDomains[0].keywords = [
-            ...resultDomains[0].keywords,
-            ...rankedKeywords,
-          ];
-        }
-
-        console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
-        console.log(`🏆 Ranked keywords:`, rankedKeywords.map(k => `${k.keyword} (${k.volume})`));
-        setStatus("fetch_ranked", "completed");
-      }
-
-      // Keywords for site (domain only)
-      let siteKeywords: KeywordData[] = [];
-      if (hasDomains) {
-        const targetDomain = normalizedDomains[0];
-        setStatus("fetch_site", "loading");
-        onStep("fetch_site", `Generating site suggestions for ${targetDomain}`);
-
-        if (args.testMode) {
-          siteKeywords = Array.from({ length: 10 }).map((_, index) => ({
+          const siteKeywords = Array.from({ length: 20 }).map((_, index) => ({
             keyword: `${targetDomain.split(".")[0]} site keyword ${index + 1}`,
             volume: 950 - index * 20,
             selected: true,
             source: "expanded" as const,
           }));
+
+          expandedResult1 = Array.from({ length: 100 }).map((_, index) => ({
+            keyword: `ranked expanded ${index + 1}`,
+            volume: 800 - index * 5,
+            selected: true,
+            source: "expanded" as const,
+          }));
+
+          expandedResult2 = Array.from({ length: 100 }).map((_, index) => ({
+            keyword: `site expanded ${index + 1}`,
+            volume: 700 - index * 5,
+            selected: true,
+            source: "expanded" as const,
+          }));
         } else {
-          siteKeywords = await fetchKeywordsForSite(targetDomain, 10);
+          // Parallel execution of both keyword paths
+          const [rankedKeywords, siteKeywords] = await Promise.all([
+            fetchRankedKeywords(targetDomain, 10),
+            fetchKeywordsForSite(targetDomain, 20)
+          ]);
+
+          console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
+          console.log(`🏆 Ranked keywords:`, rankedKeywords.map(k => `${k.keyword} (${k.volume})`));
+
+          console.log(`🌐 Site keywords fetched: ${siteKeywords.length}`);
+          console.log(`🌐 Site keywords:`, siteKeywords.map(k => `${k.keyword} (${k.volume})`));
+
+          // Now expand both sets in parallel
+          setStatus("expand_keywords", "loading");
+          onStep("expand_keywords", `Expanding ranked and site keywords in parallel`);
+
+          const [result1, result2] = await Promise.all([
+            fetchKeywordsForKeywords(rankedKeywords.map(k => k.keyword), 100),
+            fetchKeywordsForKeywords(siteKeywords.map(k => k.keyword), 100)
+          ]);
+
+          expandedResult1 = result1;
+          expandedResult2 = result2;
         }
 
-        if (resultDomains.length > 0) {
-          resultDomains[0].keywords = [
-            ...resultDomains[0].keywords,
-            ...siteKeywords,
-          ];
-        }
-
-        console.log(`🌐 Site keywords fetched: ${siteKeywords.length}`);
-        console.log(`🌐 Site keywords:`, siteKeywords.map(k => `${k.keyword} (${k.volume})`));
+        setStatus("fetch_ranked", "completed");
         setStatus("fetch_site", "completed");
+        setStatus("expand_keywords", "completed");
+
+        console.log(`🚨 Result 1 (Ranked → KFK): ${expandedResult1.length} keywords`);
+        console.log(`🚨 Result 2 (Site → KFK): ${expandedResult2.length} keywords`);
       }
 
-      // Keywords for keywords (domains or manual input)
-      setStatus("expand_keywords", "loading");
-      const seedKeywords: string[] = hasDomains
-        ? uniquePreserveOrder([
-            ...rankedKeywords.map((k) => k.keyword),
-            ...siteKeywords.map((k) => k.keyword),
-          ])
-        : (args.manualKeywords || [])
-            .map((k) => k.trim())
-            .filter(Boolean)
-            .slice(0, 20);
+      // Handle manual keywords (keywords-only input)
+      if (!hasDomains && (args.manualKeywords || []).length > 0) {
+        const seedKeywords = (args.manualKeywords || [])
+          .map((k) => k.trim())
+          .filter(Boolean)
+          .slice(0, 20);
 
-      if (!hasDomains && seedKeywords.length > 0) {
+        setStatus("expand_keywords", "loading");
+        onStep("expand_keywords", `Expanding ${seedKeywords.length} manual keywords`);
+
         if (args.testMode) {
           resultManualKeywords = seedKeywords
             .slice(0, 20)
@@ -148,69 +160,29 @@ export const useKeywordDiscovery = () => {
               source: "manual" as const,
             }));
         } else {
-          // For manual keywords, we'll get volume from Keywords for Keywords API below
-          resultManualKeywords = seedKeywords.slice(0, 20).map((keyword) => ({
-            keyword,
-            volume: 0, // Will be updated by Keywords for Keywords API
-            selected: true,
-            source: "manual" as const,
-          }));
+          // For manual keywords, expand them using KFK API
+          const expandedManualKeywords = await fetchKeywordsForKeywords(seedKeywords, 200);
+          resultManualKeywords = expandedManualKeywords;
         }
+
+        setStatus("expand_keywords", "completed");
+        console.log(`🔄 Manual keywords expanded: ${resultManualKeywords.length}`);
       }
 
-      const limitedSeedKeywords = hasDomains
-        ? seedKeywords.slice(0, 20)
-        : seedKeywords.slice(0, 20);
-
-      onStep(
-        "expand_keywords",
-        `Expanding ${limitedSeedKeywords.length} seed keywords`,
-      );
-      let expandedKeywords: KeywordData[] = [];
-      if (limitedSeedKeywords.length > 0) {
-        if (args.testMode) {
-          expandedKeywords = Array.from({
-            length: Math.min(limitedSeedKeywords.length, 10),
-          }).map((_, index) => ({
-            keyword: `${limitedSeedKeywords[0]?.split(" ")[0] || "seed"} variant ${index + 1}`,
-            volume: 700 - index * 15,
-            selected: true,
-            source: "expanded" as const,
-          }));
-        } else {
-          expandedKeywords =
-            await fetchKeywordsForKeywords(limitedSeedKeywords);
-          // Already limited to 10 in the function
-        }
-      }
-
-      console.log(`🔄 Expanded keywords fetched: ${expandedKeywords.length}`);
-      console.log(`🔄 Expanded keywords:`, expandedKeywords.map(k => `${k.keyword} (${k.volume})`));
-
-      if (hasDomains && resultDomains.length > 0) {
-        resultDomains[0].keywords = [
-          ...resultDomains[0].keywords,
-          ...expandedKeywords,
-        ];
-      } else {
-        resultManualKeywords = [...resultManualKeywords, ...expandedKeywords];
-      }
-
-      setStatus("expand_keywords", "completed");
-
-      // Combine and deduplicate keywords (should be ~30 from API limits: 10+10+10)
-      const combinedKeywords: KeywordData[] = [
-        ...resultDomains.flatMap((domain) => domain.keywords),
-        ...resultManualKeywords,
-      ];
+      // Combine and deduplicate results from parallel processing
+      const combinedKeywords: KeywordData[] = hasDomains
+        ? [...expandedResult1, ...expandedResult2]
+        : resultManualKeywords;
 
       console.log(
         `📊 Combined keywords before dedup: ${combinedKeywords.length}`,
       );
-      console.log(
-        `📊 Domain keywords: ${resultDomains.flatMap((d) => d.keywords).length}`,
-      );
-      console.log(`📊 Manual keywords: ${resultManualKeywords.length}`);
+      if (hasDomains) {
+        console.log(`📊 Result 1 (Ranked → KFK): ${expandedResult1.length}`);
+        console.log(`📊 Result 2 (Site → KFK): ${expandedResult2.length}`);
+      } else {
+        console.log(`📊 Manual keywords expanded: ${resultManualKeywords.length}`);
+      }
 
       const dedupedKeywordsMap = new Map<string, KeywordData>();
       combinedKeywords.forEach((keyword) => {
@@ -446,7 +418,7 @@ async function fetchKeywordsForSite(
     .slice(0, limit);
 
   console.log(
-    `✅ Returning ${limitedKeywords.length} top keywords by search volume`,
+    `✅ Returning ${limitedKeywords.length} top keywords by search volume (limit: ${limit})`,
   );
   console.log(`✅ Site keywords details:`, limitedKeywords.map(k => `${k.keyword} (${k.volume})`));
   return limitedKeywords;
@@ -456,6 +428,7 @@ async function fetchKeywordsForSite(
 // Note: This API doesn't support limit parameter, returns up to 20,000 results
 async function fetchKeywordsForKeywords(
   keywords: string[],
+  clientLimit: number = 10,
 ): Promise<KeywordData[]> {
   const dataforSeoUsername = process.env.NEXT_PUBLIC_DATAFORSEO_USERNAME;
   const dataforSeoPassword = process.env.NEXT_PUBLIC_DATAFORSEO_PASSWORD;
@@ -499,7 +472,7 @@ async function fetchKeywordsForKeywords(
     `🚨 KFK API returned ${result.length} raw results, limiting to 10`,
   );
 
-  // Limit to top 10 results by search volume to prevent passing thousands to OpenRouter
+  // Limit to top N results by search volume
   const limitedResults = result
     .map((item: any) => ({
       keyword: item.keyword || "",
@@ -509,9 +482,9 @@ async function fetchKeywordsForKeywords(
       source: "expanded" as const,
     }))
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
-    .slice(0, 10);
+    .slice(0, clientLimit);
 
-  console.log(`✅ KFK returning ${limitedResults.length} limited results`);
+  console.log(`✅ KFK returning ${limitedResults.length} limited results (limit: ${clientLimit})`);
   console.log(`✅ KFK keywords details:`, limitedResults.map(k => `${k.keyword} (${k.volume})`));
   return limitedResults;
 }
