@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { Loader2, Globe } from "lucide-react";
 import { toast } from "sonner";
 
@@ -11,10 +12,12 @@ interface ScanConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
   domains: string[];
+  inputType: "domains" | "keywords";
   onStartScan: (config: ScanConfig) => Promise<void>;
 }
 
 interface ScanConfig {
+  projectName: string;
   domains: string[];
   testMode: boolean;
   additionalNotes?: string;
@@ -24,26 +27,35 @@ export default function ScanConfigModal({
   isOpen,
   onClose,
   domains,
+  inputType,
   onStartScan,
 }: ScanConfigModalProps) {
+  const [projectName, setProjectName] = useState("");
   const [testMode, setTestMode] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
 
   const availableCredits = 1000; // Placeholder for credits
-  const CREDITS_PER_DOMAIN = 50;
-  const creditsRequired = testMode ? 0 : domains.length * CREDITS_PER_DOMAIN;
+  const CREDITS_PER_ITEM = inputType === "domains" ? 50 : 25; // Different rates for domains vs keywords
+  const creditsRequired = testMode ? 0 : domains.length * CREDITS_PER_ITEM;
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
 
   const handleStartScan = async () => {
+    if (!projectName.trim()) {
+      toast.error("Please enter a project name");
+      return;
+    }
+
     setIsStarting(true);
     try {
       await onStartScan({
+        projectName: projectName.trim(),
         domains,
         testMode,
       });
+      setProjectName("");
       setTestMode(false);
       onClose();
     } catch (error) {
@@ -93,35 +105,44 @@ export default function ScanConfigModal({
         {/* Content */}
         <div className="p-6 space-y-4">
           {testMode && (
-            <div className="p-2 bg-orange-50 border border-orange-100 rounded-md">
+            <div className="p-2 bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-md">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="bg-orange-50 text-orange-600 border-orange-200 text-xs"
+                  className="bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800 text-xs"
                 >
                   ✨ Test Mode
                 </Badge>
-                <span className="text-sm text-orange-600">
+                <span className="text-sm text-orange-600 dark:text-orange-400">
                   Uses sample data - no credits will be used
                 </span>
               </div>
             </div>
           )}
 
-          <div>
-            <h4 className="font-medium text-sm mb-2">
-              Domains to Scan ({domains.length})
-            </h4>
-            <div className="max-h-32 overflow-y-auto space-y-1">
-              {domains.map((domain, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                  <Globe className="h-3 w-3 flex-shrink-0" />
-                  {domain}
-                </div>
-              ))}
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-medium text-sm mb-2">Project Name</h4>
+              <Input
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="Enter project name..."
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <div className="h-[120px] border rounded-md bg-muted/30 overflow-y-auto p-3 space-y-1">
+                {domains.map((item, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                  >
+                    <Globe className="h-3 w-3 flex-shrink-0" />
+                    {item}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -153,7 +174,9 @@ export default function ScanConfigModal({
           <Button
             onClick={handleStartScan}
             disabled={
-              isStarting || (!testMode && creditsRequired > availableCredits)
+              isStarting ||
+              !projectName.trim() ||
+              (!testMode && creditsRequired > availableCredits)
             }
           >
             {isStarting ? (
