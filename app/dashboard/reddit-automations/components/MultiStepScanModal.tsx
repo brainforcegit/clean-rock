@@ -170,98 +170,111 @@ export default function MultiStepScanModal({
 
     // Simulate credit charging
     await updateStepStatus("credit_charge", "loading");
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     await updateStepStatus("credit_charge", "completed");
 
-    // Simulate domain analysis
+    // Simulate domain analysis (parallel processing)
     if (enabledDomains.length > 0) {
       await updateStepStatus("analyze_domains", "loading");
 
-      for (const domain of enabledDomains) {
-        await updateStepDescription(
-          "analyze_domains",
-          `Analyzing ${domain.domain} - fetching homepage and extracting business context`,
-        );
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-      }
+      // Process all domains in parallel
+      await Promise.all(
+        enabledDomains.map(async (domain, index) => {
+          // Stagger the start times to show realistic progress
+          await new Promise((resolve) => setTimeout(resolve, index * 300));
+          await updateStepDescription(
+            "analyze_domains",
+            `Analyzing ${domain.domain} - fetching homepage and extracting business context`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        })
+      );
       await updateStepStatus("analyze_domains", "completed");
 
-      // Simulate ranked keywords discovery
+      // Simulate ranked keywords discovery (parallel processing)
       await updateStepStatus("find_ranked_keywords", "loading");
 
-      for (const domain of enabledDomains) {
-        await updateStepDescription(
-          "find_ranked_keywords",
-          `Finding ranked keywords for ${domain.domain}`,
-        );
-        await new Promise((resolve) => setTimeout(resolve, 2500));
+      await Promise.all(
+        enabledDomains.map(async (domain, index) => {
+          // Stagger the start times
+          await new Promise((resolve) => setTimeout(resolve, index * 400));
+          await updateStepDescription(
+            "find_ranked_keywords",
+            `Finding ranked keywords for ${domain.domain}`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 1500));
 
-        const rankedKeywords: KeywordData[] = [
-          {
-            keyword: `best ${domain.domain.split(".")[0]} tool`,
-            volume: 2400,
-            selected: true,
-            source: "ranked",
-          },
-          {
-            keyword: `${domain.domain.split(".")[0]} alternative`,
-            volume: 1800,
-            selected: true,
-            source: "ranked",
-          },
-          {
-            keyword: `${domain.domain.split(".")[0]} review`,
-            volume: 3200,
-            selected: true,
-            source: "ranked",
-          },
-        ];
-        setDomains((prev) =>
-          prev.map((d) =>
-            d.domain === domain.domain ? { ...d, keywords: rankedKeywords } : d,
-          ),
-        );
-      }
+          const rankedKeywords: KeywordData[] = [
+            {
+              keyword: `best ${domain.domain.split(".")[0]} tool`,
+              volume: 2400,
+              selected: true,
+              source: "ranked",
+            },
+            {
+              keyword: `${domain.domain.split(".")[0]} alternative`,
+              volume: 1800,
+              selected: true,
+              source: "ranked",
+            },
+            {
+              keyword: `${domain.domain.split(".")[0]} review`,
+              volume: 3200,
+              selected: true,
+              source: "ranked",
+            },
+          ];
+          setDomains((prev) =>
+            prev.map((d) =>
+              d.domain === domain.domain ? { ...d, keywords: rankedKeywords } : d,
+            ),
+          );
+        })
+      );
       await updateStepStatus("find_ranked_keywords", "completed");
 
-      // Simulate keyword expansion
+      // Simulate keyword expansion (parallel processing)
       await updateStepStatus("expand_keywords", "loading");
 
-      for (const domain of enabledDomains) {
-        await updateStepDescription(
-          "expand_keywords",
-          `Expanding keywords for ${domain.domain} - finding high-intent variations`,
-        );
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+      await Promise.all(
+        enabledDomains.map(async (domain, index) => {
+          // Stagger the start times
+          await new Promise((resolve) => setTimeout(resolve, index * 350));
+          await updateStepDescription(
+            "expand_keywords",
+            `Expanding keywords for ${domain.domain} - finding high-intent variations`,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 1200));
 
-        const expandedKeywords: KeywordData[] = [
-          {
-            keyword: `top ${domain.domain.split(".")[0]} software`,
-            volume: 1600,
-            selected: false,
-            source: "expanded",
-          },
-          {
-            keyword: `${domain.domain.split(".")[0]} vs competitors`,
-            volume: 900,
-            selected: false,
-            source: "expanded",
-          },
-          {
-            keyword: `how to use ${domain.domain.split(".")[0]}`,
-            volume: 1200,
-            selected: false,
-            source: "expanded",
-          },
-        ];
-        setDomains((prev) =>
-          prev.map((d) =>
-            d.domain === domain.domain
-              ? { ...d, keywords: [...d.keywords, ...expandedKeywords] }
-              : d,
-          ),
-        );
-      }
+          const expandedKeywords: KeywordData[] = [
+            {
+              keyword: `top ${domain.domain.split(".")[0]} software`,
+              volume: 1600,
+              selected: false,
+              source: "expanded",
+            },
+            {
+              keyword: `${domain.domain.split(".")[0]} vs competitors`,
+              volume: 900,
+              selected: false,
+              source: "expanded",
+            },
+            {
+              keyword: `how to use ${domain.domain.split(".")[0]}`,
+              volume: 1200,
+              selected: false,
+              source: "expanded",
+            },
+          ];
+          setDomains((prev) =>
+            prev.map((d) =>
+              d.domain === domain.domain
+                ? { ...d, keywords: [...d.keywords, ...expandedKeywords] }
+                : d,
+            ),
+          );
+        })
+      );
       await updateStepStatus("expand_keywords", "completed");
     }
 
@@ -272,7 +285,7 @@ export default function MultiStepScanModal({
         "expand_manual",
         "Expanding manual keywords - finding related variations",
       );
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 1800));
 
       // Add expanded variations for manual keywords
       const expandedManual: KeywordData[] = [];
@@ -316,7 +329,7 @@ export default function MultiStepScanModal({
       "finalize",
       "Organizing and ranking discovered keywords",
     );
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     await updateStepStatus("finalize", "completed");
 
     // Move to keyword selection
