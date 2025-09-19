@@ -45,3 +45,7 @@ export const useRedditProjectLogs = (projectId: Id<"redditAutomationProjects"> |
     projectId ? { projectId } : "skip"
   );
 };
+
+export const useDiscoverKeywords = () => {
+  return useMutation(api.discoveryActions.discoverKeywords);
+};

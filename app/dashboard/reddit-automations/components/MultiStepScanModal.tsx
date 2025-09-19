@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { toast } from "sonner";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useCreateRedditProject } from "../logic/useRedditAutomations";
+import { useCreateRedditProject, useDiscoverKeywords } from "../logic/useRedditAutomations";
+import { useDiscoveryStore } from "../store/discoveryStore";
 import ConfigScreen from "./ConfigScreen";
 import LoadingScreen from "./LoadingScreen";
 import KeywordSelectionScreen from "./KeywordSelectionScreen";
@@ -17,31 +18,6 @@ interface MultiStepScanModalProps {
   onProjectCreated: () => void;
 }
 
-interface DomainData {
-  domain: string;
-  enabled: boolean;
-  keywords: KeywordData[];
-  loading: boolean;
-  error?: string;
-}
-
-interface KeywordData {
-  keyword: string;
-  volume: number;
-  difficulty?: number;
-  selected: boolean;
-  source: "ranked" | "expanded" | "manual";
-}
-
-type Step = "config" | "loading" | "keywords";
-
-interface LoadingStep {
-  id: string;
-  title: string;
-  description: string;
-  status: "pending" | "loading" | "completed" | "error";
-}
-
 export default function MultiStepScanModal({
   isOpen,
   onClose,
@@ -50,50 +26,66 @@ export default function MultiStepScanModal({
   inputType,
   onProjectCreated,
 }: MultiStepScanModalProps) {
-  const [currentStep, setCurrentStep] = useState<Step>("config");
-  const [projectName, setProjectName] = useState("");
-  const [testMode, setTestMode] = useState(false);
-  const [domains, setDomains] = useState<DomainData[]>([]);
-  const [manualKeywords, setManualKeywords] = useState<KeywordData[]>([]);
-  const [newDomainInput, setNewDomainInput] = useState("");
-  const [newKeywordInput, setNewKeywordInput] = useState("");
-  const [addMoreTab, setAddMoreTab] = useState("domains");
-  const [loadingSteps, setLoadingSteps] = useState<LoadingStep[]>([]);
-
   const convexUser = useCurrentConvexUser();
   const createProject = useCreateRedditProject();
+  const discoverKeywords = useDiscoverKeywords();
+
+  // Zustand store state and actions
+  const {
+    // State
+    projectName,
+    testMode,
+    currentStep,
+    domains,
+    manualKeywords,
+    newDomainInput,
+    newKeywordInput,
+    addMoreTab,
+    loadingSteps,
+    isDiscovering,
+    discoveryError,
+
+    // Actions
+    setProjectName,
+    setTestMode,
+    setCurrentStep,
+    setInitialData,
+    setInputType,
+    addDomain,
+    removeDomain,
+    addManualKeyword,
+    removeManualKeyword,
+    toggleKeywordSelected,
+    toggleDomainEnabled,
+    setNewDomainInput,
+    setNewKeywordInput,
+    setAddMoreTab,
+    setLoadingSteps,
+    updateStepStatus,
+    updateStepDescription,
+    setDiscovering,
+    setDiscoveryError,
+    getSelectedKeywords,
+    getEnabledDomains,
+    setDomains,
+    setManualKeywords,
+    reset,
+  } = useDiscoveryStore();
 
   // Initialize data based on input type
   useEffect(() => {
     if (!isOpen) return;
 
-    if (inputType === "domains") {
-      setDomains(
-        initialDomains.map((domain) => ({
-          domain,
-          enabled: true,
-          keywords: [],
-          loading: false,
-        })),
-      );
-      setManualKeywords([]);
-    } else {
-      setDomains([]);
-      setManualKeywords(
-        initialKeywords.map((keyword) => ({
-          keyword,
-          volume: 0,
-          selected: true,
-          source: "manual",
-        })),
-      );
-    }
-  }, [isOpen, inputType, initialDomains, initialKeywords]);
+    // Reset store and initialize with new data
+    reset();
+    setInputType(inputType);
+    setInitialData(initialDomains, initialKeywords);
+  }, [isOpen, inputType, initialDomains, initialKeywords, reset, setInputType, setInitialData]);
 
   // Get real user credits
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
   const CREDITS_PER_DOMAIN = 200;
-  const enabledDomains = domains.filter((d) => d.enabled);
+  const enabledDomains = getEnabledDomains();
   const creditsRequired = testMode
     ? 0
     : enabledDomains.length * CREDITS_PER_DOMAIN;

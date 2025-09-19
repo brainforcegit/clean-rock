@@ -19,6 +19,7 @@ import type * as cleanup from "../cleanup.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
 import type * as debugEngines from "../debugEngines.js";
+import type * as discoveryActions from "../discoveryActions.js";
 import type * as http from "../http.js";
 import type * as keywordEngineScans from "../keywordEngineScans.js";
 import type * as keywordResearch from "../keywordResearch.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   const: typeof const_;
   crons: typeof crons;
   debugEngines: typeof debugEngines;
+  discoveryActions: typeof discoveryActions;
   http: typeof http;
   keywordEngineScans: typeof keywordEngineScans;
   keywordResearch: typeof keywordResearch;
