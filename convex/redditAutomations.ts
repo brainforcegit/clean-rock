@@ -232,11 +232,13 @@ export const getProjectLogs = query({
 export const deleteProject = mutation({
   args: {
     projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Not authenticated");
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -245,12 +247,7 @@ export const deleteProject = mutation({
     }
 
     // Verify ownership
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", identity.email!))
-      .first();
-
-    if (!user || project.userId !== user._id) {
+    if (project.userId !== args.userId) {
       throw new Error("Not authorized to delete this project");
     }
 

@@ -32,8 +32,13 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
       return;
     }
 
+    if (!convexUser) {
+      toast.error("User not authenticated");
+      return;
+    }
+
     try {
-      await deleteProject({ projectId });
+      await deleteProject({ projectId, userId: convexUser._id });
       toast.success(`Project "${projectName}" deleted successfully`);
     } catch (error) {
       console.error("Failed to delete project:", error);
