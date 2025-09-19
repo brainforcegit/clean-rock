@@ -90,6 +90,7 @@ export const useKeywordDiscovery = () => {
           ];
         }
 
+        console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
         setStatus("fetch_ranked", "completed");
       }
 
@@ -118,6 +119,7 @@ export const useKeywordDiscovery = () => {
           ];
         }
 
+        console.log(`🌐 Site keywords fetched: ${siteKeywords.length}`);
         setStatus("fetch_site", "completed");
       }
 
@@ -177,6 +179,8 @@ export const useKeywordDiscovery = () => {
         }
       }
 
+      console.log(`🔄 Expanded keywords fetched: ${expandedKeywords.length}`);
+
       if (hasDomains && resultDomains.length > 0) {
         resultDomains[0].keywords = [
           ...resultDomains[0].keywords,
@@ -193,6 +197,10 @@ export const useKeywordDiscovery = () => {
         ...resultDomains.flatMap((domain) => domain.keywords),
         ...resultManualKeywords,
       ];
+
+      console.log(`📊 Combined keywords before dedup: ${combinedKeywords.length}`);
+      console.log(`📊 Domain keywords: ${resultDomains.flatMap(d => d.keywords).length}`);
+      console.log(`📊 Manual keywords: ${resultManualKeywords.length}`);
 
       const dedupedKeywordsMap = new Map<string, KeywordData>();
       combinedKeywords.forEach((keyword) => {
@@ -455,8 +463,10 @@ async function fetchKeywordsForKeywords(
     return [];
   }
 
+  console.log(`🚨 KFK API returned ${result.length} raw results, limiting to 10`);
+
   // Limit to top 10 results by search volume to prevent passing thousands to OpenRouter
-  return result
+  const limitedResults = result
     .map((item: any) => ({
       keyword: item.keyword || "",
       volume: item.search_volume || 0,
@@ -466,6 +476,9 @@ async function fetchKeywordsForKeywords(
     }))
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
     .slice(0, 10);
+
+  console.log(`✅ KFK returning ${limitedResults.length} limited results`);
+  return limitedResults;
 }
 
 // Helper to transform keywords into high intent variations using OpenRouter
