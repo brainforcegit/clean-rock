@@ -3,18 +3,9 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Globe } from "lucide-react";
 import { toast } from "sonner";
-import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 interface ScanConfigModalProps {
   isOpen: boolean;
@@ -38,9 +29,7 @@ export default function ScanConfigModal({
   const [testMode, setTestMode] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
 
-  const convexUser = useCurrentConvexUser();
-  const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
-
+  const availableCredits = 1000; // Placeholder for credits
   const CREDITS_PER_DOMAIN = 50;
   const creditsRequired = testMode ? 0 : domains.length * CREDITS_PER_DOMAIN;
 
@@ -67,19 +56,44 @@ export default function ScanConfigModal({
     }
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Confirm Scan</DialogTitle>
-          <DialogDescription>
-            Please review your scan configuration before proceeding
-          </DialogDescription>
-        </DialogHeader>
+  if (!isOpen) return null;
 
-        <div className="space-y-4 py-4">
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className="relative w-[580px] bg-background border border-border rounded-lg shadow-lg">
+        {/* Header with Test Mode Toggle */}
+        <div className="flex items-center justify-between gap-x-10 p-6 border-b">
+          <div>
+            <h2 className="text-lg font-semibold">Confirm Scan</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Please review your scan configuration
+            </p>
+          </div>
+          <div className="flex items-center gap-5">
+            <span
+              className={`text-sm font-medium whitespace-nowrap ${testMode ? "text-orange-500" : ""}`}
+            >
+              ✨ Test Mode
+            </span>
+            <Switch
+              checked={testMode}
+              onCheckedChange={setTestMode}
+              className={`scale-150 ${testMode ? "data-[state=checked]:bg-orange-400" : ""}`}
+            />
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 space-y-4">
           {testMode && (
-            <div className="mb-4 p-2 bg-orange-50 border border-orange-100 rounded-md">
+            <div className="p-2 bg-orange-50 border border-orange-100 rounded-md">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
@@ -93,17 +107,6 @@ export default function ScanConfigModal({
               </div>
             </div>
           )}
-
-          <div className="flex items-center justify-start gap-x-5">
-            <h4 className="font-medium text-md tracking-tight">Test Mode</h4>
-            <div className="flex items-center space-x-2">
-              <Switch
-                checked={testMode}
-                onCheckedChange={setTestMode}
-                className={`scale-125 ${testMode ? "data-[state=checked]:bg-orange-400" : ""}`}
-              />
-            </div>
-          </div>
 
           <div>
             <h4 className="font-medium text-sm mb-2">
@@ -142,7 +145,8 @@ export default function ScanConfigModal({
           </div>
         </div>
 
-        <DialogFooter>
+        {/* Footer */}
+        <div className="flex justify-end gap-2 p-6 border-t">
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
@@ -161,8 +165,8 @@ export default function ScanConfigModal({
               "Confirm & Run Scan"
             )}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>
   );
 }

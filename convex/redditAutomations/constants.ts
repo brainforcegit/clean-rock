@@ -1,9 +1,0 @@
-export const DFS_BASE_URL = "https://api.dataforseo.com/v3";
-export const REDDIT_BASE_URL = "https://oauth.reddit.com";
-export const REDDIT_OAUTH_URL = "https://www.reddit.com/api/v1/access_token";
-export const DEFAULT_LOCATION_CODE = 2840; // United States
-export const DEFAULT_LANGUAGE_CODE = "en";
-export const MAX_KEYWORDS_PREVIEW = 40;
-export const MAX_HIGH_INTENT = 20;
-export const MAX_SERP_RESULTS_PER_KEYWORD = 3;
-export const MAX_TOP_LEVEL_COMMENTS = 10;

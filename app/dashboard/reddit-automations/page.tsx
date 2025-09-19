@@ -1,32 +1,16 @@
 ﻿"use client";
 
 import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 
-import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { useDeletePlaybook, useRedditPlaybooks, useRerunDiscovery } from "@/logic/useRedditAutomations";
-import AutomationCard from "./components/AutomationCard";
 import ScanConfigModal from "./components/ScanConfigModal";
 
 export default function RedditAutomationsLander() {
-  const router = useRouter();
-  const convexUser = useCurrentConvexUser();
-  const userId = convexUser?._id as Id<"users"> | undefined;
-  const playbooks = useRedditPlaybooks(userId);
-  const rerunDiscovery = useRerunDiscovery();
-  const deletePlaybook = useDeletePlaybook();
-
   const [domains, setDomains] = useState("");
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
-
-  const hasPlaybooks = useMemo(() => (playbooks?.length ?? 0) > 0, [playbooks]);
 
   // Parse domains from textarea
   const domainsList = useMemo(() => {
@@ -45,7 +29,6 @@ export default function RedditAutomationsLander() {
   };
 
   const handleConfirmScan = async (config: { domains: string[]; testMode: boolean; additionalNotes?: string }) => {
-    // TODO: Integrate with actual scan logic
     console.log("Starting scan with config:", config);
     toast.success(`Started ${config.testMode ? 'test' : 'production'} scan for ${config.domains.length} domain(s)`);
   };
@@ -85,74 +68,30 @@ stripe.com`}
         </div>
       </div>
 
-      {playbooks === undefined ? (
-        <div className="flex gap-4 overflow-x-auto pb-2 mt-12">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-32 w-80 flex-shrink-0 rounded-lg" />
-          ))}
-        </div>
-      ) : playbooks.length === 0 ? (
-        <div className="mt-12 p-8">
-          <div className="mx-auto max-w-2xl space-y-4 text-center">
-            <div className="space-y-1">
-              <h3 className="text-lg font-semibold text-foreground leading-tight">See Reddit Automations in Action</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Watch how we automatically track Reddit conversations for your domains
-              </p>
-            </div>
-
-            <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
-              <iframe
-                src="https://www.youtube.com/embed/Yv4_SC8h7MI?autoplay=1&mute=1&start=3&controls=1&modestbranding=1&rel=0"
-                title="Reddit Automations Demo"
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Enter domains above to start your first automation
+      <div className="mt-12 p-8">
+        <div className="mx-auto max-w-2xl space-y-4 text-center">
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold text-foreground leading-tight">See Reddit Automations in Action</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Watch how we automatically track Reddit conversations for your domains
             </p>
           </div>
+
+          <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
+            <iframe
+              src="https://www.youtube.com/embed/Yv4_SC8h7MI?autoplay=1&mute=1&start=3&controls=1&modestbranding=1&rel=0"
+              title="Reddit Automations Demo"
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Enter domains above to start your first automation
+          </p>
         </div>
-      ) : (
-        <section className="mx-auto mt-12 w-full space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-foreground">Active Automations</h2>
-            <span className="text-sm text-muted-foreground">{playbooks.length} active</span>
-          </div>
-          <div className="flex gap-4 overflow-x-auto pb-2">
-            {playbooks.map(({ playbook, stats }) => (
-              <div key={playbook._id} className="w-80 flex-shrink-0">
-                <AutomationCard
-                  automation={playbook}
-                  stats={stats}
-                  onSelect={() => router.push(`/dashboard/reddit-automations/${playbook._id}`)}
-                  onRerun={async () => {
-                    try {
-                      await rerunDiscovery({ playbookId: playbook._id, userId: playbook.userId });
-                      toast.success("Discovery job triggered");
-                    } catch (error) {
-                      console.error(error);
-                      toast.error(error instanceof Error ? error.message : "Failed to rerun discovery");
-                    }
-                  }}
-                  onDelete={async () => {
-                    try {
-                      await deletePlaybook({ playbookId: playbook._id, userId: playbook.userId });
-                      toast.success("Automation deleted");
-                    } catch (error) {
-                      console.error(error);
-                      toast.error(error instanceof Error ? error.message : "Failed to delete automation");
-                    }
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      </div>
 
       {/* Scan Configuration Modal */}
       <ScanConfigModal

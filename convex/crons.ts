@@ -122,16 +122,3 @@ export const generateDailyStatsAction = internalAction({
   },
 });
 
-// Reddit Automations: crons temporarily disabled while we iterate on reddit <-> discord flow
-// crons.cron(
-//   "redditAutomationsPoller",
-//   "*/10 * * * *", // every 10 minutes
-//   internal.redditAutomationsPoller.runAllActivePlaybooks,
-// );
-
-// Discord replies poller (optional; only runs if bot token present)
-// crons.cron(
-//   "discordAutomationsRepliesPoller",
-//   "*/10 * * * *", // every 10 minutes
-//   internal.redditAutomationsPoller.pollDiscordReplies,
-// );
