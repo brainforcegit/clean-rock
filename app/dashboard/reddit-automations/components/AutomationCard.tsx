@@ -50,69 +50,76 @@ export default function AutomationCard({ automation, stats, onSelect, onRerun, o
   const moreKeywords = automation.recommendedKeywords.length > 3 ? ` +${automation.recommendedKeywords.length - 3}` : "";
 
   return (
-    <div className="rounded-xl border border-border/70 bg-background/80 px-4 py-4 shadow-sm transition hover:border-primary/50 hover:shadow-md">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <button
-            type="button"
-            onClick={onSelect}
-            className="text-left text-sm font-semibold text-foreground hover:text-primary"
-          >
-            {automation.name}
-          </button>
-          <p className="text-xs text-muted-foreground truncate">
+    <div className="h-full rounded-lg border bg-card p-4 transition-all hover:shadow-md">
+      <div className="flex h-full flex-col justify-between gap-3">
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={onSelect}
+                className="text-sm font-semibold text-foreground hover:text-primary transition-colors truncate"
+              >
+                {automation.name}
+              </button>
+              {statusBadge(automation.status)}
+            </div>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {onRerun ? (
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onRerun} title="Run discovery again">
+                  <RefreshCw className="h-3 w-3" />
+                </Button>
+              ) : null}
+              {onDelete ? (
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onDelete} title="Delete automation">
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              ) : null}
+              <Button size="icon" className="h-6 w-6" onClick={onSelect} title="Open details">
+                <ArrowRight className="h-3 w-3" />
+              </Button>
+            </div>
+          </div>
+
+          <p className="text-xs text-muted-foreground font-medium truncate">
             {automation.domain}
           </p>
-          <div className="flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground uppercase tracking-wide">
-            <span>Last run: {formatTimestamp(automation.lastDiscoveryCompletedAt)}</span>
-            <span>Results: {stats.total}</span>
-            {statusBadge(automation.status)}
+
+          <div className="space-y-2">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Keywords</p>
+              <p className="text-xs text-foreground truncate">
+                {keywordPreview || "No keywords yet"}{moreKeywords}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Status</p>
+              <p className="text-xs text-foreground">
+                {automation.latestDiscoveryStatus ? automation.latestDiscoveryStatus.toUpperCase() : "COMPLETED"}
+              </p>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {onRerun ? (
-            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onRerun} title="Run discovery again">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          ) : null}
-          {onDelete ? (
-            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onDelete} title="Delete automation">
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          ) : null}
-          <Button size="icon" className="h-8 w-8" onClick={onSelect} title="Open details">
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground/80">High-intent keywords</p>
-          <p className="text-xs text-muted-foreground/90 truncate">
-            {keywordPreview || "—"}{moreKeywords}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground/80">Discovery status</p>
-          <p className="text-xs text-muted-foreground/90">
-            {automation.latestDiscoveryStatus ? automation.latestDiscoveryStatus.toUpperCase() : "COMPLETED"}
-          </p>
-        </div>
-      </div>
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs">
+            <div className="flex items-center gap-1">
+              <span className="font-bold text-foreground">{stats.pending}</span>
+              <span className="text-muted-foreground">pending</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="font-bold text-foreground">{stats.replied}</span>
+              <span className="text-muted-foreground">replied</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="font-bold text-foreground">{stats.archived}</span>
+              <span className="text-muted-foreground">archived</span>
+            </div>
+          </div>
 
-      <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
-        <div className="flex items-baseline gap-1">
-          <span className="text-sm font-semibold text-foreground">{stats.pending}</span>
-          <span>pending</span>
-        </div>
-        <div className="flex items-baseline gap-1">
-          <span className="text-sm font-semibold text-foreground">{stats.replied}</span>
-          <span>replied</span>
-        </div>
-        <div className="flex items-baseline gap-1">
-          <span className="text-sm font-semibold text-foreground">{stats.archived}</span>
-          <span>archived</span>
+          <div className="text-xs text-muted-foreground truncate">
+            Last run: {formatTimestamp(automation.lastDiscoveryCompletedAt)}
+          </div>
         </div>
       </div>
     </div>
