@@ -379,7 +379,7 @@ async function fetchKeywordsForSite(
   }
 
   const response = await fetch(
-    "https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_site/live",
+    "https://api.dataforseo.com/v3/dataforseo_labs/google/keywords_for_site/live",
     {
       method: "POST",
       headers: {
@@ -390,7 +390,7 @@ async function fetchKeywordsForSite(
         {
           target: domain,
           location_code: 2840, // United States
-          language_id: 1000, // English
+          language_code: "en", // DataForSEO Labs uses language_code instead of language_id
           limit,
         },
       ]),
@@ -410,10 +410,12 @@ async function fetchKeywordsForSite(
     return [];
   }
 
+  console.log(`🚨 DataForSEO Labs Keywords for Site: API returned ${result.length} results (limit: ${limit})`);
+
   return result.map((item: any) => ({
     keyword: item.keyword || "",
     volume: item.search_volume || 0,
-    difficulty: item.competition_index || undefined,
+    difficulty: item.keyword_info?.difficulty || undefined,
     selected: true,
     source: "expanded" as const,
   }));
