@@ -110,12 +110,67 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 ---
 
 ## 5. Frontend Components
-- `page.tsx` â€” domain intake, modal, automation list.
-- `[id]/page.tsx` â€” keyword tabs + thread viewer.
-- `components/AutomationCard.tsx` â€” row with stats + status controls.
-- `components/TicketCard.tsx` â€” displays SERP rank, Reddit engagement metrics, and CTA to open thread.
-- `components/MatchDetails.tsx` â€” shows metadata, top comments, and business summary for prompts.
-- `logic/useRedditAutomations.ts` â€” hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
+
+### 5.1 Main Pages
+- `page.tsx` â€" domain intake, modal, automation list.
+- `[id]/page.tsx` â€" keyword tabs + thread viewer.
+
+### 5.2 Project Management
+- `components/ProjectsList.tsx` â€" grid view of existing projects with stats and delete functionality.
+- `components/NoProjectsView.tsx` â€" landing page with domain/keyword input and demo video.
+- `logic/useRedditAutomations.ts` â€" hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
+
+### 5.3 Multi-Step Modal System (Modular Architecture)
+
+#### Main Modal (`MultiStepScanModal.tsx`)
+- Orchestrates the three-step workflow: config → loading → keywords
+- Manages global state including domains, keywords, project settings
+- Handles the keyword fetching simulation and real project creation
+
+#### Extracted Components (September 2025 Update)
+
+**ConfigScreen** (`ConfigScreen.tsx`)
+- Project configuration step with name input and test mode toggle
+- Credit validation and display with real-time calculations
+- Input preview showing domains or keywords to be processed
+- Visual test mode indicators with orange theming
+
+**LoadingScreen** (`LoadingScreen.tsx`)
+- Unified progress visualization with dynamic step descriptions
+- Real-time updates showing current processing status (e.g., "Finding keywords for shopify.com")
+- Visual progress indicators matching app theme colors
+- Supports status states: pending, loading, completed, error
+
+**KeywordSelectionScreen** (`KeywordSelectionScreen.tsx`)
+- Unified keyword table with domain nesting architecture
+- Tabbed "Add More" system (domains/keywords) with landing page styling
+- Custom keyword functionality with duplicate prevention
+- Volume labels formatted as "searches/mo" for clarity
+- Domain management with enable/disable toggles and delete controls
+
+### 5.4 Legacy Components
+- `components/AutomationCard.tsx` â€" row with stats + status controls.
+- `components/TicketCard.tsx` â€" displays SERP rank, Reddit engagement metrics, and CTA to open thread.
+- `components/MatchDetails.tsx` â€" shows metadata, top comments, and business summary for prompts.
+
+### 5.5 Data Flow Architecture
+1. **Initial Input**: User provides domains or keywords from `NoProjectsView`
+2. **Configuration**: Project settings, test mode, credit validation via `ConfigScreen`
+3. **Processing**: Unified steps with dynamic descriptions via `LoadingScreen`:
+   - Credit charging
+   - Domain analysis (if applicable)
+   - Ranked keyword discovery
+   - Keyword expansion
+   - Result preparation
+4. **Selection**: Unified keyword table for final selection via `KeywordSelectionScreen`
+5. **Creation**: Project creation with selected keywords
+
+### 5.6 Component Design Principles
+- **Modular Architecture**: Large components broken into focused, reusable pieces
+- **Unified Progress**: Single set of steps instead of domain-specific duplicates
+- **Dynamic Updates**: Real-time descriptions showing current processing status
+- **Consistent Styling**: shadcn/ui components with app theme colors throughout
+- **User Feedback**: Clear volume labels, credit validation, and test mode indicators
 
 ---
 

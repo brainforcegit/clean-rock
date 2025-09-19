@@ -26,6 +26,7 @@ import type * as listUsers from "../listUsers.js";
 import type * as projectScanRuns from "../projectScanRuns.js";
 import type * as projectScans from "../projectScans.js";
 import type * as projects from "../projects.js";
+import type * as redditAutomations from "../redditAutomations.js";
 import type * as resetSpecificUser from "../resetSpecificUser.js";
 import type * as resetUser from "../resetUser.js";
 import type * as userApi from "../userApi.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   projectScanRuns: typeof projectScanRuns;
   projectScans: typeof projectScans;
   projects: typeof projects;
+  redditAutomations: typeof redditAutomations;
   resetSpecificUser: typeof resetSpecificUser;
   resetUser: typeof resetUser;
   userApi: typeof userApi;
