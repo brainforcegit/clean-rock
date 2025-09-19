@@ -3,8 +3,9 @@
 import React, { useEffect } from "react";
 import { toast } from "sonner";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useCreateRedditProject, useDiscoverKeywords } from "../logic/useRedditAutomations";
-import { useDiscoveryStore } from "../store/discoveryStore";
+import { useCreateRedditProject } from "../logic/useRedditAutomations";
+import { useKeywordDiscovery } from "../hooks/useKeywordDiscovery";
+import { useDiscoveryStore, type KeywordData, type DomainData, type LoadingStep } from "../store/discoveryStore";
 import ConfigScreen from "./ConfigScreen";
 import LoadingScreen from "./LoadingScreen";
 import KeywordSelectionScreen from "./KeywordSelectionScreen";
@@ -28,7 +29,7 @@ export default function MultiStepScanModal({
 }: MultiStepScanModalProps) {
   const convexUser = useCurrentConvexUser();
   const createProject = useCreateRedditProject();
-  const discoverKeywords = useDiscoverKeywords();
+  const { discoverKeywords } = useKeywordDiscovery();
 
   // Zustand store state and actions
   const {
@@ -61,8 +62,8 @@ export default function MultiStepScanModal({
     setNewKeywordInput,
     setAddMoreTab,
     setLoadingSteps,
-    updateStepStatus,
-    updateStepDescription,
+    updateStepStatus: updateStepStatusStore,
+    updateStepDescription: updateStepDescriptionStore,
     setDiscovering,
     setDiscoveryError,
     getSelectedKeywords,
@@ -104,44 +105,41 @@ export default function MultiStepScanModal({
       },
     ];
 
-    // Add unified steps
     if (enabledDomains.length > 0) {
       steps.push(
         {
-          id: "analyze_domains",
-          title: "Analyzing Domains",
-          description: "Fetching homepages and extracting business context",
+          id: "fetch_ranked",
+          title: "Ranked Keywords",
+          description: "Preparing ranked keyword request",
           status: "pending",
         },
         {
-          id: "find_ranked_keywords",
-          title: "Finding Ranked Keywords",
-          description: "Discovering keywords your domains already rank for",
-          status: "pending",
-        },
-        {
-          id: "expand_keywords",
-          title: "Expanding Keywords",
-          description: "Finding related high-intent keyword variations",
+          id: "fetch_site",
+          title: "Site Suggestions",
+          description: "Collecting Google Ads suggestions",
           status: "pending",
         },
       );
     }
 
-    // Add manual keyword expansion if present
-    if (manualKeywords.length > 0) {
-      steps.push({
-        id: "expand_manual",
-        title: "Expanding Manual Keywords",
-        description: "Finding related keyword variations",
-        status: "pending",
-      });
-    }
+    steps.push({
+      id: "expand_keywords",
+      title: "Keyword Expansion",
+      description: "Expanding seed keywords",
+      status: "pending",
+    });
+
+    steps.push({
+      id: "ai_filtering",
+      title: "High-Intent Filtering",
+      description: "Applying AI rewrite for buying intent",
+      status: "pending",
+    });
 
     steps.push({
       id: "finalize",
       title: "Preparing Results",
-      description: "Organizing and ranking discovered keywords",
+      description: "Organizing high-intent keywords",
       status: "pending",
     });
 
@@ -149,195 +147,119 @@ export default function MultiStepScanModal({
   };
 
   const updateStepDescription = (stepId: string, description: string) => {
-    setLoadingSteps((prev) =>
-      prev.map((step) =>
-        step.id === stepId ? { ...step, description } : step,
-      ),
-    );
+    updateStepDescriptionStore(stepId, description);
   };
 
-  const simulateKeywordFetching = async () => {
+  const performKeywordDiscovery = async () => {
     initializeLoadingSteps();
     setCurrentStep("loading");
+    setDiscovering(true);
+    setDiscoveryError(null);
 
-    // Simulate credit charging
-    await updateStepStatus("credit_charge", "loading");
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await updateStepStatus("credit_charge", "completed");
+    try {
+      // Step 1: Credit charging
+      await updateStepStatusStore("credit_charge", "loading");
+      await updateStepDescription("credit_charge", `Charging ${formatNumber(creditsRequired)} credits`);
 
-    // Simulate domain analysis (parallel processing)
-    if (enabledDomains.length > 0) {
-      await updateStepStatus("analyze_domains", "loading");
+      // Simulate credit charging delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await updateStepStatusStore("credit_charge", "completed");
 
-      // Process all domains in parallel
-      await Promise.all(
-        enabledDomains.map(async (domain, index) => {
-          // Stagger the start times to show realistic progress
-          await new Promise((resolve) => setTimeout(resolve, index * 300));
-          await updateStepDescription(
-            "analyze_domains",
-            `Analyzing ${domain.domain} - fetching homepage and extracting business context`,
-          );
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-        })
-      );
-      await updateStepStatus("analyze_domains", "completed");
+      await updateStepStatusStore("finalize", "loading");
 
-      // Simulate ranked keywords discovery (parallel processing)
-      await updateStepStatus("find_ranked_keywords", "loading");
-
-      await Promise.all(
-        enabledDomains.map(async (domain, index) => {
-          // Stagger the start times
-          await new Promise((resolve) => setTimeout(resolve, index * 400));
-          await updateStepDescription(
-            "find_ranked_keywords",
-            `Finding ranked keywords for ${domain.domain}`,
-          );
-          await new Promise((resolve) => setTimeout(resolve, 1500));
-
-          const rankedKeywords: KeywordData[] = [
-            {
-              keyword: `best ${domain.domain.split(".")[0]} tool`,
-              volume: 2400,
-              selected: true,
-              source: "ranked",
-            },
-            {
-              keyword: `${domain.domain.split(".")[0]} alternative`,
-              volume: 1800,
-              selected: true,
-              source: "ranked",
-            },
-            {
-              keyword: `${domain.domain.split(".")[0]} review`,
-              volume: 3200,
-              selected: true,
-              source: "ranked",
-            },
-          ];
-          setDomains((prev) =>
-            prev.map((d) =>
-              d.domain === domain.domain ? { ...d, keywords: rankedKeywords } : d,
-            ),
-          );
-        })
-      );
-      await updateStepStatus("find_ranked_keywords", "completed");
-
-      // Simulate keyword expansion (parallel processing)
-      await updateStepStatus("expand_keywords", "loading");
-
-      await Promise.all(
-        enabledDomains.map(async (domain, index) => {
-          // Stagger the start times
-          await new Promise((resolve) => setTimeout(resolve, index * 350));
-          await updateStepDescription(
-            "expand_keywords",
-            `Expanding keywords for ${domain.domain} - finding high-intent variations`,
-          );
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-
-          const expandedKeywords: KeywordData[] = [
-            {
-              keyword: `top ${domain.domain.split(".")[0]} software`,
-              volume: 1600,
-              selected: false,
-              source: "expanded",
-            },
-            {
-              keyword: `${domain.domain.split(".")[0]} vs competitors`,
-              volume: 900,
-              selected: false,
-              source: "expanded",
-            },
-            {
-              keyword: `how to use ${domain.domain.split(".")[0]}`,
-              volume: 1200,
-              selected: false,
-              source: "expanded",
-            },
-          ];
-          setDomains((prev) =>
-            prev.map((d) =>
-              d.domain === domain.domain
-                ? { ...d, keywords: [...d.keywords, ...expandedKeywords] }
-                : d,
-            ),
-          );
-        })
-      );
-      await updateStepStatus("expand_keywords", "completed");
-    }
-
-    // Process manual keywords (simulate keywords-for-keywords expansion)
-    if (manualKeywords.length > 0) {
-      await updateStepStatus("expand_manual", "loading");
-      await updateStepDescription(
-        "expand_manual",
-        "Expanding manual keywords - finding related variations",
-      );
-      await new Promise((resolve) => setTimeout(resolve, 1800));
-
-      // Add expanded variations for manual keywords
-      const expandedManual: KeywordData[] = [];
-      manualKeywords.forEach((kw) => {
-        // Keep original keyword
-        expandedManual.push({
-          ...kw,
-          volume: Math.floor(Math.random() * 5000) + 500,
-        });
-
-        // Add related keywords
-        expandedManual.push(
-          {
-            keyword: `best ${kw.keyword}`,
-            volume: Math.floor(Math.random() * 3000) + 300,
-            selected: false,
-            source: "expanded",
-          },
-          {
-            keyword: `${kw.keyword} tool`,
-            volume: Math.floor(Math.random() * 2000) + 200,
-            selected: false,
-            source: "expanded",
-          },
-          {
-            keyword: `${kw.keyword} software`,
-            volume: Math.floor(Math.random() * 1500) + 150,
-            selected: false,
-            source: "expanded",
-          },
-        );
+      const discoveryResults = await discoverKeywords({
+        domains: enabledDomains.map((d) => d.domain),
+        manualKeywords: manualKeywords.map((k) => k.keyword),
+        testMode,
+        progress: {
+          onStep: (stepId, message) => updateStepDescription(stepId, message),
+          setStatus: (stepId, status) => updateStepStatusStore(stepId, status),
+        },
       });
 
-      setManualKeywords(expandedManual);
-      await updateStepStatus("expand_manual", "completed");
+      if (!discoveryResults.success) {
+        throw new Error(discoveryResults.error || "Discovery failed");
+      }
+
+      const { highIntent } = discoveryResults;
+
+      // Update store with high-intent keywords based on input type
+      if (inputType === "domains") {
+        const updatedDomains = domains.map((domainItem, index) => ({
+          ...domainItem,
+          keywords: index === 0 ? highIntent : [],
+        }));
+        setDomains(updatedDomains);
+        setManualKeywords([]);
+      } else {
+        setManualKeywords(highIntent);
+        setDomains(domains.map((domainItem) => ({
+          ...domainItem,
+          keywords: [],
+        })));
+      }
+
+      await updateStepDescription("finalize", `Prepared ${highIntent.length} high-intent keywords`);
+      await updateStepStatusStore("finalize", "completed");
+
+      toast.success(`Discovery complete! Found ${highIntent.length} high-intent keywords`);
+
+      // Move to keyword selection
+      setTimeout(() => {
+        setCurrentStep("keywords");
+      }, 500);
+
+    } catch (error) {
+      console.error("❌ Discovery failed:", error);
+      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      setDiscoveryError(errorMessage);
+
+      // Show user-friendly error message with more details
+      if (errorMessage.includes("DataForSEO")) {
+        toast.error("DataForSEO API Error", {
+          description: "Check your credentials in .env.local. Look at browser console for API response details."
+        });
+      } else if (errorMessage.includes("credentials not configured")) {
+        toast.error("Missing API Credentials", {
+          description: "Add NEXT_PUBLIC_DATAFORSEO_USERNAME and NEXT_PUBLIC_DATAFORSEO_PASSWORD to .env.local"
+        });
+      } else if (errorMessage.includes("Unexpected DataForSEO API response")) {
+        toast.error("API Response Error", {
+          description: "DataForSEO returned unexpected data structure. Check console for details."
+        });
+      } else if (errorMessage.includes("OpenRouter")) {
+        toast.error("AI Filtering Error", {
+          description: "OpenRouter API unavailable. Using basic keywords only."
+        });
+      } else {
+        toast.error("Discovery Failed", {
+          description: errorMessage
+        });
+      }
+
+      // Find the step that was loading when error occurred
+      const currentLoadingStep = loadingSteps.find(step => step.status === "loading");
+      if (currentLoadingStep) {
+        updateStepStatusStore(currentLoadingStep.id, "error");
+        updateStepDescription(currentLoadingStep.id, `Failed: ${errorMessage}`);
+      }
+
+      // Mark remaining pending steps as error
+      const currentSteps = [...loadingSteps];
+      currentSteps.forEach(step => {
+        if (step.status === "pending") {
+          updateStepStatusStore(step.id, "error");
+          updateStepDescription(step.id, "Skipped due to previous error");
+        }
+      });
+
+      // DO NOT mark step as completed when there's an error
+      // The UI will show retry button instead
+    } finally {
+      setDiscovering(false);
     }
-
-    // Finalize
-    await updateStepStatus("finalize", "loading");
-    await updateStepDescription(
-      "finalize",
-      "Organizing and ranking discovered keywords",
-    );
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await updateStepStatus("finalize", "completed");
-
-    // Move to keyword selection
-    setTimeout(() => {
-      setCurrentStep("keywords");
-    }, 500);
   };
 
-  const updateStepStatus = async (
-    stepId: string,
-    status: LoadingStep["status"],
-  ) => {
-    setLoadingSteps((prev) =>
-      prev.map((step) => (step.id === stepId ? { ...step, status } : step)),
-    );
-  };
 
   const handleInitialConfirm = async () => {
     if (!projectName.trim()) {
@@ -358,8 +280,8 @@ export default function MultiStepScanModal({
       return;
     }
 
-    // Start keyword fetching process
-    await simulateKeywordFetching();
+    // Start keyword discovery process
+    await performKeywordDiscovery();
   };
 
   const handleAddDomain = async () => {
@@ -374,8 +296,8 @@ export default function MultiStepScanModal({
       return;
     }
 
-    setDomains((prev) => [
-      ...prev,
+    setDomains([
+      ...domains,
       {
         domain,
         enabled: true,
@@ -401,18 +323,18 @@ export default function MultiStepScanModal({
           source: "expanded",
         },
       ];
-      setDomains((prev) =>
-        prev.map((d) =>
+      setDomains(
+        domains.map((d) =>
           d.domain === domain
             ? { ...d, keywords: mockKeywords, loading: false }
             : d,
-        ),
+        )
       );
     }, 2000);
   };
 
   const handleRemoveDomain = (domainToRemove: string) => {
-    setDomains((prev) => prev.filter((d) => d.domain !== domainToRemove));
+    setDomains(domains.filter((d) => d.domain !== domainToRemove));
   };
 
   const handleAddCustomKeyword = () => {
@@ -443,26 +365,20 @@ export default function MultiStepScanModal({
       source: "manual",
     };
 
-    setManualKeywords((prev) => [...prev, newKeyword]);
+    setManualKeywords([...manualKeywords, newKeyword]);
     setNewKeywordInput("");
     toast.success("Keyword added successfully");
   };
 
   const handleRemoveCustomKeyword = (keywordToRemove: string) => {
-    setManualKeywords((prev) =>
-      prev.filter((k) => k.keyword !== keywordToRemove),
+    setManualKeywords(
+      manualKeywords.filter((k) => k.keyword !== keywordToRemove)
     );
   };
 
   const handleFinalConfirm = async () => {
-    const selectedKeywords = [
-      ...domains.flatMap((d) =>
-        d.enabled
-          ? d.keywords.filter((k) => k.selected).map((k) => k.keyword)
-          : [],
-      ),
-      ...manualKeywords.filter((k) => k.selected).map((k) => k.keyword),
-    ];
+    // Get all selected keywords using store utility
+    const selectedKeywords = getSelectedKeywords();
 
     if (selectedKeywords.length === 0) {
       toast.error("Please select at least one keyword");
@@ -473,13 +389,9 @@ export default function MultiStepScanModal({
       const projectId = await createProject({
         userId: convexUser!._id,
         name: projectName.trim(),
-        keywordSource:
-          inputType === "domains" ? "domain_extraction" : "manual_entry",
-        domains:
-          inputType === "domains"
-            ? enabledDomains.map((d) => d.domain)
-            : undefined,
-        keywords: selectedKeywords,
+        keywordSource: inputType === "domains" ? "domain_extraction" : "manual_entry",
+        domains: inputType === "domains" ? getEnabledDomains().map((d) => d.domain) : undefined,
+        keywords: selectedKeywords.map((k) => k.keyword),
         testMode,
       });
 
@@ -494,14 +406,6 @@ export default function MultiStepScanModal({
     }
   };
 
-  const getAllSelectedKeywords = () => {
-    return [
-      ...domains.flatMap((d) =>
-        d.enabled ? d.keywords.filter((k) => k.selected) : [],
-      ),
-      ...manualKeywords.filter((k) => k.selected),
-    ];
-  };
 
   if (!isOpen) return null;
 
@@ -533,15 +437,31 @@ export default function MultiStepScanModal({
         )}
 
         {currentStep === "loading" && (
-          <LoadingScreen steps={loadingSteps} />
+          <LoadingScreen
+            steps={loadingSteps}
+            onRetry={performKeywordDiscovery}
+            hasError={discoveryError !== null}
+          />
         )}
 
         {currentStep === "keywords" && (
           <KeywordSelectionScreen
             domains={domains}
-            setDomains={setDomains}
+            setDomains={(newDomains) => {
+              if (typeof newDomains === 'function') {
+                setDomains(newDomains(domains));
+              } else {
+                setDomains(newDomains);
+              }
+            }}
             manualKeywords={manualKeywords}
-            setManualKeywords={setManualKeywords}
+            setManualKeywords={(newKeywords) => {
+              if (typeof newKeywords === 'function') {
+                setManualKeywords(newKeywords(manualKeywords));
+              } else {
+                setManualKeywords(newKeywords);
+              }
+            }}
             newDomainInput={newDomainInput}
             setNewDomainInput={setNewDomainInput}
             newKeywordInput={newKeywordInput}
@@ -553,7 +473,7 @@ export default function MultiStepScanModal({
             onAddCustomKeyword={handleAddCustomKeyword}
             onRemoveCustomKeyword={handleRemoveCustomKeyword}
             formatNumber={formatNumber}
-            selectedCount={getAllSelectedKeywords().length}
+            selectedCount={getSelectedKeywords().length}
             onBack={() => setCurrentStep("config")}
             onConfirm={handleFinalConfirm}
           />

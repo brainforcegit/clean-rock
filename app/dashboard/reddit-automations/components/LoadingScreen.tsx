@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Loader2, Check } from "lucide-react";
+import { Loader2, Check, AlertCircle, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface LoadingStep {
   id: string;
@@ -12,9 +13,11 @@ interface LoadingStep {
 
 interface LoadingScreenProps {
   steps: LoadingStep[];
+  onRetry?: () => void;
+  hasError?: boolean;
 }
 
-export default function LoadingScreen({ steps }: LoadingScreenProps) {
+export default function LoadingScreen({ steps, onRetry, hasError }: LoadingScreenProps) {
   return (
     <div className="p-8">
       <div className="text-center mb-8">
@@ -61,7 +64,7 @@ export default function LoadingScreen({ steps }: LoadingScreenProps) {
                 )}
                 {step.status === "error" && (
                   <div className="w-12 h-12 bg-destructive rounded-full flex items-center justify-center">
-                    <span className="text-destructive-foreground text-lg">×</span>
+                    <AlertCircle className="w-6 h-6 text-destructive-foreground" />
                   </div>
                 )}
               </div>
@@ -74,18 +77,41 @@ export default function LoadingScreen({ steps }: LoadingScreenProps) {
                       ? "text-primary"
                       : step.status === "completed"
                         ? "text-primary"
-                        : "text-muted-foreground"
+                        : step.status === "error"
+                          ? "text-destructive"
+                          : "text-muted-foreground"
                   }`}
                 >
                   {step.title}
                 </h4>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className={`text-sm mt-1 ${
+                  step.status === "error"
+                    ? "text-destructive"
+                    : "text-muted-foreground"
+                }`}>
                   {step.description}
                 </p>
               </div>
             </div>
           </div>
         ))}
+
+        {/* Error Actions */}
+        {hasError && onRetry && (
+          <div className="mt-8 text-center border-t pt-6">
+            <p className="text-sm text-muted-foreground mb-4">
+              Something went wrong during the discovery process.
+            </p>
+            <Button
+              onClick={onRetry}
+              variant="outline"
+              className="gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Retry Discovery
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

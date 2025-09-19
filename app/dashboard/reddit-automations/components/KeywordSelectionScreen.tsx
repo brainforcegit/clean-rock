@@ -32,8 +32,8 @@ interface KeywordSelectionScreenProps {
   setNewDomainInput: (value: string) => void;
   newKeywordInput: string;
   setNewKeywordInput: (value: string) => void;
-  addMoreTab: string;
-  setAddMoreTab: (tab: string) => void;
+  addMoreTab: "domains" | "keywords";
+  setAddMoreTab: (tab: "domains" | "keywords") => void;
   onAddDomain: () => void;
   onRemoveDomain: (domain: string) => void;
   onAddCustomKeyword: () => void;
@@ -82,7 +82,7 @@ export default function KeywordSelectionScreen({
           {/* Add More Section with Tabs */}
           <div className="space-y-2">
             <h4 className="font-medium text-sm">Add More</h4>
-            <Tabs value={addMoreTab} onValueChange={setAddMoreTab}>
+            <Tabs value={addMoreTab} onValueChange={(value) => setAddMoreTab(value as "domains" | "keywords")}>
               <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto">
                 <TabsTrigger
                   value="domains"

@@ -46,6 +46,3 @@ export const useRedditProjectLogs = (projectId: Id<"redditAutomationProjects"> |
   );
 };
 
-export const useDiscoverKeywords = () => {
-  return useMutation(api.discoveryActions.discoverKeywords);
-};

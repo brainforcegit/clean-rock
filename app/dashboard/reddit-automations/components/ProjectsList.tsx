@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Trash2, Globe, Hash, Calendar } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRedditProjects, useDeleteRedditProject } from "../logic/useRedditAutomations";
+import { Id } from "../../../../convex/_generated/dataModel";
 
 interface ProjectsListProps {
   onCreateNew: () => void;
@@ -24,7 +25,7 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
     router.push(`/dashboard/reddit-automations/${projectId}`);
   };
 
-  const handleDeleteProject = async (e: React.MouseEvent, projectId: string, projectName: string) => {
+  const handleDeleteProject = async (e: React.MouseEvent, projectId: Id<"redditAutomationProjects">, projectName: string) => {
     e.stopPropagation(); // Prevent card click
 
     if (!confirm(`Are you sure you want to delete "${projectName}"? This action cannot be undone.`)) {
@@ -165,7 +166,7 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
               )}
 
               {/* Reddit Stats */}
-              {(project.totalRedditThreads > 0 || project.totalComments > 0) && (
+              {((project.totalRedditThreads ?? 0) > 0 || (project.totalComments ?? 0) > 0) && (
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div className="text-muted-foreground">Reddit Data</div>
                   <div className="text-right text-xs">
@@ -182,7 +183,7 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
               </div>
 
               {/* Progress Bar (if processing) */}
-              {project.status === "processing" && project.progress !== undefined && (
+              {project.status === "running" && project.progress !== undefined && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">Progress</span>
