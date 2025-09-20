@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Search, Clock, TrendingUp } from "lucide-react";
 import ProjectHeader from "./ProjectHeader";
 import SerpMonitorTab from "./SerpMonitorTab";
@@ -43,20 +44,34 @@ export default function ProjectDetailsView({
             <Search className="h-4 w-4" />
             SERP Monitor
           </TabsTrigger>
-          <TabsTrigger
-            value="realtime-reddit"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary text-muted-foreground flex items-center gap-2"
-          >
-            <Clock className="h-4 w-4" />
-            Realtime Reddit Monitor
-          </TabsTrigger>
-          <TabsTrigger
-            value="historical-best"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary text-muted-foreground flex items-center gap-2"
-          >
-            <TrendingUp className="h-4 w-4" />
-            Historical Best Reddit
-          </TabsTrigger>
+
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
+                  <Clock className="h-4 w-4" />
+                  Realtime Reddit Monitor
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Coming Soon</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
+                  <TrendingUp className="h-4 w-4" />
+                  Historical Best Reddit
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Coming Soon</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </TabsList>
 
         <SerpMonitorTab project={project} />

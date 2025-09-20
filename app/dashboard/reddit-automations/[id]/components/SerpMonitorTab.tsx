@@ -78,20 +78,22 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
         mockThreadsCount={mockThreads.length}
       />
 
-      <div className="grid grid-cols-10 h-[600px] border">
-        <div className="col-span-3 border-r">
-          <RedditThreadsList
-            threads={mockThreads}
-            selectedThread={selectedThread}
-            onThreadSelect={setSelectedThread}
-          />
-        </div>
+      <div className="border overflow-hidden h-[700px] max-h-[700px]">
+        <div className="grid grid-cols-10 h-full">
+          <div className="col-span-3 border-r overflow-hidden">
+            <RedditThreadsList
+              threads={mockThreads}
+              selectedThread={selectedThread}
+              onThreadSelect={setSelectedThread}
+            />
+          </div>
 
-        <div className="col-span-7">
-          <ThreadDetails
-            selectedThread={selectedThread}
-            threads={mockThreads}
-          />
+          <div className="col-span-7 overflow-hidden">
+            <ThreadDetails
+              selectedThread={selectedThread}
+              threads={mockThreads}
+            />
+          </div>
         </div>
       </div>
     </TabsContent>

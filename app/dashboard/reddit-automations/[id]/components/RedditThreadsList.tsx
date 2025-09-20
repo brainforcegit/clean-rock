@@ -2,9 +2,9 @@
 
 import React from "react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw } from "lucide-react";
+import RedditThreadPreview from "./RedditThreadPreview";
 
 interface Thread {
   id: string;
@@ -30,8 +30,8 @@ export default function RedditThreadsList({
   onThreadSelect,
 }: RedditThreadsListProps) {
   return (
-    <Card className="h-full rounded-none border-0 p-0 gap-0">
-      <CardTitle className="p-4 text-sm font-medium flex flex-row justify-between items-center border-b-2 border-border">
+    <Card className="h-full rounded-none border-0 p-0 gap-0 flex flex-col">
+      <CardTitle className="p-4 text-sm font-medium flex flex-row justify-between items-center border-b-2 border-border flex-shrink-0">
         Reddit Threads
         <Button
           variant="ghost"
@@ -42,38 +42,25 @@ export default function RedditThreadsList({
           Scan Again
         </Button>
       </CardTitle>
-      <CardContent className="p-0">
-        <div className="space-y-0 max-h-[500px] overflow-y-auto">
+      <CardContent className="p-0 flex-1 overflow-hidden">
+        <div className="h-full overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border hover:scrollbar-thumb-muted-foreground/30 scrollbar-thumb-rounded-full">
           {threads.map((thread) => (
-            <div
+            <RedditThreadPreview
               key={thread.id}
-              className={`p-4 border-b cursor-pointer hover:bg-muted/50 transition-colors ${
-                selectedThread === thread.id ? "bg-muted" : ""
-              }`}
+              thread={{
+                id: thread.id,
+                title: thread.title,
+                subreddit: thread.subreddit,
+                author: thread.author,
+                timeAgo: `${Math.floor((Date.now() - thread.created) / (1000 * 60 * 60 * 24))}d ago`,
+                upvotes: thread.upvotes,
+                comments: thread.comments,
+                ranking: thread.ranking,
+                keyword: thread.keyword,
+              }}
+              isSelected={selectedThread === thread.id}
               onClick={() => onThreadSelect(thread.id)}
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between">
-                  <h4 className="font-medium text-sm line-clamp-2 leading-tight">
-                    {thread.title}
-                  </h4>
-                  <Badge variant="outline" className="ml-2 text-xs shrink-0">
-                    #{thread.ranking}
-                  </Badge>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {thread.subreddit}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Keyword:{" "}
-                  <span className="font-medium">{thread.keyword}</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span>↑ {thread.upvotes}</span>
-                  <span>💬 {thread.comments}</span>
-                </div>
-              </div>
-            </div>
+            />
           ))}
         </div>
       </CardContent>

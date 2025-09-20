@@ -110,22 +110,37 @@ export const useKeywordDiscovery = () => {
           // Parallel execution of both keyword paths
           const [rankedKeywords, siteKeywords] = await Promise.all([
             fetchRankedKeywords(targetDomain, 10),
-            fetchKeywordsForSite(targetDomain, 20)
+            fetchKeywordsForSite(targetDomain, 20),
           ]);
 
           console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
-          console.log(`🏆 Ranked keywords:`, rankedKeywords.map(k => `${k.keyword} (${k.volume})`));
+          console.log(
+            `🏆 Ranked keywords:`,
+            rankedKeywords.map((k) => `${k.keyword} (${k.volume})`),
+          );
 
           console.log(`🌐 Site keywords fetched: ${siteKeywords.length}`);
-          console.log(`🌐 Site keywords:`, siteKeywords.map(k => `${k.keyword} (${k.volume})`));
+          console.log(
+            `🌐 Site keywords:`,
+            siteKeywords.map((k) => `${k.keyword} (${k.volume})`),
+          );
 
           // Now expand both sets in parallel
           setStatus("expand_keywords", "loading");
-          onStep("expand_keywords", `Expanding ranked and site keywords in parallel`);
+          onStep(
+            "expand_keywords",
+            `Expanding ranked and site keywords in parallel`,
+          );
 
           const [result1, result2] = await Promise.all([
-            fetchKeywordsForKeywords(rankedKeywords.map(k => k.keyword), 100),
-            fetchKeywordsForKeywords(siteKeywords.map(k => k.keyword), 100)
+            fetchKeywordsForKeywords(
+              rankedKeywords.map((k) => k.keyword),
+              100,
+            ),
+            fetchKeywordsForKeywords(
+              siteKeywords.map((k) => k.keyword),
+              100,
+            ),
           ]);
 
           expandedResult1 = result1;
@@ -136,8 +151,12 @@ export const useKeywordDiscovery = () => {
         setStatus("fetch_site", "completed");
         setStatus("expand_keywords", "completed");
 
-        console.log(`🚨 Result 1 (Ranked → KFK): ${expandedResult1.length} keywords`);
-        console.log(`🚨 Result 2 (Site → KFK): ${expandedResult2.length} keywords`);
+        console.log(
+          `🚨 Result 1 (Ranked → KFK): ${expandedResult1.length} keywords`,
+        );
+        console.log(
+          `🚨 Result 2 (Site → KFK): ${expandedResult2.length} keywords`,
+        );
       }
 
       // Handle manual keywords (keywords-only input)
@@ -148,7 +167,10 @@ export const useKeywordDiscovery = () => {
           .slice(0, 20);
 
         setStatus("expand_keywords", "loading");
-        onStep("expand_keywords", `Expanding ${seedKeywords.length} manual keywords`);
+        onStep(
+          "expand_keywords",
+          `Expanding ${seedKeywords.length} manual keywords`,
+        );
 
         if (args.testMode) {
           resultManualKeywords = seedKeywords
@@ -161,12 +183,17 @@ export const useKeywordDiscovery = () => {
             }));
         } else {
           // For manual keywords, expand them using KFK API
-          const expandedManualKeywords = await fetchKeywordsForKeywords(seedKeywords, 200);
+          const expandedManualKeywords = await fetchKeywordsForKeywords(
+            seedKeywords,
+            200,
+          );
           resultManualKeywords = expandedManualKeywords;
         }
 
         setStatus("expand_keywords", "completed");
-        console.log(`🔄 Manual keywords expanded: ${resultManualKeywords.length}`);
+        console.log(
+          `🔄 Manual keywords expanded: ${resultManualKeywords.length}`,
+        );
       }
 
       // Combine and deduplicate results from parallel processing
@@ -181,7 +208,9 @@ export const useKeywordDiscovery = () => {
         console.log(`📊 Result 1 (Ranked → KFK): ${expandedResult1.length}`);
         console.log(`📊 Result 2 (Site → KFK): ${expandedResult2.length}`);
       } else {
-        console.log(`📊 Manual keywords expanded: ${resultManualKeywords.length}`);
+        console.log(
+          `📊 Manual keywords expanded: ${resultManualKeywords.length}`,
+        );
       }
 
       const dedupedKeywordsMap = new Map<string, KeywordData>();
@@ -197,7 +226,10 @@ export const useKeywordDiscovery = () => {
       console.log(
         `🔍 Sending ${cappedKeywords.length} keywords to OpenRouter for high-intent filtering`,
       );
-      console.log(`🔍 Keywords to OpenRouter:`, cappedKeywords.map(k => `${k.keyword} (${k.volume})`));
+      console.log(
+        `🔍 Keywords to OpenRouter:`,
+        cappedKeywords.map((k) => `${k.keyword} (${k.volume})`),
+      );
 
       // Transform via OpenRouter
       setStatus("ai_filtering", "loading");
@@ -236,9 +268,17 @@ export const useKeywordDiscovery = () => {
         },
       );
 
-      console.log(`🎯 OpenRouter returned ${transformedKeywords.length} high-intent keywords`);
-      console.log(`🎯 OpenRouter results:`, transformedKeywords.map(k => `${k.original} → ${k.rewritten}`));
-      console.log(`🎯 Final high-intent keywords:`, highIntentKeywords.map(k => `${k.keyword} (${k.volume})`));
+      console.log(
+        `🎯 OpenRouter returned ${transformedKeywords.length} high-intent keywords`,
+      );
+      console.log(
+        `🎯 OpenRouter results:`,
+        transformedKeywords.map((k) => `${k.original} → ${k.rewritten}`),
+      );
+      console.log(
+        `🎯 Final high-intent keywords:`,
+        highIntentKeywords.map((k) => `${k.keyword} (${k.volume})`),
+      );
 
       const totalKeywords = highIntentKeywords.length;
 
@@ -420,7 +460,10 @@ async function fetchKeywordsForSite(
   console.log(
     `✅ Returning ${limitedKeywords.length} top keywords by search volume (limit: ${limit})`,
   );
-  console.log(`✅ Site keywords details:`, limitedKeywords.map(k => `${k.keyword} (${k.volume})`));
+  console.log(
+    `✅ Site keywords details:`,
+    limitedKeywords.map((k) => `${k.keyword} (${k.volume})`),
+  );
   return limitedKeywords;
 }
 
@@ -484,8 +527,13 @@ async function fetchKeywordsForKeywords(
     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
     .slice(0, clientLimit);
 
-  console.log(`✅ KFK returning ${limitedResults.length} limited results (limit: ${clientLimit})`);
-  console.log(`✅ KFK keywords details:`, limitedResults.map(k => `${k.keyword} (${k.volume})`));
+  console.log(
+    `✅ KFK returning ${limitedResults.length} limited results (limit: ${clientLimit})`,
+  );
+  console.log(
+    `✅ KFK keywords details:`,
+    limitedResults.map((k) => `${k.keyword} (${k.volume})`),
+  );
   return limitedResults;
 }
 
@@ -506,21 +554,35 @@ async function transformHighIntentKeywords(
 
   const cappedKeywords = keywords; // No manual capping - should be ~30 from API limits
 
-  console.log(`🤖 OpenRouter input: ${cappedKeywords.length} keywords -`, cappedKeywords);
+  console.log(
+    `🤖 OpenRouter input: ${cappedKeywords.length} keywords -`,
+    cappedKeywords,
+  );
 
-  const prompt = `You are a keyword intent analyzer. Given this list of keywords, identify which ones have HIGH commercial/purchase intent and rewrite them to be more conversion-focused.
+  const prompt = `You are a keyword intent analyzer. Given this list of keywords,
+    you have to return them and also include new ones that are related to these ones,
+    the keywords i will give you are raw and i need them to be rewritten as high intent keywords,
+    that have HIGH commercial/purchase intent and rewrite them to be more conversion-focused.
+    You will also add 20-50 extra ones that are related to these keywords.
 
-Keywords: ${cappedKeywords.join(", ")}
+    Here are the RAW keywords
+    Keywords: ${cappedKeywords.join(", ")}
 
-Return a JSON object with a single property \\"keywords\\" that is an array of objects. Each object must include the fields \\"original\\" and \\"rewritten\\" (both strings). Only include keywords with high commercial intent. Focus on terms like \\"best\\", \\"top\\", \\"vs\\", \\"alternative\\", \\"review\\", \\"pricing\\".
+    ------------------------------------------
 
-Example format:
-{
-  "keywords": [
-    {"original": "seo tool", "rewritten": "best seo tool"},
-    {"original": "rank tracker", "rewritten": "top rank tracker software"}
-  ]
-}`;
+    Return a JSON object with a single property \\"keywords\\" that is an array of objects.
+    Each object must include the fields \\"original\\" and \\"rewritten\\" (both strings).
+
+    Focus on terms like \\"best\\", \\"top\\", \\"vs\\", \\"alternative\\", \\"review\\", \\"pricing\\".
+    Or other creative ways that cover the implicit topic from all angles.
+
+    Example format:
+    {
+      "keywords": [
+        {"original": "seo tool", "rewritten": "best seo tool"},
+        {"original": "rank tracker", "rewritten": "top rank tracker software"}
+      ]
+    }`;
 
   const response = await fetch(
     "https://openrouter.ai/api/v1/chat/completions",
