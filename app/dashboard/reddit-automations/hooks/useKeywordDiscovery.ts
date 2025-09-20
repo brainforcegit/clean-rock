@@ -563,7 +563,7 @@ async function transformHighIntentKeywords(
     you have to return them and also include new ones that are related to these ones,
     the keywords i will give you are raw and i need them to be rewritten as high intent keywords,
     that have HIGH commercial/purchase intent and rewrite them to be more conversion-focused.
-    You will also add 20-50 extra ones that are related to these keywords.
+    You will also add 20-50 extra ones that are related to these keywords, apart from the ones that i provide you and you will rewrite + Add extra 50.
 
     Here are the RAW keywords
     Keywords: ${cappedKeywords.join(", ")}
