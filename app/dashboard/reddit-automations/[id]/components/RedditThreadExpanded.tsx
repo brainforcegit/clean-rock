@@ -268,6 +268,11 @@ export default function RedditThreadExpanded({
         <div className="border-t pt-3 space-y-2">
           <div className="flex items-center justify-between">
             <h4 className="font-medium text-xs">Generated AI Reply</h4>
+            {testMode && (
+              <span className="text-[10px] text-orange-700 bg-orange-50 px-2 py-1 rounded border border-orange-200">
+                (using lower quality responses in test mode)
+              </span>
+            )}
           </div>
           <Textarea
             value={generatedReply || thread.aiReply || ''}
