@@ -271,6 +271,7 @@ export const redditAutomationProjectsTableFields = {
   // Results summary
   totalRedditThreads: v.optional(v.number()), // Count of discovered Reddit threads
   totalComments: v.optional(v.number()), // Count of extracted comments
+  estimatedMonthlyTraffic: v.optional(v.number()), // Combined estimated monthly traffic from all Reddit threads
   // Test mode support
   testMode: v.optional(v.boolean()), // Whether this is a test mode project
   // Timestamps
@@ -303,6 +304,7 @@ export const redditThreadsTableFields = {
   score: v.number(), // Upvotes minus downvotes
   upvoteRatio: v.optional(v.number()), // Ratio of upvotes (0.0-1.0)
   numComments: v.number(), // Total comment count
+  estimatedTraffic: v.optional(v.number()), // Estimated monthly traffic from DataForSEO
   // Thread status
   isLocked: v.optional(v.boolean()), // Whether thread is locked
   isArchived: v.optional(v.boolean()), // Whether thread is archived
