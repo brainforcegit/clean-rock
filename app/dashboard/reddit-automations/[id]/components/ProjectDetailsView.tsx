@@ -16,13 +16,19 @@ interface ProjectDetailsViewProps {
     status: string;
     keywordSource: "domain_extraction" | "manual_entry";
     domains?: string[];
-    keywords?: string[];
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+      source?: "original" | "openrouter";
+    }>;
     testMode?: boolean;
     progress?: number;
     progressMessage?: string;
     totalRedditThreads?: number;
     totalComments?: number;
+    errorMessage?: string;
     createdAt: number;
+    completedAt?: number;
     _creationTime: number;
   };
 }
