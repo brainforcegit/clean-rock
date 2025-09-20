@@ -20,6 +20,13 @@ export const useRedditProjects = (userId: Id<"users"> | undefined) => {
   );
 };
 
+export const useRedditProjectsWithMetrics = (userId: Id<"users"> | undefined) => {
+  return useQuery(
+    api.redditAutomations.getUserProjectsWithMetrics,
+    userId ? { userId } : "skip"
+  );
+};
+
 export const useCreateRedditProject = () => {
   return useMutation(api.redditAutomations.createProject);
 };
@@ -50,5 +57,29 @@ export const useRedditProjectLogs = (
     api.redditAutomations.getProjectLogs,
     projectId && userId ? { projectId, userId } : "skip"
   );
+};
+
+export const useRedditThreads = (
+  projectId: Id<"redditAutomationProjects"> | undefined,
+  userId: Id<"users"> | undefined
+) => {
+  return useQuery(
+    api.redditAutomations.getProjectThreads,
+    projectId && userId ? { projectId, userId } : "skip"
+  );
+};
+
+export const useRedditComments = (
+  threadId: Id<"redditThreads"> | undefined,
+  userId: Id<"users"> | undefined
+) => {
+  return useQuery(
+    api.redditAutomations.getThreadComments,
+    threadId && userId ? { threadId, userId } : "skip"
+  );
+};
+
+export const useRescanProject = () => {
+  return useMutation(api.redditAutomations.rescanProject);
 };
 

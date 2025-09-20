@@ -1,6 +1,8 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { redditAutomationProjectsTableFields } from "./schema";
+import { mutation, query, action, internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { redditAutomationProjectsTableFields, redditThreadsTableFields, redditCommentsTableFields } from "./schema";
+import type { Id } from "./_generated/dataModel";
 
 // Create a new Reddit automation project
 export const createProject = mutation({
@@ -83,6 +85,18 @@ export const createProject = mutation({
       createdAt: Date.now(),
     });
 
+    // Schedule Reddit discovery for all projects (test mode will generate test data)
+    if (args.keywords && args.keywords.length > 0) {
+      await ctx.scheduler.runAfter(
+        5000, // 5 second delay
+        internal.reddit.redditDiscoveryOrchestrator.startRedditDiscovery,
+        {
+          projectId: projectId,
+          keywords: args.keywords.map(k => k.keyword),
+        }
+      );
+    }
+
     return projectId;
   },
 });
@@ -106,6 +120,72 @@ export const getUserProjects = query({
       .collect();
 
     return projects;
+  },
+});
+
+// Get user's Reddit automation projects with enhanced metrics including median SERP rank
+export const getUserProjectsWithMetrics = query({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Get user record by ID
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const projects = await ctx.db
+      .query("redditAutomationProjects")
+      .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
+      .order("desc")
+      .collect();
+
+    // Calculate median SERP rank for each project
+    const projectsWithMetrics = await Promise.all(
+      projects.map(async (project) => {
+        // Get all threads for this project
+        const threads = await ctx.db
+          .query("redditThreads")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+
+        // Calculate median SERP ranking
+        let medianSerpRank = null;
+        if (threads.length > 0) {
+          const rankings = threads
+            .map(thread => thread.serpPosition)
+            .filter(pos => pos > 0)
+            .sort((a, b) => a - b);
+
+          if (rankings.length > 0) {
+            const mid = Math.floor(rankings.length / 2);
+            if (rankings.length % 2 === 0) {
+              medianSerpRank = parseFloat(((rankings[mid - 1] + rankings[mid]) / 2).toFixed(1));
+            } else {
+              medianSerpRank = parseFloat(rankings[mid].toFixed(1));
+            }
+          }
+        }
+
+        return {
+          ...project,
+          medianSerpRank,
+        };
+      })
+    );
+
+    return projectsWithMetrics;
+  },
+});
+
+// Internal query to get project (for use by orchestrator)
+export const getProjectInternal = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.projectId);
   },
 });
 
@@ -136,6 +216,57 @@ export const getProject = query({
   },
 });
 
+// Internal update project progress for use by orchestrator
+export const updateProjectProgressInternal = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    status: v.optional(redditAutomationProjectsTableFields.status),
+    progress: v.optional(redditAutomationProjectsTableFields.progress),
+    progressMessage: v.optional(redditAutomationProjectsTableFields.progressMessage),
+    businessSummary: v.optional(redditAutomationProjectsTableFields.businessSummary),
+    businessMetadata: v.optional(redditAutomationProjectsTableFields.businessMetadata),
+    keywords: v.optional(redditAutomationProjectsTableFields.keywords),
+    totalRedditThreads: v.optional(redditAutomationProjectsTableFields.totalRedditThreads),
+    totalComments: v.optional(redditAutomationProjectsTableFields.totalComments),
+    estimatedMonthlyTraffic: v.optional(redditAutomationProjectsTableFields.estimatedMonthlyTraffic),
+    errorMessage: v.optional(redditAutomationProjectsTableFields.errorMessage),
+  },
+  handler: async (ctx, args) => {
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    // Update project with provided fields
+    const updateData: any = {};
+    if (args.status !== undefined) updateData.status = args.status;
+    if (args.progress !== undefined) updateData.progress = args.progress;
+    if (args.progressMessage !== undefined) updateData.progressMessage = args.progressMessage;
+    if (args.businessSummary !== undefined) updateData.businessSummary = args.businessSummary;
+    if (args.businessMetadata !== undefined) updateData.businessMetadata = args.businessMetadata;
+    if (args.keywords !== undefined) {
+      updateData.keywords = args.keywords;
+      // Recalculate total search volume when keywords are updated
+      updateData.totalSearchVolume = args.keywords
+        ?.filter(k => k.source !== "openrouter")
+        ?.reduce((total, k) => total + k.searchVolume, 0) || 0;
+    }
+    if (args.totalRedditThreads !== undefined) updateData.totalRedditThreads = args.totalRedditThreads;
+    if (args.totalComments !== undefined) updateData.totalComments = args.totalComments;
+    if (args.estimatedMonthlyTraffic !== undefined) updateData.estimatedMonthlyTraffic = args.estimatedMonthlyTraffic;
+    if (args.errorMessage !== undefined) updateData.errorMessage = args.errorMessage;
+
+    // Set completion timestamp if status is completed
+    if (args.status === "completed") {
+      updateData.completedAt = Date.now();
+    }
+
+    await ctx.db.patch(args.projectId, updateData);
+
+    return args.projectId;
+  },
+});
+
 // Update project status and progress
 export const updateProjectProgress = mutation({
   args: {
@@ -148,6 +279,7 @@ export const updateProjectProgress = mutation({
     keywords: v.optional(redditAutomationProjectsTableFields.keywords),
     totalRedditThreads: v.optional(redditAutomationProjectsTableFields.totalRedditThreads),
     totalComments: v.optional(redditAutomationProjectsTableFields.totalComments),
+    estimatedMonthlyTraffic: v.optional(redditAutomationProjectsTableFields.estimatedMonthlyTraffic),
     errorMessage: v.optional(redditAutomationProjectsTableFields.errorMessage),
   },
   handler: async (ctx, args) => {
@@ -187,6 +319,7 @@ export const updateProjectProgress = mutation({
     }
     if (args.totalRedditThreads !== undefined) updateData.totalRedditThreads = args.totalRedditThreads;
     if (args.totalComments !== undefined) updateData.totalComments = args.totalComments;
+    if (args.estimatedMonthlyTraffic !== undefined) updateData.estimatedMonthlyTraffic = args.estimatedMonthlyTraffic;
     if (args.errorMessage !== undefined) updateData.errorMessage = args.errorMessage;
 
     // Set completion timestamp if status is completed
@@ -231,6 +364,187 @@ export const getProjectLogs = query({
       .take(args.limit || 50);
 
     return logs;
+  },
+});
+
+// Get Reddit threads for a project
+export const getProjectThreads = query({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Get user record by ID
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project to verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized access to project");
+    }
+
+    // Get all threads for this project
+    return await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+  },
+});
+
+// Get comments for a Reddit thread
+export const getThreadComments = query({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Get user record by ID
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get thread to verify user access
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    if (thread.userId !== args.userId) {
+      throw new Error("Unauthorized access to thread");
+    }
+
+    // Get all comments for this thread
+    return await ctx.db
+      .query("redditComments")
+      .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+      .order("asc")
+      .collect();
+  },
+});
+
+// Trigger a rescan for a project
+export const rescanProject = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Get user record by ID
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project to verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized access to project");
+    }
+
+    // Calculate credit cost for rescan: 20 credits per keyword (0 for test mode)
+    const CREDITS_PER_KEYWORD = 20;
+    const keywordCount = project.keywords?.length || 0;
+    const creditsRequired = project.testMode ? 0 : keywordCount * CREDITS_PER_KEYWORD;
+
+    // Check if user has enough credits (only for non-test mode)
+    if (!project.testMode && creditsRequired > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${creditsRequired}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    // Deduct credits if not in test mode
+    if (!project.testMode && creditsRequired > 0) {
+      await ctx.db.patch(user._id, {
+        currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - creditsRequired,
+        currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + creditsRequired,
+        lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + creditsRequired,
+      });
+    }
+
+    // Clear existing threads and comments
+    const existingThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    for (const thread of existingThreads) {
+      // Delete comments for this thread
+      const comments = await ctx.db
+        .query("redditComments")
+        .withIndex("by_thread", (q) => q.eq("threadId", thread._id))
+        .collect();
+
+      for (const comment of comments) {
+        await ctx.db.delete(comment._id);
+      }
+
+      // Delete thread
+      await ctx.db.delete(thread._id);
+    }
+
+    // Clear existing logs for this project
+    const existingLogs = await ctx.db
+      .query("redditAutomationLogs")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    for (const log of existingLogs) {
+      await ctx.db.delete(log._id);
+    }
+
+    // Reset project status for new scan (keep keywords unchanged)
+    await ctx.db.patch(args.projectId, {
+      status: "pending",
+      progress: 0,
+      progressMessage: "Restarting Reddit discovery...",
+      totalRedditThreads: 0,
+      totalComments: 0,
+      estimatedMonthlyTraffic: 0,
+      errorMessage: undefined,
+    });
+
+    // Log the rescan
+    await ctx.db.insert("redditAutomationLogs", {
+      userId: args.userId,
+      projectId: args.projectId,
+      step: "rescan_initiated",
+      level: "info",
+      message: `Rescan initiated for project "${project.name}" with ${keywordCount} keywords`,
+      data: JSON.stringify({
+        keywordCount,
+        creditsCharged: creditsRequired,
+        testMode: project.testMode,
+      }),
+      cost: creditsRequired,
+      createdAt: Date.now(),
+    });
+
+    // Schedule new Reddit discovery
+    if (project.keywords && project.keywords.length > 0) {
+      await ctx.scheduler.runAfter(
+        2000, // 2 second delay
+        internal.reddit.redditDiscoveryOrchestrator.startRedditDiscovery,
+        {
+          projectId: args.projectId,
+          keywords: project.keywords.map(k => k.keyword), // Process ALL keywords for rescan
+        }
+      );
+    }
+
+    return { success: true, creditsCharged: creditsRequired };
   },
 });
 
@@ -292,5 +606,149 @@ export const deleteProject = mutation({
     await ctx.db.delete(args.projectId);
 
     return { success: true };
+  },
+});
+
+// Internal mutations for Reddit discovery
+export const createRedditThread = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    keyword: v.string(),
+    serpPosition: v.number(),
+    serpSnippet: v.string(),
+    threadData: v.object({
+      threadId: v.string(),
+      url: v.string(),
+      title: v.string(),
+      selftext: v.string(),
+      selftextHtml: v.string(),
+      subreddit: v.string(),
+      subredditPrefixed: v.string(),
+      subredditSubscribers: v.number(),
+      author: v.string(),
+      authorFullname: v.string(),
+      score: v.number(),
+      upvoteRatio: v.number(),
+      numComments: v.number(),
+      created: v.number(),
+      isOver18: v.boolean(),
+      isLocked: v.boolean(),
+      isArchived: v.boolean(),
+      isRemoved: v.boolean(),
+    }),
+    estimatedTraffic: v.optional(v.number()),
+  },
+  handler: async (ctx, { projectId, keyword, serpPosition, serpSnippet, threadData, estimatedTraffic }) => {
+    const project = await ctx.db.get(projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    const newThreadId = await ctx.db.insert("redditThreads", {
+      userId: project.userId,
+      projectId: projectId,
+      keyword: keyword,
+      serpPosition: serpPosition,
+      serpSnippet: serpSnippet,
+      redditId: threadData.threadId,
+      url: threadData.url,
+      title: threadData.title,
+      selftext: threadData.selftext,
+      selftextHtml: threadData.selftextHtml,
+      subreddit: threadData.subreddit,
+      subredditPrefixed: threadData.subredditPrefixed,
+      subredditSubscribers: threadData.subredditSubscribers,
+      author: threadData.author,
+      authorFullname: threadData.authorFullname,
+      score: threadData.score,
+      upvoteRatio: threadData.upvoteRatio,
+      numComments: threadData.numComments,
+      estimatedTraffic: estimatedTraffic || 0,
+      createdUtc: threadData.created,
+      over18: threadData.isOver18,
+      isLocked: threadData.isLocked,
+      isArchived: threadData.isArchived,
+      createdAt: Date.now(),
+    });
+
+    return newThreadId;
+  },
+});
+
+export const createRedditComment = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    threadId: v.id("redditThreads"),
+    commentData: v.object({
+      redditId: v.string(),
+      parentId: v.union(v.string(), v.null()),
+      linkId: v.string(),
+      body: v.string(),
+      bodyHtml: v.string(),
+      author: v.string(),
+      authorFullname: v.string(),
+      score: v.number(),
+      ups: v.number(),
+      downs: v.number(),
+      controversiality: v.number(),
+      depth: v.number(),
+      isSubmitter: v.boolean(),
+      isEdited: v.boolean(),
+      created: v.number(),
+    }),
+  },
+  handler: async (ctx, { projectId, threadId, commentData }) => {
+    const project = await ctx.db.get(projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    return await ctx.db.insert("redditComments", {
+      userId: project.userId,
+      projectId: projectId,
+      threadId: threadId,
+      redditId: commentData.redditId,
+      parentId: commentData.parentId || undefined,
+      linkId: commentData.linkId,
+      body: commentData.body,
+      bodyHtml: commentData.bodyHtml,
+      author: commentData.author,
+      authorFullname: commentData.authorFullname,
+      score: commentData.score,
+      ups: commentData.ups,
+      downs: commentData.downs,
+      controversiality: commentData.controversiality,
+      depth: commentData.depth,
+      isSubmitter: commentData.isSubmitter,
+      isEdited: commentData.isEdited,
+      createdUtc: commentData.created,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+export const createRedditLog = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    step: v.string(),
+    level: v.string(),
+    message: v.string(),
+    data: v.optional(v.string()),
+  },
+  handler: async (ctx, { projectId, step, level, message, data }) => {
+    const project = await ctx.db.get(projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    return await ctx.db.insert("redditAutomationLogs", {
+      userId: project.userId,
+      projectId: projectId,
+      step: step,
+      level: level as "info" | "warn" | "error",
+      message: message,
+      data: data,
+      createdAt: Date.now(),
+    });
   },
 });
