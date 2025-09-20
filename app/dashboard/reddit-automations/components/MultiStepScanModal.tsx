@@ -6,9 +6,11 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useCreateRedditProject } from "../logic/useRedditAutomations";
 import { useKeywordDiscovery } from "../hooks/useKeywordDiscovery";
 import { useDiscoveryStore, type KeywordData, type DomainData, type LoadingStep } from "../store/discoveryStore";
+import StepIndicator from "./StepIndicator";
 import ConfigScreen from "./ConfigScreen";
 import LoadingScreen from "./LoadingScreen";
 import KeywordSelectionScreen from "./KeywordSelectionScreen";
+import FinalConfirmationScreen from "./FinalConfirmationScreen";
 
 interface MultiStepScanModalProps {
   isOpen: boolean;
@@ -35,6 +37,7 @@ export default function MultiStepScanModal({
   const {
     // State
     projectName,
+    businessDescription,
     testMode,
     currentStep,
     domains,
@@ -48,6 +51,7 @@ export default function MultiStepScanModal({
 
     // Actions
     setProjectName,
+    setBusinessDescription,
     setTestMode,
     setCurrentStep,
     setInitialData,
@@ -96,14 +100,7 @@ export default function MultiStepScanModal({
   };
 
   const initializeLoadingSteps = () => {
-    const steps: LoadingStep[] = [
-      {
-        id: "credit_charge",
-        title: "Processing Payment",
-        description: `Charging ${formatNumber(creditsRequired)} credits`,
-        status: "pending",
-      },
-    ];
+    const steps: LoadingStep[] = [];
 
     if (enabledDomains.length > 0) {
       steps.push(
@@ -157,14 +154,6 @@ export default function MultiStepScanModal({
     setDiscoveryError(null);
 
     try {
-      // Step 1: Credit charging
-      await updateStepStatusStore("credit_charge", "loading");
-      await updateStepDescription("credit_charge", `Charging ${formatNumber(creditsRequired)} credits`);
-
-      // Simulate credit charging delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      await updateStepStatusStore("credit_charge", "completed");
-
       await updateStepStatusStore("finalize", "loading");
 
       const discoveryResults = await discoverKeywords({
@@ -267,16 +256,13 @@ export default function MultiStepScanModal({
       return;
     }
 
-    if (!convexUser) {
-      toast.error("User not authenticated");
+    if (!businessDescription.trim()) {
+      toast.error("Please enter a business description");
       return;
     }
 
-    // Check credits before proceeding
-    if (!testMode && creditsRequired > availableCredits) {
-      toast.error(
-        `Insufficient credits. Required: ${formatNumber(creditsRequired)}, Available: ${formatNumber(availableCredits)}`,
-      );
+    if (!convexUser) {
+      toast.error("User not authenticated");
       return;
     }
 
@@ -376,12 +362,33 @@ export default function MultiStepScanModal({
     );
   };
 
+  const handleKeywordConfirm = () => {
+    // Get all selected keywords using store utility
+    const selectedKeywords = getSelectedKeywords();
+
+    if (selectedKeywords.length === 0) {
+      toast.error("Please select at least one keyword");
+      return;
+    }
+
+    // Move to final confirmation step
+    setCurrentStep("confirmation");
+  };
+
   const handleFinalConfirm = async () => {
     // Get all selected keywords using store utility
     const selectedKeywords = getSelectedKeywords();
 
     if (selectedKeywords.length === 0) {
       toast.error("Please select at least one keyword");
+      return;
+    }
+
+    // Check credits before creating project
+    if (!testMode && creditsRequired > availableCredits) {
+      toast.error(
+        `Insufficient credits. Required: ${formatNumber(creditsRequired)}, Available: ${formatNumber(availableCredits)}`,
+      );
       return;
     }
 
@@ -399,6 +406,7 @@ export default function MultiStepScanModal({
       const projectId = await createProject({
         userId: convexUser!._id,
         name: projectName.trim(),
+        description: businessDescription.trim(),
         keywordSource: inputType === "domains" ? "domain_extraction" : "manual_entry",
         domains: inputType === "domains" ? getEnabledDomains().map((d) => d.domain) : undefined,
         keywords: keywordsForConvex,
@@ -419,6 +427,34 @@ export default function MultiStepScanModal({
 
   if (!isOpen) return null;
 
+  // Define steps for the indicator
+  const steps = [
+    {
+      number: 1,
+      title: "Project Setup",
+      isCompleted: currentStep !== "config",
+      isActive: currentStep === "config",
+    },
+    {
+      number: 2,
+      title: "Keyword Discovery",
+      isCompleted: currentStep === "keywords" || currentStep === "confirmation",
+      isActive: currentStep === "loading",
+    },
+    {
+      number: 3,
+      title: "Select Keywords",
+      isCompleted: currentStep === "confirmation",
+      isActive: currentStep === "keywords",
+    },
+    {
+      number: 4,
+      title: "Review & Create",
+      isCompleted: false,
+      isActive: currentStep === "confirmation",
+    },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
@@ -428,19 +464,21 @@ export default function MultiStepScanModal({
       />
 
       {/* Modal */}
-      <div className="relative w-[700px] h-[70vh] bg-background border border-border rounded-lg shadow-lg overflow-hidden flex flex-col">
+      <div className="relative w-[700px] h-[75vh] bg-background border border-border rounded-lg shadow-lg overflow-hidden flex flex-col">
+        {/* Step Indicator */}
+        <StepIndicator steps={steps} />
+
         {currentStep === "config" && (
           <ConfigScreen
             projectName={projectName}
             setProjectName={setProjectName}
+            businessDescription={businessDescription}
+            setBusinessDescription={setBusinessDescription}
             testMode={testMode}
             setTestMode={setTestMode}
             inputType={inputType}
             initialDomains={initialDomains}
             initialKeywords={initialKeywords}
-            creditsRequired={creditsRequired}
-            availableCredits={availableCredits}
-            formatNumber={formatNumber}
             onCancel={onClose}
             onConfirm={handleInitialConfirm}
           />
@@ -485,6 +523,20 @@ export default function MultiStepScanModal({
             formatNumber={formatNumber}
             selectedCount={getSelectedKeywords().length}
             onBack={() => setCurrentStep("config")}
+            onConfirm={handleKeywordConfirm}
+          />
+        )}
+
+        {currentStep === "confirmation" && (
+          <FinalConfirmationScreen
+            projectName={projectName}
+            businessDescription={businessDescription}
+            selectedKeywords={getSelectedKeywords()}
+            creditsRequired={creditsRequired}
+            availableCredits={availableCredits}
+            testMode={testMode}
+            formatNumber={formatNumber}
+            onBack={() => setCurrentStep("keywords")}
             onConfirm={handleFinalConfirm}
           />
         )}
