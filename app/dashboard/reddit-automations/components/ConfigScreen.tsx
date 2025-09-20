@@ -101,7 +101,7 @@ export default function ConfigScreen({
               value={businessDescription}
               onChange={(e) => setBusinessDescription(e.target.value)}
               placeholder="Describe your business, product, or service. This will be used to generate contextual AI replies that sound natural and relevant to Reddit discussions."
-              className="w-full min-h-[120px] resize-none"
+              className="w-full min-h-[120px] max-h-[200px] resize-none"
             />
             <p className="text-xs text-muted-foreground mt-1">
               This description will help our AI generate more relevant and contextual replies

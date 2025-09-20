@@ -201,11 +201,17 @@ export default function KeywordSelectionScreen({
                       </div>
                       <div className="text-right">
                         <span className="text-sm text-muted-foreground">
-                          {formatNumber(keyword.volume)}
+                          {keyword.volume > 0 ? (
+                            formatNumber(keyword.volume)
+                          ) : (
+                            <span className="text-xs">Unknown</span>
+                          )}
                         </span>
-                        <span className="text-xs text-muted-foreground/70 ml-1">
-                          searches/mo
-                        </span>
+                        {keyword.volume > 0 && (
+                          <span className="text-xs text-muted-foreground/70 ml-1">
+                            searches/mo
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))}

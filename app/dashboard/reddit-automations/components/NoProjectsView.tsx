@@ -6,13 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import { ArrowLeft } from "lucide-react";
 import MultiStepScanModal from "./MultiStepScanModal";
 
 interface NoProjectsViewProps {
   onProjectCreated?: () => void;
+  hasExistingProjects?: boolean;
+  onBackToProjects?: () => void;
 }
 
-export default function NoProjectsView({ onProjectCreated }: NoProjectsViewProps) {
+export default function NoProjectsView({
+  onProjectCreated,
+  hasExistingProjects = false,
+  onBackToProjects
+}: NoProjectsViewProps) {
   const [activeTab, setActiveTab] = useState("domains");
   const [domains, setDomains] = useState("");
   const [keywords, setKeywords] = useState("");
@@ -48,6 +55,20 @@ export default function NoProjectsView({ onProjectCreated }: NoProjectsViewProps
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-6">
+      {/* Back to Projects Button */}
+      {hasExistingProjects && onBackToProjects && (
+        <div className="mb-6">
+          <Button
+            variant="ghost"
+            onClick={onBackToProjects}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Projects
+          </Button>
+        </div>
+      )}
+
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 text-center">
         {/* Hero Section */}
         <div className="space-y-2">

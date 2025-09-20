@@ -95,20 +95,33 @@ export const estimateRedditTraffic = internalAction({
 
 /**
  * Calculate estimated traffic based on keyword search volume and SERP position
- * Uses progressive halving model: 50% → 25% → 12.5% → 6.25% etc.
+ * Uses industry-standard CTR decay model with realistic click-through rates
  */
 function calculateTrafficFromSerpPosition(searchVolume: number, serpPosition: number): number {
   if (searchVolume <= 0 || serpPosition <= 0) return 0;
 
-  // Progressive halving CTR model
-  // Position 1: 50% (starting point)
-  // Position 2: 25% (half of previous)
-  // Position 3: 12.5% (half of previous)
-  // Position 4: 6.25% (half of previous)
-  // And so on...
+  // Industry-standard organic CTR rates by position (based on multiple studies)
+  const ctrByPosition: Record<number, number> = {
+    1: 0.316,   // ~31.6% CTR for position 1
+    2: 0.158,   // ~15.8% CTR for position 2
+    3: 0.110,   // ~11.0% CTR for position 3
+    4: 0.077,   // ~7.7% CTR for position 4
+    5: 0.055,   // ~5.5% CTR for position 5
+    6: 0.041,   // ~4.1% CTR for position 6
+    7: 0.032,   // ~3.2% CTR for position 7
+    8: 0.025,   // ~2.5% CTR for position 8
+    9: 0.021,   // ~2.1% CTR for position 9
+    10: 0.018,  // ~1.8% CTR for position 10
+  };
 
-  const baseCtr = 0.50; // 50% for position 1
-  const ctr = baseCtr / Math.pow(2, serpPosition - 1);
+  // For positions beyond 10, use exponential decay
+  let ctr: number;
+  if (serpPosition <= 10) {
+    ctr = ctrByPosition[serpPosition] || 0.01;
+  } else {
+    // Exponential decay for positions > 10
+    ctr = 0.018 * Math.pow(0.8, serpPosition - 10);
+  }
 
   // Calculate monthly traffic estimate
   const monthlyTraffic = Math.round(searchVolume * ctr);

@@ -1,13 +1,27 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Globe, Hash, Calendar, MessageSquare, TrendingUp, Activity, Star } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Trash2,
+  Globe,
+  Hash,
+  Calendar,
+  MessageSquare,
+  TrendingUp,
+  Activity,
+  Star,
+  Search,
+} from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useRedditProjectsWithMetrics, useDeleteRedditProject } from "../logic/useRedditAutomations";
+import {
+  useRedditProjectsWithMetrics,
+  useDeleteRedditProject,
+} from "../logic/useRedditAutomations";
 import { Id } from "../../../../convex/_generated/dataModel";
 import KeywordsModal from "./KeywordsModal";
 
@@ -22,15 +36,24 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
   const deleteProject = useDeleteRedditProject();
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleProjectClick = (projectId: string) => {
     router.push(`/dashboard/reddit-automations/${projectId}`);
   };
 
-  const handleDeleteProject = async (e: React.MouseEvent, projectId: Id<"redditAutomationProjects">, projectName: string) => {
+  const handleDeleteProject = async (
+    e: React.MouseEvent,
+    projectId: Id<"redditAutomationProjects">,
+    projectName: string,
+  ) => {
     e.stopPropagation(); // Prevent card click
 
-    if (!confirm(`Are you sure you want to delete "${projectName}"? This action cannot be undone.`)) {
+    if (
+      !confirm(
+        `Are you sure you want to delete "${projectName}"? This action cannot be undone.`,
+      )
+    ) {
       return;
     }
 
@@ -44,7 +67,9 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
       toast.success(`Project "${projectName}" deleted successfully`);
     } catch (error) {
       console.error("Failed to delete project:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to delete project");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete project",
+      );
     }
   };
 
@@ -62,7 +87,9 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
 
   // Get median SERP ranking from project data (calculated by backend)
   const getMedianSerpRanking = (project: any) => {
-    return project.medianSerpRank !== null ? project.medianSerpRank.toString() : "—";
+    return project.medianSerpRank !== null
+      ? project.medianSerpRank.toString()
+      : "—";
   };
 
   const handleViewAllKeywords = (e: React.MouseEvent, project: any) => {
@@ -70,6 +97,17 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
     setSelectedProject(project);
     setIsKeywordsModalOpen(true);
   };
+
+  // Filter projects based on search query (title only)
+  const filteredProjects = useMemo(() => {
+    if (!projects) return [];
+    if (!searchQuery.trim()) return projects;
+
+    const query = searchQuery.toLowerCase();
+    return projects.filter((project: any) => {
+      return project.name.toLowerCase().includes(query);
+    });
+  }, [projects, searchQuery]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -93,11 +131,11 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+          <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl lg:text-4xl leading-tight">
             Reddit Automations
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage your Reddit automation projects
+          <p className="text-balance text-xs leading-relaxed text-muted-foreground md:text-sm">
+            Manage your Reddit Automations.
           </p>
         </div>
         <Button onClick={onCreateNew} size="lg">
@@ -105,142 +143,181 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
         </Button>
       </div>
 
+      {/* Search Bar */}
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Search projects by title..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        {searchQuery && (
+          <p className="text-sm text-muted-foreground mt-2">
+            {filteredProjects.length} of {projects.length} projects shown
+          </p>
+        )}
+      </div>
+
       {/* Projects List */}
       <div className="space-y-6">
-        {projects.map((project) => (
-          <div
-            key={project._id}
-            className="w-full border-2 border-border/80 bg-background shadow-sm cursor-pointer transition-all duration-200 hover:shadow-lg hover:border-border hover:-translate-y-0.5"
-            style={{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)' }}
-            onClick={() => handleProjectClick(project._id)}
-          >
-            {/* Project Header */}
-            <div className="flex items-center justify-between p-4 border-b">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-semibold truncate">{project.name}</h3>
-                  <Badge
-                    variant="secondary"
-                    className={getStatusColor(project.status)}
-                  >
-                    {project.status}
-                  </Badge>
-                  {project.testMode && (
-                    <Badge variant="outline" className="text-orange-600 border-orange-200">
-                      Test Mode
+        {filteredProjects.length === 0 && searchQuery ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">
+              No projects found matching "{searchQuery}"
+            </p>
+            <Button
+              variant="ghost"
+              onClick={() => setSearchQuery("")}
+              className="mt-2"
+            >
+              Clear search
+            </Button>
+          </div>
+        ) : (
+          filteredProjects.map((project) => (
+            <div
+              key={project._id}
+              className="w-full border-primary border-dashed border-[1px] bg-background cursor-pointer transition-all duration-200 shadow-md shadow-primary/20 hover:shadow-lg hover:border-border hover:-translate-y-0.5"
+              onClick={() => handleProjectClick(project._id)}
+            >
+              {/* Project Header */}
+              <div className="flex items-center justify-between p-4 border-b">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-lg font-semibold truncate">
+                      {project.name}
+                    </h3>
+                    <Badge
+                      variant="secondary"
+                      className={getStatusColor(project.status)}
+                    >
+                      {project.status}
                     </Badge>
-                  )}
-                </div>
-                {project.description && (
-                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                    {project.description}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleProjectClick(project._id);
-                  }}
-                >
-                  View Project
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteProject(e, project._id, project.name);
-                  }}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-4 divide-x border-b">
-              <div className="p-3 space-y-1">
-                <div className="flex items-center gap-1">
-                  <Hash className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                    Keywords Tracked
-                  </span>
-                </div>
-                <div className="text-xl font-bold">
-                  {project.keywords?.length || 0}
-                </div>
-              </div>
-
-              <div className="p-3 space-y-1">
-                <div className="flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                    Est. Traffic
-                  </span>
-                </div>
-                <div className="text-xl font-bold">
-                  {formatNumber(project.estimatedMonthlyTraffic || 0)}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  visits/month
-                </div>
-              </div>
-
-              <div className="p-3 space-y-1">
-                <div className="flex items-center gap-1">
-                  <Activity className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                    Reddit Threads
-                  </span>
-                </div>
-                <div className="text-xl font-bold">
-                  {project.totalRedditThreads || 0}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  currently monitored
-                </div>
-              </div>
-
-              <div className="p-3 space-y-1">
-                <div className="flex items-center gap-1">
-                  <Star className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                    Median SERP Rank
-                  </span>
-                </div>
-                <div className="text-xl font-bold">
-                  {getMedianSerpRanking(project)}
-                </div>
-                <div className="text-xs text-muted-foreground">position</div>
-              </div>
-            </div>
-
-              {/* Progress Bar (if processing) */}
-              {project.status === "running" && project.progress !== undefined && (
-                <div className="p-4 border-b">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Processing Progress</span>
-                      <span className="font-medium">{project.progress}%</span>
-                    </div>
-                    <div className="w-full bg-muted rounded-full h-2">
-                      <div
-                        className="bg-primary h-2 rounded-full transition-all"
-                        style={{ width: `${project.progress}%` }}
-                      />
-                    </div>
-                    {project.progressMessage && (
-                      <p className="text-xs text-muted-foreground">
-                        {project.progressMessage}
-                      </p>
+                    {project.testMode && (
+                      <Badge
+                        variant="outline"
+                        className="text-orange-600 border-orange-200"
+                      >
+                        Test Mode
+                      </Badge>
                     )}
                   </div>
+                  {project.description && (
+                    <p className="text-sm text-muted-foreground mt-1 truncate">
+                      {project.description}
+                    </p>
+                  )}
                 </div>
-              )}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleProjectClick(project._id);
+                    }}
+                  >
+                    View Project
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteProject(e, project._id, project.name);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Metrics Grid */}
+              <div className="grid grid-cols-4 divide-x border-b">
+                <div className="p-3 space-y-1">
+                  <div className="flex items-center gap-1">
+                    <Hash className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Keywords Tracked
+                    </span>
+                  </div>
+                  <div className="text-xl font-bold">
+                    {project.keywords?.length || 0}
+                  </div>
+                </div>
+
+                <div className="p-3 space-y-1">
+                  <div className="flex items-center gap-1">
+                    <TrendingUp className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Est. Traffic
+                    </span>
+                  </div>
+                  <div className="text-xl font-bold">
+                    {formatNumber(project.estimatedMonthlyTraffic || 0)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    visits/month
+                  </div>
+                </div>
+
+                <div className="p-3 space-y-1">
+                  <div className="flex items-center gap-1">
+                    <Activity className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Reddit Threads
+                    </span>
+                  </div>
+                  <div className="text-xl font-bold">
+                    {project.totalRedditThreads || 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    currently monitored
+                  </div>
+                </div>
+
+                <div className="p-3 space-y-1">
+                  <div className="flex items-center gap-1">
+                    <Star className="h-3 w-3 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Median SERP Rank
+                    </span>
+                  </div>
+                  <div className="text-xl font-bold">
+                    {getMedianSerpRanking(project)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">position</div>
+                </div>
+              </div>
+
+              {/* Progress Bar (if processing) */}
+              {project.status === "running" &&
+                project.progress !== undefined && (
+                  <div className="p-4 border-b">
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Processing Progress
+                        </span>
+                        <span className="font-medium">{project.progress}%</span>
+                      </div>
+                      <div className="w-full bg-muted rounded-full h-2">
+                        <div
+                          className="bg-primary h-2 rounded-full transition-all"
+                          style={{ width: `${project.progress}%` }}
+                        />
+                      </div>
+                      {project.progressMessage && (
+                        <p className="text-xs text-muted-foreground">
+                          {project.progressMessage}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               {/* Keywords Preview */}
               {project.keywords && project.keywords.length > 0 && (
@@ -253,23 +330,26 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
                     </div>
                     <div className="flex flex-1 relative overflow-hidden">
                       <div className="flex overflow-x-hidden scrollbar-none">
-                        {project.keywords.slice(0, 10).map((keywordObj, index) => (
-                          <div
-                            key={index}
-                            className="px-3 py-1.5 flex-shrink-0 flex items-center border-r border-border last:border-r-0 whitespace-nowrap max-w-[150px]"
-                          >
-                            <div className="flex flex-col min-w-0">
-                              <span className="text-xs font-medium text-muted-foreground/80 whitespace-nowrap truncate">
-                                {keywordObj.keyword}
-                              </span>
-                              {keywordObj.searchVolume > 0 && (
-                                <span className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
-                                  {keywordObj.searchVolume.toLocaleString()}/mo
+                        {project.keywords
+                          .slice(0, 10)
+                          .map((keywordObj, index) => (
+                            <div
+                              key={index}
+                              className="px-3 py-1.5 flex-shrink-0 flex items-center border-r border-border last:border-r-0 whitespace-nowrap max-w-[150px]"
+                            >
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-xs font-medium text-muted-foreground/80 whitespace-nowrap truncate">
+                                  {keywordObj.keyword}
                                 </span>
-                              )}
+                                {keywordObj.searchVolume > 0 && (
+                                  <span className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
+                                    {keywordObj.searchVolume.toLocaleString()}
+                                    /mo
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
                       </div>
 
                       {/* Fade overlay */}
@@ -294,8 +374,9 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
                   </div>
                 </div>
               )}
-          </div>
-        ))}
+            </div>
+          ))
+        )}
       </div>
 
       {/* Keywords Modal */}

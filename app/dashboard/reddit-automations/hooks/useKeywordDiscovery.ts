@@ -14,6 +14,7 @@ interface DiscoveryResult {
 interface UseKeywordDiscoveryArgs {
   domains: string[];
   manualKeywords?: string[];
+  businessDescription?: string;
   testMode?: boolean;
   progress?: {
     onStep?: (stepId: string, message: string) => void;
@@ -79,38 +80,38 @@ export const useKeywordDiscovery = () => {
 
         if (args.testMode) {
           // Test mode - generate mock data
-          const rankedKeywords = Array.from({ length: 10 }).map((_, index) => ({
+          const rankedKeywords = Array.from({ length: 50 }).map((_, index) => ({
             keyword: `${targetDomain.split(".")[0]} ranked keyword ${index + 1}`,
-            volume: 1200 - index * 25,
+            volume: 1200 - index * 15,
             selected: true,
             source: "ranked" as const,
           }));
 
-          const siteKeywords = Array.from({ length: 20 }).map((_, index) => ({
+          const siteKeywords = Array.from({ length: 50 }).map((_, index) => ({
             keyword: `${targetDomain.split(".")[0]} site keyword ${index + 1}`,
-            volume: 950 - index * 20,
+            volume: 950 - index * 10,
             selected: true,
             source: "expanded" as const,
           }));
 
-          expandedResult1 = Array.from({ length: 100 }).map((_, index) => ({
+          expandedResult1 = Array.from({ length: 50 }).map((_, index) => ({
             keyword: `ranked expanded ${index + 1}`,
-            volume: 800 - index * 5,
+            volume: 800 - index * 8,
             selected: true,
             source: "expanded" as const,
           }));
 
-          expandedResult2 = Array.from({ length: 100 }).map((_, index) => ({
+          expandedResult2 = Array.from({ length: 20 }).map((_, index) => ({
             keyword: `site expanded ${index + 1}`,
-            volume: 700 - index * 5,
+            volume: 700 - index * 10,
             selected: true,
             source: "expanded" as const,
           }));
         } else {
           // Parallel execution of both keyword paths
           const [rankedKeywords, siteKeywords] = await Promise.all([
-            fetchRankedKeywords(targetDomain, 10),
-            fetchKeywordsForSite(targetDomain, 20),
+            fetchRankedKeywords(targetDomain, 50),
+            fetchKeywordsForSite(targetDomain, 50),
           ]);
 
           console.log(`🏆 Ranked keywords fetched: ${rankedKeywords.length}`);
@@ -135,11 +136,11 @@ export const useKeywordDiscovery = () => {
           const [result1, result2] = await Promise.all([
             fetchKeywordsForKeywords(
               rankedKeywords.map((k) => k.keyword),
-              100,
+              50,
             ),
             fetchKeywordsForKeywords(
               siteKeywords.map((k) => k.keyword),
-              100,
+              20,
             ),
           ]);
 
@@ -185,7 +186,7 @@ export const useKeywordDiscovery = () => {
           // For manual keywords, expand them using KFK API
           const expandedManualKeywords = await fetchKeywordsForKeywords(
             seedKeywords,
-            200,
+            50,
           );
           resultManualKeywords = expandedManualKeywords;
         }
@@ -247,6 +248,7 @@ export const useKeywordDiscovery = () => {
       } else if (cappedKeywords.length > 0) {
         transformedKeywords = await transformHighIntentKeywords(
           cappedKeywords.map((keyword) => keyword.keyword),
+          args.businessDescription,
         );
       }
       setStatus("ai_filtering", "completed");
@@ -471,7 +473,7 @@ async function fetchKeywordsForSite(
 // Note: This API doesn't support limit parameter, returns up to 20,000 results
 async function fetchKeywordsForKeywords(
   keywords: string[],
-  clientLimit: number = 10,
+  clientLimit: number = 50,
 ): Promise<KeywordData[]> {
   const dataforSeoUsername = process.env.NEXT_PUBLIC_DATAFORSEO_USERNAME;
   const dataforSeoPassword = process.env.NEXT_PUBLIC_DATAFORSEO_PASSWORD;
@@ -512,7 +514,7 @@ async function fetchKeywordsForKeywords(
   }
 
   console.log(
-    `🚨 KFK API returned ${result.length} raw results, limiting to 10`,
+    `🚨 KFK API returned ${result.length} raw results, limiting to ${clientLimit}`,
   );
 
   // Limit to top N results by search volume
@@ -540,6 +542,7 @@ async function fetchKeywordsForKeywords(
 // Helper to transform keywords into high intent variations using OpenRouter
 async function transformHighIntentKeywords(
   keywords: string[],
+  businessDescription?: string,
 ): Promise<Array<{ original: string; rewritten: string }>> {
   const openRouterApiKey =
     process.env.NEXT_PUBLIC_OPENROUTER_API_KEY ||
@@ -559,30 +562,53 @@ async function transformHighIntentKeywords(
     cappedKeywords,
   );
 
-  const prompt = `You are a keyword intent analyzer. Given this list of keywords,
-    you have to return them and also include new ones that are related to these ones,
-    the keywords i will give you are raw and i need them to be rewritten as high intent keywords,
-    that have HIGH commercial/purchase intent and rewrite them to be more conversion-focused.
-    You will also add 20-50 extra ones that are related to these keywords, apart from the ones that i provide you and you will rewrite + Add extra 50.
+  const businessContext = businessDescription
+    ? `\n\nBusiness Context: ${businessDescription}\n\nUse this business context to ensure keywords are relevant and could potentially surface this brand in search results.`
+    : "";
 
-    Here are the RAW keywords
-    Keywords: ${cappedKeywords.join(", ")}
+  const prompt = `You are a keyword intent analyzer. Given this list of keywords, you need to:
 
-    ------------------------------------------
+1. Rewrite the provided keywords to have HIGH SEARCH INTENT that could lead people to Reddit discussions
+2. Add 20-50 additional related keywords that people might search for when looking for advice, opinions, or discussions
+3. Focus on keywords that are likely to surface Reddit threads in search results but don't mention reddit in the keyword.
 
-    Return a JSON object with a single property \\"keywords\\" that is an array of objects.
-    Each object must include the fields \\"original\\" and \\"rewritten\\" (both strings).
+INTENT TYPES TO INCLUDE:
+- High commercial intent: "best", "top", "vs", "alternative", "review", "pricing", "worth it"
+- Informational: "how to", "what is", "guide", "tutorial", "explained"
+- Comparative: "vs", "compared to", "better than", "differences"
+- Knowledge/advice seeking: "opinions", "experiences", "recommendations"
+- Problem-solving: "issues with", "problems", "troubleshooting", "not working"
 
-    Focus on terms like \\"best\\", \\"top\\", \\"vs\\", \\"alternative\\", \\"review\\", \\"pricing\\".
-    Or other creative ways that cover the implicit topic from all angles.
 
-    Example format:
-    {
-      "keywords": [
-        {"original": "seo tool", "rewritten": "best seo tool"},
-        {"original": "rank tracker", "rewritten": "top rank tracker software"}
-      ]
-    }`;
+Here is the information about my business:
+${businessContext}
+
+--------------------------------------
+
+IMPORTANT: These keywords should be the type that when people search for there is a chance that the business can come up in google results for that description, when they want to find discussions, reviews, and real user opinions.
+
+Here are the RAW keywords: ${cappedKeywords.join(", ")}
+
+Return a JSON object with a single property "keywords" that is an array of objects.
+Each object must include the fields "original" and "rewritten" (both strings).
+
+Example format:
+{
+  "keywords": [
+    {"original": "seo tool", "rewritten": "best seo tool"},
+    {"original": "rank tracker", "rewritten": "rank tracker worth it"},
+    {"original": "marketing", "rewritten": "marketing advice"}
+  ]
+}
+
+
+-----------------
+
+VERY IMPORTANT:
+
+Only give keywords that are related to my business category domain product etc.. don't return totally unrelated keywords.
+
+`;
 
   const response = await fetch(
     "https://openrouter.ai/api/v1/chat/completions",

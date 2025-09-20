@@ -89,11 +89,12 @@ export default function MultiStepScanModal({
 
   // Get real user credits
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
-  const CREDITS_PER_DOMAIN = 200;
+  const CREDITS_PER_KEYWORD = 20;
   const enabledDomains = getEnabledDomains();
+  const selectedKeywords = getSelectedKeywords();
   const creditsRequired = testMode
     ? 0
-    : enabledDomains.length * CREDITS_PER_DOMAIN;
+    : selectedKeywords.length * CREDITS_PER_KEYWORD;
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -159,6 +160,7 @@ export default function MultiStepScanModal({
       const discoveryResults = await discoverKeywords({
         domains: enabledDomains.map((d) => d.domain),
         manualKeywords: manualKeywords.map((k) => k.keyword),
+        businessDescription,
         testMode,
         progress: {
           onStep: (stepId, message) => updateStepDescription(stepId, message),

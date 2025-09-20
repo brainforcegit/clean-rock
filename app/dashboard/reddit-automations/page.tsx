@@ -42,6 +42,8 @@ export default function RedditAutomationsPage() {
     return (
       <NoProjectsView
         onProjectCreated={handleProjectCreated}
+        hasExistingProjects={hasProjects}
+        onBackToProjects={() => setShowCreateNew(false)}
       />
     );
   }

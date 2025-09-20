@@ -132,7 +132,7 @@ export default function FinalConfirmationScreen({
                 <div>
                   <h4 className="font-medium text-sm">Credits Required</h4>
                   <p className="text-xs text-muted-foreground">
-                    {testMode ? "Test mode - no charges" : "For Reddit thread discovery"}
+                    {testMode ? "Test mode - no charges" : `For Reddit thread discovery (${selectedKeywords.length} keywords × 20 credits)`}
                   </p>
                 </div>
                 <div className="text-right">

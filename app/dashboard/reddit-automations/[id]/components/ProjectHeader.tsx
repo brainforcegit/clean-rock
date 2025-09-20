@@ -55,7 +55,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               {project.name}
             </h1>
             {project.description && (
-              <p className="text-lg text-muted-foreground mb-4">
+              <p className="text-xs text-muted-foreground/80 mb-4 truncate">
                 {project.description}
               </p>
             )}
