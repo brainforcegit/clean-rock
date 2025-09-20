@@ -199,9 +199,9 @@ export default function ProjectsList({ onCreateNew }: ProjectsListProps) {
                     {project.testMode && (
                       <Badge
                         variant="outline"
-                        className="text-orange-600 border-orange-200"
+                        className="bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800 text-[10px] px-2 py-0.5 h-auto"
                       >
-                        Test Mode
+                        ✨ Test Mode
                       </Badge>
                     )}
                   </div>
