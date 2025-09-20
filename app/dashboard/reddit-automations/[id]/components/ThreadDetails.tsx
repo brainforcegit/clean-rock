@@ -20,11 +20,21 @@ interface Thread {
   author: string;
   url?: string;
   selftext?: string;
+  aiReply?: string;
+  isReplied?: boolean;
 }
 
 interface ThreadDetailsProps {
   selectedThread: string | null;
   threads: Thread[];
+  project?: {
+    name: string;
+    description?: string;
+    keywords?: Array<{
+      keyword: string;
+      searchVolume: number;
+    }>;
+  };
 }
 
 // Format time ago helper function
@@ -43,6 +53,7 @@ const formatTimeAgo = (timestamp: number) => {
 export default function ThreadDetails({
   selectedThread,
   threads,
+  project,
 }: ThreadDetailsProps) {
   const thread = threads.find((t) => t.id === selectedThread);
   const convexUser = useCurrentConvexUser();
@@ -91,9 +102,16 @@ export default function ThreadDetails({
                 ranking: thread.ranking,
                 keyword: thread.keyword,
                 url: thread.url,
+                aiReply: thread.aiReply,
+                isReplied: thread.isReplied,
               }}
               comments={comments}
               showSerpContext={false}
+              businessContext={project ? {
+                projectName: project.name,
+                businessDescription: project.description || "",
+                keywords: project.keywords || [],
+              } : undefined}
             />
           )
         ) : (

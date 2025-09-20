@@ -83,3 +83,11 @@ export const useRescanProject = () => {
   return useMutation(api.redditAutomations.rescanProject);
 };
 
+export const useSaveAIReply = () => {
+  return useMutation(api.redditAutomations.saveAIReply);
+};
+
+export const useMarkAsReplied = () => {
+  return useMutation(api.redditAutomations.markAsReplied);
+};
+

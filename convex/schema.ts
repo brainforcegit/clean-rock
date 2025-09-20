@@ -315,6 +315,11 @@ export const redditThreadsTableFields = {
   // Processing metadata
   commentsHydrated: v.optional(v.boolean()), // Whether comments have been fetched
   commentsCount: v.optional(v.number()), // Number of comments we've stored
+  // AI Reply tracking
+  aiReply: v.optional(v.string()), // Generated AI reply content
+  aiReplyGeneratedAt: v.optional(v.number()), // When AI reply was generated
+  isReplied: v.optional(v.boolean()), // Whether user has marked as replied
+  repliedAt: v.optional(v.number()), // When user marked as replied
   createdAt: v.number(), // When we discovered this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };

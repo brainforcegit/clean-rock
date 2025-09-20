@@ -22,6 +22,8 @@ interface Thread {
   author: string;
   url?: string;
   selftext?: string;
+  aiReply?: string;
+  isReplied?: boolean;
 }
 
 interface SerpMonitorTabProps {
@@ -101,6 +103,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       author: `u/${thread.author}`,
       url: thread.url,
       selftext: thread.selftext,
+      aiReply: thread.aiReply,
+      isReplied: thread.isReplied,
     }));
   }, [redditThreads]);
 
@@ -238,6 +242,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               <ThreadDetails
                 selectedThread={selectedThread}
                 threads={threads}
+                project={project}
               />
             </div>
           </div>

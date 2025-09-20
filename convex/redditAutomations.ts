@@ -752,3 +752,83 @@ export const createRedditLog = internalMutation({
     });
   },
 });
+
+// Save AI-generated reply to a Reddit thread
+export const saveAIReply = mutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+    aiReply: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate thread
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    // Verify ownership
+    if (thread.userId !== args.userId) {
+      throw new Error("Not authorized to update this thread");
+    }
+
+    // Save AI reply
+    await ctx.db.patch(args.threadId, {
+      aiReply: args.aiReply,
+      aiReplyGeneratedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Mark a Reddit thread as replied
+export const markAsReplied = mutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate thread
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    // Verify ownership
+    if (thread.userId !== args.userId) {
+      throw new Error("Not authorized to update this thread");
+    }
+
+    // Toggle reply status
+    const newReplyStatus = !thread.isReplied;
+    const updateData: any = {
+      isReplied: newReplyStatus,
+      updatedAt: Date.now(),
+    };
+
+    // Set replied timestamp if marking as replied
+    if (newReplyStatus) {
+      updateData.repliedAt = Date.now();
+    } else {
+      updateData.repliedAt = undefined;
+    }
+
+    await ctx.db.patch(args.threadId, updateData);
+
+    return { success: true };
+  },
+});
