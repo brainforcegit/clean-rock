@@ -20,7 +20,11 @@ interface Thread {
 
 interface SerpMonitorTabProps {
   project: {
-    keywords?: string[];
+    keywords?: Array<{
+      keyword: string;
+      searchVolume: number;
+      source?: "original" | "openrouter";
+    }>;
     domains?: string[];
     keywordSource: "domain_extraction" | "manual_entry";
   };
@@ -65,16 +69,12 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
     },
   ];
 
-  const mockSearchVolume =
-    project.keywords?.reduce((total, keyword) => {
-      return total + Math.floor(Math.random() * 5000) + 500;
-    }, 0) || 0;
+  // No longer needed - ProjectOverviewCard calculates this internally
 
   return (
     <TabsContent value="serp-monitor" className="mt-3 space-y-6">
       <ProjectOverviewCard
         project={project}
-        mockSearchVolume={mockSearchVolume}
         mockThreadsCount={mockThreads.length}
       />
 

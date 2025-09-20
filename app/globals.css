@@ -28,6 +28,15 @@
   background-color: hsl(var(--muted-foreground) / 0.3);
 }
 
+/* Hide scrollbar completely */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

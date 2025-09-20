@@ -386,12 +386,22 @@ export default function MultiStepScanModal({
     }
 
     try {
+      // Transform KeywordData to Convex format
+      const keywordsForConvex = selectedKeywords.map((k) => ({
+        keyword: k.keyword,
+        searchVolume: k.volume || 0,
+        // Map frontend source to Convex source values
+        source: k.source === "manual" || k.source === "ranked" || k.source === "expanded"
+          ? "original" as const
+          : "openrouter" as const,
+      }));
+
       const projectId = await createProject({
         userId: convexUser!._id,
         name: projectName.trim(),
         keywordSource: inputType === "domains" ? "domain_extraction" : "manual_entry",
         domains: inputType === "domains" ? getEnabledDomains().map((d) => d.domain) : undefined,
-        keywords: selectedKeywords.map((k) => k.keyword),
+        keywords: keywordsForConvex,
         testMode,
       });
 

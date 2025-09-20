@@ -256,7 +256,14 @@ export const redditAutomationProjectsTableFields = {
     }),
   ), // Homepage metadata for context
   // Keywords (either discovered or manually entered)
-  keywords: v.array(v.string()), // Final curated keyword list for Reddit discovery
+  keywords: v.array(
+    v.object({
+      keyword: v.string(), // The keyword phrase
+      searchVolume: v.number(), // Monthly search volume from DataForSEO
+      source: v.optional(v.union(v.literal("original"), v.literal("openrouter"))), // Keyword origin tracking
+    })
+  ), // Final curated keyword list with search volumes for Reddit discovery
+  totalSearchVolume: v.optional(v.number()), // Combined search volume from original keywords only
   // Processing state
   status: commonFields.status, // Project processing state
   progress: v.optional(v.number()), // Processing completion percentage (0-100)

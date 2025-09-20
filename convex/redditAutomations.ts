@@ -41,6 +41,11 @@ export const createProject = mutation({
       });
     }
 
+    // Calculate total search volume from original keywords only
+    const totalSearchVolume = args.keywords
+      ?.filter(k => k.source !== "openrouter")
+      ?.reduce((total, k) => total + k.searchVolume, 0) || 0;
+
     // Create project
     const projectId = await ctx.db.insert("redditAutomationProjects", {
       userId: args.userId,
@@ -51,6 +56,7 @@ export const createProject = mutation({
       businessSummary: undefined,
       businessMetadata: undefined,
       keywords: args.keywords || [],
+      totalSearchVolume,
       status: "pending",
       progress: 0,
       progressMessage: "Project created, starting processing...",
@@ -172,7 +178,13 @@ export const updateProjectProgress = mutation({
     if (args.progressMessage !== undefined) updateData.progressMessage = args.progressMessage;
     if (args.businessSummary !== undefined) updateData.businessSummary = args.businessSummary;
     if (args.businessMetadata !== undefined) updateData.businessMetadata = args.businessMetadata;
-    if (args.keywords !== undefined) updateData.keywords = args.keywords;
+    if (args.keywords !== undefined) {
+      updateData.keywords = args.keywords;
+      // Recalculate total search volume when keywords are updated
+      updateData.totalSearchVolume = args.keywords
+        ?.filter(k => k.source !== "openrouter")
+        ?.reduce((total, k) => total + k.searchVolume, 0) || 0;
+    }
     if (args.totalRedditThreads !== undefined) updateData.totalRedditThreads = args.totalRedditThreads;
     if (args.totalComments !== undefined) updateData.totalComments = args.totalComments;
     if (args.errorMessage !== undefined) updateData.errorMessage = args.errorMessage;
