@@ -1,40 +1,77 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Hash, Search, Globe, Activity, Star } from "lucide-react";
+import { Hash, TrendingUp, Globe, Activity, Star } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useRedditThreads, useGetRedditProject } from "../../logic/useRedditAutomations";
+import { Id } from "../../../../../convex/_generated/dataModel";
+import KeywordsModal from "../../components/KeywordsModal";
 
 interface ProjectOverviewCardProps {
   project: {
-    keywords?: Array<{
+    _id: string;
+    name: string;
+    keywords: Array<{
       keyword: string;
       searchVolume: number;
       source?: "original" | "openrouter";
     }>;
     domains?: string[];
     keywordSource: "domain_extraction" | "manual_entry";
+    totalRedditThreads?: number;
+    totalComments?: number;
+    status?: string;
+    testMode?: boolean;
   };
-  mockThreadsCount: number;
 }
 
 export default function ProjectOverviewCard({
   project,
-  mockThreadsCount,
 }: ProjectOverviewCardProps) {
+  const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
+
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
 
-  // Calculate combined search volume from original keywords only
-  const combinedSearchVolume = project.keywords
-    ?.filter(k => k.source !== "openrouter") // Exclude OpenRouter keywords
-    ?.reduce((total, k) => total + k.searchVolume, 0) || 0;
+  const handleViewAllKeywords = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsKeywordsModalOpen(true);
+  };
+
+  const convexUser = useCurrentConvexUser();
+  const projectId = project._id as Id<"redditAutomationProjects">;
+  const redditThreads = useRedditThreads(projectId, convexUser?._id);
+  const fullProject = useGetRedditProject(projectId, convexUser?._id);
+
+  // Calculate median SERP ranking
+  const medianSerpRanking = useMemo(() => {
+    if (!redditThreads || redditThreads.length === 0) return null;
+
+    const rankings = redditThreads
+      .map((thread: any) => thread.serpPosition)
+      .filter((pos: number) => pos > 0)
+      .sort((a: number, b: number) => a - b);
+
+    if (rankings.length === 0) return null;
+
+    const mid = Math.floor(rankings.length / 2);
+    if (rankings.length % 2 === 0) {
+      return ((rankings[mid - 1] + rankings[mid]) / 2).toFixed(1);
+    } else {
+      return rankings[mid].toFixed(1);
+    }
+  }, [redditThreads]);
+
+  // Get estimated monthly traffic from project
+  const estimatedMonthlyTraffic = fullProject?.estimatedMonthlyTraffic || 0;
 
   return (
     <Card className="w-full rounded-none border-0 p-0">
       <CardContent className="p-0">
-        <div className="grid grid-cols-5 divide-x border">
+        <div className="grid grid-cols-4 divide-x border">
           <div className="p-4 space-y-1">
             <div className="flex items-center gap-1">
               <Hash className="h-3 w-3 text-muted-foreground" />
@@ -49,44 +86,18 @@ export default function ProjectOverviewCard({
 
           <div className="p-4 space-y-1">
             <div className="flex items-center gap-1">
-              <Search className="h-3 w-3 text-muted-foreground" />
+              <TrendingUp className="h-3 w-3 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Search Volume
+                Est. Traffic
               </span>
             </div>
             <div className="text-2xl font-bold">
-              {formatNumber(combinedSearchVolume)}
+              {formatNumber(estimatedMonthlyTraffic)}
             </div>
             <div className="text-xs text-muted-foreground">
-              searches/month
+              visits/month
             </div>
           </div>
-
-          {project.keywordSource === "domain_extraction" ? (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1">
-                <Globe className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                  Source Domains
-                </span>
-              </div>
-              <div className="text-2xl font-bold">
-                {project.domains?.length || 0}
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1">
-                <Hash className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                  Manual Keywords
-                </span>
-              </div>
-              <div className="text-2xl font-bold">
-                {project.keywords?.length || 0}
-              </div>
-            </div>
-          )}
 
           <div className="p-4 space-y-1">
             <div className="flex items-center gap-1">
@@ -95,7 +106,9 @@ export default function ProjectOverviewCard({
                 Reddit Threads
               </span>
             </div>
-            <div className="text-2xl font-bold">{mockThreadsCount}</div>
+            <div className="text-2xl font-bold">
+              {project.totalRedditThreads || 0}
+            </div>
             <div className="text-xs text-muted-foreground">
               currently monitored
             </div>
@@ -105,10 +118,12 @@ export default function ProjectOverviewCard({
             <div className="flex items-center gap-1">
               <Star className="h-3 w-3 text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Avg. SERP Ranking
+                Median SERP Rank
               </span>
             </div>
-            <div className="text-2xl font-bold">4.2</div>
+            <div className="text-2xl font-bold">
+              {medianSerpRanking || "—"}
+            </div>
             <div className="text-xs text-muted-foreground">position</div>
           </div>
         </div>
@@ -161,6 +176,7 @@ export default function ProjectOverviewCard({
                     variant="ghost"
                     size="sm"
                     className="h-auto p-1 text-xs font-medium text-primary hover:text-primary/80"
+                    onClick={handleViewAllKeywords}
                   >
                     View All ({project.keywords.length})
                   </Button>
@@ -170,6 +186,14 @@ export default function ProjectOverviewCard({
           </div>
         </div>
       </CardContent>
+
+      {/* Keywords Modal */}
+      <KeywordsModal
+        isOpen={isKeywordsModalOpen}
+        onClose={() => setIsKeywordsModalOpen(false)}
+        keywords={project.keywords || []}
+        projectName={project.name}
+      />
     </Card>
   );
 }
