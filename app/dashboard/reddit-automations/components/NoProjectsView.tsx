@@ -18,20 +18,21 @@ interface NoProjectsViewProps {
 export default function NoProjectsView({
   onProjectCreated,
   hasExistingProjects = false,
-  onBackToProjects
+  onBackToProjects,
 }: NoProjectsViewProps) {
   const [activeTab, setActiveTab] = useState("domains");
   const [domains, setDomains] = useState("");
   const [keywords, setKeywords] = useState("");
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [isTestMode, setIsTestMode] = useState(false);
 
   // Parse input based on active tab
   const inputList = useMemo(() => {
     const input = activeTab === "domains" ? domains : keywords;
     return input
-      .split('\n')
-      .map(item => item.trim())
-      .filter(item => item.length > 0);
+      .split("\n")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
   }, [activeTab, domains, keywords]);
 
   const handleStartScan = () => {
@@ -40,6 +41,26 @@ export default function NoProjectsView({
       toast.error(`Please enter at least one ${inputType} to scan`);
       return;
     }
+    setIsTestMode(false);
+    setIsConfigModalOpen(true);
+  };
+
+  const handleTestScan = () => {
+    // Pre-fill with trackings.ai as example
+    const sampleDomains = ["trackings.ai"];
+    const sampleKeywords = [
+      "rank tracking software",
+      "seo tracking tool",
+      "keyword position tracker",
+    ];
+
+    if (activeTab === "domains") {
+      setDomains(sampleDomains.join("\n"));
+    } else {
+      setKeywords(sampleKeywords.join("\n"));
+    }
+
+    setIsTestMode(true);
     setIsConfigModalOpen(true);
   };
 
@@ -48,6 +69,7 @@ export default function NoProjectsView({
     setDomains("");
     setKeywords("");
     setIsConfigModalOpen(false);
+    setIsTestMode(false);
 
     // Notify parent that a project was created
     onProjectCreated?.();
@@ -73,10 +95,13 @@ export default function NoProjectsView({
         {/* Hero Section */}
         <div className="space-y-2">
           <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl lg:text-4xl leading-tight mt-8">
-            Track Reddit threads that rank<br />for your domains
+            Track Reddit threads that rank
+            <br />
+            for your domains
           </h1>
           <p className="mx-auto max-w-xl text-balance text-xs leading-relaxed text-muted-foreground md:text-sm">
-            Monitor domains automatically. We'll find high-intent keywords, locate ranking Reddit conversations, and prepare AI-ready replies.
+            Monitor domains automatically. We'll find high-intent keywords,
+            locate ranking Reddit conversations, and prepare AI-ready replies.
           </p>
         </div>
 
@@ -99,7 +124,9 @@ export default function NoProjectsView({
             </TabsList>
 
             <TabsContent value="domains" className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">Domains to track</Label>
+              <Label className="text-sm font-semibold text-foreground">
+                Domains to track
+              </Label>
               <Textarea
                 value={domains}
                 onChange={(e) => setDomains(e.target.value)}
@@ -109,12 +136,15 @@ stripe.com`}
                 className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
               />
               <p className="text-xs text-muted-foreground">
-                One domain per line. We'll discover keywords automatically from each domain.
+                One domain per line. We'll discover keywords automatically from
+                each domain.
               </p>
             </TabsContent>
 
             <TabsContent value="keywords" className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">Keywords to track</Label>
+              <Label className="text-sm font-semibold text-foreground">
+                Keywords to track
+              </Label>
               <Textarea
                 value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
@@ -124,14 +154,35 @@ ai search optimization`}
                 className="min-h-[100px] resize-none text-sm placeholder:opacity-40"
               />
               <p className="text-xs text-muted-foreground">
-                One keyword per line. We'll find Reddit threads where these keywords rank.
+                One keyword per line. We'll find Reddit threads where these
+                keywords rank.
               </p>
             </TabsContent>
           </Tabs>
 
-          <Button type="button" size="lg" className="w-full" onClick={handleStartScan}>
-            Start Scan
-          </Button>
+          <div className="space-y-4">
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1"
+                onClick={handleStartScan}
+              >
+                Start Scan
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                className="flex-1 bg-gradient-to-b from-orange-50 to-orange-100 text-orange-700 hover:from-orange-0 hover:to-orange-200 hover:text-orange-800 border-orange-300"
+                onClick={handleTestScan}
+              >
+                ✨ Create Test Scan
+              </Button>
+            </div>
+            <p className="text-xs text-center text-muted-foreground">
+              Test with sample data • No credits charged
+            </p>
+          </div>
         </div>
       </div>
 
@@ -140,7 +191,8 @@ ai search optimization`}
         <div className="mx-auto max-w-2xl space-y-4 text-center">
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Watch how we automatically track Reddit conversations for your domains
+              Watch how we automatically track Reddit conversations for your
+              domains
             </p>
           </div>
 
@@ -167,6 +219,7 @@ ai search optimization`}
         initialDomains={activeTab === "domains" ? inputList : []}
         initialKeywords={activeTab === "keywords" ? inputList : []}
         inputType={activeTab === "domains" ? "domains" : "keywords"}
+        initialTestMode={isTestMode}
         onProjectCreated={handleProjectCreated}
       />
     </div>

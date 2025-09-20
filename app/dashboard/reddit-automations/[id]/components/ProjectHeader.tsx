@@ -10,6 +10,7 @@ interface ProjectHeaderProps {
     name: string;
     description?: string;
     createdAt: number;
+    testMode?: boolean;
   };
 }
 
@@ -51,17 +52,31 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       <div className="mb-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight mb-2">
-              {project.name}
-            </h1>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {project.name}
+              </h1>
+              {project.testMode && (
+                <span className="inline-flex items-center rounded-md bg-orange-50 px-2 py-1 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-700/10">
+                  Test Mode
+                </span>
+              )}
+            </div>
             {project.description && (
               <p className="text-xs text-muted-foreground/80 mb-4 max-w-2xl truncate overflow-hidden">
                 {project.description}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
-              Created {getRelativeTime(project.createdAt)}
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="text-xs text-muted-foreground">
+                Created {getRelativeTime(project.createdAt)}
+              </p>
+              {project.testMode && (
+                <p className="text-xs text-orange-600 font-medium">
+                  No credits charged • Sample data
+                </p>
+              )}
+            </div>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm">

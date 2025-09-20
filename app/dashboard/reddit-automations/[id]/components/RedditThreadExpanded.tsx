@@ -46,6 +46,7 @@ interface RedditThreadExpandedProps {
       searchVolume: number;
     }>;
   };
+  testMode?: boolean;
 }
 
 export default function RedditThreadExpanded({
@@ -53,6 +54,7 @@ export default function RedditThreadExpanded({
   comments = [],
   showSerpContext = false,
   businessContext,
+  testMode = false,
 }: RedditThreadExpandedProps) {
   const [showGeneratedReply, setShowGeneratedReply] = useState(!!thread.aiReply);
   const { generateAIReply, copyReplyToClipboard, isGenerating, generatedReply, setGeneratedReply } = useAIReplyGeneration();
@@ -70,6 +72,7 @@ export default function RedditThreadExpanded({
       thread,
       comments,
       businessContext,
+      testMode,
     });
 
     if (reply) {
@@ -183,21 +186,33 @@ export default function RedditThreadExpanded({
 
       {/* AI Reply Action Buttons */}
       <div className="border-t pt-3 flex justify-center gap-2">
-        <Button
-          className="text-xs h-8 px-4"
-          variant="default"
-          onClick={handleGenerateReply}
-          disabled={isGenerating || !businessContext}
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              Generating...
-            </>
-          ) : (
-            (generatedReply || thread.aiReply) ? "Generate Again (5 Credits)" : "Generate AI Reply (5 Credits)"
+        <div className="relative">
+          <Button
+            className="text-xs h-8 px-4"
+            variant="default"
+            onClick={handleGenerateReply}
+            disabled={isGenerating || !businessContext}
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                Generating...
+              </>
+            ) : testMode ? (
+              (generatedReply || thread.aiReply) ? "Generate Again" : "Generate AI Reply"
+            ) : (
+              (generatedReply || thread.aiReply) ? "Generate Again (5 Credits)" : "Generate AI Reply (5 Credits)"
+            )}
+          </Button>
+          {testMode && (
+            <Badge
+              variant="outline"
+              className="absolute -top-2 -right-2 bg-orange-50 text-orange-700 border-orange-200 text-xs px-1 py-0 h-4"
+            >
+              Free
+            </Badge>
           )}
-        </Button>
+        </div>
 
         {(generatedReply || thread.aiReply) && (
           <>
@@ -210,17 +225,22 @@ export default function RedditThreadExpanded({
               <Copy className="h-3 w-3" />
               Copy
             </Button>
-            {thread.url && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.open(thread.url, '_blank')}
-                className="flex items-center gap-1 h-8 text-xs px-3"
-              >
-                <ExternalLink className="h-3 w-3" />
-                Reddit
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const urlToOpen = testMode
+                  ? 'https://www.reddit.com/r/seogrowth/comments/1lulpdn/whats_the_best_ai_overviews_tracker_youre_using/'
+                  : thread.url;
+                if (urlToOpen) {
+                  window.open(urlToOpen, '_blank');
+                }
+              }}
+              className="flex items-center gap-1 h-8 text-xs px-3"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Reddit
+            </Button>
             <Button
               variant={thread.isReplied ? "default" : "outline"}
               size="sm"

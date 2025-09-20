@@ -18,6 +18,7 @@ interface MultiStepScanModalProps {
   initialDomains: string[];
   initialKeywords: string[];
   inputType: "domains" | "keywords";
+  initialTestMode?: boolean;
   onProjectCreated: () => void;
 }
 
@@ -27,6 +28,7 @@ export default function MultiStepScanModal({
   initialDomains,
   initialKeywords,
   inputType,
+  initialTestMode = false,
   onProjectCreated,
 }: MultiStepScanModalProps) {
   const convexUser = useCurrentConvexUser();
@@ -85,7 +87,17 @@ export default function MultiStepScanModal({
     reset();
     setInputType(inputType);
     setInitialData(initialDomains, initialKeywords);
-  }, [isOpen, inputType, initialDomains, initialKeywords, reset, setInputType, setInitialData]);
+    setTestMode(initialTestMode);
+
+    // If test mode, prefill project name and business description
+    if (initialTestMode) {
+      const trackingsAiProjectName = "Trackings.ai Reddit Monitoring";
+      const trackingsAiBusinessDescription = "Trackings.ai is an AI-powered rank tracking and SEO analytics platform that helps marketing agencies and businesses monitor their search engine rankings across multiple keywords and locations. We provide real-time rank tracking, competitor analysis, and automated reporting tools. Our platform uses advanced AI to predict ranking trends and identify optimization opportunities. We're looking to understand how our target audience - SEO professionals, marketing agencies, and business owners - discuss rank tracking tools and SEO challenges in Reddit communities to improve our product positioning and content strategy.";
+
+      setProjectName(trackingsAiProjectName);
+      setBusinessDescription(trackingsAiBusinessDescription);
+    }
+  }, [isOpen, inputType, initialDomains, initialKeywords, initialTestMode, reset, setInputType, setInitialData, setTestMode, setProjectName, setBusinessDescription]);
 
   // Get real user credits
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;

@@ -46,17 +46,22 @@ export default function FinalConfirmationScreen({
       {/* Content */}
       <div className="p-6 space-y-6 max-h-[calc(90vh-200px)] overflow-y-auto">
         {testMode && (
-          <div className="p-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-md">
-            <div className="flex items-center gap-2">
+          <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border-2 border-orange-200 dark:border-orange-800 rounded-md">
+            <div className="flex items-center gap-3">
               <Badge
                 variant="outline"
-                className="bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800 text-xs"
+                className="bg-orange-100 dark:bg-orange-950/20 text-orange-700 dark:text-orange-400 border-orange-300 dark:border-orange-700 text-sm font-medium"
               >
-                ✨ Test Mode
+                ✨ Test Mode Active
               </Badge>
-              <span className="text-sm text-orange-600 dark:text-orange-400">
-                Using sample data - no credits will be charged
-              </span>
+              <div>
+                <p className="text-sm font-medium text-orange-700 dark:text-orange-400">
+                  No credits will be charged
+                </p>
+                <p className="text-xs text-orange-600 dark:text-orange-500">
+                  This project will use sample data for testing purposes
+                </p>
+              </div>
             </div>
           </div>
         )}
@@ -127,7 +132,13 @@ export default function FinalConfirmationScreen({
           </div>
 
           <div className="ml-6">
-            <div className={`border rounded-md p-4 ${isInsufficientCredits ? 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/20' : 'bg-muted/30'}`}>
+            <div className={`border rounded-md p-4 ${
+              testMode
+                ? 'border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/20'
+                : isInsufficientCredits
+                  ? 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/20'
+                  : 'bg-muted/30'
+            }`}>
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-medium text-sm">Credits Required</h4>
@@ -136,16 +147,34 @@ export default function FinalConfirmationScreen({
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className={`text-xl font-bold ${isInsufficientCredits ? 'text-red-600' : ''}`}>
-                    {formatNumber(creditsRequired)}
+                  <span className={`text-xl font-bold ${
+                    testMode
+                      ? 'text-orange-600 dark:text-orange-400'
+                      : isInsufficientCredits
+                        ? 'text-red-600'
+                        : ''
+                  }`}>
+                    {testMode ? '0' : formatNumber(creditsRequired)}
                   </span>
-                  <p className={`text-xs ${isInsufficientCredits ? 'text-red-600' : 'text-muted-foreground'}`}>
-                    Available: {formatNumber(availableCredits)}
+                  <p className={`text-xs ${
+                    testMode
+                      ? 'text-orange-600 dark:text-orange-500'
+                      : isInsufficientCredits
+                        ? 'text-red-600'
+                        : 'text-muted-foreground'
+                  }`}>
+                    {testMode ? 'Free sample data' : `Available: ${formatNumber(availableCredits)}`}
                   </p>
                 </div>
               </div>
 
-              {isInsufficientCredits && (
+              {testMode && (
+                <div className="mt-3 p-2 bg-orange-100 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-700 rounded text-xs text-orange-700 dark:text-orange-400">
+                  ✨ Test mode uses sample Reddit threads and comments for demonstration purposes
+                </div>
+              )}
+
+              {!testMode && isInsufficientCredits && (
                 <div className="mt-3 p-2 bg-red-100 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded text-xs text-red-600 dark:text-red-400">
                   ⚠️ Insufficient credits. You need {formatNumber(creditsRequired - availableCredits)} more credits to proceed.
                 </div>

@@ -234,6 +234,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                 threads={threads}
                 selectedThread={selectedThread}
                 onThreadSelect={setSelectedThread}
+                onRescanStarted={() => setSelectedThread(null)}
                 project={project}
               />
             </div>

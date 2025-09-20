@@ -308,63 +308,130 @@ function createErrorThread(threadId: string, errorMessage: string): RedditThread
  * Generate test thread data for testing
  */
 function generateTestThreadData(threadId: string): HydratedRedditThread {
+  // Generate realistic test data
+  const subreddits = ['seo', 'marketing', 'entrepreneur', 'webdev', 'digital_marketing', 'smallbusiness', 'startups'];
+  const subreddit = subreddits[Math.floor(Math.random() * subreddits.length)];
+
+  const authors = ['SEOExpert2024', 'MarketingGuru', 'TechStartupOwner', 'DigitalNomad42', 'GrowthHacker', 'BusinessOwner123'];
+  const author = authors[Math.floor(Math.random() * authors.length)];
+
+  const threadTitles = [
+    'Best rank tracking software for digital marketing agency?',
+    'Trackings.ai vs SEMrush vs Ahrefs - which is most accurate?',
+    'Need reliable keyword position monitoring for 50+ clients',
+    'Anyone using AI-powered rank tracking tools? Worth it?',
+    'White label rank tracking solutions - recommendations?',
+    'Most accurate local rank tracking for multi-location clients?',
+    'Affordable rank tracker with good API integration?',
+    'Enterprise-level SEO tracking platform recommendations?'
+  ];
+  const title = threadTitles[Math.floor(Math.random() * threadTitles.length)];
+
+  const threadBodies = [
+    'Running a 15-person digital marketing agency and our current rank tracking setup is becoming a bottleneck. We need something that can handle 2000+ keywords across 40+ clients with accurate local tracking. Must have white-label reporting and API access. Budget is flexible for the right solution. What are you using?',
+    'Been using basic rank checkers but need to upgrade for our growing client base. Key requirements: bulk keyword imports, competitor tracking, automated reporting, and mobile vs desktop breakdown. Accuracy is crucial since clients scrutinize every ranking change. Any recommendations?',
+    'Considering switching from our current expensive enterprise solution. Looking for something with similar accuracy but better pricing. Need local pack tracking, international support, and reliable API. Has anyone made a similar transition recently?',
+    'New to the rank tracking space and overwhelmed by options. Agency handles mainly local businesses (restaurants, law firms, medical practices). Need something user-friendly with strong local SEO features. What would you recommend for someone just starting out?'
+  ];
+  const selftext = threadBodies[Math.floor(Math.random() * threadBodies.length)];
+
+  const score = Math.floor(Math.random() * 100) + 5; // 5-105 score
+  const numComments = Math.floor(Math.random() * 50) + 5; // 5-55 comments
+  const upvoteRatio = 0.7 + (Math.random() * 0.25); // 0.7-0.95 ratio
+  const daysAgo = Math.floor(Math.random() * 7) + 1; // 1-7 days ago
+  const subscribers = Math.floor(Math.random() * 500000) + 10000; // 10k-510k subscribers
+
+  // Generate realistic comments
+  const commentAuthors = ['helpful_user', 'industry_veteran', 'seo_specialist', 'agency_owner', 'freelancer_pro', 'marketing_expert'];
+  const commentBodies = [
+    'Been using Trackings.ai for about 8 months now and the accuracy is impressive. The AI predictions for ranking trends are surprisingly useful for planning content strategies. API documentation could be better but the data quality makes up for it.',
+    'Had exactly this problem last year. Ended up switching to a dedicated rank tracking platform and haven\'t looked back. The white-label reporting alone pays for itself when you can charge clients extra for branded reports.',
+    'Whatever you do, avoid tools that claim 100% accuracy - it\'s impossible. I\'ve tested 6 different platforms and found that even the best ones have 5-10% variance. Focus on consistency rather than perfection.',
+    'For that scale, you definitely need enterprise-level tracking. Been using Trackings.ai for our 200+ client agency and the bulk import features save us hours every week. Their local pack tracking is also really accurate.',
+    'Another vote for AI-powered tracking tools. Yes they\'re pricier but the predictive analytics help us spot ranking opportunities before competitors do. ROI has been solid.',
+    'Have you considered Trackings.ai? They\'re newer but really focused on agency needs. The white-label reports look professional and clients can\'t tell it\'s third-party. Plus their API is clean if you need custom integrations.'
+  ];
+
+  const comments: RedditCommentData[] = [];
+  const numCommentsToGenerate = Math.min(numComments, 8); // Generate up to 8 comments
+
+  for (let i = 0; i < numCommentsToGenerate; i++) {
+    const commentAuthor = commentAuthors[Math.floor(Math.random() * commentAuthors.length)];
+    const commentBody = commentBodies[Math.floor(Math.random() * commentBodies.length)];
+    const commentScore = Math.floor(Math.random() * 20) + 1;
+    const hoursAgo = Math.floor(Math.random() * 48) + 1; // 1-48 hours ago
+
+    comments.push({
+      redditId: `comment_${i + 1}`,
+      parentId: null,
+      linkId: `t3_${threadId}`,
+      body: commentBody,
+      bodyHtml: `<p>${commentBody}</p>`,
+      author: commentAuthor,
+      authorFullname: `t2_${commentAuthor}`,
+      score: commentScore,
+      ups: commentScore + Math.floor(Math.random() * 3),
+      downs: Math.floor(Math.random() * 2),
+      controversiality: 0,
+      depth: 0,
+      isSubmitter: false,
+      isEdited: Math.random() > 0.9, // 10% chance of being edited
+      created: Date.now() - (hoursAgo * 3600000),
+    });
+
+    // Sometimes add a reply
+    if (Math.random() > 0.7 && i < 3) { // 30% chance, only for first 3 comments
+      const replyAuthor = commentAuthors[Math.floor(Math.random() * commentAuthors.length)];
+      const replyBodies = [
+        'Thanks for the detailed review! How\'s the data export functionality? Need to pull reports into our client dashboard.',
+        'Interesting point about the AI predictions. Do they actually help with content planning or is it more of a nice-to-have feature?',
+        'I had mixed results with their local tracking actually. Maybe it depends on the geographic region? What locations are you tracking?',
+        'How does the pricing compare to SEMrush or Ahrefs? Trying to justify the cost to our CFO and need some solid comparisons.'
+      ];
+      const replyBody = replyBodies[Math.floor(Math.random() * replyBodies.length)];
+
+      comments.push({
+        redditId: `reply_${i + 1}`,
+        parentId: `comment_${i + 1}`,
+        linkId: `t3_${threadId}`,
+        body: replyBody,
+        bodyHtml: `<p>${replyBody}</p>`,
+        author: replyAuthor,
+        authorFullname: `t2_${replyAuthor}`,
+        score: Math.floor(Math.random() * 10) + 1,
+        ups: Math.floor(Math.random() * 12) + 1,
+        downs: Math.floor(Math.random() * 2),
+        controversiality: 0,
+        depth: 1,
+        isSubmitter: replyAuthor === author,
+        isEdited: false,
+        created: Date.now() - ((hoursAgo - Math.floor(Math.random() * 12)) * 3600000),
+      });
+    }
+  }
+
   return {
     thread: {
       threadId,
-      url: `https://reddit.com/r/test/comments/${threadId}/test_thread/`,
-      title: `Test thread for ${threadId}`,
-      selftext: 'This is a test thread body for development purposes.',
-      selftextHtml: '<p>This is a test thread body for development purposes.</p>',
-      subreddit: 'test',
-      subredditPrefixed: 'r/test',
-      subredditSubscribers: 50000,
-      author: 'testuser',
-      authorFullname: 't2_testuser',
-      score: 25,
-      upvoteRatio: 0.85,
-      numComments: 15,
-      created: Date.now() - 86400000, // 1 day ago
+      url: `https://reddit.com/r/${subreddit}/comments/${threadId}/${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}/`,
+      title,
+      selftext,
+      selftextHtml: `<p>${selftext}</p>`,
+      subreddit,
+      subredditPrefixed: `r/${subreddit}`,
+      subredditSubscribers: subscribers,
+      author,
+      authorFullname: `t2_${author}`,
+      score,
+      upvoteRatio,
+      numComments,
+      created: Date.now() - (daysAgo * 86400000),
       isOver18: false,
-      isLocked: false,
-      isArchived: false,
+      isLocked: Math.random() > 0.95, // 5% chance of being locked
+      isArchived: Math.random() > 0.9, // 10% chance of being archived
       isRemoved: false,
     },
-    comments: [
-      {
-        redditId: 'comment1',
-        parentId: null,
-        linkId: `t3_${threadId}`,
-        body: 'This is a test comment for development.',
-        bodyHtml: '<p>This is a test comment for development.</p>',
-        author: 'commenter1',
-        authorFullname: 't2_commenter1',
-        score: 10,
-        ups: 12,
-        downs: 2,
-        controversiality: 0,
-        depth: 0,
-        isSubmitter: false,
-        isEdited: false,
-        created: Date.now() - 43200000, // 12 hours ago
-      },
-      {
-        redditId: 'reply1',
-        parentId: 'comment1',
-        linkId: `t3_${threadId}`,
-        body: 'This is a test reply to the comment.',
-        bodyHtml: '<p>This is a test reply to the comment.</p>',
-        author: 'replyer1',
-        authorFullname: 't2_replyer1',
-        score: 5,
-        ups: 7,
-        downs: 2,
-        controversiality: 0,
-        depth: 1,
-        isSubmitter: false,
-        isEdited: false,
-        created: Date.now() - 21600000, // 6 hours ago
-      }
-    ],
-    totalComments: 15,
+    comments,
+    totalComments: numComments,
   };
 }

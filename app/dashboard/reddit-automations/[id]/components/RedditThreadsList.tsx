@@ -26,6 +26,7 @@ interface RedditThreadsListProps {
   threads: Thread[];
   selectedThread: string | null;
   onThreadSelect: (threadId: string) => void;
+  onRescanStarted?: () => void;
   project?: {
     _id: string;
     name: string;
@@ -42,6 +43,7 @@ export default function RedditThreadsList({
   threads,
   selectedThread,
   onThreadSelect,
+  onRescanStarted,
   project,
 }: RedditThreadsListProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -50,6 +52,9 @@ export default function RedditThreadsList({
 
   const handleRescan = async () => {
     if (!project || !convexUser) return;
+
+    // Clear selected thread when rescan starts
+    onRescanStarted?.();
 
     await rescanProject({
       projectId: project._id as Id<"redditAutomationProjects">,

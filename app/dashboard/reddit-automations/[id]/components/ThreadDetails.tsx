@@ -34,6 +34,7 @@ interface ThreadDetailsProps {
       keyword: string;
       searchVolume: number;
     }>;
+    testMode?: boolean;
   };
 }
 
@@ -112,6 +113,7 @@ export default function ThreadDetails({
                 businessDescription: project.description || "",
                 keywords: project.keywords || [],
               } : undefined}
+              testMode={project?.testMode}
             />
           )
         ) : (

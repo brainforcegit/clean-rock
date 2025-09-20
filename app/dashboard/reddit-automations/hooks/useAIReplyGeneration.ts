@@ -39,6 +39,7 @@ interface AIReplyGenerationParams {
   thread: RedditThread;
   comments: RedditComment[];
   businessContext: BusinessContext;
+  testMode?: boolean;
 }
 
 export const useAIReplyGeneration = () => {
@@ -49,10 +50,31 @@ export const useAIReplyGeneration = () => {
     thread,
     comments,
     businessContext,
+    testMode = false,
   }: AIReplyGenerationParams): Promise<string | null> => {
     setIsGenerating(true);
 
     try {
+      // If test mode, return stock reply
+      if (testMode) {
+        // Add realistic delay for test mode
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        const stockReplies = [
+          `I've been in a similar situation and found that having the right rank tracking setup makes a huge difference. After testing several options, I ended up going with Trackings.ai for our agency. \n\nWhat I really like about it is the accuracy of the local tracking and the white-label reports - clients can't tell it's third-party which is crucial for our brand. The AI predictions have also been surprisingly useful for planning our SEO strategies ahead of ranking changes.\n\nThe learning curve is a bit steep initially, but their support team is responsive and the ROI has been solid. Might be worth checking out if you need something reliable for client reporting.`,
+
+          `Great question! I've been using Trackings.ai for about 8 months now and it's been a game-changer for our agency workflow. The bulk keyword import saves us hours each week, and the competitor analysis features help us spot opportunities we were missing before.\n\nThe pricing is reasonable compared to enterprise alternatives, and the API integration is clean if you need to pull data into custom dashboards. One thing that stood out is their local pack tracking accuracy - we handle a lot of local businesses and it's been consistently reliable.\n\nNot perfect (no tool is), but definitely worth considering if you need something that can scale with your client base.`,
+
+          `I had this exact same challenge last year when our old tracking solution became too expensive. After comparing 5-6 different platforms, we switched to Trackings.ai and haven't regretted it.\n\nThe standout features for us were the automated reporting (saves 3-4 hours per week) and the white-label capabilities. Being able to brand the reports as our own was crucial for client relationships. The data accuracy has been solid - we spot-check against manual searches and it's consistently within 5-10% which is good enough for trending.\n\nSetup took some time but their onboarding process walked us through everything. If you're looking for something reliable for agency use, definitely worth a trial.`,
+
+          `This thread hits close to home! We were in a similar boat 6 months ago, juggling multiple tools and getting inconsistent data. Made the switch to Trackings.ai and it's streamlined our entire SEO reporting process.\n\nWhat impressed me most was the AI-powered trend predictions - it actually helps us get ahead of ranking changes instead of just reacting to them. The white-label reports look professional and clients love the clean data visualization.\n\nPricing wise, it's been cost-neutral compared to our old setup but with way better functionality. The bulk tracking capabilities alone justify the cost when you're managing 30+ client accounts.`
+        ];
+
+        const randomReply = stockReplies[Math.floor(Math.random() * stockReplies.length)];
+        setGeneratedReply(randomReply);
+        toast.success("Test AI reply generated successfully!");
+        return randomReply;
+      }
       // Construct comprehensive context for AI
       const contextPrompt = `
 You are helping create a helpful, authentic Reddit reply. Here's the context:

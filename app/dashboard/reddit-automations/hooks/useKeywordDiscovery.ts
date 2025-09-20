@@ -79,34 +79,53 @@ export const useKeywordDiscovery = () => {
         onStep("fetch_site", `Generating site suggestions for ${targetDomain}`);
 
         if (args.testMode) {
-          // Test mode - generate mock data
-          const rankedKeywords = Array.from({ length: 50 }).map((_, index) => ({
-            keyword: `${targetDomain.split(".")[0]} ranked keyword ${index + 1}`,
-            volume: 1200 - index * 15,
-            selected: true,
-            source: "ranked" as const,
-          }));
+          // Add staggered timing for realistic experience
+          await new Promise(resolve => setTimeout(resolve, 1500));
 
-          const siteKeywords = Array.from({ length: 50 }).map((_, index) => ({
-            keyword: `${targetDomain.split(".")[0]} site keyword ${index + 1}`,
-            volume: 950 - index * 10,
-            selected: true,
-            source: "expanded" as const,
-          }));
+          // Test mode - generate trackings.ai relevant mock data
+          const trackingsAiRankedKeywords = [
+            { keyword: "rank tracking software", volume: 1200, selected: true, source: "ranked" as const },
+            { keyword: "seo rank tracker", volume: 980, selected: true, source: "ranked" as const },
+            { keyword: "keyword position tracking", volume: 850, selected: true, source: "ranked" as const },
+            { keyword: "google rank checker", volume: 720, selected: true, source: "ranked" as const },
+            { keyword: "serp tracking tool", volume: 650, selected: true, source: "ranked" as const },
+            { keyword: "seo monitoring software", volume: 580, selected: true, source: "ranked" as const },
+            { keyword: "website ranking tracker", volume: 520, selected: true, source: "ranked" as const },
+            { keyword: "search engine ranking tool", volume: 480, selected: true, source: "ranked" as const },
+            { keyword: "keyword rank monitoring", volume: 420, selected: true, source: "ranked" as const },
+            { keyword: "seo position tracker", volume: 380, selected: true, source: "ranked" as const }
+          ];
 
-          expandedResult1 = Array.from({ length: 50 }).map((_, index) => ({
-            keyword: `ranked expanded ${index + 1}`,
-            volume: 800 - index * 8,
-            selected: true,
-            source: "expanded" as const,
-          }));
+          const trackingsAiSiteKeywords = [
+            { keyword: "automated rank tracking", volume: 450, selected: true, source: "expanded" as const },
+            { keyword: "bulk keyword tracking", volume: 390, selected: true, source: "expanded" as const },
+            { keyword: "competitor rank analysis", volume: 360, selected: true, source: "expanded" as const },
+            { keyword: "local seo rank tracking", volume: 340, selected: true, source: "expanded" as const },
+            { keyword: "white label rank tracker", volume: 320, selected: true, source: "expanded" as const },
+            { keyword: "enterprise seo tracking", volume: 280, selected: true, source: "expanded" as const },
+            { keyword: "api rank tracking", volume: 260, selected: true, source: "expanded" as const },
+            { keyword: "mobile rank checker", volume: 240, selected: true, source: "expanded" as const }
+          ];
 
-          expandedResult2 = Array.from({ length: 20 }).map((_, index) => ({
-            keyword: `site expanded ${index + 1}`,
-            volume: 700 - index * 10,
-            selected: true,
-            source: "expanded" as const,
-          }));
+          expandedResult1 = [
+            { keyword: "best rank tracking software", volume: 680, selected: true, source: "expanded" as const },
+            { keyword: "rank tracking tool comparison", volume: 590, selected: true, source: "expanded" as const },
+            { keyword: "affordable seo tracker", volume: 480, selected: true, source: "expanded" as const },
+            { keyword: "rank tracking for agencies", volume: 420, selected: true, source: "expanded" as const },
+            { keyword: "accurate keyword tracker", volume: 380, selected: true, source: "expanded" as const },
+            { keyword: "real time rank monitoring", volume: 350, selected: true, source: "expanded" as const },
+            { keyword: "seo tracking dashboard", volume: 320, selected: true, source: "expanded" as const },
+            { keyword: "keyword position checker", volume: 290, selected: true, source: "expanded" as const }
+          ];
+
+          expandedResult2 = [
+            { keyword: "rank tracker reviews", volume: 520, selected: true, source: "expanded" as const },
+            { keyword: "seo monitoring pricing", volume: 480, selected: true, source: "expanded" as const },
+            { keyword: "rank tracking alternatives", volume: 450, selected: true, source: "expanded" as const },
+            { keyword: "keyword tracker features", volume: 380, selected: true, source: "expanded" as const },
+            { keyword: "seo rank tool benefits", volume: 340, selected: true, source: "expanded" as const },
+            { keyword: "position tracking accuracy", volume: 310, selected: true, source: "expanded" as const }
+          ];
         } else {
           // Parallel execution of both keyword paths
           const [rankedKeywords, siteKeywords] = await Promise.all([
@@ -174,14 +193,24 @@ export const useKeywordDiscovery = () => {
         );
 
         if (args.testMode) {
-          resultManualKeywords = seedKeywords
-            .slice(0, 20)
-            .map((keyword, index) => ({
-              keyword,
-              volume: 800 - index * 15,
-              selected: true,
-              source: "manual" as const,
-            }));
+          // Add staggered timing for realistic experience
+          await new Promise(resolve => setTimeout(resolve, 1000));
+
+          // Generate trackings.ai relevant expanded keywords for manual input
+          const trackingsAiExpandedKeywords = [
+            { keyword: "rank tracking software comparison", volume: 620, selected: true, source: "manual" as const },
+            { keyword: "best seo tracking tools", volume: 580, selected: true, source: "manual" as const },
+            { keyword: "keyword position monitoring platform", volume: 450, selected: true, source: "manual" as const },
+            { keyword: "automated rank checker reviews", volume: 390, selected: true, source: "manual" as const },
+            { keyword: "serp tracking vs competitors", volume: 340, selected: true, source: "manual" as const },
+            { keyword: "agency rank tracking solutions", volume: 320, selected: true, source: "manual" as const },
+            { keyword: "accurate keyword ranking tool", volume: 290, selected: true, source: "manual" as const },
+            { keyword: "local seo rank monitoring", volume: 270, selected: true, source: "manual" as const },
+            { keyword: "enterprise seo tracking platform", volume: 250, selected: true, source: "manual" as const },
+            { keyword: "white label rank tracker", volume: 230, selected: true, source: "manual" as const }
+          ];
+
+          resultManualKeywords = trackingsAiExpandedKeywords.slice(0, Math.min(seedKeywords.length * 2, 10));
         } else {
           // For manual keywords, expand them using KFK API
           const expandedManualKeywords = await fetchKeywordsForKeywords(
@@ -241,10 +270,38 @@ export const useKeywordDiscovery = () => {
 
       let transformedKeywords: { original: string; rewritten: string }[] = [];
       if (args.testMode) {
-        transformedKeywords = cappedKeywords.map((keyword) => ({
-          original: keyword.keyword,
-          rewritten: keyword.keyword,
-        }));
+        // Add staggered timing for AI filtering simulation
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        // Generate high-intent trackings.ai keywords with realistic transformations
+        const trackingsAiHighIntentKeywords = [
+          { original: "rank tracking software", rewritten: "best rank tracking software 2024" },
+          { original: "seo rank tracker", rewritten: "most accurate seo rank tracker" },
+          { original: "keyword position tracking", rewritten: "keyword position tracking tool worth it" },
+          { original: "automated rank tracking", rewritten: "automated rank tracking vs manual" },
+          { original: "bulk keyword tracking", rewritten: "best bulk keyword tracking software" },
+          { original: "competitor rank analysis", rewritten: "competitor rank analysis tools comparison" },
+          { original: "local seo rank tracking", rewritten: "local seo rank tracking for agencies" },
+          { original: "white label rank tracker", rewritten: "white label rank tracker pricing" },
+          { original: "enterprise seo tracking", rewritten: "enterprise seo tracking platform reviews" },
+          { original: "api rank tracking", rewritten: "rank tracking api integration guide" },
+          { original: "real time rank monitoring", rewritten: "real time rank monitoring worth the cost" },
+          { original: "seo tracking dashboard", rewritten: "best seo tracking dashboard features" },
+          { original: "rank tracker reviews", rewritten: "honest rank tracker reviews 2024" },
+          { original: "rank tracking alternatives", rewritten: "rank tracking alternatives to semrush" },
+          { original: "seo monitoring pricing", rewritten: "affordable seo monitoring pricing plans" },
+          { original: "keyword tracker features", rewritten: "essential keyword tracker features" },
+          { original: "position tracking accuracy", rewritten: "most accurate position tracking tools" },
+          { original: "rank tracking for agencies", rewritten: "best rank tracking software for agencies" },
+          { original: "seo rank tool benefits", rewritten: "seo rank tool benefits explained" },
+          { original: "accurate keyword tracker", rewritten: "most accurate keyword tracker reddit" }
+        ];
+
+        // Select relevant transformations based on the keywords we have
+        transformedKeywords = cappedKeywords.map((keyword) => {
+          const found = trackingsAiHighIntentKeywords.find(k => k.original === keyword.keyword);
+          return found || { original: keyword.keyword, rewritten: `best ${keyword.keyword} 2024` };
+        });
       } else if (cappedKeywords.length > 0) {
         transformedKeywords = await transformHighIntentKeywords(
           cappedKeywords.map((keyword) => keyword.keyword),

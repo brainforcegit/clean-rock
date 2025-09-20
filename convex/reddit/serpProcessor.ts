@@ -501,17 +501,56 @@ function extractRedditThreadId(url: string): string | null {
  * Generate test SERP result for testing
  */
 function generateTestSerpResult(keyword: string): SerpRedditResult {
+  // Generate 1-3 realistic Reddit URLs per keyword
+  const numResults = Math.floor(Math.random() * 3) + 1;
+  const testSubreddits = ['seo', 'marketing', 'entrepreneur', 'webdev', 'digital_marketing', 'smallbusiness', 'startups'];
+  const redditUrls = [];
+
+  for (let i = 0; i < numResults; i++) {
+    const subreddit = testSubreddits[Math.floor(Math.random() * testSubreddits.length)];
+    const threadId = `test_${Math.random().toString(36).substring(7)}`;
+    const position = Math.floor(Math.random() * 15) + 1; // Position 1-15
+
+    // Generate realistic thread titles for rank tracking context
+    const titleVariations = [
+      `Best ${keyword} for agencies - recommendations needed`,
+      `Is ${keyword} accurate enough for client reporting?`,
+      `${keyword} vs competitors - which should I choose?`,
+      `My honest review of ${keyword} after 8 months`,
+      `${keyword} pricing comparison - worth the cost?`,
+      `Looking for reliable ${keyword} alternatives`,
+      `How to choose the right ${keyword} for my business?`,
+      `${keyword} features breakdown - pros and cons`,
+      `Anyone using ${keyword}? What's your experience?`,
+      `${keyword} for small agencies - worth it?`,
+    ];
+
+    const title = titleVariations[Math.floor(Math.random() * titleVariations.length)];
+
+    // Generate realistic snippets for rank tracking context
+    const snippetVariations = [
+      `I've been testing ${keyword} for my agency and here's my honest take. The accuracy is impressive but the learning curve is steep. Worth it for client reporting though...`,
+      `Looking for reliable ${keyword} recommendations. Need something that can handle 500+ keywords across multiple clients. Budget is around $200/month...`,
+      `After comparing 5 different rank tracking tools, ${keyword} stood out for its API and white-label features. Here's my detailed breakdown...`,
+      `Considering ${keyword} for our growing agency. Can anyone share their experience with bulk keyword tracking and competitor analysis features?`,
+      `Been using ${keyword} for 6 months now. The data accuracy is solid but customer support could be better. Here's what I've learned...`,
+      `Need help choosing between ${keyword} and other options. Main requirements: local rank tracking, automated reporting, and reasonable pricing...`,
+    ];
+
+    const snippet = snippetVariations[Math.floor(Math.random() * snippetVariations.length)];
+
+    redditUrls.push({
+      url: `/r/${subreddit}/comments/${threadId}/${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}/`,
+      title: title,
+      serpPosition: position,
+      serpSnippet: snippet,
+      threadId: threadId,
+    });
+  }
+
   return {
     keyword,
-    redditUrls: [
-      {
-        url: `https://www.reddit.com/r/localseo/comments/test123/test_thread_for_${keyword.replace(/\s+/g, '_')}/`,
-        title: `Test Reddit thread discussing ${keyword}`,
-        serpPosition: 3,
-        serpSnippet: `A test Reddit discussion about ${keyword} with sample content for testing purposes.`,
-        threadId: 'test123',
-      }
-    ],
+    redditUrls,
     cost: 0,
   };
 }
