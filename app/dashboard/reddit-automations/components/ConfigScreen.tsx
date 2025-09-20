@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Globe, Hash } from "lucide-react";
 
 interface ConfigScreenProps {
   projectName: string;
   setProjectName: (name: string) => void;
+  businessDescription: string;
+  setBusinessDescription: (description: string) => void;
   testMode: boolean;
   setTestMode: (enabled: boolean) => void;
   inputType: "domains" | "keywords";
   initialDomains: string[];
   initialKeywords: string[];
-  creditsRequired: number;
-  availableCredits: number;
-  formatNumber: (num: number) => string;
   onCancel: () => void;
   onConfirm: () => void;
   isLoading?: boolean;
@@ -26,14 +26,13 @@ interface ConfigScreenProps {
 export default function ConfigScreen({
   projectName,
   setProjectName,
+  businessDescription,
+  setBusinessDescription,
   testMode,
   setTestMode,
   inputType,
   initialDomains,
   initialKeywords,
-  creditsRequired,
-  availableCredits,
-  formatNumber,
   onCancel,
   onConfirm,
   isLoading = false,
@@ -43,9 +42,9 @@ export default function ConfigScreen({
       {/* Header */}
       <div className="flex items-center justify-between gap-x-10 p-6 border-b">
         <div>
-          <h2 className="text-lg font-semibold">Configure Scan</h2>
+          <h2 className="text-lg font-semibold">Project Setup</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Set up your Reddit automation project
+            Tell us about your project and business
           </p>
         </div>
         <div className="flex items-center gap-5">
@@ -63,9 +62,9 @@ export default function ConfigScreen({
       </div>
 
       {/* Content */}
-      <div className="p-6 space-y-4 max-h-[calc(90vh-200px)] overflow-y-auto">
+      <div className="p-6 space-y-6 max-h-[calc(90vh-200px)] overflow-y-auto">
         {testMode && (
-          <div className="p-2 bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-md">
+          <div className="p-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-md">
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
@@ -80,22 +79,41 @@ export default function ConfigScreen({
           </div>
         )}
 
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Project Name */}
           <div>
-            <h4 className="font-medium text-sm mb-2">Project Name</h4>
+            <h4 className="font-medium text-sm mb-2">Project Name *</h4>
             <Input
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Enter project name..."
+              placeholder="e.g., Local SEO Service Reddit Outreach"
               className="w-full"
             />
+            <p className="text-xs text-muted-foreground mt-1">
+              Give your project a descriptive name
+            </p>
           </div>
 
+          {/* Business Description */}
+          <div>
+            <h4 className="font-medium text-sm mb-2">Business Description *</h4>
+            <Textarea
+              value={businessDescription}
+              onChange={(e) => setBusinessDescription(e.target.value)}
+              placeholder="Describe your business, product, or service. This will be used to generate contextual AI replies that sound natural and relevant to Reddit discussions."
+              className="w-full min-h-[120px] resize-none"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              This description will help our AI generate more relevant and contextual replies
+            </p>
+          </div>
+
+          {/* What we'll analyze */}
           <div>
             <h4 className="font-medium text-sm mb-2">
               {inputType === "domains" ? "Domains to Analyze" : "Keywords to Expand"}
             </h4>
-            <div className="h-[120px] border rounded-md bg-muted/30 overflow-y-auto p-3 space-y-1">
+            <div className="h-[100px] border rounded-md bg-muted/30 overflow-y-auto p-3 space-y-1">
               {inputType === "domains"
                 ? initialDomains.map((domain, index) => (
                     <div
@@ -118,36 +136,6 @@ export default function ConfigScreen({
             </div>
           </div>
         </div>
-
-        <div className="border-t pt-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h4 className="font-medium">Credits Required</h4>
-              <p className="text-sm text-muted-foreground">
-                {inputType === "domains"
-                  ? "200 credits per domain"
-                  : "Keywords use manual entry (no processing cost)"}
-              </p>
-            </div>
-            <div className="text-right">
-              <span
-                className={`text-2xl font-bold ${!testMode && creditsRequired > availableCredits ? "text-red-500" : ""}`}
-              >
-                {formatNumber(creditsRequired)}
-              </span>
-              <p
-                className={`text-sm ${!testMode && creditsRequired > availableCredits ? "text-red-500" : "text-muted-foreground"}`}
-              >
-                Available: {formatNumber(availableCredits)}
-                {!testMode && creditsRequired > availableCredits && (
-                  <span className="block text-red-500 text-xs mt-1">
-                    Insufficient credits
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Footer */}
@@ -160,10 +148,10 @@ export default function ConfigScreen({
           disabled={
             isLoading ||
             !projectName.trim() ||
-            (!testMode && creditsRequired > availableCredits)
+            !businessDescription.trim()
           }
         >
-          Confirm & Start Analysis
+          Next: Keyword Discovery
         </Button>
       </div>
     </>

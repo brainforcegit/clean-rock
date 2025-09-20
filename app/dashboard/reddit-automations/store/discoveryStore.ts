@@ -28,6 +28,7 @@ export interface LoadingStep {
 interface DiscoveryState {
   // Project configuration
   projectName: string;
+  businessDescription: string;
   testMode: boolean;
   inputType: "domains" | "keywords";
   initialDomains: string[];
@@ -38,7 +39,7 @@ interface DiscoveryState {
   manualKeywords: KeywordData[];
 
   // Progress tracking
-  currentStep: "config" | "loading" | "keywords";
+  currentStep: "config" | "loading" | "keywords" | "confirmation";
   loadingSteps: LoadingStep[];
   progress: number;
   progressMessage: string;
@@ -56,12 +57,13 @@ interface DiscoveryState {
 interface DiscoveryActions {
   // Configuration actions
   setProjectName: (name: string) => void;
+  setBusinessDescription: (description: string) => void;
   setTestMode: (enabled: boolean) => void;
   setInputType: (type: "domains" | "keywords") => void;
   setInitialData: (domains: string[], keywords: string[]) => void;
 
   // Step navigation
-  setCurrentStep: (step: "config" | "loading" | "keywords") => void;
+  setCurrentStep: (step: "config" | "loading" | "keywords" | "confirmation") => void;
 
   // Domain management
   setDomains: (domains: DomainData[]) => void;
@@ -104,6 +106,7 @@ type DiscoveryStore = DiscoveryState & DiscoveryActions;
 const initialState: DiscoveryState = {
   // Project configuration
   projectName: "",
+  businessDescription: "",
   testMode: false,
   inputType: "domains",
   initialDomains: [],
@@ -134,6 +137,7 @@ export const useDiscoveryStore = create<DiscoveryStore>((set, get) => ({
 
   // Configuration actions
   setProjectName: (name) => set({ projectName: name }),
+  setBusinessDescription: (description) => set({ businessDescription: description }),
   setTestMode: (enabled) => set({ testMode: enabled }),
   setInputType: (type) => set({ inputType: type }),
   setInitialData: (domains, keywords) => {
