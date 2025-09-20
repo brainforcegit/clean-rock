@@ -1,8 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useRedditComments } from "../../logic/useRedditAutomations";
+import { Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadExpanded from "./RedditThreadExpanded";
 
 interface Thread {
@@ -15,6 +18,8 @@ interface Thread {
   comments: number;
   created: number;
   author: string;
+  url?: string;
+  selftext?: string;
 }
 
 interface ThreadDetailsProps {
@@ -22,64 +27,84 @@ interface ThreadDetailsProps {
   threads: Thread[];
 }
 
+// Format time ago helper function
+const formatTimeAgo = (timestamp: number) => {
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 2592000) return `${Math.floor(seconds / 604800)}w ago`;
+  if (seconds < 31536000) return `${Math.floor(seconds / 2592000)}mo ago`;
+  return `${Math.floor(seconds / 31536000)}y ago`;
+};
+
 export default function ThreadDetails({
   selectedThread,
   threads,
 }: ThreadDetailsProps) {
   const thread = threads.find((t) => t.id === selectedThread);
+  const convexUser = useCurrentConvexUser();
+
+  // Fetch comments for selected thread
+  const threadId = selectedThread as Id<"redditThreads"> | undefined;
+  const redditComments = useRedditComments(threadId, convexUser?._id);
+
+  // Transform comments data
+  const comments = useMemo(() => {
+    if (!redditComments) return [];
+
+    return redditComments.map((comment: any) => ({
+      id: comment._id,
+      author: `u/${comment.author}`,
+      content: comment.body,
+      upvotes: comment.score,
+      timeAgo: formatTimeAgo(comment.createdUtc),
+      depth: comment.depth,
+      redditId: comment.redditId,
+    }));
+  }, [redditComments]);
 
   return (
-    <Card className="h-full rounded-none border-0 flex flex-col">
-      <CardHeader className="pb-3 flex-shrink-0">
-        <CardTitle className="text-lg">SERP Details</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Detailed view of selected Reddit thread in SERP context
-        </p>
-      </CardHeader>
-      <CardContent className="p-0 flex-1 overflow-hidden">
-        <div className="h-full overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border hover:scrollbar-thumb-muted-foreground/30 scrollbar-thumb-rounded-full">
-          {thread ? (
+    <div className="h-full flex flex-col">
+      <div className="h-full overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border hover:scrollbar-thumb-muted-foreground/30 scrollbar-thumb-rounded-full">
+        {thread ? (
+          redditComments === undefined ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="flex flex-col items-center gap-4">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Loading comments...</p>
+              </div>
+            </div>
+          ) : (
             <RedditThreadExpanded
               thread={{
                 id: thread.id,
                 title: thread.title,
-                content: "I'm looking for recommendations on the best SEO tools available. I've been using some free tools but I think it's time to invest in something more comprehensive. What do you all recommend?",
+                content: thread.selftext || "",
                 subreddit: thread.subreddit,
                 author: thread.author,
-                timeAgo: `${Math.floor((Date.now() - thread.created) / (1000 * 60 * 60 * 24))}d ago`,
+                timeAgo: formatTimeAgo(thread.created),
                 upvotes: thread.upvotes,
                 comments: thread.comments,
                 ranking: thread.ranking,
                 keyword: thread.keyword,
+                url: thread.url,
               }}
-              comments={[
-                {
-                  id: "1",
-                  author: "u/seoexpert123",
-                  content: "I've been using Ahrefs for years and it's fantastic. The keyword research features are top-notch and the competitor analysis is invaluable.",
-                  upvotes: 45,
-                  timeAgo: "2h ago",
-                },
-                {
-                  id: "2",
-                  author: "u/digitalmarketer",
-                  content: "SEMrush is also great, especially for tracking rankings and doing technical SEO audits. Worth checking out both.",
-                  upvotes: 32,
-                  timeAgo: "4h ago",
-                },
-              ]}
-              showSerpContext={true}
+              comments={comments}
+              showSerpContext={false}
             />
-          ) : (
-            <div className="flex items-center justify-center h-full text-muted-foreground">
-              <div className="text-center">
-                <Search className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p>Select a Reddit thread to view SERP details</p>
-              </div>
+          )
+        ) : (
+          <div className="flex items-center justify-center h-full text-muted-foreground">
+            <div className="text-center">
+              <Search className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <p>Select a Reddit thread to view details</p>
             </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

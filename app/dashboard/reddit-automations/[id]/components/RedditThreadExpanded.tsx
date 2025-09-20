@@ -2,6 +2,8 @@
 
 import React from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
 
 interface RedditComment {
   id: string;
@@ -10,6 +12,7 @@ interface RedditComment {
   upvotes: number;
   timeAgo: string;
   isCollapsed?: boolean;
+  redditId?: string;
 }
 
 interface RedditThreadExpandedProps {
@@ -64,10 +67,22 @@ export default function RedditThreadExpanded({
           <span>{thread.timeAgo}</span>
         </div>
 
-        {/* Title */}
-        <h2 className="text-xl font-semibold leading-relaxed">
-          {thread.title}
-        </h2>
+        {/* Title with external link */}
+        <div className="flex items-start gap-3">
+          <h2 className="text-xl font-semibold leading-relaxed flex-1">
+            {thread.title}
+          </h2>
+          {thread.url && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 flex-shrink-0"
+              onClick={() => window.open(thread.url, '_blank')}
+            >
+              <ExternalLink className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
 
         {/* Engagement stats */}
         <div className="flex items-center gap-6 text-sm">
@@ -97,6 +112,23 @@ export default function RedditThreadExpanded({
         </div>
       )}
 
+      {/* Generate AI Reply Button */}
+      <div className="border-t pt-4">
+        <Button
+          className="w-full"
+          variant="default"
+          onClick={() => {
+            // TODO: Implement AI reply generation
+            console.log('Generate AI Reply clicked');
+          }}
+        >
+          Generate AI Reply (5 Credits)
+        </Button>
+      </div>
+
+      {/* Separator before comments */}
+      <div className="border-t"></div>
+
       {/* Comments Section */}
       {comments.length > 0 && (
         <div className="space-y-4">
@@ -107,27 +139,46 @@ export default function RedditThreadExpanded({
           </div>
 
           <div className="space-y-4">
-            {comments.map((comment) => (
-              <div
-                key={comment.id}
-                className="bg-muted/20 rounded-lg p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{comment.author}</span>
-                    <span className="text-muted-foreground">•</span>
-                    <span className="text-muted-foreground">{comment.timeAgo}</span>
+            {comments.map((comment, index) => (
+              <React.Fragment key={comment.id}>
+                <div className="bg-muted/20 rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{comment.author}</span>
+                      <span className="text-muted-foreground">•</span>
+                      <span className="text-muted-foreground">{comment.timeAgo}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 text-muted-foreground">
+                        <span>↑</span>
+                        <span>{comment.upvotes}</span>
+                      </div>
+                      {thread.url && comment.redditId && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={() => {
+                            // Construct comment URL: thread_url + comment_id
+                            const commentUrl = `${thread.url}${comment.redditId}/`;
+                            window.open(commentUrl, '_blank');
+                          }}
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <span>↑</span>
-                    <span>{comment.upvotes}</span>
-                  </div>
-                </div>
 
-                <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {comment.content}
+                  <div className="text-sm leading-relaxed whitespace-pre-wrap">
+                    {comment.content}
+                  </div>
                 </div>
-              </div>
+                {/* Add separator between comments */}
+                {index < comments.length - 1 && (
+                  <div className="border-t border-border/50"></div>
+                )}
+              </React.Fragment>
             ))}
           </div>
         </div>

@@ -1,10 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useRescanProject } from "../../logic/useRedditAutomations";
+import { Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadPreview from "./RedditThreadPreview";
+import RescanConfirmationModal from "./RescanConfirmationModal";
 
 interface Thread {
   id: string;
@@ -22,13 +26,40 @@ interface RedditThreadsListProps {
   threads: Thread[];
   selectedThread: string | null;
   onThreadSelect: (threadId: string) => void;
+  project?: {
+    _id: string;
+    name: string;
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+      source?: "original" | "openrouter";
+    }>;
+    testMode?: boolean;
+  };
 }
 
 export default function RedditThreadsList({
   threads,
   selectedThread,
   onThreadSelect,
+  project,
 }: RedditThreadsListProps) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const convexUser = useCurrentConvexUser();
+  const rescanProject = useRescanProject();
+
+  const handleRescan = async () => {
+    if (!project || !convexUser) return;
+
+    await rescanProject({
+      projectId: project._id as Id<"redditAutomationProjects">,
+      userId: convexUser._id,
+    });
+  };
+
+  // Calculate credit cost (20 credits per keyword, 0 for test mode)
+  const keywordCount = project?.keywords?.length || 0;
+  const creditCost = project?.testMode ? 0 : keywordCount * 20;
   return (
     <Card className="h-full rounded-none border-0 p-0 gap-0 flex flex-col">
       <CardTitle className="p-4 text-sm font-medium flex flex-row justify-between items-center border-b-2 border-border flex-shrink-0">
@@ -37,6 +68,8 @@ export default function RedditThreadsList({
           variant="ghost"
           size="sm"
           className="h-auto p-1 text-xs font-medium text-primary hover:text-primary/80"
+          onClick={() => setIsModalOpen(true)}
+          disabled={!project}
         >
           <RefreshCcw />
           Scan Again
@@ -64,6 +97,20 @@ export default function RedditThreadsList({
           ))}
         </div>
       </CardContent>
+
+      {/* Rescan Confirmation Modal */}
+      {project && (
+        <RescanConfirmationModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleRescan}
+          projectName={project.name}
+          keywordCount={keywordCount}
+          userCredits={convexUser?.currentCycleCreditsAvailable || 0}
+          creditCost={creditCost}
+          isTestMode={project.testMode || false}
+        />
+      )}
     </Card>
   );
 }
