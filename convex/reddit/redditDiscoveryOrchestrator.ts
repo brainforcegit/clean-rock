@@ -8,6 +8,7 @@ import { internalAction, internalMutation } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { processSerpForRedditUrls } from "./serpProcessor";
+import { api } from "../_generated/api";
 import { hydrateRedditThreads } from "./redditHydrator";
 import { openRouterJSONSchema } from "../utils/openrouter";
 
@@ -183,11 +184,21 @@ export const startRedditDiscovery = internalAction({
         console.log(`- ${item.url} (keyword: "${item.keyword}", volume: ${item.searchVolume}, position: ${item.serpPosition})`)
       );
 
-      const trafficData = await ctx.runAction(internal.reddit.trafficEstimator.estimateRedditTraffic, {
+      const trafficDataRaw = await ctx.runAction(internal.reddit.trafficEstimator.estimateRedditTraffic, {
         redditUrlsWithData,
         testMode,
         projectId,
       });
+      // In-memory de-dup by threadId (prefer max traffic)
+      const byTid = new Map<string, any>();
+      for (const td of trafficDataRaw) {
+        const m = td?.url?.match(/\/comments\/(\w+)\//);
+        const tid = m?.[1];
+        if (!tid) continue;
+        const prev = byTid.get(tid);
+        if (!prev || (td.totalTraffic ?? 0) > (prev.totalTraffic ?? 0)) byTid.set(tid, td);
+      }
+      const trafficData = Array.from(byTid.values());
 
       // Calculate total estimated traffic
       const totalEstimatedTraffic = trafficData.reduce((sum: number, item: any) => sum + item.totalTraffic, 0);
@@ -217,18 +228,44 @@ export const startRedditDiscovery = internalAction({
 
       const storedCounts = await storeRedditData(ctx, projectId, allRedditUrls, hydratedThreads, trafficData);
 
-      // Step 9: Complete the discovery process
+      // Step 8.5: Recompute definitive totals from DB to avoid drift
+      const allThreads = await ctx.runQuery(api.redditAutomations.getProjectThreads, {
+        projectId,
+        userId: (await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId }))!.userId,
+      }).catch(() => [] as any[]);
+      const threadsCount = Array.isArray(allThreads) ? allThreads.length : storedCounts.threads;
+
+      // Count comments precisely
+      let commentsCount = 0;
+      if (Array.isArray(allThreads) && allThreads.length > 0) {
+        for (const th of allThreads.slice(0, 500)) {
+          // limit counting on very large sets; fallback to storedCounts
+          const cs = await ctx.runQuery(api.redditAutomations.getThreadComments, {
+            threadId: th._id,
+            userId: th.userId,
+          }).catch(() => [] as any[]);
+          commentsCount += cs.length;
+        }
+        if (allThreads.length > 500) {
+          // If more than 500 threads, keep stored estimate for remainder
+          commentsCount = Math.max(commentsCount, storedCounts.comments);
+        }
+      } else {
+        commentsCount = storedCounts.comments;
+      }
+
+      // Step 9: Complete the discovery process using recomputed totals
       await updateProjectProgressInternal(ctx, projectId, {
         status: "completed",
         progress: 100,
-        progressMessage: `Discovery complete! Found ${storedCounts.threads} threads with ${storedCounts.comments} comments`,
-        totalRedditThreads: storedCounts.threads,
-        totalComments: storedCounts.comments,
+        progressMessage: `Discovery complete! Found ${threadsCount} threads with ${commentsCount} comments`,
+        totalRedditThreads: threadsCount,
+        totalComments: commentsCount,
         estimatedMonthlyTraffic: totalEstimatedTraffic,
       });
 
       await logDiscoveryStep(ctx, projectId, "reddit_discovery_complete", "info",
-        `Reddit discovery completed successfully`, storedCounts);
+        `Reddit discovery completed successfully`, { threads: threadsCount, comments: commentsCount });
 
     } catch (error) {
       // Handle any errors in the discovery process
@@ -241,48 +278,36 @@ export const startRedditDiscovery = internalAction({
  * Collect all Reddit URLs from SERP results
  */
 function collectAllRedditUrls(serpResults: any[]) {
-  const allUrls: any[] = [];
-  const threadKeywordMap = new Map<string, string[]>(); // Track which keywords found each thread
+  // Prefer best (lowest) serpPosition per threadId and merge keyword context
+  const bestByThread = new Map<string, any>();
+  const keywordsByThread = new Map<string, string[]>();
 
-  serpResults.forEach(result => {
-    if (result.redditUrls && Array.isArray(result.redditUrls)) {
-      result.redditUrls.forEach((url: any) => {
-        // Track keywords for each thread
-        if (!threadKeywordMap.has(url.threadId)) {
-          threadKeywordMap.set(url.threadId, []);
-        }
-        threadKeywordMap.get(url.threadId)!.push(result.keyword);
+  for (const result of serpResults) {
+    const list = Array.isArray(result?.redditUrls) ? result.redditUrls : [];
+    for (const u of list) {
+      const tid = u?.threadId;
+      if (!tid) continue;
 
-        // Add the URL with the keyword
-        allUrls.push({
-          ...url,
-          keyword: result.keyword
-        });
-      });
+      if (!keywordsByThread.has(tid)) keywordsByThread.set(tid, []);
+      keywordsByThread.get(tid)!.push(result.keyword);
+
+      const prev = bestByThread.get(tid);
+      const rank = typeof u.serpPosition === 'number' && u.serpPosition > 0 ? u.serpPosition : 9999;
+      const prevRank = typeof prev?.serpPosition === 'number' && prev.serpPosition > 0 ? prev.serpPosition : 9999;
+      if (!prev || rank < prevRank) {
+        bestByThread.set(tid, { ...u, keyword: result.keyword });
+      }
     }
-  });
+  }
 
-  // Remove duplicates based on threadId, keeping the first occurrence
-  // But merge keywords to show which keywords discovered this thread
-  const seen = new Set();
-  const dedupedUrls: any[] = [];
+  const deduped: any[] = [];
+  for (const [tid, u] of bestByThread.entries()) {
+    deduped.push({ ...u, allKeywords: keywordsByThread.get(tid) || [u.keyword] });
+  }
 
-  allUrls.forEach(url => {
-    if (!seen.has(url.threadId)) {
-      seen.add(url.threadId);
-      // Add all keywords that found this thread
-      const keywords = threadKeywordMap.get(url.threadId) || [url.keyword];
-      dedupedUrls.push({
-        ...url,
-        keyword: url.keyword, // Keep primary keyword for storage
-        allKeywords: keywords // Track all keywords for logging
-      });
-    }
-  });
-
-  console.log(`Deduplication: ${allUrls.length} total URLs → ${dedupedUrls.length} unique threads`);
-
-  return dedupedUrls;
+  const total = Array.from(keywordsByThread.values()).reduce((a, c) => a + c.length, 0);
+  console.log(`Deduplication: ${total} total URLs → ${deduped.length} unique threads`);
+  return deduped;
 }
 
 /**

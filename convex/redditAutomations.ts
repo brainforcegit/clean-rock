@@ -375,11 +375,22 @@ export const getProjectThreads = query({
       throw new Error("Unauthorized access to project");
     }
 
-    // Get all threads for this project
-    return await ctx.db
+    // Get all threads for this project (dedupe by redditId for safety)
+    const rows = await ctx.db
       .query("redditThreads")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .collect();
+
+    const seen = new Set<string>();
+    const unique: any[] = [];
+    for (const r of rows) {
+      const key = r.redditId + "::" + r.projectId;
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(r);
+      }
+    }
+    return unique;
   },
 });
 
@@ -845,6 +856,24 @@ export const createRedditThread = internalMutation({
     const project = await ctx.db.get(projectId);
     if (!project) {
       throw new Error("Project not found");
+    }
+    // Upsert: avoid duplicates per (projectId, redditId)
+    const existing = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_reddit_id", q => q.eq("redditId", threadData.threadId))
+      .collect();
+
+    const already = existing.find(t => t.projectId === projectId);
+    if (already) {
+      await ctx.db.patch(already._id, {
+        serpPosition,
+        serpSnippet,
+        score: threadData.score,
+        numComments: threadData.numComments,
+        estimatedTraffic: estimatedTraffic ?? already.estimatedTraffic ?? 0,
+        updatedAt: Date.now(),
+      });
+      return already._id;
     }
 
     const newThreadId = await ctx.db.insert("redditThreads", {

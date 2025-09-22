@@ -536,12 +536,14 @@ function ThreadCard({
   testMode,
   project,
 }: ThreadCardProps) {
+  const [isArchiving, setIsArchiving] = useState(false);
   const convexUser = useCurrentConvexUser();
   const toggleThreadArchive = useToggleThreadArchive();
 
   const handleToggleArchive = async () => {
-    if (!convexUser) return;
+    if (!convexUser || isArchiving) return;
 
+    setIsArchiving(true);
     try {
       await toggleThreadArchive({
         threadId: thread.id as Id<"redditThreads">,
@@ -551,6 +553,8 @@ function ThreadCard({
     } catch (error) {
       console.error("Failed to toggle thread archive:", error);
       alert("Failed to archive thread. Please try again.");
+    } finally {
+      setIsArchiving(false);
     }
   };
   return (
@@ -600,9 +604,12 @@ function ThreadCard({
                 size="sm"
                 className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100"
                 onClick={handleToggleArchive}
-                title={thread.isArchivedByUser ? "Unarchive thread" : "Archive thread"}
+                disabled={isArchiving}
+                title={isArchiving ? "Updating..." : thread.isArchivedByUser ? "Unarchive thread" : "Archive thread"}
               >
-                {thread.isArchivedByUser ? (
+                {isArchiving ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-gray-500" />
+                ) : thread.isArchivedByUser ? (
                   <ArchiveRestore className="h-3 w-3 text-orange-600" />
                 ) : (
                   <Archive className="h-3 w-3 text-gray-500" />

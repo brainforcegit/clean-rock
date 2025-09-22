@@ -138,6 +138,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       url: thread.url,
       aiReply: thread.aiReply,
       isReplied: thread.isReplied,
+      isArchivedByUser: thread.isArchivedByUser,
       estimatedTraffic: thread.estimatedTraffic,
     }));
   }, [redditThreads]);
