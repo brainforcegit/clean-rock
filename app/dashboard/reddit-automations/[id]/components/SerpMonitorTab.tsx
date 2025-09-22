@@ -7,8 +7,7 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRedditThreads, useRedditProjectLogs, useRescanProject } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectOverviewCard from "./ProjectOverviewCard";
-import RedditThreadsList from "./RedditThreadsList";
-import ThreadDetails from "./ThreadDetails";
+import RedditThreadsGrid from "./RedditThreadsGrid";
 import { Loader2, Activity, CheckCircle, AlertCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -50,7 +49,6 @@ interface SerpMonitorTabProps {
 }
 
 export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
-  const [selectedThread, setSelectedThread] = useState<string | null>(null);
   const [isRescanning, setIsRescanning] = useState(false);
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
@@ -98,6 +96,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
     return redditThreads.map((thread: any) => ({
       id: thread._id,
       title: thread.title,
+      content: thread.selftext,
       subreddit: thread.subredditPrefixed,
       ranking: thread.serpPosition,
       keyword: thread.keyword,
@@ -105,6 +104,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       comments: thread.numComments,
       created: thread.createdUtc,
       author: `u/${thread.author}`,
+      timeAgo: `${Math.floor((Date.now() - thread.createdUtc) / (1000 * 60 * 60 * 24))}d ago`,
       url: thread.url,
       selftext: thread.selftext,
       aiReply: thread.aiReply,
@@ -112,26 +112,16 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
     }));
   }, [redditThreads]);
 
-  // Handle rescan functionality
-  const handleRescan = async () => {
-    if (!convexUser || isRescanning) return;
+  // Create business context for AI reply generation
+  const businessContext = useMemo(() => ({
+    projectName: project.name,
+    businessDescription: project.domains?.join(", ") || "Business",
+    keywords: project.keywords.map(k => ({
+      keyword: k.keyword,
+      searchVolume: k.searchVolume,
+    })),
+  }), [project]);
 
-    setIsRescanning(true);
-    try {
-      await rescanProject({
-        projectId,
-        userId: convexUser._id,
-      });
-
-      toast.success("Scan restarted successfully!");
-      setSelectedThread(null); // Clear selected thread
-    } catch (error) {
-      console.error("Failed to rescan project:", error);
-      toast.error("Failed to restart scan. Please try again.");
-    } finally {
-      setIsRescanning(false);
-    }
-  };
 
   // Show loading state while fetching threads
   if (redditThreads === undefined) {
@@ -151,6 +141,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   return (
     <TabsContent value="serp-monitor" className="mt-3 space-y-6">
       <ProjectOverviewCard project={project} />
+
 
       {threads.length === 0 ? (
         <div className="border overflow-hidden h-[700px] max-h-[700px]">
@@ -269,26 +260,13 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
           )}
         </div>
       ) : (
-        <div className="border overflow-hidden h-[700px] max-h-[700px]">
-          <div className="grid grid-cols-10 h-full">
-            <div className="col-span-4 border-r overflow-hidden">
-              <RedditThreadsList
-                threads={threads}
-                selectedThread={selectedThread}
-                onThreadSelect={setSelectedThread}
-                onRescanStarted={() => setSelectedThread(null)}
-                project={project}
-              />
-            </div>
-
-            <div className="col-span-6 overflow-hidden">
-              <ThreadDetails
-                selectedThread={selectedThread}
-                threads={threads}
-                project={project}
-              />
-            </div>
-          </div>
+        <div className="overflow-hidden h-[700px] max-h-[700px]">
+          <RedditThreadsGrid
+            threads={threads}
+            businessContext={businessContext}
+            testMode={project.testMode}
+            project={project}
+          />
         </div>
       )}
     </TabsContent>

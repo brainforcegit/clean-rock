@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader2, RefreshCcw, CreditCard } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, CreditCard } from "lucide-react";
 
 interface RescanConfirmationModalProps {
   isOpen: boolean;
@@ -58,7 +58,7 @@ export default function RescanConfirmationModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <RefreshCcw className="h-5 w-5" />
+            <RefreshCw className="h-5 w-5" />
             Rescan Reddit Threads
           </DialogTitle>
           <DialogDescription>
@@ -156,7 +156,7 @@ export default function RescanConfirmationModal({
               </>
             ) : (
               <>
-                <RefreshCcw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" />
                 {isTestMode ? "Start Free Scan" : `Scan for ${creditCost} Credits`}
               </>
             )}

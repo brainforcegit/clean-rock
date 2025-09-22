@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RefreshCcw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRescanProject } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -76,7 +76,7 @@ export default function RedditThreadsList({
           onClick={() => setIsModalOpen(true)}
           disabled={!project}
         >
-          <RefreshCcw />
+          <RefreshCw />
           Scan Again
         </Button>
       </CardTitle>

@@ -1,0 +1,574 @@
+"use client";
+
+import React, { useState } from "react";
+// Removed shadCN cards for custom divs
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { ExternalLink, Copy, Loader2, CheckCircle, Circle, RefreshCw, Sparkles, Clock, AlertCircle, TrendingUp, MessageSquare } from "lucide-react";
+import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useSaveAIReply, useMarkAsReplied, useRescanProject } from "../../logic/useRedditAutomations";
+import { Id } from "../../../../../convex/_generated/dataModel";
+import RescanConfirmationModal from "./RescanConfirmationModal";
+
+interface Thread {
+  id: string;
+  title: string;
+  content?: string;
+  subreddit: string;
+  author: string;
+  timeAgo: string;
+  upvotes: number;
+  comments: number;
+  ranking?: number;
+  keyword?: string;
+  url?: string;
+  aiReply?: string;
+  isReplied?: boolean;
+}
+
+interface RedditThreadsGridProps {
+  threads: Thread[];
+  businessContext?: {
+    projectName: string;
+    businessDescription: string;
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+    }>;
+  };
+  testMode?: boolean;
+  project?: {
+    _id: string;
+    name: string;
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+      source?: "original" | "openrouter";
+    }>;
+    testMode?: boolean;
+  };
+}
+
+// Removed getThreadInitials function since we no longer use circular avatars
+
+// Function to format date (same as GBP)
+function formatDate(date: string) {
+  if (!date) return '';
+  return new Date(date).toLocaleDateString();
+}
+
+// Function to get SERP position display (similar to star rating)
+const SerpPosition = ({ ranking }: { ranking?: number }) => (
+  <div className="flex items-center">
+    <Badge variant="outline" className="text-xs h-5 px-2 bg-orange-50 text-orange-700 border-orange-200">
+      SERP #{ranking}
+    </Badge>
+  </div>
+);
+
+// Function to get reply status (similar to GBP review status)
+const getReplyStatus = (thread: Thread) => {
+  if (thread.isReplied) return { text: 'Replied', color: 'green', icon: 'check' };
+  if (thread.aiReply) return { text: 'Draft Ready', color: 'purple', icon: 'edit' };
+  return null;
+};
+
+// Reply Toggle UI component (matching GBP design)
+function ReplyToggleUI({ thread, businessContext, testMode }: { thread: Thread; businessContext: any; testMode?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [responseText, setResponseText] = useState("");
+  const [isAddingReply, setIsAddingReply] = useState(false);
+  const { generateAIReply, copyReplyToClipboard, isGenerating } = useAIReplyGeneration();
+  const convexUser = useCurrentConvexUser();
+  const saveAIReply = useSaveAIReply();
+
+  const handleGenerateAIReply = async () => {
+    if (!businessContext || !convexUser) {
+      alert("Business context not available. Please ensure project data is loaded.");
+      return;
+    }
+
+    const reply = await generateAIReply({
+      thread,
+      comments: [],
+      businessContext,
+      testMode: testMode || false,
+    });
+
+    if (reply) {
+      try {
+        await saveAIReply({
+          threadId: thread.id as Id<"redditThreads">,
+          userId: convexUser._id,
+          aiReply: reply,
+        });
+        setResponseText(reply);
+        setOpen(true);
+      } catch (error) {
+        console.error('Failed to save AI reply:', error);
+        alert('Failed to save AI reply. Please try again.');
+      }
+    }
+  };
+
+  return (
+    <div className="mt-2">
+      {!open ? (
+        <div className="flex space-x-2">
+          <Button
+            variant="outline"
+            className="border-gray-300 text-gray-600 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+            onClick={() => setOpen(true)}
+            disabled={isGenerating}
+          >
+            Write Response
+          </Button>
+          <Button
+            variant="outline"
+            className="flex items-center gap-1 border-gray-300 text-yellow-600 rounded px-2 py-1 text-xs font-medium hover:bg-yellow-50 transition disabled:opacity-50 h-6"
+            disabled={isAddingReply || isGenerating || thread.aiReply !== undefined}
+            onClick={handleGenerateAIReply}
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="h-3 w-3 mr-1 animate-spin text-yellow-500" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3 w-3 mr-1 text-yellow-500" />
+                Reply with AI
+              </>
+            )}
+          </Button>
+        </div>
+      ) : (
+        <div className="relative z-0">
+          {isAddingReply && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center z-10 bg-black/5 backdrop-blur-xl rounded-xl">
+              <div className="text-xs text-gray-600 mb-2">Adding Response...</div>
+              <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            </div>
+          )}
+          <Textarea
+            className="relative z-0 min-h-[60px] w-full border border-gray-300 rounded-lg p-2 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-600"
+            placeholder="Write your response here..."
+            value={responseText}
+            onChange={(e) => setResponseText(e.target.value)}
+            disabled={isGenerating}
+          />
+          <div className="relative z-0 flex gap-2 mt-2">
+            <Button
+              disabled={isAddingReply || isGenerating}
+              className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-1 text-xs font-semibold transition h-6"
+              onClick={() => {
+                copyReplyToClipboard(responseText);
+                setOpen(false);
+              }}
+            >
+              Copy to Clipboard
+            </Button>
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-600 rounded px-3 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Draft Editor Component (matching GBP design)
+function DraftEditor({ thread }: { thread: Thread }) {
+  const [isEditingDraft, setIsEditingDraft] = useState(false);
+  const [draftText, setDraftText] = useState(thread.aiReply || "");
+  const { copyReplyToClipboard } = useAIReplyGeneration();
+  const convexUser = useCurrentConvexUser();
+  const markAsReplied = useMarkAsReplied();
+
+  const handleMarkAsReplied = async () => {
+    if (!convexUser) return;
+
+    try {
+      await markAsReplied({
+        threadId: thread.id as Id<"redditThreads">,
+        userId: convexUser._id,
+      });
+    } catch (error) {
+      console.error('Failed to mark as replied:', error);
+      alert('Failed to update reply status. Please try again.');
+    }
+  };
+
+  if (!isEditingDraft) {
+    return (
+      <>
+        <div className="text-xs text-gray-800 mt-3 whitespace-pre-wrap" dangerouslySetInnerHTML={{
+          __html: (thread.aiReply || '')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\n/g, '<br>')
+        }} />
+        <div className="flex flex-col space-y-3">
+          <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+            <Clock className="h-3 w-3 flex-shrink-0" />
+            <span>Draft created recently</span>
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-600 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+              onClick={() => setIsEditingDraft(true)}
+            >
+              Edit Draft
+            </Button>
+            <Button
+              variant="outline"
+              className="border-gray-300 text-gray-600 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+              onClick={() => copyReplyToClipboard(thread.aiReply || '')}
+            >
+              <Copy className="h-3 w-3 mr-1" />
+              Copy
+            </Button>
+            <Button
+              variant="default"
+              className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition h-6"
+              onClick={handleMarkAsReplied}
+            >
+              <CheckCircle className="h-3 w-3 mr-1" />
+              Mark as Replied
+            </Button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="mt-2">
+      <Textarea
+        value={draftText}
+        onChange={(e) => setDraftText(e.target.value)}
+        className="min-h-[60px] w-full border border-gray-300 rounded-lg p-2 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        placeholder="Edit your draft response..."
+      />
+      <div className="flex gap-2 mt-2">
+        <Button
+          variant="outline"
+          className="border-gray-300 text-gray-600 rounded px-3 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+          onClick={() => {
+            setDraftText(thread.aiReply || "");
+            setIsEditingDraft(false);
+          }}
+        >
+          Cancel
+        </Button>
+        <Button
+          className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-1 text-xs font-semibold transition h-6"
+          onClick={() => {
+            // In a real app, you'd save the draft here
+            setIsEditingDraft(false);
+          }}
+        >
+          Save Draft
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface ThreadCardProps {
+  thread: Thread;
+  businessContext?: {
+    projectName: string;
+    businessDescription: string;
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+    }>;
+  };
+  testMode?: boolean;
+}
+
+function ThreadCard({ thread, businessContext, testMode }: ThreadCardProps) {
+  return (
+    <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden relative w-full bg-white">
+      {/* Conditional Left Indicator Div */}
+      {!thread.isReplied && (
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-yellow-400"></div>
+      )}
+
+      {/* Header - more compact */}
+      <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="flex flex-col gap-2">
+          {/* SERP ranking and main info in one row */}
+          <div className="flex items-center gap-2 flex-wrap justify-between">
+            <div className="flex items-center gap-2 flex-wrap">
+              {thread.ranking && <SerpPosition ranking={thread.ranking} />}
+              <span className="font-semibold text-gray-800 text-sm">{thread.subreddit}</span>
+              {!thread.isReplied && !thread.aiReply && (
+                <Badge variant="outline" className="border-yellow-400 bg-yellow-50 text-yellow-600 text-[10px] flex items-center gap-1 px-1 h-4">
+                  <AlertCircle className="h-2.5 w-2.5" />
+                  Action Required
+                </Badge>
+              )}
+            </div>
+            {thread.url && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100"
+                onClick={() => window.open(thread.url, '_blank')}
+              >
+                <ExternalLink className="h-3 w-3" />
+              </Button>
+            )}
+          </div>
+
+          {/* Stats and time in second row */}
+          <div className="flex items-center gap-3 text-xs text-gray-500">
+            <div className="flex items-center gap-1">
+              <TrendingUp className="h-3 w-3" />
+              <span>{thread.upvotes}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <MessageSquare className="h-3 w-3" />
+              <span>{thread.comments}</span>
+            </div>
+            <span>{thread.timeAgo}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Content - show more lines */}
+      <div className="px-4 py-3 space-y-3">
+        <div>
+          <h3 className="font-semibold text-gray-900 text-sm mb-2 line-clamp-3">{thread.title}</h3>
+          {thread.content && (
+            <p className="text-gray-700 text-sm line-clamp-4 leading-relaxed">{thread.content}</p>
+          )}
+        </div>
+
+        {/* Response Area Container - more compact */}
+        <div>
+          {thread.isReplied ? (
+            <div className="bg-gray-50 border border-gray-200 rounded-md p-3 space-y-2">
+              <div className="flex justify-between items-start w-full">
+                <div className="w-full">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline" className="text-gray-600 border-gray-300 text-xs">Published Response</Badge>
+                    {thread.url && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-blue-600 border-blue-300 hover:bg-blue-50 h-6 px-2 text-xs"
+                        onClick={() => window.open(thread.url, '_blank')}
+                      >
+                        <ExternalLink className="h-3 w-3 mr-1" />
+                        Reddit
+                      </Button>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-800 mt-2 whitespace-pre-wrap" dangerouslySetInnerHTML={{
+                    __html: (thread.aiReply || '')
+                      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                      .replace(/\n/g, '<br>')
+                  }} />
+                  <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
+                    <Clock className="h-3 w-3 flex-shrink-0" />
+                    <span>Responded recently</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : thread.aiReply ? (
+            <div className="bg-gray-50 border border-gray-200 rounded-md p-3 space-y-2">
+              <div className="flex justify-between items-start w-full">
+                <div className="w-full">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline" className="border-purple-400 text-purple-600 text-xs">
+                      <div className="flex items-center">
+                        <RefreshCw className="h-3 w-3 mr-1" />
+                        Draft Ready
+                      </div>
+                    </Badge>
+                  </div>
+                  <DraftEditor thread={thread} />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <ReplyToggleUI thread={thread} businessContext={businessContext} testMode={testMode} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function RedditThreadsGrid({
+  threads,
+  businessContext,
+  testMode,
+  project,
+}: RedditThreadsGridProps) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<"ranking" | "upvotes" | "comments" | "recent" | "actionRequired">("ranking");
+  const convexUser = useCurrentConvexUser();
+  const rescanProject = useRescanProject();
+
+  const handleRescan = async () => {
+    if (!project || !convexUser) return;
+
+    await rescanProject({
+      projectId: project._id as Id<"redditAutomationProjects">,
+      userId: convexUser._id,
+    });
+  };
+
+  // Fixed credit cost (500 credits per scan, 0 for test mode)
+  const keywordCount = project?.keywords?.length || 0;
+  const creditCost = project?.testMode ? 0 : 500;
+
+  // Sort and filter threads based on selected filter
+  const sortedThreads = [...threads].filter((thread) => {
+    if (sortBy === "actionRequired") {
+      return !thread.isReplied && !thread.aiReply; // Only threads that need action
+    }
+    return true; // Show all threads for other filters
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case "ranking":
+        return (a.ranking || 999) - (b.ranking || 999); // Lower ranking number = better position
+      case "upvotes":
+        return b.upvotes - a.upvotes; // Higher upvotes first
+      case "comments":
+        return b.comments - a.comments; // More comments first
+      case "recent":
+        return new Date(b.timeAgo).getTime() - new Date(a.timeAgo).getTime(); // More recent first
+      case "actionRequired":
+        return (a.ranking || 999) - (b.ranking || 999); // Sort by ranking within action required
+      default:
+        return 0;
+    }
+  });
+
+  if (threads.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <MessageSquare className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">No Reddit Threads Found</h3>
+          <p className="text-gray-600 text-sm">
+            No Reddit discussions were found for your keywords in the search results.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Filter Bar */}
+      <div className="flex-shrink-0 py-3 bg-gray-50">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center border rounded-lg bg-white">
+              <Button
+                variant={sortBy === "ranking" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("ranking")}
+                className="h-6 px-3 text-xs"
+              >
+                Best Ranked
+              </Button>
+              <Button
+                variant={sortBy === "upvotes" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("upvotes")}
+                className="h-6 px-3 text-xs"
+              >
+                Most Upvotes
+              </Button>
+              <Button
+                variant={sortBy === "comments" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("comments")}
+                className="h-6 px-3 text-xs"
+              >
+                Most Comments
+              </Button>
+              <Button
+                variant={sortBy === "recent" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("recent")}
+                className="h-6 px-3 text-xs"
+              >
+                Most Recent
+              </Button>
+              <Button
+                variant={sortBy === "actionRequired" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("actionRequired")}
+                className="h-6 px-3 text-xs"
+              >
+                Action Required
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-500">
+              {sortedThreads.length} threads
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs font-medium text-primary hover:text-primary/80"
+              onClick={() => setIsModalOpen(true)}
+              disabled={!project}
+            >
+              <RefreshCw className="h-3 w-3 mr-1" />
+              Scan Again
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable Thread List */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="py-4 space-y-3">
+          {sortedThreads.map((thread) => (
+            <ThreadCard
+              key={thread.id}
+              thread={thread}
+              businessContext={businessContext}
+              testMode={testMode}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Rescan Confirmation Modal */}
+      {project && (
+        <RescanConfirmationModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleRescan}
+          projectName={project.name}
+          keywordCount={keywordCount}
+          userCredits={convexUser?.currentCycleCreditsAvailable || 0}
+          creditCost={creditCost}
+          isTestMode={project.testMode || false}
+        />
+      )}
+    </div>
+  );
+}

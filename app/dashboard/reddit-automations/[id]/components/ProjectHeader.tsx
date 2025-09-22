@@ -1,9 +1,8 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 
 interface ProjectHeaderProps {
   project: {
@@ -15,7 +14,6 @@ interface ProjectHeaderProps {
 }
 
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
-  const router = useRouter();
 
   const getRelativeTime = (timestamp: number) => {
     const now = Date.now();
@@ -37,18 +35,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
 
   return (
     <>
-      <div className="flex items-center gap-4 mb-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/dashboard/reddit-automations")}
-          className="flex items-center gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Projects
-        </Button>
-      </div>
-
       <div className="mb-6">
         <div className="flex items-start justify-between">
           <div>

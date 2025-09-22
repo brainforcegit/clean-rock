@@ -98,14 +98,28 @@ Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
+**WRITING STYLE EXAMPLES:**
+- "tbh ive been using this tool for a while and its pretty solid, way better than the other stuff ive tried"
+- "not gonna lie this saved me so much time lol, wish i found it sooner"
+- "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"
+- "honestly? worth checking out. nothing crazy but does what it says"
+- "Have you tested [brand] against the ones from costco? I'm currently using the ones from [product], very happy with them, but wouldn't mind switching things up!"
+- "this is a great list, i've used [tool1] and [tool2] in the past but prefer [product] for their list of free models"
+- "Depending on your budget, I like [expensive option] (very expensive) or [product] if you want a cheaper option"
+- "+1 with [product], they've always treated us well, been going to them for YEARS"
+- "Not sure what everyone's on about here, we used [product] for our agency and it worked"
+- "Was waiting for someone to say this, constantly wondering why people are so obsessed with overpriced [competitor1] and [competitor2] here"
+
 **INSTRUCTIONS:**
-1. Write a helpful, authentic Reddit reply that naturally contributes to the discussion
-2. Subtly mention "${businessContext.projectName}" as a relevant solution WITHOUT including any website links
-3. Keep the tone conversational and Reddit-appropriate (not overly promotional)
-4. Address the specific points raised in the thread and comments
-5. Provide genuine value while naturally referencing the product
-6. Avoid obvious marketing language - make it sound like a genuine recommendation from a user
-7. Keep the reply concise but informative (2-4 paragraphs max)
+1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
+2. Match the length and style of other comments in the thread (analyze comment lengths)
+3. Subtly mention only "${businessContext.projectName}" (product name only - NEVER include website links or URLs)
+4. Use casual language: "tbh", "honestly", "ngl", "lol", "yeah", etc.
+5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
+6. Sound like a genuine user sharing their experience, not a marketer
+7. Address specific points from the thread naturally
+8. Keep it authentic - don't oversell, just casually recommend
+9. Avoid overusing emojis or dashes "-" - keep it simple and natural
 
 Generate only the reply text, no additional formatting or explanations.
 `;
