@@ -62,9 +62,9 @@ export default function RedditThreadsList({
     });
   };
 
-  // Calculate credit cost (20 credits per keyword, 0 for test mode)
+  // Fixed credit cost (500 credits per scan, 0 for test mode)
   const keywordCount = project?.keywords?.length || 0;
-  const creditCost = project?.testMode ? 0 : keywordCount * 20;
+  const creditCost = project?.testMode ? 0 : 500;
   return (
     <Card className="h-full rounded-none border-0 p-0 gap-0 flex flex-col">
       <CardTitle className="p-4 text-sm font-medium flex flex-row justify-between items-center border-b-2 border-border flex-shrink-0">
