@@ -1,0 +1,189 @@
+"use client";
+
+import React, { useState } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, CreditCard } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useCreateRedditProject, useRescanProject } from "../logic/useRedditAutomations";
+
+interface SimpleScanModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  keywords: string[];
+  onProjectCreated: () => void;
+}
+
+export default function SimpleScanModal({
+  isOpen,
+  onClose,
+  keywords,
+  onProjectCreated,
+}: SimpleScanModalProps) {
+  const [projectName, setProjectName] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const convexUser = useCurrentConvexUser();
+  const createProject = useCreateRedditProject();
+  const rescanProject = useRescanProject();
+
+  // Fixed credit cost
+  const CREDITS_PER_SCAN = 500;
+  const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
+  const hasEnoughCredits = availableCredits >= CREDITS_PER_SCAN;
+
+  const formatNumber = (num: number) => {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  };
+
+  const handleCreateProject = async () => {
+    if (!projectName.trim()) {
+      toast.error("Please enter a project name");
+      return;
+    }
+
+    if (!hasEnoughCredits) {
+      toast.error(`Insufficient credits. You need ${formatNumber(CREDITS_PER_SCAN)} credits but only have ${formatNumber(availableCredits)}`);
+      return;
+    }
+
+    if (!convexUser) {
+      toast.error("User not found");
+      return;
+    }
+
+    setIsCreating(true);
+
+    try {
+      // Format keywords for Convex
+      const formattedKeywords = keywords.map(keyword => ({
+        keyword: keyword.trim(),
+        searchVolume: 0, // Default search volume
+        source: "original" as const, // Use "original" instead of "manual_entry"
+      }));
+
+      const projectId = await createProject({
+        userId: convexUser._id,
+        name: projectName.trim(),
+        description: `Reddit automation project for ${keywords.length} keywords`,
+        keywordSource: "manual_entry" as const,
+        keywords: formattedKeywords,
+        testMode: false,
+      });
+
+      // Automatically start the scan after creating project
+      await rescanProject({
+        projectId,
+        userId: convexUser._id,
+      });
+
+      toast.success("Project created and scan started!");
+      onProjectCreated();
+      onClose();
+      setProjectName("");
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      toast.error("Failed to create project. Please try again.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleClose = () => {
+    if (isCreating) return;
+    onClose();
+    setProjectName("");
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Create Reddit Scan</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Project Name Input */}
+          <div className="space-y-2">
+            <Label htmlFor="projectName">Project Name</Label>
+            <Input
+              id="projectName"
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              placeholder="My Reddit Project"
+              disabled={isCreating}
+            />
+          </div>
+
+          {/* Keywords Preview */}
+          <div className="space-y-2">
+            <Label>Keywords to scan ({keywords.length})</Label>
+            <div className="bg-muted/30 rounded-lg p-3 max-h-32 overflow-y-auto">
+              <div className="flex flex-wrap gap-1">
+                {keywords.map((keyword, index) => (
+                  <Badge key={index} variant="secondary" className="text-xs">
+                    {keyword}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Credit Cost */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+            <div className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-blue-600" />
+              <span className="font-medium text-blue-900">Credit Cost</span>
+            </div>
+            <div className="text-sm text-blue-700">
+              <div className="flex justify-between">
+                <span>Scan cost:</span>
+                <span className="font-medium">{formatNumber(CREDITS_PER_SCAN)} credits</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Available:</span>
+                <span className={hasEnoughCredits ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
+                  {formatNumber(availableCredits)} credits
+                </span>
+              </div>
+            </div>
+            {!hasEnoughCredits && (
+              <div className="text-xs text-red-600 font-medium">
+                Insufficient credits to start scan
+              </div>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={handleClose}
+              disabled={isCreating}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateProject}
+              disabled={isCreating || !hasEnoughCredits}
+              className="flex-1"
+            >
+              {isCreating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Creating...
+                </>
+              ) : (
+                "Start Scan"
+              )}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -22,10 +22,9 @@ export const createProject = mutation({
       throw new Error("User not found");
     }
 
-    // Calculate credit cost: 200 credits per domain
-    const CREDITS_PER_DOMAIN = 200;
-    const domainCount = args.domains?.length || 0;
-    const creditsRequired = args.testMode ? 0 : domainCount * CREDITS_PER_DOMAIN;
+    // Fixed credit cost per scan
+    const CREDITS_PER_SCAN = 500;
+    const creditsRequired = args.testMode ? 0 : CREDITS_PER_SCAN;
 
     // Check if user has enough credits (only for non-test mode)
     if (!args.testMode && creditsRequired > user.currentCycleCreditsAvailable) {
@@ -69,6 +68,9 @@ export const createProject = mutation({
     });
 
     // Log project creation
+    const keywordCount = args.keywords?.length || 0;
+    const domainCount = args.domains?.length || 0;
+
     await ctx.db.insert("redditAutomationLogs", {
       userId: args.userId,
       projectId: projectId,
@@ -77,7 +79,7 @@ export const createProject = mutation({
       message: `Project "${args.name}" created with ${args.keywordSource} keyword source`,
       data: JSON.stringify({
         domainCount,
-        keywordCount: args.keywords?.length || 0,
+        keywordCount,
         creditsCharged: creditsRequired,
         testMode: args.testMode,
       }),
@@ -453,10 +455,9 @@ export const rescanProject = mutation({
       throw new Error("Unauthorized access to project");
     }
 
-    // Calculate credit cost for rescan: 20 credits per keyword (0 for test mode)
-    const CREDITS_PER_KEYWORD = 20;
-    const keywordCount = project.keywords?.length || 0;
-    const creditsRequired = project.testMode ? 0 : keywordCount * CREDITS_PER_KEYWORD;
+    // Fixed credit cost per rescan (same as initial scan)
+    const CREDITS_PER_SCAN = 500;
+    const creditsRequired = project.testMode ? 0 : CREDITS_PER_SCAN;
 
     // Check if user has enough credits (only for non-test mode)
     if (!project.testMode && creditsRequired > user.currentCycleCreditsAvailable) {
@@ -517,6 +518,8 @@ export const rescanProject = mutation({
     });
 
     // Log the rescan
+    const keywordCount = project.keywords?.length || 0;
+
     await ctx.db.insert("redditAutomationLogs", {
       userId: args.userId,
       projectId: args.projectId,
