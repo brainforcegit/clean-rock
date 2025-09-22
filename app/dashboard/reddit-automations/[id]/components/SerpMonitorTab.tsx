@@ -4,11 +4,21 @@ import React, { useState, useMemo } from "react";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useRedditThreads, useRedditProjectLogs, useRescanProject } from "../../logic/useRedditAutomations";
+import {
+  useRedditThreads,
+  useRedditProjectLogs,
+  useRescanProject,
+} from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectOverviewCard from "./ProjectOverviewCard";
 import RedditThreadsGrid from "./RedditThreadsGrid";
-import { Loader2, Activity, CheckCircle, AlertCircle, RotateCcw } from "lucide-react";
+import {
+  Loader2,
+  Activity,
+  CheckCircle,
+  AlertCircle,
+  RotateCcw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface Thread {
@@ -88,7 +98,10 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
         const data = JSON.parse(latestLog.data);
         threadCount = data.totalThreadsFound || data.threads || 0;
         // Only show keywords processed during actual batch processing steps, not during initialization
-        if (latestLog.step === 'serp_batch_progress' || latestLog.step === 'serp_processing_complete') {
+        if (
+          latestLog.step === "serp_batch_progress" ||
+          latestLog.step === "serp_processing_complete"
+        ) {
           keywordCount = data.keywordsProcessed || 0;
         }
       } catch (e) {
@@ -128,15 +141,17 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   }, [redditThreads]);
 
   // Create business context for AI reply generation
-  const businessContext = useMemo(() => ({
-    projectName: project.name,
-    businessDescription: project.description || "",
-    keywords: project.keywords.map(k => ({
-      keyword: k.keyword,
-      searchVolume: k.searchVolume,
-    })),
-  }), [project]);
-
+  const businessContext = useMemo(
+    () => ({
+      projectName: project.name,
+      businessDescription: project.description || "",
+      keywords: project.keywords.map((k) => ({
+        keyword: k.keyword,
+        searchVolume: k.searchVolume,
+      })),
+    }),
+    [project],
+  );
 
   // Show loading state while fetching threads
   if (redditThreads === undefined) {
@@ -146,7 +161,9 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
         <div className="border overflow-hidden h-[700px] max-h-[700px] flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Loading Reddit threads...</p>
+            <p className="text-sm text-muted-foreground">
+              Loading Reddit threads...
+            </p>
           </div>
         </div>
       </TabsContent>
@@ -154,9 +171,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   }
 
   return (
-    <TabsContent value="serp-monitor" className="mt-3 space-y-6">
+    <TabsContent value="serp-monitor" className="mt-5 space-y-6">
       <ProjectOverviewCard project={project} />
-
 
       {threads.length === 0 ? (
         <div className="border overflow-hidden h-[700px] max-h-[700px]">
@@ -171,7 +187,9 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               </div>
 
               <div className="text-center space-y-3 max-w-md">
-                <h3 className="text-lg font-semibold">Reddit Discovery in Progress</h3>
+                <h3 className="text-lg font-semibold">
+                  Reddit Discovery in Progress
+                </h3>
 
                 {progressInfo && (
                   <div className="space-y-2">
@@ -181,7 +199,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                     </p>
 
                     {/* Stats badges */}
-                    {(progressInfo.threadCount > 0 || progressInfo.keywordCount > 0) && (
+                    {(progressInfo.threadCount > 0 ||
+                      progressInfo.keywordCount > 0) && (
                       <div className="flex gap-3 justify-center">
                         {progressInfo.keywordCount > 0 && (
                           <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium">
@@ -215,9 +234,12 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                     <div className="flex items-center justify-center gap-2 mt-4">
                       <Loader2 className="h-3 w-3 animate-spin text-primary" />
                       <span className="text-xs text-muted-foreground">
-                        {progressInfo.step === "reddit_discovery_start" && "Initializing discovery..."}
-                        {progressInfo.step === "serp_processing_complete" && "Processing SERP results..."}
-                        {progressInfo.step === "reddit_discovery_complete" && "Finalizing results..."}
+                        {progressInfo.step === "reddit_discovery_start" &&
+                          "Initializing discovery..."}
+                        {progressInfo.step === "serp_processing_complete" &&
+                          "Processing SERP results..."}
+                        {progressInfo.step === "reddit_discovery_complete" &&
+                          "Finalizing results..."}
                         {!progressInfo.step && "Processing..."}
                       </span>
                     </div>
@@ -227,7 +249,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                 {/* Fallback message if no progress info */}
                 {!progressInfo && (
                   <p className="text-sm text-muted-foreground">
-                    Searching Google for Reddit discussions about your keywords...
+                    Searching Google for Reddit discussions about your
+                    keywords...
                   </p>
                 )}
               </div>
@@ -239,7 +262,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               <div className="text-center space-y-3">
                 <p className="text-lg font-medium">Discovery Failed</p>
                 <p className="text-sm text-muted-foreground max-w-md">
-                  {project.errorMessage || "An error occurred during Reddit thread discovery. Please try again."}
+                  {project.errorMessage ||
+                    "An error occurred during Reddit thread discovery. Please try again."}
                 </p>
               </div>
               <Button
@@ -267,8 +291,9 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               <div className="text-center space-y-2">
                 <p className="text-lg font-medium">No Reddit Threads Found</p>
                 <p className="text-sm text-muted-foreground max-w-md">
-                  No Reddit discussions were found for your keywords in the search results.
-                  This could mean your keywords are too specific or there aren't active Reddit discussions about these topics.
+                  No Reddit discussions were found for your keywords in the
+                  search results. This could mean your keywords are too specific
+                  or there aren't active Reddit discussions about these topics.
                 </p>
               </div>
             </div>

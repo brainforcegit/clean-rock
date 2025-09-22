@@ -102,10 +102,10 @@ export default function RedditAutomationsPage() {
         </div>
       </div>
 
-      <Separator className="mt-10" />
+      <Separator className="mt-10 bg-foreground/30" />
 
-      {/* Projects List - Show if there are any projects */}
-      {hasProjects && <ProjectsInlineList />}
+      {/* Projects List - Always show to handle empty state */}
+      <ProjectsInlineList />
 
       {/* Simple Scan Modal */}
       <SimpleScanModal

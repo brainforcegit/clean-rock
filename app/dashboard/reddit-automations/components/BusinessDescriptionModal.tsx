@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -53,9 +59,10 @@ export default function BusinessDescriptionModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Business Description Required</DialogTitle>
+          <DialogTitle>One Time Business Description Required</DialogTitle>
           <DialogDescription>
-            To generate relevant AI replies, please provide a brief description of your business for "{projectName}".
+            To generate relevant AI replies, please provide a brief description
+            of your business for "{projectName}".
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +78,8 @@ export default function BusinessDescriptionModal({
               disabled={isLoading}
             />
             <p className="text-xs text-muted-foreground">
-              This description helps the AI understand your business context when generating Reddit replies.
+              This description helps the AI understand your business context
+              when generating Reddit replies.
             </p>
           </div>
 

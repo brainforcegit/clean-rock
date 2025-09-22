@@ -131,7 +131,7 @@ export default function ProjectOverviewCard({
         <div className="border-t border-l border-r border-b">
           <div className="flex">
             <div className="bg-gray-100 dark:bg-gray-800 px-4 py-1.5 border-r flex items-center justify-center min-w-[80px]">
-              <span className="text-xs font-semibold uppercase font-mono text-black/80 dark:text-black">
+              <span className="text-xs font-semibold uppercase font-mono text-black/80 dark:text-white/90">
                 Keywords
               </span>
             </div>
@@ -144,11 +144,11 @@ export default function ProjectOverviewCard({
                       className="px-3 py-1.5 flex-shrink-0 flex items-center border-r border-border last:border-r-0 whitespace-nowrap max-w-[150px]"
                     >
                       <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-medium text-muted-foreground/80 whitespace-nowrap truncate">
+                        <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/90 whitespace-nowrap truncate">
                           {keywordObj.keyword}
                         </span>
                         {keywordObj.searchVolume > 0 && (
-                          <span className="text-[10px] text-muted-foreground/60 whitespace-nowrap">
+                          <span className="text-[10px] text-muted-foreground/60 dark:text-muted-foreground/70 whitespace-nowrap">
                             {formatNumber(keywordObj.searchVolume)}/mo
                           </span>
                         )}
@@ -157,7 +157,7 @@ export default function ProjectOverviewCard({
                   ))
                 ) : (
                   <div className="px-3 py-1.5 flex items-center">
-                    <span className="text-xs font-medium text-muted-foreground/80">
+                    <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/90">
                       No keywords available
                     </span>
                   </div>
@@ -166,12 +166,12 @@ export default function ProjectOverviewCard({
 
               {/* Fade overlay positioned within container bounds */}
               {project.keywords && project.keywords.length > 0 && (
-                <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-r from-transparent via-white/50 to-white dark:from-transparent dark:via-black/50 dark:to-black pointer-events-none z-10"></div>
+                <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-r from-transparent via-white/50 to-white dark:from-transparent dark:via-gray-900/70 dark:to-gray-900 pointer-events-none z-10"></div>
               )}
 
               {/* View All button */}
               {project.keywords && project.keywords.length > 0 && (
-                <div className="absolute top-0 right-0 h-full flex items-center bg-white dark:bg-black border-l border-border px-3 z-20">
+                <div className="absolute top-0 right-0 h-full flex items-center bg-white dark:bg-gray-900 border-l border-border px-3 z-20">
                   <Button
                     variant="ghost"
                     size="sm"

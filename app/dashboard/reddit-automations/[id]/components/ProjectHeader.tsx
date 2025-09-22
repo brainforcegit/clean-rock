@@ -62,11 +62,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold tracking-tight">
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">
                 {project.name}
               </h1>
               {project.testMode && (
-                <span className="inline-flex items-center rounded-md bg-orange-50 px-2 py-1 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-700/10">
+                <span className="inline-flex items-center rounded-md bg-orange-50 dark:bg-orange-950/30 px-2 py-1 text-xs font-medium text-orange-700 dark:text-orange-400 ring-1 ring-inset ring-orange-700/10 dark:ring-orange-400/20">
                   Test Mode
                 </span>
               )}
@@ -81,7 +81,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 Created {getRelativeTime(project.createdAt)}
               </p>
               {project.testMode && (
-                <p className="text-xs text-orange-600 font-medium">
+                <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
                   No credits charged • Sample data
                 </p>
               )}

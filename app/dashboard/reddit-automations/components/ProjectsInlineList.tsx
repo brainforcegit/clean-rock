@@ -35,7 +35,9 @@ export default function ProjectsInlineList() {
   );
   const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
+    null,
+  );
 
   // Get full project details for expanded project
   const expandedProject = useGetRedditProject(
@@ -145,27 +147,27 @@ export default function ProjectsInlineList() {
 
   if (!projects || projects.length === 0) {
     return (
-      <div className="mt-12 w-full max-w-6xl mx-auto">
-        {/* Section Header */}
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-foreground mb-2">
-            Your Reddit Automations
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Manage your existing Reddit automation projects.
-          </p>
-        </div>
-
-        {/* No Projects View */}
-        <div className="text-center py-12">
-          <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-6">
-            <Activity className="h-12 w-12 text-muted-foreground" />
+      <div className="mt-12">
+        <div className="max-w-2xl space-y-4">
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Watch how we automatically track Reddit conversations for your
+              domains
+            </p>
           </div>
-          <h3 className="text-lg font-medium text-foreground mb-2">
-            No projects yet
-          </h3>
-          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-            Create your first Reddit automation project to start finding and engaging with relevant conversations.
+
+          <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
+            <iframe
+              src="https://www.youtube.com/embed/Yv4_SC8h7MI?autoplay=1&mute=1&start=3&controls=1&modestbranding=1&rel=0&loop=1&playlist=Yv4_SC8h7MI"
+              title="Reddit Automations Demo"
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Enter keywords above to start your first automation
           </p>
         </div>
       </div>
@@ -199,7 +201,7 @@ export default function ProjectsInlineList() {
       {/* Section Header */}
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-foreground mb-2">
-          Your Reddit Automations
+          Your Reddit Scans
         </h2>
         <p className="text-sm text-muted-foreground">
           Manage your existing Reddit automation projects.
