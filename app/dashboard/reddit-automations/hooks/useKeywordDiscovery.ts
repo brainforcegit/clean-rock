@@ -401,7 +401,7 @@ async function fetchRankedKeywords(
     {
       method: "POST",
       headers: {
-        Authorization: `Basic ${Buffer.from(`${dataforSeoUsername}:${dataforSeoPassword}`).toString("base64")}`,
+        Authorization: `Basic ${toBasicAuth(dataforSeoUsername, dataforSeoPassword)}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify([
@@ -471,7 +471,7 @@ async function fetchKeywordsForSite(
     {
       method: "POST",
       headers: {
-        Authorization: `Basic ${Buffer.from(`${dataforSeoUsername}:${dataforSeoPassword}`).toString("base64")}`,
+        Authorization: `Basic ${toBasicAuth(dataforSeoUsername, dataforSeoPassword)}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify([
@@ -544,7 +544,7 @@ async function fetchKeywordsForKeywords(
     {
       method: "POST",
       headers: {
-        Authorization: `Basic ${Buffer.from(`${dataforSeoUsername}:${dataforSeoPassword}`).toString("base64")}`,
+        Authorization: `Basic ${toBasicAuth(dataforSeoUsername, dataforSeoPassword)}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify([
@@ -818,6 +818,24 @@ function extractKeywordArray(
     }
   }
   return null;
+}
+
+function toBasicAuth(username: string, password: string): string {
+  const raw = `${username}:${password}`;
+  if (typeof (globalThis as any).btoa === 'function') {
+    return (globalThis as any).btoa(raw);
+  }
+  // Next.js client may not have Buffer; try TextEncoder + btoa
+  try {
+    const bytes = new TextEncoder().encode(raw);
+    let binary = '';
+    bytes.forEach(b => (binary += String.fromCharCode(b)));
+    // @ts-ignore
+    return btoa(binary);
+  } catch {
+    // Last resort: return raw; server will likely reject
+    return raw;
+  }
 }
 
 function normalizeKeywordPair(

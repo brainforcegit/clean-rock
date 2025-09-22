@@ -107,6 +107,15 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 ### 4.7 Legacy Discord Polling
 - Crons remain commented out; no Discord messages are sent until follow-on implementation.
 
+### 4.8 2025-09-22 Update
+- Multi-step modal keyword discovery now runs server-side inside `convex/reddit/redditDiscoveryOrchestrator.ts`.
+- On project creation/rescan the orchestrator:
+  1. Deduplicates submitted keywords.
+  2. Expands them with DataForSEO `keywords_for_keywords` (when credentials are present).
+  3. Rewrites high-intent variants via OpenRouter (if configured).
+  4. Feeds the expanded list forward into SERP processing and Reddit hydration.
+- Test mode simulates expansion/rewrites to keep previews fast without external API calls.
+
 ---
 
 ## 5. Frontend Components
@@ -229,4 +238,3 @@ Secrets are managed via Convex; do not surface them in the UI.
 - Convex backend: `convex/redditAutomations.ts`, `convex/redditAutomationsPoller.ts` (legacy), forthcoming discovery actions TBD.
 - Keyword plan blueprint: `app/dashboard/reddit-automations/RedditGapFinder.md`.
 - Design tokens live under `app/globals.css`; never hardcode colors.
-

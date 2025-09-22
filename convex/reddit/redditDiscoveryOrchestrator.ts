@@ -418,7 +418,7 @@ async function prepareKeywordsForDiscovery(
     };
   }
 
-  const expansion = await fetchExpandedKeywords(seedKeywords);
+  const expansion = await fetchExpandedKeywords(ctx, projectId, seedKeywords);
 
   if (!expansion.success) {
     await logDiscoveryStep(ctx, projectId, "keyword_expansion_error", "warn",
@@ -524,7 +524,11 @@ async function prepareKeywordsForDiscovery(
   };
 }
 
-async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
+async function fetchExpandedKeywords(
+  ctx: any,
+  projectId: Id<"redditAutomationProjects">,
+  seedKeywords: string[]
+): Promise<{
   success: boolean;
   items: KeywordMetadata[];
   cost?: number;
@@ -534,6 +538,8 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
   const password = process.env.DATAFORSEO_PASSWORD;
 
   if (!username || !password) {
+    // Log missing credentials for visibility
+    await logDiscoveryStep(ctx, projectId, "dfs_kfk_missing_credentials", "error", "Missing DataForSEO credentials for keywords_for_keywords");
     return {
       success: false,
       items: [],
@@ -545,7 +551,22 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
   const aggregated: KeywordMetadata[] = [];
   let totalCost = 0;
 
-  for (const chunk of chunks) {
+  // Log the start of DFS expansion
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "dfs_kfk_start",
+    "info",
+    `Starting DataForSEO keywords_for_keywords for ${seedKeywords.length} seeds in ${chunks.length} chunk(s)`,
+    {
+      seeds: seedKeywords.slice(0, 20),
+      totalSeeds: seedKeywords.length,
+      chunks: chunks.length,
+    }
+  );
+
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i];
     if (chunk.length === 0) continue;
 
     const body = [
@@ -556,6 +577,20 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
         limit: 60,
       },
     ];
+
+    // Log outgoing request metadata (no creds)
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "dfs_kfk_request",
+    "info",
+    `Requesting DFS keywords_for_keywords for chunk ${i + 1}/${chunks.length} (${chunk.length} seeds)`,
+    {
+      chunkIndex: i + 1,
+      chunkSize: chunk.length,
+      keywordsSample: chunk.slice(0, 20),
+    }
+  );
 
     const response = await fetch(
       "https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_keywords/live",
@@ -571,6 +606,20 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => "");
+      await logDiscoveryStep(
+        ctx,
+        projectId,
+        "dfs_kfk_error",
+        "error",
+        `DFS keywords_for_keywords failed for chunk ${i + 1}/${chunks.length}: ${response.status} ${response.statusText}`,
+        {
+          status: response.status,
+          statusText: response.statusText,
+          errorText,
+          chunkIndex: i + 1,
+          chunkSize: chunk.length,
+        }
+      );
       return {
         success: false,
         items: [],
@@ -583,6 +632,25 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
     const result: any[] = task?.result || [];
 
     totalCost += typeof task?.cost === "number" ? task.cost : 0;
+
+    // Log success with counts and a small sample
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "dfs_kfk_success",
+    "info",
+    `DFS keywords_for_keywords succeeded for chunk ${i + 1}/${chunks.length} with ${result.length} results`,
+    {
+      chunkIndex: i + 1,
+      chunkSize: chunk.length,
+      resultCount: result.length,
+      sample: result.slice(0, 10).map((r: any) => ({
+        keyword: r?.keyword,
+        search_volume: r?.search_volume,
+      })),
+      reportedCost: task?.cost ?? 0,
+    }
+  );
 
     result.forEach((item: any) => {
       if (!item || typeof item.keyword !== "string") return;
@@ -606,6 +674,21 @@ async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
       searchVolume: source?.searchVolume ?? 0,
     };
   });
+
+  // Log aggregate results
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "dfs_kfk_aggregate",
+    "info",
+    `Aggregated DFS expansion: ${aggregated.length} raw → ${deduped.length} unique`,
+    {
+      rawCount: aggregated.length,
+      uniqueCount: deduped.length,
+      totalCost,
+      sample: deduped.slice(0, 20),
+    }
+  );
 
   return {
     success: true,
