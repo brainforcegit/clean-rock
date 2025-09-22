@@ -6,9 +6,10 @@
 import { v } from "convex/values";
 import { internalAction, internalMutation } from "../_generated/server";
 import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { processSerpForRedditUrls } from "./serpProcessor";
 import { hydrateRedditThreads } from "./redditHydrator";
+import { openRouterJSONSchema } from "../utils/openrouter";
 
 /**
  * Main Reddit Discovery Workflow
@@ -33,13 +34,40 @@ export const startRedditDiscovery = internalAction({
       const testMode = project.testMode || false;
 
       // Step 2: Deduplicate keywords before processing
-      const uniqueKeywords = [...new Set(keywords.map(k => k.toLowerCase().trim()))];
+      const dedupedKeywords = [...new Set(keywords.map(k => k.toLowerCase().trim()))];
 
       await logDiscoveryStep(ctx, projectId, "keyword_deduplication", "info",
-        `Deduplicated keywords: ${keywords.length} → ${uniqueKeywords.length}`, {
+        `Deduplicated keywords: ${keywords.length} → ${dedupedKeywords.length}`, {
           originalCount: keywords.length,
-          uniqueCount: uniqueKeywords.length
+          uniqueCount: dedupedKeywords.length
         });
+
+      // Step 2.5: Expand keywords to high intent variants before discovery
+      const keywordPreparation = await prepareKeywordsForDiscovery(
+        ctx,
+        projectId,
+        project,
+        dedupedKeywords,
+        testMode
+      );
+
+      const preparedKeywords = keywordPreparation.finalKeywords;
+
+      if (preparedKeywords.length === 0) {
+        await updateProjectProgressInternal(ctx, projectId, {
+          status: "failed",
+          progress: 0,
+          progressMessage: "No keywords available after expansion",
+          errorMessage: "Keyword expansion returned no results",
+        });
+
+        await logDiscoveryStep(ctx, projectId, "keyword_expansion_failed", "error",
+          "Keyword expansion returned no results", {
+            dedupedKeywordCount: dedupedKeywords.length,
+          });
+
+        return;
+      }
 
       // Step 3: Update project status to "running"
       await updateProjectProgressInternal(ctx, projectId, {
@@ -50,17 +78,22 @@ export const startRedditDiscovery = internalAction({
 
       // Step 4: Log the start of discovery
       await logDiscoveryStep(ctx, projectId, "reddit_discovery_start", "info",
-        `Starting Reddit discovery for ${uniqueKeywords.length} unique keywords`, { keywordCount: uniqueKeywords.length });
+        `Starting Reddit discovery for ${preparedKeywords.length} prepared keywords`, {
+          keywordCount: preparedKeywords.length,
+          originalSeedCount: dedupedKeywords.length,
+          expandedKeywords: keywordPreparation.expandedKeywordCount,
+          highIntentKeywords: preparedKeywords.length,
+        });
 
       // Step 5: Search Google SERP for Reddit URLs
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 20,
-        progressMessage: `Searching Google SERP for Reddit discussions (${uniqueKeywords.length} keywords)...`,
+        progressMessage: `Searching Google SERP for Reddit discussions (${preparedKeywords.length} keywords)...`,
       });
 
       const serpResults = await ctx.runAction(internal.reddit.serpProcessor.processSerpForRedditUrls, {
-        keywords: uniqueKeywords,
+        keywords: preparedKeywords,
         testMode,
         projectId
       });
@@ -74,12 +107,12 @@ export const startRedditDiscovery = internalAction({
       const totalThreadsFound = allRedditUrls.length;
 
       await logDiscoveryStep(ctx, projectId, "serp_processing_complete", "info",
-        `Found ${totalThreadsFound} unique Reddit threads (${allRedditUrlsRaw} total before deduplication) across ${uniqueKeywords.length} keywords`,
+        `Found ${totalThreadsFound} unique Reddit threads (${allRedditUrlsRaw} total before deduplication) across ${preparedKeywords.length} keywords`,
         {
           totalThreadsFound,
           totalBeforeDedup: allRedditUrlsRaw,
-          keywordsProcessed: uniqueKeywords.length,
-          totalKeywords: uniqueKeywords.length
+          keywordsProcessed: preparedKeywords.length,
+          totalKeywords: preparedKeywords.length
         });
 
       if (totalThreadsFound === 0) {
@@ -112,8 +145,15 @@ export const startRedditDiscovery = internalAction({
 
       // Build Reddit URLs with keyword data for traffic estimation
       const keywordSearchVolumeMap = new Map<string, number>();
-      project.keywords.forEach(kw => {
+      // Use prepared keyword metadata first, fall back to stored project keywords
+      keywordPreparation.keywordMetadata.forEach(kw => {
         keywordSearchVolumeMap.set(kw.keyword.toLowerCase().trim(), kw.searchVolume);
+      });
+
+      project.keywords.forEach(kw => {
+        if (!keywordSearchVolumeMap.has(kw.keyword.toLowerCase().trim())) {
+          keywordSearchVolumeMap.set(kw.keyword.toLowerCase().trim(), kw.searchVolume);
+        }
       });
 
       const redditUrlsWithData = allRedditUrls.map(url => {
@@ -324,6 +364,377 @@ async function handleDiscoveryError(ctx: any, projectId: Id<"redditAutomationPro
   });
 }
 
+type KeywordMetadata = {
+  keyword: string;
+  searchVolume: number;
+};
+
+type KeywordPreparationResult = {
+  finalKeywords: string[];
+  keywordMetadata: KeywordMetadata[];
+  expandedKeywordCount: number;
+};
+
+async function prepareKeywordsForDiscovery(
+  ctx: any,
+  projectId: Id<"redditAutomationProjects">,
+  project: Doc<"redditAutomationProjects">,
+  seedKeywords: string[],
+  testMode: boolean,
+): Promise<KeywordPreparationResult> {
+  if (seedKeywords.length === 0) {
+    return { finalKeywords: [], keywordMetadata: [], expandedKeywordCount: 0 };
+  }
+
+  await logDiscoveryStep(ctx, projectId, "keyword_expansion_start", "info",
+    `Starting keyword expansion for ${seedKeywords.length} seed keywords`, {
+      seedKeywords: seedKeywords.slice(0, 10),
+    });
+
+  if (testMode) {
+    const simulated = seedKeywords.flatMap((keyword) => {
+      const base = keyword.trim();
+      return [
+        base,
+        `best ${base} 2024`,
+        `${base} worth it`,
+        `${base} reddit recommendations`,
+      ];
+    });
+
+    const deduped = dedupeKeywords(simulated, 60);
+    const metadata = deduped.map((keyword) => ({ keyword, searchVolume: 0 }));
+
+    await logDiscoveryStep(ctx, projectId, "keyword_expansion_complete", "info",
+      `Generated ${metadata.length} simulated keywords for test mode`, {
+        seedCount: seedKeywords.length,
+        expandedCount: metadata.length,
+      });
+
+    return {
+      finalKeywords: metadata.map((item) => item.keyword),
+      keywordMetadata: metadata,
+      expandedKeywordCount: Math.max(metadata.length - seedKeywords.length, 0),
+    };
+  }
+
+  const expansion = await fetchExpandedKeywords(seedKeywords);
+
+  if (!expansion.success) {
+    await logDiscoveryStep(ctx, projectId, "keyword_expansion_error", "warn",
+      expansion.error || "Keyword expansion failed", {
+        seedCount: seedKeywords.length,
+      });
+
+    const fallbackMetadata = seedKeywords.map((keyword) => ({ keyword, searchVolume: 0 }));
+
+    return {
+      finalKeywords: fallbackMetadata.map((item) => item.keyword),
+      keywordMetadata: fallbackMetadata,
+      expandedKeywordCount: 0,
+    };
+  }
+
+  const expansionMetadata = expansion.items;
+
+  await logDiscoveryStep(ctx, projectId, "keyword_expansion_complete", "info",
+    `Keyword expansion complete: ${seedKeywords.length} seeds → ${expansionMetadata.length} expanded keywords`, {
+      seedCount: seedKeywords.length,
+      expandedCount: expansionMetadata.length,
+      cost: expansion.cost,
+    });
+
+  const keywordsForIntent = expansionMetadata.length > 0
+    ? expansionMetadata
+    : seedKeywords.map((keyword) => ({ keyword, searchVolume: 0 }));
+
+  const rewrite = await rewriteKeywordsHighIntent(
+    keywordsForIntent.map((item) => item.keyword),
+    project.description,
+  );
+
+  if (!rewrite.success) {
+    await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_skipped", "warn",
+      rewrite.error || "OpenRouter unavailable", {
+        keywordCount: keywordsForIntent.length,
+      });
+
+    const fallbackKeywords = keywordsForIntent.map((item) => item.keyword);
+    const fallbackMetadata = keywordsForIntent.map((item) => ({
+      keyword: item.keyword,
+      searchVolume: item.searchVolume,
+    }));
+
+    return {
+      finalKeywords: fallbackKeywords,
+      keywordMetadata: fallbackMetadata,
+      expandedKeywordCount: expansionMetadata.length,
+    };
+  }
+
+  await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_complete", "info",
+    `High-intent rewrite complete: produced ${rewrite.items.length} keywords`, {
+      requestedCount: keywordsForIntent.length,
+      returnedCount: rewrite.items.length,
+      cost: rewrite.cost,
+    });
+
+  const volumeMap = new Map<string, number>();
+  keywordsForIntent.forEach((item) => {
+    volumeMap.set(item.keyword.toLowerCase(), item.searchVolume ?? 0);
+  });
+
+  const finalMap = new Map<string, KeywordMetadata>();
+
+  rewrite.items.forEach((entry) => {
+    const rewritten = entry.rewritten?.trim();
+    if (!rewritten) return;
+    const lowerRewritten = rewritten.toLowerCase();
+    const volume = volumeMap.get(entry.original.toLowerCase())
+      ?? volumeMap.get(lowerRewritten)
+      ?? 0;
+    if (!finalMap.has(lowerRewritten)) {
+      finalMap.set(lowerRewritten, {
+        keyword: rewritten,
+        searchVolume: volume,
+      });
+    }
+  });
+
+  // Ensure we retain original seed keywords as fallback entries
+  seedKeywords.forEach((keyword) => {
+    const cleaned = keyword.trim();
+    if (!cleaned) return;
+    const lower = cleaned.toLowerCase();
+    if (!finalMap.has(lower)) {
+      finalMap.set(lower, {
+        keyword: cleaned,
+        searchVolume: volumeMap.get(lower) ?? 0,
+      });
+    }
+  });
+
+  const finalKeywords = Array.from(finalMap.values())
+    .slice(0, 80); // Keep the list focused
+
+  return {
+    finalKeywords: finalKeywords.map((item) => item.keyword),
+    keywordMetadata: finalKeywords,
+    expandedKeywordCount: expansionMetadata.length,
+  };
+}
+
+async function fetchExpandedKeywords(seedKeywords: string[]): Promise<{
+  success: boolean;
+  items: KeywordMetadata[];
+  cost?: number;
+  error?: string;
+}> {
+  const username = process.env.DATAFORSEO_USERNAME;
+  const password = process.env.DATAFORSEO_PASSWORD;
+
+  if (!username || !password) {
+    return {
+      success: false,
+      items: [],
+      error: "Missing DataForSEO credentials",
+    };
+  }
+
+  const chunks = chunkArray(seedKeywords, 20);
+  const aggregated: KeywordMetadata[] = [];
+  let totalCost = 0;
+
+  for (const chunk of chunks) {
+    if (chunk.length === 0) continue;
+
+    const body = [
+      {
+        keywords: chunk,
+        location_code: 2840,
+        language_code: "en",
+        limit: 60,
+      },
+    ];
+
+    const response = await fetch(
+      "https://api.dataforseo.com/v3/keywords_data/google_ads/keywords_for_keywords/live",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${toBasicAuth(username, password)}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      },
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      return {
+        success: false,
+        items: [],
+        error: `DataForSEO keywords_for_keywords error: ${response.status} ${response.statusText} ${errorText}`,
+      };
+    }
+
+    const data = await response.json();
+    const task = data?.tasks?.[0];
+    const result: any[] = task?.result || [];
+
+    totalCost += typeof task?.cost === "number" ? task.cost : 0;
+
+    result.forEach((item: any) => {
+      if (!item || typeof item.keyword !== "string") return;
+      const keyword = item.keyword.trim();
+      if (!keyword) return;
+      aggregated.push({
+        keyword,
+        searchVolume: typeof item.search_volume === "number" ? item.search_volume : 0,
+      });
+    });
+  }
+
+  const deduped = dedupeKeywords(
+    aggregated.map((item) => item.keyword),
+    80,
+  ).map((keyword) => {
+    const lower = keyword.toLowerCase();
+    const source = aggregated.find((item) => item.keyword.toLowerCase() === lower);
+    return {
+      keyword,
+      searchVolume: source?.searchVolume ?? 0,
+    };
+  });
+
+  return {
+    success: true,
+    items: deduped,
+    cost: totalCost,
+  };
+}
+
+async function rewriteKeywordsHighIntent(
+  keywords: string[],
+  businessDescription?: string | null,
+): Promise<{
+  success: boolean;
+  items: { original: string; rewritten: string }[];
+  cost?: number;
+  error?: string;
+}> {
+  if (keywords.length === 0) {
+    return { success: true, items: [] };
+  }
+
+  const system = "You rewrite keyword lists into high-intent variations for Reddit discovery. Output valid JSON only.";
+  const businessContext = businessDescription?.trim()
+    ? `\n\nBusiness Context:\n${businessDescription.trim()}`
+    : "";
+
+  const prompt = `Rewrite the following keywords so that they capture strong buying or discussion intent suitable for finding Reddit threads.\n\nGuidelines:\n- Create comparison, pricing, review, recommendation, troubleshooting, or experience-seeking angles.\n- Do NOT mention Reddit explicitly.\n- Add 10-30 additional related high-intent keywords if helpful.\n- Keep keywords relevant to the same product or topic.\n${businessContext}\n\nRaw keywords:\n${keywords.join(", ")}`;
+
+  const schema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["keywords"],
+    properties: {
+      keywords: {
+        type: "array",
+        minItems: 1,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["original", "rewritten"],
+          properties: {
+            original: { type: "string" },
+            rewritten: { type: "string" },
+          },
+        },
+      },
+    },
+  };
+
+  try {
+    const response = await openRouterJSONSchema(system, prompt, schema, "high_intent_keywords");
+    if (!response.ok || !response.content) {
+      return {
+        success: false,
+        items: [],
+        error: response.error || "OpenRouter returned an empty response",
+      };
+    }
+
+    const parsed = JSON.parse(response.content);
+    const items: { original: string; rewritten: string }[] = Array.isArray(parsed?.keywords)
+      ? parsed.keywords.filter((item: any) => item && typeof item.original === "string" && typeof item.rewritten === "string")
+      : [];
+
+    if (items.length === 0) {
+      return {
+        success: false,
+        items: [],
+        error: "OpenRouter returned no keywords",
+      };
+    }
+
+    return {
+      success: true,
+      items,
+      cost: response.cost,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      items: [],
+      error: error instanceof Error ? error.message : "Failed to parse OpenRouter response",
+    };
+  }
+}
+
+function dedupeKeywords(keywords: string[], limit: number): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const keyword of keywords) {
+    const cleaned = keyword.trim();
+    if (!cleaned) continue;
+    const lower = cleaned.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    result.push(cleaned);
+    if (result.length >= limit) break;
+  }
+
+  return result;
+}
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks.length > 0 ? chunks : [[]];
+}
+
+function toBasicAuth(username: string, password: string): string {
+  const raw = `${username}:${password}`;
+  // Prefer web standard btoa when available (Convex/edge-safe)
+  if (typeof (globalThis as any).btoa === 'function') {
+    return (globalThis as any).btoa(raw);
+  }
+  // Fallback to Node Buffer when present
+  if (typeof (globalThis as any).Buffer !== 'undefined') {
+    return (globalThis as any).Buffer.from(raw).toString('base64');
+  }
+  // Final fallback: lightweight base64 encoder
+  const bytes = new TextEncoder().encode(raw);
+  let binary = '';
+  bytes.forEach(b => (binary += String.fromCharCode(b)));
+  // @ts-ignore
+  return btoa(binary);
+}
+
 /**
  * Update project progress (exported for use by serpProcessor)
  */
@@ -368,4 +779,3 @@ export const logProgressStep = internalMutation({
     });
   },
 });
-
