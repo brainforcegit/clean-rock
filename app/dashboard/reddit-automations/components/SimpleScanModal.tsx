@@ -26,14 +26,18 @@ export default function SimpleScanModal({
 }: SimpleScanModalProps) {
   const [projectName, setProjectName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  const [creationStep, setCreationStep] = useState<"idle" | "creating" | "starting">("idle");
   const convexUser = useCurrentConvexUser();
   const createProject = useCreateRedditProject();
   const rescanProject = useRescanProject();
 
-  // Fixed credit cost
-  const CREDITS_PER_SCAN = 500;
+  // Fixed credit cost - NOTE: This includes both project creation (500) + scan start (500) = 1000 total
+  const CREDITS_PER_PROJECT_CREATION = 500;
+  const CREDITS_PER_SCAN_START = 500;
+  const TOTAL_CREDITS_REQUIRED = CREDITS_PER_PROJECT_CREATION + CREDITS_PER_SCAN_START; // 1000 total
+
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
-  const hasEnoughCredits = availableCredits >= CREDITS_PER_SCAN;
+  const hasEnoughCredits = availableCredits >= TOTAL_CREDITS_REQUIRED;
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -45,17 +49,13 @@ export default function SimpleScanModal({
       return;
     }
 
-    if (!hasEnoughCredits) {
-      toast.error(`Insufficient credits. You need ${formatNumber(CREDITS_PER_SCAN)} credits but only have ${formatNumber(availableCredits)}`);
-      return;
-    }
-
     if (!convexUser) {
       toast.error("User not found");
       return;
     }
 
     setIsCreating(true);
+    setCreationStep("creating");
 
     try {
       // Format keywords for Convex
@@ -65,6 +65,7 @@ export default function SimpleScanModal({
         source: "original" as const, // Use "original" instead of "manual_entry"
       }));
 
+      // Step 1: Create project (this will check credits and charge 500)
       const projectId = await createProject({
         userId: convexUser._id,
         name: projectName.trim(),
@@ -74,7 +75,8 @@ export default function SimpleScanModal({
         testMode: false,
       });
 
-      // Automatically start the scan after creating project
+      // Step 2: Start the scan automatically (this will check credits again and charge another 500)
+      setCreationStep("starting");
       await rescanProject({
         projectId,
         userId: convexUser._id,
@@ -84,11 +86,20 @@ export default function SimpleScanModal({
       onProjectCreated();
       onClose();
       setProjectName("");
+      setCreationStep("idle");
     } catch (error) {
       console.error("Failed to create project:", error);
-      toast.error("Failed to create project. Please try again.");
+
+      // Show more specific error message if it's a credit issue
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      if (errorMessage.includes("Insufficient credits")) {
+        toast.error(errorMessage);
+      } else {
+        toast.error("Failed to create project. Please try again.");
+      }
     } finally {
       setIsCreating(false);
+      setCreationStep("idle");
     }
   };
 
@@ -140,10 +151,18 @@ export default function SimpleScanModal({
             </div>
             <div className="text-sm text-blue-700">
               <div className="flex justify-between">
-                <span>Scan cost:</span>
-                <span className="font-medium">{formatNumber(CREDITS_PER_SCAN)} credits</span>
+                <span>Total cost:</span>
+                <span className="font-medium">{formatNumber(TOTAL_CREDITS_REQUIRED)} credits</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between text-xs text-blue-600">
+                <span>• Project creation:</span>
+                <span>{formatNumber(CREDITS_PER_PROJECT_CREATION)} credits</span>
+              </div>
+              <div className="flex justify-between text-xs text-blue-600 mb-2">
+                <span>• Scan start:</span>
+                <span>{formatNumber(CREDITS_PER_SCAN_START)} credits</span>
+              </div>
+              <div className="flex justify-between border-t border-blue-200 pt-2">
                 <span>Available:</span>
                 <span className={hasEnoughCredits ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
                   {formatNumber(availableCredits)} credits
@@ -152,7 +171,7 @@ export default function SimpleScanModal({
             </div>
             {!hasEnoughCredits && (
               <div className="text-xs text-red-600 font-medium">
-                Insufficient credits to start scan
+                Need {formatNumber(TOTAL_CREDITS_REQUIRED - availableCredits)} more credits to start scan
               </div>
             )}
           </div>
@@ -175,7 +194,8 @@ export default function SimpleScanModal({
               {isCreating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Creating...
+                  {creationStep === "creating" && "Creating Project..."}
+                  {creationStep === "starting" && "Starting Scan..."}
                 </>
               ) : (
                 "Start Scan"
