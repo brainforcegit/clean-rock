@@ -152,11 +152,7 @@ export default function SimpleScanModal({
                 <span>Scan cost:</span>
                 <span className="font-medium">{formatNumber(CREDITS_PER_SCAN)} credits</span>
               </div>
-              <div className="flex justify-between text-xs text-blue-600 mb-2">
-                <span>Project creation:</span>
-                <span className="text-green-600 font-medium">Free</span>
-              </div>
-              <div className="flex justify-between border-t border-blue-200 pt-2">
+              <div className="flex justify-between border-t border-blue-200 pt-2 mt-2">
                 <span>Available:</span>
                 <span className={hasEnoughCredits ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
                   {formatNumber(availableCredits)} credits
