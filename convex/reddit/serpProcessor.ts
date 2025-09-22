@@ -10,7 +10,7 @@ import { internal } from "../_generated/api";
 // SERP API configuration
 const SERP_CONFIG = {
   maxTasksPerRequest: 100, // DataForSEO allows up to 100 tasks per request
-  maxConcurrentRequests: 25, // Stay under 30 concurrent limit
+  maxConcurrentRequests: 250, // Increased batch size for testing
   location_code: 2840, // United States
   language_code: "en",
   device: "desktop",

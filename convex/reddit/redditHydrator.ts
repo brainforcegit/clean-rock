@@ -64,8 +64,8 @@ export const hydrateRedditThreads = internalAction({
   handler: async (ctx, { threadIds, testMode = false }): Promise<HydratedRedditThread[]> => {
     const results: HydratedRedditThread[] = [];
 
-    // Process threads in batches to respect Reddit API rate limits
-    const batchSize = 5; // Conservative batch size for Reddit API
+    // Process threads in batches
+    const batchSize = 250; // Increased batch size for better performance
 
     for (let i = 0; i < threadIds.length; i += batchSize) {
       const batch = threadIds.slice(i, i + batchSize);
