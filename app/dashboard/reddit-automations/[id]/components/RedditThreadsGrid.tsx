@@ -60,6 +60,7 @@ interface Thread {
   aiReply?: string;
   isReplied?: boolean;
   isArchivedByUser?: boolean;
+  estimatedTraffic?: number;
 }
 
 interface RedditThreadsGridProps {
@@ -800,7 +801,7 @@ export default function RedditThreadsGrid({
     .sort((a, b) => {
       switch (sortBy) {
         case "traffic":
-          return (a.ranking || 999) - (b.ranking || 999); // Lower ranking number = higher traffic/better position
+          return (b.estimatedTraffic || 0) - (a.estimatedTraffic || 0); // Higher traffic first
         case "upvotes":
           return b.upvotes - a.upvotes; // Higher upvotes first
         case "comments":
