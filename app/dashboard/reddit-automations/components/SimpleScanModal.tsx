@@ -139,6 +139,13 @@ export default function SimpleScanModal({
                 ))}
               </div>
             </div>
+            {keywords.length < 3 && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                <div className="text-sm text-amber-700">
+                  💡 <strong>Tip:</strong> Add up to 10 keywords for best results. More keywords help discover more Reddit discussions.
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Credit Cost */}
