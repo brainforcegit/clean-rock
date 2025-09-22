@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Loader2, Building2 } from "lucide-react";
 import { toast } from "sonner";
@@ -74,12 +73,12 @@ export default function ProjectSettingsModal({
                 This description helps the AI understand your business context when generating Reddit replies.
               </p>
             </div>
-            <Textarea
+            <textarea
               id="description"
               placeholder="e.g., We provide AI-powered SEO tracking and rank monitoring tools for agencies and businesses..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[100px] resize-none"
+              className="w-full h-[200px] max-h-[200px] min-h-[200px] resize-none overflow-y-auto border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={isLoading}
             />
             <div className="flex justify-between items-center">

@@ -62,7 +62,7 @@ export default function ConfigScreen({
       </div>
 
       {/* Content */}
-      <div className="p-6 space-y-6 max-h-[calc(90vh-200px)] overflow-y-auto">
+      <div className="p-6 space-y-6 max-h-[40vh] overflow-y-auto">
         {testMode && (
           <div className="p-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-900/30 rounded-md">
             <div className="flex items-center gap-2">
