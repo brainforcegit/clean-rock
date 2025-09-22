@@ -2,13 +2,15 @@
 
 import React, { useState, useMemo } from "react";
 import { TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useRedditThreads, useRedditProjectLogs } from "../../logic/useRedditAutomations";
+import { useRedditThreads, useRedditProjectLogs, useRescanProject } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectOverviewCard from "./ProjectOverviewCard";
 import RedditThreadsList from "./RedditThreadsList";
 import ThreadDetails from "./ThreadDetails";
-import { Loader2, Activity, CheckCircle, AlertCircle } from "lucide-react";
+import { Loader2, Activity, CheckCircle, AlertCircle, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
 interface Thread {
   id: string;
@@ -49,11 +51,13 @@ interface SerpMonitorTabProps {
 
 export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   const [selectedThread, setSelectedThread] = useState<string | null>(null);
+  const [isRescanning, setIsRescanning] = useState(false);
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
 
   const redditThreads = useRedditThreads(projectId, convexUser?._id);
   const logs = useRedditProjectLogs(projectId, convexUser?._id);
+  const rescanProject = useRescanProject();
 
   // Get the latest log for progress information
   const latestLog = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
@@ -107,6 +111,27 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       isReplied: thread.isReplied,
     }));
   }, [redditThreads]);
+
+  // Handle rescan functionality
+  const handleRescan = async () => {
+    if (!convexUser || isRescanning) return;
+
+    setIsRescanning(true);
+    try {
+      await rescanProject({
+        projectId,
+        userId: convexUser._id,
+      });
+
+      toast.success("Scan restarted successfully!");
+      setSelectedThread(null); // Clear selected thread
+    } catch (error) {
+      console.error("Failed to rescan project:", error);
+      toast.error("Failed to restart scan. Please try again.");
+    } finally {
+      setIsRescanning(false);
+    }
+  };
 
   // Show loading state while fetching threads
   if (redditThreads === undefined) {
@@ -202,15 +227,32 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               </div>
             </div>
           ) : project.status === "failed" ? (
-            // Show error state
-            <div className="flex flex-col items-center justify-center h-full space-y-4 p-8">
+            // Show error state with retry option
+            <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
               <AlertCircle className="h-16 w-16 text-destructive" />
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <p className="text-lg font-medium">Discovery Failed</p>
                 <p className="text-sm text-muted-foreground max-w-md">
                   {project.errorMessage || "An error occurred during Reddit thread discovery. Please try again."}
                 </p>
               </div>
+              <Button
+                onClick={handleRescan}
+                disabled={isRescanning}
+                className="flex items-center gap-2"
+              >
+                {isRescanning ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Scanning...
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="h-4 w-4" />
+                    Scan Again
+                  </>
+                )}
+              </Button>
             </div>
           ) : (
             // Show completed state with no results
