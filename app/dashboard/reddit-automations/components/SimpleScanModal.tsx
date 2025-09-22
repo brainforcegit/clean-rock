@@ -31,13 +31,11 @@ export default function SimpleScanModal({
   const createProject = useCreateRedditProject();
   const rescanProject = useRescanProject();
 
-  // Fixed credit cost - NOTE: This includes both project creation (500) + scan start (500) = 1000 total
-  const CREDITS_PER_PROJECT_CREATION = 500;
-  const CREDITS_PER_SCAN_START = 500;
-  const TOTAL_CREDITS_REQUIRED = CREDITS_PER_PROJECT_CREATION + CREDITS_PER_SCAN_START; // 1000 total
+  // Fixed credit cost - Only scan start costs credits, project creation is free
+  const CREDITS_PER_SCAN = 500;
 
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
-  const hasEnoughCredits = availableCredits >= TOTAL_CREDITS_REQUIRED;
+  const hasEnoughCredits = availableCredits >= CREDITS_PER_SCAN;
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -65,7 +63,7 @@ export default function SimpleScanModal({
         source: "original" as const, // Use "original" instead of "manual_entry"
       }));
 
-      // Step 1: Create project (this will check credits and charge 500)
+      // Step 1: Create project (free - no credits charged)
       const projectId = await createProject({
         userId: convexUser._id,
         name: projectName.trim(),
@@ -75,7 +73,7 @@ export default function SimpleScanModal({
         testMode: false,
       });
 
-      // Step 2: Start the scan automatically (this will check credits again and charge another 500)
+      // Step 2: Start the scan automatically (this will check credits and charge 500)
       setCreationStep("starting");
       await rescanProject({
         projectId,
@@ -151,16 +149,12 @@ export default function SimpleScanModal({
             </div>
             <div className="text-sm text-blue-700">
               <div className="flex justify-between">
-                <span>Total cost:</span>
-                <span className="font-medium">{formatNumber(TOTAL_CREDITS_REQUIRED)} credits</span>
-              </div>
-              <div className="flex justify-between text-xs text-blue-600">
-                <span>• Project creation:</span>
-                <span>{formatNumber(CREDITS_PER_PROJECT_CREATION)} credits</span>
+                <span>Scan cost:</span>
+                <span className="font-medium">{formatNumber(CREDITS_PER_SCAN)} credits</span>
               </div>
               <div className="flex justify-between text-xs text-blue-600 mb-2">
-                <span>• Scan start:</span>
-                <span>{formatNumber(CREDITS_PER_SCAN_START)} credits</span>
+                <span>Project creation:</span>
+                <span className="text-green-600 font-medium">Free</span>
               </div>
               <div className="flex justify-between border-t border-blue-200 pt-2">
                 <span>Available:</span>
@@ -171,7 +165,7 @@ export default function SimpleScanModal({
             </div>
             {!hasEnoughCredits && (
               <div className="text-xs text-red-600 font-medium">
-                Need {formatNumber(TOTAL_CREDITS_REQUIRED - availableCredits)} more credits to start scan
+                Need {formatNumber(CREDITS_PER_SCAN - availableCredits)} more credits to start scan
               </div>
             )}
           </div>

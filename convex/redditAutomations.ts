@@ -22,25 +22,8 @@ export const createProject = mutation({
       throw new Error("User not found");
     }
 
-    // Fixed credit cost per scan
-    const CREDITS_PER_SCAN = 500;
-    const creditsRequired = args.testMode ? 0 : CREDITS_PER_SCAN;
-
-    // Check if user has enough credits (only for non-test mode)
-    if (!args.testMode && creditsRequired > user.currentCycleCreditsAvailable) {
-      throw new Error(
-        `Insufficient credits. Required: ${creditsRequired}, Available: ${user.currentCycleCreditsAvailable}`
-      );
-    }
-
-    // Deduct credits if not in test mode
-    if (!args.testMode && creditsRequired > 0) {
-      await ctx.db.patch(user._id, {
-        currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - creditsRequired,
-        currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + creditsRequired,
-        lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + creditsRequired,
-      });
-    }
+    // Project creation is now free - credits are only charged when starting the scan
+    const creditsRequired = 0; // No cost for project creation
 
     // Calculate total search volume from original keywords only
     const totalSearchVolume = args.keywords
