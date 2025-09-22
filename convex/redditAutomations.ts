@@ -628,41 +628,118 @@ export const deleteProject = mutation({
       throw new Error("Not authorized to delete this project");
     }
 
-    // Delete associated data
+    // Simply delete the project - related data will be cleaned up by background task
+    await ctx.db.delete(args.projectId);
+
+    // Schedule background cleanup of related data
+    await ctx.scheduler.runAfter(
+      1000, // 1 second delay
+      internal.redditAutomations.cleanupProjectData,
+      {
+        projectId: args.projectId,
+      }
+    );
+
+    return { success: true };
+  },
+});
+
+// Background cleanup of project-related data
+export const cleanupProjectData = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    // Clean up comments
+    await ctx.runMutation(internal.redditAutomations.deleteProjectComments, {
+      projectId: args.projectId,
+    });
+
+    // Clean up threads
+    await ctx.runMutation(internal.redditAutomations.deleteProjectThreads, {
+      projectId: args.projectId,
+    });
+
+    // Clean up logs
+    await ctx.runMutation(internal.redditAutomations.deleteProjectLogs, {
+      projectId: args.projectId,
+    });
+  },
+});
+
+// Internal mutations for cleanup (these avoid the read limit by using smaller batches)
+export const deleteProjectComments = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const comments = await ctx.db
+      .query("redditComments")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .take(50); // Smaller batch
+
+    for (const comment of comments) {
+      await ctx.db.delete(comment._id);
+    }
+
+    // If there are more comments, schedule another cleanup
+    if (comments.length === 50) {
+      await ctx.scheduler.runAfter(
+        1000,
+        internal.redditAutomations.deleteProjectComments,
+        { projectId: args.projectId }
+      );
+    }
+  },
+});
+
+export const deleteProjectThreads = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
     const threads = await ctx.db
       .query("redditThreads")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .collect();
+      .take(50); // Smaller batch
 
     for (const thread of threads) {
-      // Delete comments for each thread
-      const comments = await ctx.db
-        .query("redditComments")
-        .withIndex("by_thread", (q) => q.eq("threadId", thread._id))
-        .collect();
-
-      for (const comment of comments) {
-        await ctx.db.delete(comment._id);
-      }
-
-      // Delete thread
       await ctx.db.delete(thread._id);
     }
 
-    // Delete logs
+    // If there are more threads, schedule another cleanup
+    if (threads.length === 50) {
+      await ctx.scheduler.runAfter(
+        1000,
+        internal.redditAutomations.deleteProjectThreads,
+        { projectId: args.projectId }
+      );
+    }
+  },
+});
+
+export const deleteProjectLogs = internalMutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
     const logs = await ctx.db
       .query("redditAutomationLogs")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .collect();
+      .take(50); // Smaller batch
 
     for (const log of logs) {
       await ctx.db.delete(log._id);
     }
 
-    // Delete project
-    await ctx.db.delete(args.projectId);
-
-    return { success: true };
+    // If there are more logs, schedule another cleanup
+    if (logs.length === 50) {
+      await ctx.scheduler.runAfter(
+        1000,
+        internal.redditAutomations.deleteProjectLogs,
+        { projectId: args.projectId }
+      );
+    }
   },
 });
 

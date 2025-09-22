@@ -14,15 +14,15 @@ import { toast } from "sonner";
 interface Thread {
   id: string;
   title: string;
+  content?: string;
   subreddit: string;
-  ranking: number;
-  keyword: string;
+  author: string;
+  timeAgo: string;
   upvotes: number;
   comments: number;
-  created: number;
-  author: string;
+  ranking?: number;
+  keyword?: string;
   url?: string;
-  selftext?: string;
   aiReply?: string;
   isReplied?: boolean;
 }
@@ -57,6 +57,22 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   const redditThreads = useRedditThreads(projectId, convexUser?._id);
   const logs = useRedditProjectLogs(projectId, convexUser?._id);
   const rescanProject = useRescanProject();
+
+  const handleRescan = async () => {
+    if (!project || !convexUser) return;
+
+    setIsRescanning(true);
+    try {
+      await rescanProject({
+        projectId: project._id as Id<"redditAutomationProjects">,
+        userId: convexUser._id,
+      });
+    } catch (error) {
+      console.error("Failed to rescan project:", error);
+    } finally {
+      setIsRescanning(false);
+    }
+  };
 
   // Get the latest log for progress information
   const latestLog = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
@@ -99,15 +115,13 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       title: thread.title,
       content: thread.selftext,
       subreddit: thread.subredditPrefixed,
-      ranking: thread.serpPosition,
-      keyword: thread.keyword,
-      upvotes: thread.score,
-      comments: thread.numComments,
-      created: thread.createdUtc,
       author: `u/${thread.author}`,
       timeAgo: `${Math.floor((Date.now() - thread.createdUtc) / (1000 * 60 * 60 * 24))}d ago`,
+      upvotes: thread.score,
+      comments: thread.numComments,
+      ranking: thread.serpPosition,
+      keyword: thread.keyword,
       url: thread.url,
-      selftext: thread.selftext,
       aiReply: thread.aiReply,
       isReplied: thread.isReplied,
     }));

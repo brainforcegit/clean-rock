@@ -13,6 +13,7 @@ import {
   Star,
   Search,
   ArrowLeft,
+  Loader2,
 } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
@@ -34,6 +35,7 @@ export default function ProjectsInlineList() {
   );
   const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
 
   // Get full project details for expanded project
   const expandedProject = useGetRedditProject(
@@ -74,6 +76,8 @@ export default function ProjectsInlineList() {
       return;
     }
 
+    setDeletingProjectId(projectId);
+
     try {
       await deleteProject({ projectId, userId: convexUser._id });
       toast.success(`Project "${projectName}" deleted successfully`);
@@ -82,6 +86,8 @@ export default function ProjectsInlineList() {
       toast.error(
         error instanceof Error ? error.message : "Failed to delete project",
       );
+    } finally {
+      setDeletingProjectId(null);
     }
   };
 
@@ -102,16 +108,27 @@ export default function ProjectsInlineList() {
     setIsKeywordsModalOpen(true);
   };
 
-  // Filter projects based on search query (title only)
+  // Filter projects based on search query (title only) and exclude deleting projects
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
-    if (!searchQuery.trim()) return projects;
 
-    const query = searchQuery.toLowerCase();
-    return projects.filter((project: any) => {
-      return project.name.toLowerCase().includes(query);
+    let filtered = projects;
+
+    // Filter by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((project: any) => {
+        return project.name.toLowerCase().includes(query);
+      });
+    }
+
+    // Hide projects that are being deleted
+    filtered = filtered.filter((project: any) => {
+      return project._id !== deletingProjectId;
     });
-  }, [projects, searchQuery]);
+
+    return filtered;
+  }, [projects, searchQuery, deletingProjectId]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -127,7 +144,32 @@ export default function ProjectsInlineList() {
   };
 
   if (!projects || projects.length === 0) {
-    return null;
+    return (
+      <div className="mt-12 w-full max-w-6xl mx-auto">
+        {/* Section Header */}
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold text-foreground mb-2">
+            Your Reddit Automations
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Manage your existing Reddit automation projects.
+          </p>
+        </div>
+
+        {/* No Projects View */}
+        <div className="text-center py-12">
+          <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-6">
+            <Activity className="h-12 w-12 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium text-foreground mb-2">
+            No projects yet
+          </h3>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+            Create your first Reddit automation project to start finding and engaging with relevant conversations.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   // If a project is expanded, show only the project details view
@@ -231,12 +273,17 @@ export default function ProjectsInlineList() {
                   variant="ghost"
                   size="sm"
                   className="h-6 w-6 p-0 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                  disabled={deletingProjectId === project._id}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDeleteProject(e, project._id, project.name);
                   }}
                 >
-                  <Trash2 className="h-3 w-3" />
+                  {deletingProjectId === project._id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3 w-3" />
+                  )}
                 </Button>
               </div>
 
