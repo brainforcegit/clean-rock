@@ -6,6 +6,7 @@
 
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
+import { internal } from "../_generated/api";
 
 interface TrafficEstimationResult {
   url: string;
@@ -35,8 +36,9 @@ export const estimateRedditTraffic = internalAction({
       serpPosition: v.number(),
     })),
     testMode: v.optional(v.boolean()),
+    projectId: v.optional(v.id("redditAutomationProjects")),
   },
-  handler: async (ctx, { redditUrlsWithData, testMode = false }): Promise<TrafficEstimationResult[]> => {
+  handler: async (ctx, { redditUrlsWithData, testMode = false, projectId }): Promise<TrafficEstimationResult[]> => {
     console.log(`Traffic estimation called with ${redditUrlsWithData.length} URLs, testMode: ${testMode}`);
 
     if (testMode) {
@@ -56,7 +58,17 @@ export const estimateRedditTraffic = internalAction({
     if (username && password) {
       try {
         const urls = redditUrlsWithData.map(i => i.url);
-        const dfsResults = await fetchDfsBulkTraffic(urls, 2840, 'en', username, password);
+        // Log request
+        if (projectId) {
+          await ctx.runMutation(internal.redditAutomations.createRedditLog, {
+            projectId,
+            step: "traffic_batch_api_request",
+            level: "info",
+            message: `Requesting DFS bulk traffic for ${urls.length} URLs`,
+            data: JSON.stringify({ sample: urls.slice(0, 10) }),
+          });
+        }
+        const dfsResults = await fetchDfsBulkTraffic(urls, username, password);
 
         if (dfsResults.length > 0) {
           const byUrl = new Map(dfsResults.map(r => [r.url, r] as const));
@@ -72,9 +84,26 @@ export const estimateRedditTraffic = internalAction({
           );
           const total = normalized.reduce((s, r) => s + r.totalTraffic, 0);
           console.log(`DFS bulk traffic success: ${dfsResults.length} items, total=${total.toLocaleString()}`);
+          if (projectId) {
+            await ctx.runMutation(internal.redditAutomations.createRedditLog, {
+              projectId,
+              step: "traffic_batch_api_success",
+              level: "info",
+              message: `DFS bulk traffic success: ${dfsResults.length} items`,
+              data: JSON.stringify({ total, sample: normalized.slice(0, 5) }),
+            });
+          }
           return normalized;
         } else {
           console.log('DFS bulk traffic returned 0 items; returning zeros.');
+          if (projectId) {
+            await ctx.runMutation(internal.redditAutomations.createRedditLog, {
+              projectId,
+              step: "traffic_batch_api_empty",
+              level: "warn",
+              message: `DFS returned 0 items`,
+            });
+          }
           return redditUrlsWithData.map(item => ({
             url: item.url,
             organicTraffic: 0,
@@ -87,6 +116,14 @@ export const estimateRedditTraffic = internalAction({
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         console.log(`DFS bulk traffic failed: ${msg}. Returning zeros.`);
+        if (projectId) {
+          await ctx.runMutation(internal.redditAutomations.createRedditLog, {
+            projectId,
+            step: "traffic_batch_api_error",
+            level: "error",
+            message: `DFS error: ${msg}`,
+          });
+        }
         return redditUrlsWithData.map(item => ({
           url: item.url,
           organicTraffic: 0,
@@ -98,6 +135,14 @@ export const estimateRedditTraffic = internalAction({
       }
     } else {
       console.log('DATAFORSEO credentials missing; returning zeros.');
+      if (projectId) {
+        await ctx.runMutation(internal.redditAutomations.createRedditLog, {
+          projectId,
+          step: "traffic_batch_missing_creds",
+          level: "error",
+          message: `Missing DATAFORSEO credentials`,
+        });
+      }
       return redditUrlsWithData.map(item => ({
         url: item.url,
         organicTraffic: 0,
@@ -141,8 +186,6 @@ function generateTestTrafficData(urls: string[]): TrafficEstimationResult[] {
  */
 async function fetchDfsBulkTraffic(
   urls: string[],
-  location_code: number,
-  language_code: string,
   username: string,
   password: string
 ): Promise<TrafficEstimationResult[]> {
@@ -159,8 +202,6 @@ async function fetchDfsBulkTraffic(
     const body = [
       {
         targets: chunk,
-        location_code,
-        language_code,
       },
     ];
 
@@ -211,5 +252,35 @@ async function fetchDfsBulkTraffic(
 }
 
 function toBasicAuth(username: string, password: string) {
-  return Buffer.from(`${username}:${password}`).toString('base64');
+  const pair = `${username}:${password}`;
+  try {
+    // Convex actions often expose btoa
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    if (typeof btoa === 'function') {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore
+      return btoa(pair);
+    }
+  } catch (_) {
+    // ignore and try Buffer
+  }
+  // Node fallback
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore
+  if (typeof Buffer !== 'undefined') {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore
+    return Buffer.from(pair).toString('base64');
+  }
+  // Minimal base64 polyfill (ASCII only)
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+  let str = pair;
+  let output = '';
+  for (let block = 0, charCode, i = 0, map = chars; str.charAt(i | 0) || ((map = '='), i % 1); output += map.charAt(63 & (block >>> (8 - (i % 1) * 8)))) {
+    charCode = str.charCodeAt((i += 3 / 4));
+    if (charCode > 0xff) throw new Error('Base64 polyfill received non-ASCII input');
+    block = (block << 8) | charCode;
+  }
+  return output;
 }

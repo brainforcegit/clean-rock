@@ -473,7 +473,7 @@ export const updateSessionKeywords = internalAction({
     if (!session) return;
     const current = (session.keywords || []).map((k: string) => k.trim()).filter(Boolean);
     // Normalize case-insensitive sets
-    const curSet = new Set(current.map(k => k.toLowerCase()));
+    const curSet = new Set(current.map((k: string) => k.toLowerCase()));
     const nextUnique = Array.from(new Set(keywords.map((k: string) => k.trim()).filter(Boolean)));
     const nextSet = new Set(nextUnique.map((k: string) => k.toLowerCase()));
 

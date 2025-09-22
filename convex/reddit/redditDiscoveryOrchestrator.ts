@@ -99,7 +99,7 @@ export const startRedditDiscovery = internalAction({
       });
 
       // Step 5: Collect all found Reddit threads
-      const allRedditUrlsRaw = serpResults.reduce((acc, result) => {
+      const allRedditUrlsRaw = serpResults.reduce((acc: number, result: any) => {
         return acc + (result.redditUrls?.length || 0);
       }, 0);
 
@@ -136,12 +136,21 @@ export const startRedditDiscovery = internalAction({
       const threadIds = allRedditUrls.map(url => url.threadId);
       const hydratedThreads = await ctx.runAction(internal.reddit.redditHydrator.hydrateRedditThreads, { threadIds, testMode });
 
-      // Step 7: Estimate traffic for Reddit threads
+      // Step 7: Estimate traffic for Reddit threads (single bulk call inside estimator)
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 70,
         progressMessage: `Estimating traffic for ${totalThreadsFound} Reddit threads...`,
       });
+
+      await logDiscoveryStep(ctx, projectId, "traffic_batch_request", "info",
+        `Requesting DFS bulk traffic for ${allRedditUrls.length} targets`,
+        {
+          targets: allRedditUrls.slice(0, 10).map(u => `https://www.reddit.com${u.url}`),
+          sampleCount: Math.min(10, allRedditUrls.length),
+          totalTargets: allRedditUrls.length,
+        }
+      );
 
       // Build Reddit URLs with keyword data for traffic estimation
       const keywordSearchVolumeMap = new Map<string, number>();
@@ -150,7 +159,7 @@ export const startRedditDiscovery = internalAction({
         keywordSearchVolumeMap.set(kw.keyword.toLowerCase().trim(), kw.searchVolume);
       });
 
-      project.keywords.forEach(kw => {
+      project.keywords.forEach((kw: any) => {
         if (!keywordSearchVolumeMap.has(kw.keyword.toLowerCase().trim())) {
           keywordSearchVolumeMap.set(kw.keyword.toLowerCase().trim(), kw.searchVolume);
         }
@@ -158,8 +167,11 @@ export const startRedditDiscovery = internalAction({
 
       const redditUrlsWithData = allRedditUrls.map(url => {
         const searchVolume = keywordSearchVolumeMap.get(url.keyword.toLowerCase().trim()) || 0;
+        const fullUrl = typeof url.url === 'string' && url.url.startsWith('http')
+          ? url.url
+          : `https://www.reddit.com${url.url}`;
         return {
-          url: `https://www.reddit.com${url.url}`,
+          url: fullUrl,
           keyword: url.keyword,
           searchVolume,
           serpPosition: url.serpPosition,
@@ -173,11 +185,24 @@ export const startRedditDiscovery = internalAction({
 
       const trafficData = await ctx.runAction(internal.reddit.trafficEstimator.estimateRedditTraffic, {
         redditUrlsWithData,
-        testMode
+        testMode,
+        projectId,
       });
 
       // Calculate total estimated traffic
-      const totalEstimatedTraffic = trafficData.reduce((sum, item) => sum + item.totalTraffic, 0);
+      const totalEstimatedTraffic = trafficData.reduce((sum: number, item: any) => sum + item.totalTraffic, 0);
+
+      const nonZero = trafficData.filter((t: any) => t.totalTraffic > 0).length;
+      const zeros = trafficData.length - nonZero;
+      await logDiscoveryStep(ctx, projectId, "traffic_batch_result_summary", "info",
+        `Traffic results: ${nonZero} non-zero, ${zeros} zero, total ${totalEstimatedTraffic}`,
+        {
+          nonZero,
+          zeros,
+          totalEstimatedTraffic,
+          sample: trafficData.slice(0, 5)
+        }
+      );
 
       await logDiscoveryStep(ctx, projectId, "traffic_estimation_complete", "info",
         `Estimated total monthly traffic: ${totalEstimatedTraffic.toLocaleString()} visits`,
