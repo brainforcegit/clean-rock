@@ -35,6 +35,7 @@ interface Thread {
   url?: string;
   aiReply?: string;
   isReplied?: boolean;
+  estimatedTraffic?: number;
 }
 
 interface SerpMonitorTabProps {
@@ -137,6 +138,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       url: thread.url,
       aiReply: thread.aiReply,
       isReplied: thread.isReplied,
+      estimatedTraffic: thread.estimatedTraffic,
     }));
   }, [redditThreads]);
 

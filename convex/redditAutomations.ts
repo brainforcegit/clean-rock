@@ -602,6 +602,40 @@ export const updateProjectSettings = mutation({
   },
 });
 
+// Archive/unarchive a Reddit thread
+export const toggleThreadArchive = mutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+    isArchived: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get thread and verify ownership
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    if (thread.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Update the thread archive status
+    await ctx.db.patch(args.threadId, {
+      isArchivedByUser: args.isArchived,
+      archivedByUserAt: args.isArchived ? Date.now() : undefined,
+    });
+
+    return { success: true };
+  },
+});
+
 // Charge credits for AI reply generation
 export const chargeAIReplyCredits = mutation({
   args: {

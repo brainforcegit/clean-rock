@@ -6,6 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import {
   ExternalLink,
   Copy,
   Loader2,
@@ -17,6 +27,9 @@ import {
   AlertCircle,
   TrendingUp,
   MessageSquare,
+  Archive,
+  ArchiveRestore,
+  ChevronDown,
 } from "lucide-react";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -26,6 +39,7 @@ import {
   useRescanProject,
   useUpdateBusinessDescription,
   useChargeAIReplyCredits,
+  useToggleThreadArchive,
 } from "../../logic/useRedditAutomations";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -45,6 +59,7 @@ interface Thread {
   url?: string;
   aiReply?: string;
   isReplied?: boolean;
+  isArchivedByUser?: boolean;
 }
 
 interface RedditThreadsGridProps {
@@ -520,6 +535,23 @@ function ThreadCard({
   testMode,
   project,
 }: ThreadCardProps) {
+  const convexUser = useCurrentConvexUser();
+  const toggleThreadArchive = useToggleThreadArchive();
+
+  const handleToggleArchive = async () => {
+    if (!convexUser) return;
+
+    try {
+      await toggleThreadArchive({
+        threadId: thread.id as Id<"redditThreads">,
+        userId: convexUser._id,
+        isArchived: !thread.isArchivedByUser,
+      });
+    } catch (error) {
+      console.error("Failed to toggle thread archive:", error);
+      alert("Failed to archive thread. Please try again.");
+    }
+  };
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm overflow-hidden relative w-full bg-white dark:bg-gray-900">
       {/* Conditional Left Indicator Div */}
@@ -546,16 +578,36 @@ function ThreadCard({
                 </Badge>
               )}
             </div>
-            {thread.url && (
+            <div className="flex items-center gap-2">
+              {typeof thread.estimatedTraffic === 'number' && (
+                <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                  {new Intl.NumberFormat().format(thread.estimatedTraffic)} searches /mo
+                </Badge>
+              )}
+              {thread.url && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100"
+                  onClick={() => window.open(thread.url, "_blank")}
+                >
+                  <ExternalLink className="h-3 w-3" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100"
-                onClick={() => window.open(thread.url, "_blank")}
+                onClick={handleToggleArchive}
+                title={thread.isArchivedByUser ? "Unarchive thread" : "Archive thread"}
               >
-                <ExternalLink className="h-3 w-3" />
+                {thread.isArchivedByUser ? (
+                  <ArchiveRestore className="h-3 w-3 text-orange-600" />
+                ) : (
+                  <Archive className="h-3 w-3 text-gray-500" />
+                )}
               </Button>
-            )}
+            </div>
           </div>
 
           {/* Stats and time in second row */}
@@ -675,14 +727,18 @@ export default function RedditThreadsGrid({
 }: RedditThreadsGridProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortBy, setSortBy] = useState<
-    | "traffic"
-    | "upvotes"
-    | "comments"
-    | "recent"
-    | "actionRequired"
-    | "draftReady"
-    | "replied"
+    "traffic" | "upvotes" | "comments" | "recent"
   >("traffic");
+  const [statusFilters, setStatusFilters] = useState<{
+    actionRequired: boolean;
+    draftReady: boolean;
+    replied: boolean;
+  }>({
+    actionRequired: false,
+    draftReady: false,
+    replied: false,
+  });
+  const [showArchived, setShowArchived] = useState<boolean>(false);
   const convexUser = useCurrentConvexUser();
   const rescanProject = useRescanProject();
 
@@ -720,19 +776,26 @@ export default function RedditThreadsGrid({
     }
   };
 
-  // Sort and filter threads based on selected filter
-  const sortedThreads = [...threads]
+  // Filter and sort threads based on selected filters
+  const filteredAndSortedThreads = [...threads]
     .filter((thread) => {
-      switch (sortBy) {
-        case "actionRequired":
-          return !thread.isReplied && !thread.aiReply; // Only threads that need action
-        case "draftReady":
-          return thread.aiReply && !thread.isReplied; // Only threads with AI reply but not replied
-        case "replied":
-          return thread.isReplied; // Only threads that have been replied to
-        default:
-          return true; // Show all threads for other filters
+      // Archive filter
+      if (!showArchived && thread.isArchivedByUser) return false;
+      if (showArchived && !thread.isArchivedByUser) return false;
+
+      // Status filters (if none are selected, show all)
+      const hasStatusFilter = statusFilters.actionRequired || statusFilters.draftReady || statusFilters.replied;
+      if (hasStatusFilter) {
+        const matchesActionRequired = statusFilters.actionRequired && !thread.isReplied && !thread.aiReply;
+        const matchesDraftReady = statusFilters.draftReady && thread.aiReply && !thread.isReplied;
+        const matchesReplied = statusFilters.replied && thread.isReplied;
+
+        if (!matchesActionRequired && !matchesDraftReady && !matchesReplied) {
+          return false;
+        }
       }
+
+      return true;
     })
     .sort((a, b) => {
       switch (sortBy) {
@@ -744,12 +807,6 @@ export default function RedditThreadsGrid({
           return b.comments - a.comments; // More comments first
         case "recent":
           return parseTimeAgo(b.timeAgo) - parseTimeAgo(a.timeAgo); // More recent first (higher timestamp)
-        case "actionRequired":
-          return (a.ranking || 999) - (b.ranking || 999); // Sort by ranking within action required
-        case "draftReady":
-          return (a.ranking || 999) - (b.ranking || 999); // Sort by ranking within draft ready
-        case "replied":
-          return parseTimeAgo(b.timeAgo) - parseTimeAgo(a.timeAgo); // Most recent replies first
         default:
           return 0;
       }
@@ -772,85 +829,102 @@ export default function RedditThreadsGrid({
     );
   }
 
+  const toggleStatusFilter = (filter: keyof typeof statusFilters) => {
+    setStatusFilters(prev => ({
+      ...prev,
+      [filter]: !prev[filter]
+    }));
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 bg-gray-50 dark:bg-gray-800 my-5">
+      <div className="flex-shrink-0 my-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900">
-              <Button
-                variant={sortBy === "traffic" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("traffic")}
-                className="h-6 px-3 text-xs"
-              >
-                Highest Traffic
-              </Button>
-              <Button
-                variant={sortBy === "upvotes" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("upvotes")}
-                className="h-6 px-3 text-xs"
-              >
-                Most Upvotes
-              </Button>
-              <Button
-                variant={sortBy === "comments" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("comments")}
-                className="h-6 px-3 text-xs"
-              >
-                Most Comments
-              </Button>
-              <Button
-                variant={sortBy === "recent" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("recent")}
-                className="h-6 px-3 text-xs"
-              >
-                Most Recent
-              </Button>
-              <Button
-                variant={sortBy === "actionRequired" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("actionRequired")}
-                className="h-6 px-3 text-xs"
-              >
-                Action Required
-              </Button>
-              <Button
-                variant={sortBy === "draftReady" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("draftReady")}
-                className="h-6 px-3 text-xs"
-              >
-                Draft Ready
-              </Button>
-              <Button
-                variant={sortBy === "replied" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSortBy("replied")}
-                className="h-6 px-3 text-xs"
-              >
-                Replied
-              </Button>
-            </div>
+          <div className="flex items-center gap-4">
+            {/* Sort Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 text-xs">
+                  Sort: {sortBy === "traffic" ? "Highest Traffic" :
+                         sortBy === "upvotes" ? "Most Upvotes" :
+                         sortBy === "comments" ? "Most Comments" :
+                         "Most Recent"}
+                  <ChevronDown className="ml-2 h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-48">
+                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as any)}>
+                  <DropdownMenuRadioItem value="traffic">Highest Traffic</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="upvotes">Most Upvotes</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="comments">Most Comments</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="recent">Most Recent</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Filter Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 text-xs">
+                  Filter: {Object.values(statusFilters).some(v => v) ?
+                    Object.entries(statusFilters).filter(([k, v]) => v).map(([k]) =>
+                      k === "actionRequired" ? "Action Required" :
+                      k === "draftReady" ? "Draft Ready" : "Replied"
+                    ).join(", ") : "All"}
+                  <ChevronDown className="ml-2 h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-48">
+                <DropdownMenuLabel>Filter by status</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={statusFilters.actionRequired}
+                  onCheckedChange={() => toggleStatusFilter("actionRequired")}
+                >
+                  Action Required
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={statusFilters.draftReady}
+                  onCheckedChange={() => toggleStatusFilter("draftReady")}
+                >
+                  Draft Ready
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={statusFilters.replied}
+                  onCheckedChange={() => toggleStatusFilter("replied")}
+                >
+                  Replied
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Archive Toggle */}
+            <Button
+              variant={showArchived ? "default" : "outline"}
+              size="sm"
+              onClick={() => setShowArchived(!showArchived)}
+              className="h-8 px-3 text-xs flex items-center gap-1"
+            >
+              <Archive className="h-3 w-3" />
+              {showArchived ? "Archived" : "Show Archived"}
+            </Button>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              {sortedThreads.length} threads
+              {filteredAndSortedThreads.length} threads
             </span>
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-xs font-medium text-primary hover:text-primary/80"
+              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
               onClick={() => setIsModalOpen(true)}
-              disabled={!project}
             >
               <RefreshCw className="h-3 w-3 mr-1" />
-              Scan Again
+              Rescan
             </Button>
           </div>
         </div>
@@ -858,8 +932,8 @@ export default function RedditThreadsGrid({
 
       {/* Scrollable Thread List */}
       <div className="flex-1 overflow-y-auto mt-4">
-        <div className="px-4 space-y-3">
-          {sortedThreads.map((thread) => (
+        <div className="space-y-3">
+          {filteredAndSortedThreads.map((thread) => (
             <ThreadCard
               key={thread.id}
               thread={thread}

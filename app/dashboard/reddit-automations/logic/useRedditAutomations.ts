@@ -99,6 +99,10 @@ export const useUpdateProjectSettings = () => {
   return useMutation(api.redditAutomations.updateProjectSettings);
 };
 
+export const useToggleThreadArchive = () => {
+  return useMutation(api.redditAutomations.toggleThreadArchive);
+};
+
 export const useChargeAIReplyCredits = () => {
   return useMutation(api.redditAutomations.chargeAIReplyCredits);
 };

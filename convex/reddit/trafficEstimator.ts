@@ -1,6 +1,7 @@
 /**
  * Traffic Estimation Module
- * Estimates traffic for Reddit URLs using DataForSEO Bulk Traffic Estimation API
+ * Uses DataForSEO Labs Google Bulk Traffic Estimation (page URL level).
+ * If unavailable, returns zero traffic for provided URLs (no CTR fallback).
  */
 
 import { v } from "convex/values";
@@ -48,34 +49,56 @@ export const estimateRedditTraffic = internalAction({
       return [];
     }
 
-    // Calculate traffic based on keyword search volume and SERP position
-    // Filter out keywords with 0 search volume before calculation
-    const filteredUrlsWithData = redditUrlsWithData.filter(item => item.searchVolume > 0);
+    // Prefer DataForSEO Labs page-level bulk traffic estimation when creds exist
+    const username = process.env.DATAFORSEO_USERNAME;
+    const password = process.env.DATAFORSEO_PASSWORD;
 
-    console.log(`Filtered ${redditUrlsWithData.length} URLs down to ${filteredUrlsWithData.length} URLs with search volume > 0`);
+    if (username && password) {
+      try {
+        const urls = redditUrlsWithData.map(i => i.url);
+        const dfsResults = await fetchDfsBulkTraffic(urls, 2840, 'en', username, password);
 
-    const results: TrafficEstimationResult[] = filteredUrlsWithData.map(item => {
-      const estimatedTraffic = calculateTrafficFromSerpPosition(
-        item.searchVolume,
-        item.serpPosition
-      );
-
-      console.log(`Traffic for ${item.url} (keyword: "${item.keyword}", volume: ${item.searchVolume}, position: ${item.serpPosition}): ${estimatedTraffic}`);
-
-      return {
-        url: item.url,
-        organicTraffic: estimatedTraffic,
-        paidTraffic: 0, // Reddit threads don't get paid traffic
-        featuredSnippetTraffic: 0, // Reddit threads rarely appear as featured snippets
-        localPackTraffic: 0, // Reddit threads don't appear in local pack
-        totalTraffic: estimatedTraffic,
-      };
-    });
-
-    // Add zero traffic entries for URLs that were filtered out
-    const zeroTrafficResults: TrafficEstimationResult[] = redditUrlsWithData
-      .filter(item => item.searchVolume <= 0)
-      .map(item => ({
+        if (dfsResults.length > 0) {
+          const byUrl = new Map(dfsResults.map(r => [r.url, r] as const));
+          const normalized: TrafficEstimationResult[] = redditUrlsWithData.map(item =>
+            byUrl.get(item.url) ?? {
+              url: item.url,
+              organicTraffic: 0,
+              paidTraffic: 0,
+              featuredSnippetTraffic: 0,
+              localPackTraffic: 0,
+              totalTraffic: 0,
+            }
+          );
+          const total = normalized.reduce((s, r) => s + r.totalTraffic, 0);
+          console.log(`DFS bulk traffic success: ${dfsResults.length} items, total=${total.toLocaleString()}`);
+          return normalized;
+        } else {
+          console.log('DFS bulk traffic returned 0 items; returning zeros.');
+          return redditUrlsWithData.map(item => ({
+            url: item.url,
+            organicTraffic: 0,
+            paidTraffic: 0,
+            featuredSnippetTraffic: 0,
+            localPackTraffic: 0,
+            totalTraffic: 0,
+          }));
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.log(`DFS bulk traffic failed: ${msg}. Returning zeros.`);
+        return redditUrlsWithData.map(item => ({
+          url: item.url,
+          organicTraffic: 0,
+          paidTraffic: 0,
+          featuredSnippetTraffic: 0,
+          localPackTraffic: 0,
+          totalTraffic: 0,
+        }));
+      }
+    } else {
+      console.log('DATAFORSEO credentials missing; returning zeros.');
+      return redditUrlsWithData.map(item => ({
         url: item.url,
         organicTraffic: 0,
         paidTraffic: 0,
@@ -83,51 +106,13 @@ export const estimateRedditTraffic = internalAction({
         localPackTraffic: 0,
         totalTraffic: 0,
       }));
-
-    const allResults = [...results, ...zeroTrafficResults];
-
-    const totalEstimatedTraffic = allResults.reduce((sum, result) => sum + result.totalTraffic, 0);
-    console.log(`Calculated total estimated traffic: ${totalEstimatedTraffic.toLocaleString()} for ${allResults.length} Reddit threads (${filteredUrlsWithData.length} with traffic)`);
-
-    return allResults;
+    }
+    // Should never reach here
+    return [];
   },
 });
 
-/**
- * Calculate estimated traffic based on keyword search volume and SERP position
- * Uses industry-standard CTR decay model with realistic click-through rates
- */
-function calculateTrafficFromSerpPosition(searchVolume: number, serpPosition: number): number {
-  if (searchVolume <= 0 || serpPosition <= 0) return 0;
-
-  // Industry-standard organic CTR rates by position (based on multiple studies)
-  const ctrByPosition: Record<number, number> = {
-    1: 0.316,   // ~31.6% CTR for position 1
-    2: 0.158,   // ~15.8% CTR for position 2
-    3: 0.110,   // ~11.0% CTR for position 3
-    4: 0.077,   // ~7.7% CTR for position 4
-    5: 0.055,   // ~5.5% CTR for position 5
-    6: 0.041,   // ~4.1% CTR for position 6
-    7: 0.032,   // ~3.2% CTR for position 7
-    8: 0.025,   // ~2.5% CTR for position 8
-    9: 0.021,   // ~2.1% CTR for position 9
-    10: 0.018,  // ~1.8% CTR for position 10
-  };
-
-  // For positions beyond 10, use exponential decay
-  let ctr: number;
-  if (serpPosition <= 10) {
-    ctr = ctrByPosition[serpPosition] || 0.01;
-  } else {
-    // Exponential decay for positions > 10
-    ctr = 0.018 * Math.pow(0.8, serpPosition - 10);
-  }
-
-  // Calculate monthly traffic estimate
-  const monthlyTraffic = Math.round(searchVolume * ctr);
-
-  return Math.max(0, monthlyTraffic);
-}
+// CTR fallback removed by request — estimator now relies solely on DFS.
 
 /**
  * Generate test traffic data for development
@@ -149,4 +134,82 @@ function generateTestTrafficData(urls: string[]): TrafficEstimationResult[] {
       totalTraffic: organicTraffic + paidTraffic + featuredSnippetTraffic + localPackTraffic,
     };
   });
+}
+
+/**
+ * DataForSEO Labs Google Bulk Traffic Estimation — page-level URL traffic
+ */
+async function fetchDfsBulkTraffic(
+  urls: string[],
+  location_code: number,
+  language_code: string,
+  username: string,
+  password: string
+): Promise<TrafficEstimationResult[]> {
+  const chunkSize = 500;
+  const chunks: string[][] = [];
+  for (let i = 0; i < urls.length; i += chunkSize) chunks.push(urls.slice(i, i + chunkSize));
+
+  const all: TrafficEstimationResult[] = [];
+
+  for (let c = 0; c < chunks.length; c++) {
+    const chunk = chunks[c];
+    if (chunk.length === 0) continue;
+
+    const body = [
+      {
+        targets: chunk,
+        location_code,
+        language_code,
+      },
+    ];
+
+    const resp = await fetch(
+      'https://api.dataforseo.com/v3/dataforseo_labs/google/bulk_traffic_estimation/live',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${toBasicAuth(username, password)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      }
+    );
+
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '');
+      throw new Error(`DFS bulk_traffic_estimation HTTP ${resp.status} ${resp.statusText} ${txt}`);
+    }
+
+    const data = await resp.json();
+    const tasks: any[] = data?.tasks || [];
+    for (const t of tasks) {
+      const results: any[] = t?.result || [];
+      for (const r of results) {
+        const items: any[] = r?.items || [];
+        for (const item of items) {
+          const target: string = item?.target || '';
+          const metrics: any = item?.metrics || {};
+          const organic = Math.round((metrics?.organic?.etv ?? 0) as number);
+          const paid = Math.round((metrics?.paid?.etv ?? 0) as number);
+          const featured = Math.round((metrics?.featured_snippet?.etv ?? 0) as number);
+          const local = Math.round((metrics?.local_pack?.etv ?? 0) as number);
+          all.push({
+            url: target,
+            organicTraffic: organic,
+            paidTraffic: paid,
+            featuredSnippetTraffic: featured,
+            localPackTraffic: local,
+            totalTraffic: organic + paid + featured + local,
+          });
+        }
+      }
+    }
+  }
+
+  return all;
+}
+
+function toBasicAuth(username: string, password: string) {
+  return Buffer.from(`${username}:${password}`).toString('base64');
 }

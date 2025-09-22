@@ -320,6 +320,8 @@ export const redditThreadsTableFields = {
   aiReplyGeneratedAt: v.optional(v.number()), // When AI reply was generated
   isReplied: v.optional(v.boolean()), // Whether user has marked as replied
   repliedAt: v.optional(v.number()), // When user marked as replied
+  isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this thread
+  archivedByUserAt: v.optional(v.number()), // When user archived this thread
   createdAt: v.number(), // When we discovered this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };
@@ -432,7 +434,8 @@ export default defineSchema({
     .index("by_project_ai_status", ["projectId", "aiReply", "isReplied"]) // For status-based filtering (Draft Ready, Replied, Action Required)
     .index("by_user_project_created", ["userId", "projectId", "createdUtc"]) // Compound index for user + project + date sorting
     .index("by_user_ai_replies", ["userId", "aiReply"]) // For finding user's AI replies
-    .index("by_user_replied", ["userId", "isReplied"]), // For finding user's replied threads
+    .index("by_user_replied", ["userId", "isReplied"]) // For finding user's replied threads
+    .index("by_project_archived", ["projectId", "isArchivedByUser"]), // For filtering archived/unarchived threads
   redditComments: defineTable(redditCommentsTableFields)
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])

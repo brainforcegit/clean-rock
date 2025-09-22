@@ -166,7 +166,7 @@ export const startRedditDiscovery = internalAction({
         };
       });
 
-      console.log(`Estimating traffic for ${redditUrlsWithData.length} Reddit URLs using SERP position calculation:`);
+      console.log(`Estimating traffic for ${redditUrlsWithData.length} Reddit URLs via DataForSEO Labs bulk traffic estimation:`);
       redditUrlsWithData.slice(0, 3).forEach(item =>
         console.log(`- ${item.url} (keyword: "${item.keyword}", volume: ${item.searchVolume}, position: ${item.serpPosition})`)
       );
