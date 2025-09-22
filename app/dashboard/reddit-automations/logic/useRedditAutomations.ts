@@ -95,6 +95,10 @@ export const useUpdateBusinessDescription = () => {
   return useMutation(api.redditAutomations.updateBusinessDescription);
 };
 
+export const useUpdateProjectSettings = () => {
+  return useMutation(api.redditAutomations.updateProjectSettings);
+};
+
 export const useChargeAIReplyCredits = () => {
   return useMutation(api.redditAutomations.chargeAIReplyCredits);
 };

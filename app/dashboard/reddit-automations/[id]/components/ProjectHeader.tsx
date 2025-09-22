@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useUpdateBusinessDescription } from "../../logic/useRedditAutomations";
+import { useUpdateProjectSettings } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectSettingsModal from "../../components/ProjectSettingsModal";
 
@@ -21,17 +21,18 @@ interface ProjectHeaderProps {
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const convexUser = useCurrentConvexUser();
-  const updateBusinessDescription = useUpdateBusinessDescription();
+  const updateProjectSettings = useUpdateProjectSettings();
 
-  const handleSaveSettings = async (description: string) => {
+  const handleSaveSettings = async (data: { name: string; description: string }) => {
     if (!convexUser) {
       throw new Error("User not authenticated");
     }
 
-    await updateBusinessDescription({
+    await updateProjectSettings({
       projectId: project._id as Id<"redditAutomationProjects">,
       userId: convexUser._id,
-      description,
+      name: data.name,
+      description: data.description,
     });
 
     // Update local project data - this would typically be handled by a parent component

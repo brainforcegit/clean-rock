@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Building2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +11,7 @@ import { toast } from "sonner";
 interface ProjectSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (description: string) => Promise<void>;
+  onSave: (data: { name: string; description: string }) => Promise<void>;
   project: {
     name: string;
     description?: string;
@@ -24,13 +25,22 @@ export default function ProjectSettingsModal({
   onSave,
   project,
 }: ProjectSettingsModalProps) {
+  const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description || "");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSave = async () => {
+    if (!name.trim()) {
+      toast.error("Project name is required");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await onSave(description.trim());
+      await onSave({
+        name: name.trim(),
+        description: description.trim()
+      });
       onClose();
       toast.success("Project settings updated successfully!");
     } catch (error) {
@@ -42,11 +52,12 @@ export default function ProjectSettingsModal({
   };
 
   const handleClose = () => {
+    setName(project.name);
     setDescription(project.description || "");
     onClose();
   };
 
-  const hasChanges = description.trim() !== (project.description || "");
+  const hasChanges = name.trim() !== project.name || description.trim() !== (project.description || "");
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
@@ -57,12 +68,31 @@ export default function ProjectSettingsModal({
             Project Settings
           </DialogTitle>
           <DialogDescription>
-            Configure settings for "{project.name}"
+            Configure project name and business description
             {project.testMode && <span className="text-orange-600"> (Test Mode)</span>}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Project Name Section */}
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="name" className="text-sm font-medium">
+                Project Name *
+              </Label>
+              <p className="text-xs text-muted-foreground mt-1">
+                Give your project a descriptive name.
+              </p>
+            </div>
+            <Input
+              id="name"
+              placeholder="e.g., Local SEO Service Reddit Outreach"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={isLoading}
+            />
+          </div>
+
           {/* Business Description Section */}
           <div className="space-y-3">
             <div>

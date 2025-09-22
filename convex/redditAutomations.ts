@@ -567,6 +567,41 @@ export const updateBusinessDescription = mutation({
   },
 });
 
+// Update project settings (name and description)
+export const updateProjectSettings = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+    name: redditAutomationProjectsTableFields.name,
+    description: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project and verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Update the project name and description
+    await ctx.db.patch(args.projectId, {
+      name: args.name,
+      description: args.description,
+    });
+
+    return { success: true };
+  },
+});
+
 // Charge credits for AI reply generation
 export const chargeAIReplyCredits = mutation({
   args: {

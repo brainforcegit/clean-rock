@@ -294,12 +294,32 @@ function ReplyToggleUI({
 }
 
 // Draft Editor Component (matching GBP design)
-function DraftEditor({ thread }: { thread: Thread }) {
+function DraftEditor({
+  thread,
+  businessContext,
+  testMode,
+  projectId
+}: {
+  thread: Thread;
+  businessContext?: {
+    projectName: string;
+    businessDescription: string;
+    keywords: Array<{
+      keyword: string;
+      searchVolume: number;
+    }>;
+  };
+  testMode?: boolean;
+  projectId?: string;
+}) {
   const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [draftText, setDraftText] = useState(thread.aiReply || "");
-  const { copyReplyToClipboard } = useAIReplyGeneration();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const { copyReplyToClipboard, generateAIReply } = useAIReplyGeneration();
   const convexUser = useCurrentConvexUser();
   const markAsReplied = useMarkAsReplied();
+  const saveAIReply = useSaveAIReply();
+  const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   const handleMarkAsReplied = async () => {
     if (!convexUser) return;
@@ -312,6 +332,59 @@ function DraftEditor({ thread }: { thread: Thread }) {
     } catch (error) {
       console.error("Failed to mark as replied:", error);
       alert("Failed to update reply status. Please try again.");
+    }
+  };
+
+  const handleGenerateAgain = async () => {
+    if (!convexUser || !businessContext) {
+      alert("Missing required data for AI generation");
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      // Charge credits if not in test mode
+      const handleChargeCredits = async (creditsToCharge: number) => {
+        if (testMode || creditsToCharge === 0) return;
+
+        await chargeAIReplyCredits({
+          userId: convexUser._id,
+          creditsToCharge,
+          testMode: testMode || false,
+        });
+      };
+
+      const reply = await generateAIReply({
+        thread,
+        comments: [],
+        businessContext,
+        testMode: testMode || false,
+        userId: convexUser._id,
+        chargeCredits: handleChargeCredits,
+      });
+
+      if (reply) {
+        // Update the draft text
+        setDraftText(reply);
+
+        // Save the AI reply to the database
+        try {
+          await saveAIReply({
+            threadId: thread.id as Id<"redditThreads">,
+            userId: convexUser._id,
+            aiReply: reply,
+          });
+        } catch (error) {
+          console.error("Failed to save AI reply:", error);
+          alert("Generated reply but failed to save. Please try again.");
+        }
+      }
+    } catch (error) {
+      console.error("Failed to generate AI reply:", error);
+      alert("Failed to generate AI reply. Please try again.");
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -347,6 +420,29 @@ function DraftEditor({ thread }: { thread: Thread }) {
             >
               <Copy className="h-3 w-3 mr-1" />
               Copy
+            </Button>
+            <Button
+              variant="outline"
+              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-6"
+              onClick={handleGenerateAgain}
+              disabled={isGenerating || !businessContext}
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  Generating...
+                </>
+              ) : testMode ? (
+                <>
+                  <RefreshCw className="h-3 w-3 mr-1" />
+                  Generate Again
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-3 w-3 mr-1" />
+                  Generate Again (5 Credits)
+                </>
+              )}
             </Button>
             <Button
               variant="default"
@@ -546,7 +642,12 @@ function ThreadCard({
                       </div>
                     </Badge>
                   </div>
-                  <DraftEditor thread={thread} />
+                  <DraftEditor
+                    thread={thread}
+                    businessContext={businessContext}
+                    testMode={testMode}
+                    projectId={project?._id}
+                  />
                 </div>
               </div>
             </div>
