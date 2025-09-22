@@ -53,15 +53,13 @@ export default function GlobalError({
               <Button
                 variant="secondary"
                 onClick={() => {
-                  // Hard refresh to the dashboard to clear stuck state
-                  if (typeof window !== "undefined") {
-                    window.location.assign("/dashboard");
-                  } else {
-                    reset();
+                  // Open Crisp chat for support
+                  if (typeof window !== "undefined" && (window as any).$crisp) {
+                    (window as any).$crisp.push(["do", "chat:open"]);
                   }
                 }}
               >
-                Try Again
+                Contact Support
               </Button>
             </div>
 
