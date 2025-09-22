@@ -623,11 +623,14 @@ async function transformHighIntentKeywords(
     ? `\n\nBusiness Context: ${businessDescription}\n\nUse this business context to ensure keywords are relevant and could potentially surface this brand in search results.`
     : "";
 
-  const prompt = `You are a keyword intent analyzer. Given this list of keywords, you need to:
+  const prompt = `You are a keyword intent rewriter. Given this list of raw keywords, you need to:
 
 1. Rewrite the provided keywords to have HIGH SEARCH INTENT that could lead people to Reddit discussions
 2. Add 20-50 additional related keywords that people might search for when looking for advice, opinions, or discussions
 3. Focus on keywords that are likely to surface Reddit threads in search results but don't mention reddit in the keyword.
+
+Think like you are building a "People Also search for:" recomendation enginge, keywords you rewrite and suggest should be relevant to the implicit, topic, cateegory, product, service, company or brand.
+
 
 INTENT TYPES TO INCLUDE:
 - High commercial intent: "best", "top", "vs", "alternative", "review", "pricing", "worth it"
@@ -635,6 +638,14 @@ INTENT TYPES TO INCLUDE:
 - Comparative: "vs", "compared to", "better than", "differences"
 - Knowledge/advice seeking: "opinions", "experiences", "recommendations"
 - Problem-solving: "issues with", "problems", "troubleshooting", "not working"
+
+
+Some Examples:
+
+input: "keyword research",
+Output: "best keyword research tool", "keyword research tutorial", "keyword research techniques in 2025", "alternatives to ahrefs for keyword research" etc.
+
+Your output must cover a wide array of different search queries about the implicit intent of the search query.
 
 
 Here is the information about my business:
