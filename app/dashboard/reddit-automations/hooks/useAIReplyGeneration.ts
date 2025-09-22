@@ -40,6 +40,8 @@ interface AIReplyGenerationParams {
   comments: RedditComment[];
   businessContext: BusinessContext;
   testMode?: boolean;
+  userId?: string;
+  chargeCredits?: (creditsToCharge: number, testMode?: boolean) => Promise<void>;
 }
 
 export const useAIReplyGeneration = () => {
@@ -51,10 +53,17 @@ export const useAIReplyGeneration = () => {
     comments,
     businessContext,
     testMode = false,
+    userId,
+    chargeCredits,
   }: AIReplyGenerationParams): Promise<string | null> => {
     setIsGenerating(true);
 
     try {
+      // Charge credits before generating reply (5 credits)
+      const CREDITS_COST = 5;
+      if (chargeCredits) {
+        await chargeCredits(CREDITS_COST, testMode);
+      }
       // If test mode, return stock reply
       if (testMode) {
         // Add realistic delay for test mode

@@ -31,6 +31,7 @@ interface SerpMonitorTabProps {
   project: {
     _id: string;
     name: string;
+    description?: string;
     keywords: Array<{
       keyword: string;
       searchVolume: number;
@@ -115,7 +116,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   // Create business context for AI reply generation
   const businessContext = useMemo(() => ({
     projectName: project.name,
-    businessDescription: project.domains?.join(", ") || "Business",
+    businessDescription: project.description || "",
     keywords: project.keywords.map(k => ({
       keyword: k.keyword,
       searchVolume: k.searchVolume,

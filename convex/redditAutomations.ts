@@ -534,6 +534,77 @@ export const rescanProject = mutation({
   },
 });
 
+// Update business description for a project
+export const updateBusinessDescription = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+    description: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project and verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Update the project description
+    await ctx.db.patch(args.projectId, {
+      description: args.description,
+    });
+
+    return { success: true };
+  },
+});
+
+// Charge credits for AI reply generation
+export const chargeAIReplyCredits = mutation({
+  args: {
+    userId: v.id("users"),
+    creditsToCharge: v.number(),
+    testMode: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    // Skip charging in test mode
+    if (args.testMode) {
+      return { success: true, creditsCharged: 0 };
+    }
+
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Check if user has enough credits
+    if (args.creditsToCharge > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${args.creditsToCharge}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    // Deduct credits
+    await ctx.db.patch(user._id, {
+      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToCharge,
+      currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToCharge,
+      lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToCharge,
+      updatedAt: Date.now(),
+    });
+
+    return { success: true, creditsCharged: args.creditsToCharge };
+  },
+});
+
 // Delete a project
 export const deleteProject = mutation({
   args: {

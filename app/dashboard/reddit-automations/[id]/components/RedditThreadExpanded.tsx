@@ -7,8 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, Copy, Loader2, CheckCircle, Circle } from "lucide-react";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useSaveAIReply, useMarkAsReplied } from "../../logic/useRedditAutomations";
+import { useSaveAIReply, useMarkAsReplied, useUpdateBusinessDescription, useChargeAIReplyCredits } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
+import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 
 interface RedditComment {
   id: string;
@@ -46,6 +47,7 @@ interface RedditThreadExpandedProps {
       searchVolume: number;
     }>;
   };
+  projectId?: Id<"redditAutomationProjects">;
   testMode?: boolean;
 }
 
@@ -54,25 +56,50 @@ export default function RedditThreadExpanded({
   comments = [],
   showSerpContext = false,
   businessContext,
+  projectId,
   testMode = false,
 }: RedditThreadExpandedProps) {
   const [showGeneratedReply, setShowGeneratedReply] = useState(!!thread.aiReply);
+  const [showBusinessModal, setShowBusinessModal] = useState(false);
   const { generateAIReply, copyReplyToClipboard, isGenerating, generatedReply, setGeneratedReply } = useAIReplyGeneration();
   const convexUser = useCurrentConvexUser();
   const saveAIReply = useSaveAIReply();
   const markAsReplied = useMarkAsReplied();
+  const updateBusinessDescription = useUpdateBusinessDescription();
+  const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   const handleGenerateReply = async () => {
-    if (!businessContext || !convexUser) {
+    if (!convexUser) {
+      alert("Please ensure you are logged in.");
+      return;
+    }
+
+    if (!businessContext) {
       alert("Business context not available. Please ensure project data is loaded.");
       return;
     }
+
+    // Check if business description is missing or empty
+    if (!businessContext.businessDescription || businessContext.businessDescription.trim() === '') {
+      setShowBusinessModal(true);
+      return;
+    }
+
+    const handleChargeCredits = async (creditsToCharge: number, testMode?: boolean) => {
+      await chargeAIReplyCredits({
+        userId: convexUser._id,
+        creditsToCharge,
+        testMode,
+      });
+    };
 
     const reply = await generateAIReply({
       thread,
       comments,
       businessContext,
       testMode,
+      userId: convexUser._id,
+      chargeCredits: handleChargeCredits,
     });
 
     if (reply) {
@@ -89,6 +116,29 @@ export default function RedditThreadExpanded({
         alert('Failed to save AI reply. Please try again.');
       }
     }
+  };
+
+  const handleSaveBusinessDescription = async (description: string) => {
+    if (!convexUser || !projectId) {
+      throw new Error("Missing required data");
+    }
+
+    await updateBusinessDescription({
+      projectId,
+      userId: convexUser._id,
+      description,
+    });
+
+    // Update local business context
+    if (businessContext) {
+      businessContext.businessDescription = description;
+    }
+
+    // After saving description, automatically trigger AI generation
+    setShowBusinessModal(false);
+    setTimeout(() => {
+      handleGenerateReply();
+    }, 100); // Small delay to ensure UI state is updated
   };
 
   const handleMarkAsReplied = async () => {
@@ -356,6 +406,14 @@ export default function RedditThreadExpanded({
           </div>
         </div>
       )}
+
+      {/* Business Description Modal */}
+      <BusinessDescriptionModal
+        isOpen={showBusinessModal}
+        onClose={() => setShowBusinessModal(false)}
+        onSave={handleSaveBusinessDescription}
+        projectName={businessContext?.projectName || "Project"}
+      />
     </div>
   );
 }

@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+interface BusinessDescriptionModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (description: string) => Promise<void>;
+  projectName: string;
+}
+
+export default function BusinessDescriptionModal({
+  isOpen,
+  onClose,
+  onSave,
+  projectName,
+}: BusinessDescriptionModalProps) {
+  const [description, setDescription] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSave = async () => {
+    if (!description.trim()) {
+      toast.error("Please enter a business description");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await onSave(description.trim());
+      setDescription("");
+      onClose();
+      toast.success("Business description saved successfully!");
+    } catch (error) {
+      console.error("Failed to save business description:", error);
+      toast.error("Failed to save business description. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setDescription("");
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Business Description Required</DialogTitle>
+          <DialogDescription>
+            To generate relevant AI replies, please provide a brief description of your business for "{projectName}".
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="description">Business Description</Label>
+            <Textarea
+              id="description"
+              placeholder="e.g., We provide AI-powered SEO tracking and rank monitoring tools for agencies and businesses..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-h-[100px]"
+              disabled={isLoading}
+            />
+            <p className="text-xs text-muted-foreground">
+              This description helps the AI understand your business context when generating Reddit replies.
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={handleClose}
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={isLoading || !description.trim()}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save & Continue"
+              )}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

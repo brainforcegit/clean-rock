@@ -28,6 +28,7 @@ interface ThreadDetailsProps {
   selectedThread: string | null;
   threads: Thread[];
   project?: {
+    _id: string;
     name: string;
     description?: string;
     keywords?: Array<{
@@ -113,6 +114,7 @@ export default function ThreadDetails({
                 businessDescription: project.description || "",
                 keywords: project.keywords || [],
               } : undefined}
+              projectId={project?._id as Id<"redditAutomationProjects"> | undefined}
               testMode={project?.testMode}
             />
           )

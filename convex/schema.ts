@@ -423,7 +423,16 @@ export default defineSchema({
     .index("by_keyword", ["keyword"])
     .index("by_subreddit", ["subreddit"])
     .index("by_reddit_id", ["redditId"])
-    .index("by_created", ["createdAt"]),
+    .index("by_created", ["createdAt"])
+    // Optimized indexes for Reddit automation filtering and sorting
+    .index("by_project_serp_position", ["projectId", "serpPosition"]) // For "Highest Traffic" sorting
+    .index("by_project_score", ["projectId", "score"]) // For "Most Upvotes" sorting
+    .index("by_project_comments", ["projectId", "numComments"]) // For "Most Comments" sorting
+    .index("by_project_created_utc", ["projectId", "createdUtc"]) // For "Most Recent" sorting based on Reddit post date
+    .index("by_project_ai_status", ["projectId", "aiReply", "isReplied"]) // For status-based filtering (Draft Ready, Replied, Action Required)
+    .index("by_user_project_created", ["userId", "projectId", "createdUtc"]) // Compound index for user + project + date sorting
+    .index("by_user_ai_replies", ["userId", "aiReply"]) // For finding user's AI replies
+    .index("by_user_replied", ["userId", "isReplied"]), // For finding user's replied threads
   redditComments: defineTable(redditCommentsTableFields)
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])
@@ -431,10 +440,19 @@ export default defineSchema({
     .index("by_reddit_id", ["redditId"])
     .index("by_author", ["author"])
     .index("by_depth", ["depth"])
-    .index("by_score", ["score"]),
+    .index("by_score", ["score"])
+    // Optimized indexes for comment analysis
+    .index("by_thread_score", ["threadId", "score"]) // For finding top comments by score
+    .index("by_thread_created", ["threadId", "createdUtc"]) // For chronological comment ordering
+    .index("by_project_created", ["projectId", "createdUtc"]) // For project-wide comment timeline
+    .index("by_user_thread_depth", ["userId", "threadId", "depth"]), // For user's comments in thread by depth
   redditAutomationLogs: defineTable(redditAutomationLogsTableFields)
     .index("by_project", ["projectId"])
     .index("by_project_created", ["projectId", "createdAt"])
     .index("by_step", ["step"])
-    .index("by_level", ["level"]),
+    .index("by_level", ["level"])
+    // Optimized indexes for log analysis and debugging
+    .index("by_user_project_step", ["userId", "projectId", "step"]) // For user's project-specific logs by step
+    .index("by_project_level_created", ["projectId", "level", "createdAt"]) // For error logs chronologically
+    .index("by_user_level_created", ["userId", "level", "createdAt"]), // For user's error logs across projects
 });

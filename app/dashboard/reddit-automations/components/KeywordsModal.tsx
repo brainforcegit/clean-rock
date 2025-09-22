@@ -3,6 +3,7 @@
 import React from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface KeywordData {
   keyword: string;
@@ -65,35 +66,24 @@ export default function KeywordsModal({
               <p className="text-muted-foreground">No keywords available</p>
             </div>
           ) : (
-            <div className="overflow-auto max-h-full">
-              <table className="w-full">
-                <thead className="sticky top-0 bg-muted/50 border-b">
-                  <tr>
-                    <th className="text-left p-4 font-medium text-sm">Keyword</th>
-                    <th className="text-left p-4 font-medium text-sm">Search Volume</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {keywords.map((keyword, index) => (
-                    <tr
-                      key={index}
-                      className="border-b hover:bg-muted/30 transition-colors"
+            <div className="overflow-auto max-h-full p-6">
+              <div className="flex flex-wrap gap-3">
+                {keywords.map((keyword, index) => (
+                  <div key={index} className="flex flex-col items-start gap-1">
+                    <Badge
+                      variant="secondary"
+                      className="text-sm px-3 py-1 h-auto font-medium bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-950/50 transition-colors"
                     >
-                      <td className="p-4">
-                        <span className="font-medium">{keyword.keyword}</span>
-                      </td>
-                      <td className="p-4">
-                        <span className="text-muted-foreground">
-                          {keyword.searchVolume > 0
-                            ? `${formatNumber(keyword.searchVolume)}/mo`
-                            : "—"
-                          }
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      {keyword.keyword}
+                    </Badge>
+                    {keyword.searchVolume > 0 && (
+                      <span className="text-xs text-muted-foreground ml-1">
+                        {formatNumber(keyword.searchVolume)}/mo
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -102,13 +92,6 @@ export default function KeywordsModal({
         <div className="flex items-center justify-between p-6 border-t bg-muted/20">
           <div className="text-sm text-muted-foreground">
             Total: {keywords.length} keywords
-            {keywords.length > 0 && (
-              <span className="ml-4">
-                Total monthly searches: {formatNumber(
-                  keywords.reduce((sum, k) => sum + k.searchVolume, 0)
-                )}
-              </span>
-            )}
           </div>
           <Button onClick={onClose}>Close</Button>
         </div>

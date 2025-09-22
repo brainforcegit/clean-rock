@@ -91,3 +91,11 @@ export const useMarkAsReplied = () => {
   return useMutation(api.redditAutomations.markAsReplied);
 };
 
+export const useUpdateBusinessDescription = () => {
+  return useMutation(api.redditAutomations.updateBusinessDescription);
+};
+
+export const useChargeAIReplyCredits = () => {
+  return useMutation(api.redditAutomations.chargeAIReplyCredits);
+};
+

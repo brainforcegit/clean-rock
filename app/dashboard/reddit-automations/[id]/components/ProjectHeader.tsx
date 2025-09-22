@@ -1,11 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { useUpdateBusinessDescription } from "../../logic/useRedditAutomations";
+import { Id } from "../../../../../convex/_generated/dataModel";
+import ProjectSettingsModal from "../../components/ProjectSettingsModal";
 
 interface ProjectHeaderProps {
   project: {
+    _id: string;
     name: string;
     description?: string;
     createdAt: number;
@@ -14,6 +19,24 @@ interface ProjectHeaderProps {
 }
 
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const convexUser = useCurrentConvexUser();
+  const updateBusinessDescription = useUpdateBusinessDescription();
+
+  const handleSaveSettings = async (description: string) => {
+    if (!convexUser) {
+      throw new Error("User not authenticated");
+    }
+
+    await updateBusinessDescription({
+      projectId: project._id as Id<"redditAutomationProjects">,
+      userId: convexUser._id,
+      description,
+    });
+
+    // Update local project data - this would typically be handled by a parent component
+    // or global state, but for now we'll rely on the component re-rendering
+  };
 
   const getRelativeTime = (timestamp: number) => {
     const now = Date.now();
@@ -65,13 +88,25 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSettingsModal(true)}
+            >
               <Settings className="h-4 w-4 mr-2" />
               Settings
             </Button>
           </div>
         </div>
       </div>
+
+      {/* Settings Modal */}
+      <ProjectSettingsModal
+        isOpen={showSettingsModal}
+        onClose={() => setShowSettingsModal(false)}
+        onSave={handleSaveSettings}
+        project={project}
+      />
     </>
   );
 }

@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, Copy, Loader2, CheckCircle, Circle, RefreshCw, Sparkles, Clock, AlertCircle, TrendingUp, MessageSquare } from "lucide-react";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useSaveAIReply, useMarkAsReplied, useRescanProject } from "../../logic/useRedditAutomations";
+import { useSaveAIReply, useMarkAsReplied, useRescanProject, useUpdateBusinessDescription, useChargeAIReplyCredits } from "../../logic/useRedditAutomations";
+import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
 
@@ -76,25 +77,54 @@ const getReplyStatus = (thread: Thread) => {
 };
 
 // Reply Toggle UI component (matching GBP design)
-function ReplyToggleUI({ thread, businessContext, testMode }: { thread: Thread; businessContext: any; testMode?: boolean }) {
+function ReplyToggleUI({ thread, businessContext, testMode, projectId }: {
+  thread: Thread;
+  businessContext: any;
+  testMode?: boolean;
+  projectId?: Id<"redditAutomationProjects">;
+}) {
   const [open, setOpen] = useState(false);
   const [responseText, setResponseText] = useState("");
   const [isAddingReply, setIsAddingReply] = useState(false);
+  const [showBusinessModal, setShowBusinessModal] = useState(false);
   const { generateAIReply, copyReplyToClipboard, isGenerating } = useAIReplyGeneration();
   const convexUser = useCurrentConvexUser();
   const saveAIReply = useSaveAIReply();
+  const updateBusinessDescription = useUpdateBusinessDescription();
+  const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   const handleGenerateAIReply = async () => {
-    if (!businessContext || !convexUser) {
+    if (!convexUser) {
+      alert("Please ensure you are logged in.");
+      return;
+    }
+
+    if (!businessContext) {
       alert("Business context not available. Please ensure project data is loaded.");
       return;
     }
+
+    // Check if business description is missing or empty
+    if (!businessContext.businessDescription || businessContext.businessDescription.trim() === '') {
+      setShowBusinessModal(true);
+      return;
+    }
+
+    const handleChargeCredits = async (creditsToCharge: number, testMode?: boolean) => {
+      await chargeAIReplyCredits({
+        userId: convexUser._id,
+        creditsToCharge,
+        testMode,
+      });
+    };
 
     const reply = await generateAIReply({
       thread,
       comments: [],
       businessContext,
       testMode: testMode || false,
+      userId: convexUser._id,
+      chargeCredits: handleChargeCredits,
     });
 
     if (reply) {
@@ -113,8 +143,32 @@ function ReplyToggleUI({ thread, businessContext, testMode }: { thread: Thread; 
     }
   };
 
+  const handleSaveBusinessDescription = async (description: string) => {
+    if (!convexUser || !projectId) {
+      throw new Error("Missing required data");
+    }
+
+    await updateBusinessDescription({
+      projectId,
+      userId: convexUser._id,
+      description,
+    });
+
+    // Update local business context
+    if (businessContext) {
+      businessContext.businessDescription = description;
+    }
+
+    // After saving description, automatically trigger AI generation
+    setShowBusinessModal(false);
+    setTimeout(() => {
+      handleGenerateAIReply();
+    }, 100); // Small delay to ensure UI state is updated
+  };
+
   return (
-    <div className="mt-2">
+    <>
+      <div className="mt-2">
       {!open ? (
         <div className="flex space-x-2">
           <Button
@@ -136,10 +190,15 @@ function ReplyToggleUI({ thread, businessContext, testMode }: { thread: Thread; 
                 <Loader2 className="h-3 w-3 mr-1 animate-spin text-yellow-500" />
                 Generating...
               </>
-            ) : (
+            ) : testMode ? (
               <>
                 <Sparkles className="h-3 w-3 mr-1 text-yellow-500" />
                 Reply with AI
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3 w-3 mr-1 text-yellow-500" />
+                Reply with AI (5 Credits)
               </>
             )}
           </Button>
@@ -180,7 +239,16 @@ function ReplyToggleUI({ thread, businessContext, testMode }: { thread: Thread; 
           </div>
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Business Description Modal */}
+      <BusinessDescriptionModal
+        isOpen={showBusinessModal}
+        onClose={() => setShowBusinessModal(false)}
+        onSave={handleSaveBusinessDescription}
+        projectName={businessContext?.projectName || "Project"}
+      />
+    </>
   );
 }
 
@@ -294,9 +362,19 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
+  project?: {
+    _id: string;
+    name: string;
+    description?: string;
+    keywords?: Array<{
+      keyword: string;
+      searchVolume: number;
+    }>;
+    testMode?: boolean;
+  };
 }
 
-function ThreadCard({ thread, businessContext, testMode }: ThreadCardProps) {
+function ThreadCard({ thread, businessContext, testMode, project }: ThreadCardProps) {
   return (
     <div className="border border-gray-200 rounded-lg shadow-sm overflow-hidden relative w-full bg-white">
       {/* Conditional Left Indicator Div */}
@@ -310,7 +388,6 @@ function ThreadCard({ thread, businessContext, testMode }: ThreadCardProps) {
           {/* SERP ranking and main info in one row */}
           <div className="flex items-center gap-2 flex-wrap justify-between">
             <div className="flex items-center gap-2 flex-wrap">
-              {thread.ranking && <SerpPosition ranking={thread.ranking} />}
               <span className="font-semibold text-gray-800 text-sm">{thread.subreddit}</span>
               {!thread.isReplied && !thread.aiReply && (
                 <Badge variant="outline" className="border-yellow-400 bg-yellow-50 text-yellow-600 text-[10px] flex items-center gap-1 px-1 h-4">
@@ -405,7 +482,7 @@ function ThreadCard({ thread, businessContext, testMode }: ThreadCardProps) {
               </div>
             </div>
           ) : (
-            <ReplyToggleUI thread={thread} businessContext={businessContext} testMode={testMode} />
+            <ReplyToggleUI thread={thread} businessContext={businessContext} testMode={testMode} projectId={project?._id as Id<"redditAutomationProjects"> | undefined} />
           )}
         </div>
       </div>
@@ -420,7 +497,7 @@ export default function RedditThreadsGrid({
   project,
 }: RedditThreadsGridProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<"ranking" | "upvotes" | "comments" | "recent" | "actionRequired">("ranking");
+  const [sortBy, setSortBy] = useState<"traffic" | "upvotes" | "comments" | "recent" | "actionRequired" | "draftReady" | "replied">("traffic");
   const convexUser = useCurrentConvexUser();
   const rescanProject = useRescanProject();
 
@@ -437,24 +514,51 @@ export default function RedditThreadsGrid({
   const keywordCount = project?.keywords?.length || 0;
   const creditCost = project?.testMode ? 0 : 500;
 
+  // Convert timeAgo to timestamp for proper date sorting
+  const parseTimeAgo = (timeAgo: string): number => {
+    const match = timeAgo.match(/(\d+)([dhm])/);
+    if (!match) return 0;
+
+    const value = parseInt(match[1]);
+    const unit = match[2];
+    const now = Date.now();
+
+    switch (unit) {
+      case 'd': return now - (value * 24 * 60 * 60 * 1000);
+      case 'h': return now - (value * 60 * 60 * 1000);
+      case 'm': return now - (value * 60 * 1000);
+      default: return now;
+    }
+  };
+
   // Sort and filter threads based on selected filter
   const sortedThreads = [...threads].filter((thread) => {
-    if (sortBy === "actionRequired") {
-      return !thread.isReplied && !thread.aiReply; // Only threads that need action
+    switch (sortBy) {
+      case "actionRequired":
+        return !thread.isReplied && !thread.aiReply; // Only threads that need action
+      case "draftReady":
+        return thread.aiReply && !thread.isReplied; // Only threads with AI reply but not replied
+      case "replied":
+        return thread.isReplied; // Only threads that have been replied to
+      default:
+        return true; // Show all threads for other filters
     }
-    return true; // Show all threads for other filters
   }).sort((a, b) => {
     switch (sortBy) {
-      case "ranking":
-        return (a.ranking || 999) - (b.ranking || 999); // Lower ranking number = better position
+      case "traffic":
+        return (a.ranking || 999) - (b.ranking || 999); // Lower ranking number = higher traffic/better position
       case "upvotes":
         return b.upvotes - a.upvotes; // Higher upvotes first
       case "comments":
         return b.comments - a.comments; // More comments first
       case "recent":
-        return new Date(b.timeAgo).getTime() - new Date(a.timeAgo).getTime(); // More recent first
+        return parseTimeAgo(b.timeAgo) - parseTimeAgo(a.timeAgo); // More recent first (higher timestamp)
       case "actionRequired":
         return (a.ranking || 999) - (b.ranking || 999); // Sort by ranking within action required
+      case "draftReady":
+        return (a.ranking || 999) - (b.ranking || 999); // Sort by ranking within draft ready
+      case "replied":
+        return parseTimeAgo(b.timeAgo) - parseTimeAgo(a.timeAgo); // Most recent replies first
       default:
         return 0;
     }
@@ -482,12 +586,12 @@ export default function RedditThreadsGrid({
           <div className="flex items-center gap-2">
             <div className="flex items-center border rounded-lg bg-white">
               <Button
-                variant={sortBy === "ranking" ? "default" : "ghost"}
+                variant={sortBy === "traffic" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => setSortBy("ranking")}
+                onClick={() => setSortBy("traffic")}
                 className="h-6 px-3 text-xs"
               >
-                Best Ranked
+                Highest Traffic
               </Button>
               <Button
                 variant={sortBy === "upvotes" ? "default" : "ghost"}
@@ -521,6 +625,22 @@ export default function RedditThreadsGrid({
               >
                 Action Required
               </Button>
+              <Button
+                variant={sortBy === "draftReady" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("draftReady")}
+                className="h-6 px-3 text-xs"
+              >
+                Draft Ready
+              </Button>
+              <Button
+                variant={sortBy === "replied" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setSortBy("replied")}
+                className="h-6 px-3 text-xs"
+              >
+                Replied
+              </Button>
             </div>
           </div>
 
@@ -551,6 +671,7 @@ export default function RedditThreadsGrid({
               thread={thread}
               businessContext={businessContext}
               testMode={testMode}
+              project={project}
             />
           ))}
         </div>

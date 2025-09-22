@@ -67,7 +67,7 @@ export default function SimpleScanModal({
       const projectId = await createProject({
         userId: convexUser._id,
         name: projectName.trim(),
-        description: `Reddit automation project for ${keywords.length} keywords`,
+        description: "",
         keywordSource: "manual_entry" as const,
         keywords: formattedKeywords,
         testMode: false,
