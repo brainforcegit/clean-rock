@@ -2,6 +2,41 @@ import { action, internalAction } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import { v } from "convex/values";
 
+/**
+ * Get Reddit API access token using client credentials (same as redditHydrator.ts)
+ */
+async function getRedditAccessToken(): Promise<string> {
+  const clientId = process.env.REDDIT_CLIENT_ID;
+  const clientSecret = process.env.REDDIT_CLIENT_SECRET;
+  const userAgent = process.env.REDDIT_USER_AGENT || 'TrackingsAI/1.0';
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Reddit API credentials not configured');
+  }
+
+  const credentials = btoa(`${clientId}:${clientSecret}`);
+  const response = await fetch('https://www.reddit.com/api/v1/access_token', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Basic ${credentials}`,
+      'User-Agent': userAgent,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Reddit token request failed: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  if (!data.access_token) {
+    throw new Error('No access token received from Reddit API');
+  }
+
+  return data.access_token;
+}
+
 // Reddit API polling action (based on reddit-reference system)
 export const pollRedditForMonitor = internalAction({
   args: {
@@ -27,29 +62,37 @@ export const pollRedditForMonitor = internalAction({
         throw new Error("User not found");
       }
 
-      // Build Reddit API URL
+      // Get Reddit OAuth access token
+      const accessToken = await getRedditAccessToken();
+
+      // Build Reddit API URL for OAuth endpoint
       const subredditTarget = monitor.subreddits.length > 0
         ? monitor.subreddits.join("+")
         : "all";
 
       // Search for posts containing any of the keywords
       const keywordQuery = monitor.keywords.join(" OR ");
-      const searchUrl = `https://www.reddit.com/r/${subredditTarget}/search.json?q=${encodeURIComponent(keywordQuery)}&restrict_sr=true&sort=new&limit=25&t=hour`;
+      const searchUrl = `https://oauth.reddit.com/r/${subredditTarget}/search?q=${encodeURIComponent(keywordQuery)}&restrict_sr=true&sort=new&limit=25&t=hour`;
 
-      console.log(`Searching Reddit URL: ${searchUrl}`);
+      console.log(`Searching Reddit OAuth URL: ${searchUrl}`);
 
-      // Fetch from Reddit API
+      // Fetch from Reddit API using OAuth authentication
+      const userAgent = process.env.REDDIT_USER_AGENT || 'TrackingsAI/1.0';
       const response = await fetch(searchUrl, {
         headers: {
-          'User-Agent': 'trackings.ai/1.0 (by /u/trackingsai)', // Comply with Reddit API rules
+          'Authorization': `Bearer ${accessToken}`,
+          'User-Agent': userAgent,
         },
       });
 
       if (!response.ok) {
-        throw new Error(`Reddit API returned ${response.status}: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(`Reddit API returned ${response.status}: ${response.statusText} - ${errorText}`);
       }
 
       const data = await response.json();
+      console.log(`Reddit API response structure:`, JSON.stringify(data, null, 2).substring(0, 500));
+
       const posts = data.data?.children || [];
 
       console.log(`Found ${posts.length} posts from Reddit`);
@@ -138,8 +181,8 @@ export const pollRedditForMonitor = internalAction({
         console.log(`Charged ${totalCreditsToCharge} credits for ${newPostsCount} new posts`);
       }
 
-      // Update monitor's next run time (30 minutes from now)
-      const nextRunAt = Date.now() + (30 * 60 * 1000);
+      // Update monitor's next run time (1 minute from now for testing)
+      const nextRunAt = Date.now() + (1 * 60 * 1000);
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,
@@ -152,7 +195,7 @@ export const pollRedditForMonitor = internalAction({
       console.error(`Error polling Reddit for monitor ${args.monitorId}:`, error);
 
       // Update monitor with error and schedule next run
-      const nextRunAt = Date.now() + (30 * 60 * 1000);
+      const nextRunAt = Date.now() + (1 * 60 * 1000);
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,

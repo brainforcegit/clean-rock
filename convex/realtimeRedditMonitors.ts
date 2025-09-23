@@ -32,8 +32,8 @@ export const createMonitor = mutation({
       throw new Error("Project not owned by user");
     }
 
-    // Calculate next run time (30 minutes from now)
-    const nextRunAt = Date.now() + (30 * 60 * 1000);
+    // Calculate next run time (1 minute from now for testing)
+    const nextRunAt = Date.now() + (1 * 60 * 1000);
 
     // Create monitor
     const monitorId = await ctx.db.insert("realtimeRedditMonitors", {

@@ -50,7 +50,7 @@ export default function ProjectDetailsView({
         <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto [&>*]:bg-transparent">
           <TabsTrigger
             value="serp-monitor"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
             <Search className="h-4 w-4" />
             SERP Monitor
@@ -58,7 +58,7 @@ export default function ProjectDetailsView({
 
           <TabsTrigger
             value="realtime-reddit"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
             <Clock className="h-4 w-4" />
             Realtime Reddit Monitor
