@@ -46,10 +46,10 @@ export default function ProjectDetailsView({
       <ProjectHeader project={project} />
 
       <Tabs defaultValue="serp-monitor" className="mb-0">
-        <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto">
+        <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto [&>*]:bg-transparent">
           <TabsTrigger
             value="serp-monitor"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary text-muted-foreground data-[state=active]:text-foreground flex items-center gap-2"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2"
           >
             <Search className="h-4 w-4" />
             SERP Monitor

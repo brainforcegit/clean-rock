@@ -1,53 +1,97 @@
-﻿# Reddit Automations â€” Feature Documentation
+# Reddit Automations — Current Implementation Documentation
 
-This feature (internally referred to as **reddit automations**) is being rebuilt around SERP-driven Reddit discovery. Starting from a client domain, we derive high-intent keywords, identify Reddit threads that rank in Google, hydrate their context, and prime the UI for AI-assisted outreach. Legacy Discord alerting/polling is paused while this flow ships.
+**Status**: ✅ **LIVE & FUNCTIONAL** — Keyword-based Reddit thread discovery with SERP ranking analysis
+
+## 1. Current Product Summary (2025)
+- **Goal**: Transform keywords into actionable Reddit engagement opportunities by finding SERP-ranking Reddit threads
+- **Audience**: Agencies and marketers who need to engage authentically in Reddit conversations related to their keywords
+- **Current Workflow**:
+  1. User enters keywords on landing page (`/dashboard/reddit-automations`)
+  2. Creates project with keywords via `SimpleScanModal`
+  3. System discovers Reddit threads that rank in Google for those keywords
+  4. Results displayed in project detail view with thread metadata and comments
+  5. AI-powered reply generation for authentic engagement
 
 ---
 
-## 1. Product Summary
-- **Goal**: Turn a customer domain into a prioritized list of Reddit threads worth engaging, complete with brand context and comment excerpts.
-- **Audience**: Agency strategists and operators who need actionable Reddit opportunities for their clients.
-- **Primary Experience**:
-  1. User lands on the Reddit Automations page and submits a domain + business details.
-  2. System snapshots the homepage for metadata and runs the DataForSEO â†’ OpenRouter pipeline.
-  3. High-intent keywords and SERP-ranked Reddit threads populate the two-pane dashboard.
-  4. strategists review each thread, use the captured business summary for AI copy, and track outreach status.
+## 2. Current UX Architecture
 
----
+### 2.1 Landing Page (`app/dashboard/reddit-automations/page.tsx`)
+**✅ IMPLEMENTED**
+- Clean hero section with keyword input form
+- Keywords input field with comma-separated values
+- "Start Scan" CTA that opens `SimpleScanModal`
+- Project list below with search functionality
+- YouTube demo video when no projects exist
 
-## 2. UX Architecture
+### 2.2 Project Creation Modal (`components/SimpleScanModal.tsx`)
+**✅ IMPLEMENTED**
+- Project name input
+- Keywords preview with badge display
+- Credit cost display (500 credits per scan)
+- Real-time credit validation
+- Two-step process: create project → start scan
 
-### 2.1 Landing (app/dashboard/reddit-automations/page.tsx)\n- Centered hero with tagline, supporting copy, and a large textarea for the campaign brief.\n- Preset chips (Local SEO gaps, Personal blog, Waitlist push, Fitness tracker, Ecommerce growth) inject sample prompts for fast experimentation.\n- Action row houses an Attach context button (future file/meta uploader) and the primary Start discovery CTA.\n- Existing automations render beneath the hero using AutomationCard, keeping stats and management controls accessible.\n- Layout relies on shadcn/ui primitives (Card, Textarea, Button) with design tokens for theming.\n\n### 2.2 Detail Page (app/dashboard/reddit-automations/[id]/page.tsx)
-- Header block with back link, domain summary, status chip, and `Run discovery` CTA.
-- Stat strip: Ranked seeds fetched / Ads suggestions merged / High-intent kept / Reddit threads hydrated.
-- Left pane: keyword tabs (High-Intent, Ranked Seeds, Suggestions) filter the SERP result list.
-- Right pane: thread viewer presenting Reddit metadata, top 10 comments + direct replies, and a business summary card for prompt crafting.
-- Secondary drawer shows raw homepage snapshot (title, meta description, hero image URL, cleaned text excerpt).
+### 2.3 Project List (`components/ProjectsInlineList.tsx`)
+**✅ IMPLEMENTED**
+- Grid view of existing projects
+- Project metrics: keywords tracked, estimated traffic, Reddit threads, median SERP rank
+- Search functionality by project name
+- Expandable project details view
+- Delete functionality with confirmation
+- Test mode indicators
+
+### 2.4 Project Detail View (`[id]/components/ProjectDetailsView.tsx`)
+**✅ IMPLEMENTED**
+- Project header with status and metrics
+- Keyword management tabs
+- Reddit threads grid with engagement metrics
+- Thread detail view with comments
+- AI reply generation functionality
+- Archive/reply tracking
 
 ---
 
 ## 3. Data Model (Convex)
 
-### 3.1 Tables
-- **redditAutomationsPlaybooks** (new fields bolded)
-  - `userId`, `domain`, `name`, `description`, `status`, `createdAt`, `updatedAt`
-  - `includeSubreddits?`, `notes?`
-  - **`businessSummary`** (cleaned text snapshot)
-  - **`businessMetadata`** (JSON: `{ title, description, image }`)
-  - **`rankedKeywords`** (array of seeds from DFS ranked keywords)
-  - **`adsKeywordSuggestions`** (array from Google Ads keywords-for-keywords)
-  - **`recommendedKeywords`** (final high-intent list shown in UI)
-- **redditAutomationsMatches**
-  - Core Reddit fields: `playbookId`, `redditId`, `title`, `body`, `permalink`, `subreddit`, `score`, `upvoteRatio`, `numComments`, `createdUtc`, `redditAuthor`, `redditRaw`
-  - SERP metadata: **`keyword`**, **`serpRank`**, **`serpSnippet`**, **`serpCheckUrl`**
-  - Comment payload: **`topComments`** (JSON array capped at 10 with shallow replies)
-  - Lifecycle: `status`, `firstSeenAt`, `lastUpdatedAt`
-- **redditAutomationsReplies** (legacy; keep for backward compatibility)
-  - `discordMessageId?`, `content`, `createdAt`, etc. â€” currently unused while Discord flow is paused.
+### 3.1 Core Tables
+**✅ IMPLEMENTED**
 
-### 3.2 Validators
-- Export field validators from `convex/schema.ts` (e.g., `redditAutomationsPlaybooksTableFields`).
-- Reuse validators in mutations/actions to keep schema and runtime in sync.
+#### `redditAutomationProjects`
+- **User & Project Info**: `userId`, `name`, `description`
+- **Keyword Source**: `keywordSource` (domain_extraction | manual_entry)
+- **Business Context**: `businessSummary`, `businessMetadata` (optional domain analysis)
+- **Keywords**: Array of `{ keyword, searchVolume, source }` objects
+- **Processing State**: `status`, `progress`, `progressMessage`
+- **Results**: `totalRedditThreads`, `totalComments`, `estimatedMonthlyTraffic`
+- **Test Mode**: `testMode` flag for development
+- **Timestamps**: `createdAt`, `completedAt`, `lastRunAt`
+
+#### `redditThreads`
+- **Discovery Context**: `projectId`, `keyword`, `serpPosition`, `serpSnippet`
+- **Reddit Metadata**: `redditId`, `url`, `title`, `selftext`, `subreddit`, `author`
+- **Engagement Metrics**: `score`, `upvoteRatio`, `numComments`, `estimatedTraffic`
+- **Thread Status**: `isLocked`, `isArchived`, `over18`
+- **AI Features**: `aiReply`, `isReplied`, `isArchivedByUser`
+- **Timestamps**: `createdUtc` (Reddit), `createdAt` (our discovery)
+
+#### `redditComments`
+- **Hierarchy**: `threadId`, `parentId`, `depth` (nesting level)
+- **Content**: `body`, `bodyHtml`, `author`
+- **Metrics**: `score`, `ups`, `downs`, `controversiality`
+- **Processing**: Top-level comments + immediate replies (depth 0-1)
+
+#### `redditAutomationLogs`
+- **Project Tracking**: `projectId`, `step`, `level`, `message`
+- **Debug Data**: Optional `data` payload for troubleshooting
+- **Timestamps**: `createdAt` for processing timeline
+
+### 3.2 Schema Patterns
+**✅ IMPLEMENTED**
+- Field validators exported from `schema.ts` for reuse
+- Consistent ID patterns: `v.id("users")`, `v.id("redditAutomationProjects")`
+- Common fields pattern: `status`, timestamps
+- Optimized indexes for user queries and project relationships
 
 ---
 
@@ -118,68 +162,67 @@ This feature (internally referred to as **reddit automations**) is being rebuilt
 
 ---
 
-## 5. Frontend Components
+## 5. Frontend Components — Current Implementation
 
-### 5.1 Main Pages
-- `page.tsx` â€" domain intake, modal, automation list.
-- `[id]/page.tsx` â€" keyword tabs + thread viewer.
+### 5.1 ✅ ACTIVELY USED Components
 
-### 5.2 Project Management
-- `components/ProjectsList.tsx` â€" grid view of existing projects with stats and delete functionality.
-- `components/NoProjectsView.tsx` â€" landing page with domain/keyword input and demo video.
-- `logic/useRedditAutomations.ts` â€" hooks returning playbooks, keywords, matches, and `runDiscovery` mutation.
+#### Core Pages
+- **`page.tsx`** — Landing page with keyword input and project list
+- **`[id]/page.tsx`** — Individual project detail page
 
-### 5.3 Multi-Step Modal System (Modular Architecture)
+#### Active Project Management
+- **`components/SimpleScanModal.tsx`** — Simple project creation modal (500 credits)
+- **`components/ProjectsInlineList.tsx`** — Main project list with search/expand functionality
+- **`components/KeywordsModal.tsx`** — Modal to view all project keywords
+- **`components/BusinessDescriptionModal.tsx`** — Edit business context modal
+- **`components/ProjectSettingsModal.tsx`** — Project configuration modal
 
-#### Main Modal (`MultiStepScanModal.tsx`)
-- Orchestrates the three-step workflow: config → loading → keywords
-- Manages global state including domains, keywords, project settings
-- Handles the keyword fetching simulation and real project creation
+#### Project Detail Components (`[id]/components/`)
+- **`ProjectDetailsView.tsx`** — Main project detail container
+- **`ProjectHeader.tsx`** — Project title, status, metrics
+- **`ProjectOverviewCard.tsx`** — Project stats card
+- **`RedditThreadsGrid.tsx`** — Grid of discovered Reddit threads
+- **`RedditThreadExpanded.tsx`** — Expanded thread view with comments
+- **`RedditThreadPreview.tsx`** — Thread preview card
+- **`ThreadDetails.tsx`** — Thread metadata and engagement
+- **`SerpMonitorTab.tsx`** — SERP ranking monitoring
+- **`EmptyStateTab.tsx`** — Empty state for tabs
+- **`RescanConfirmationModal.tsx`** — Rescan project confirmation
 
-#### Extracted Components (September 2025 Update)
+#### Logic Layer
+- **`logic/useRedditAutomations.ts`** — All Convex hooks for Reddit features
 
-**ConfigScreen** (`ConfigScreen.tsx`)
-- Project configuration step with name input and test mode toggle
-- Credit validation and display with real-time calculations
-- Input preview showing domains or keywords to be processed
-- Visual test mode indicators with orange theming
+### 5.2 ✅ CLEANUP COMPLETED (September 2025)
 
-**LoadingScreen** (`LoadingScreen.tsx`)
-- Unified progress visualization with dynamic step descriptions
-- Real-time updates showing current processing status (e.g., "Finding keywords for shopify.com")
-- Visual progress indicators matching app theme colors
-- Supports status states: pending, loading, completed, error
+**Removed 9 unused components** (~2,000+ lines of code cleaned up):
 
-**KeywordSelectionScreen** (`KeywordSelectionScreen.tsx`)
-- Unified keyword table with domain nesting architecture
-- Tabbed "Add More" system (domains/keywords) with landing page styling
-- Custom keyword functionality with duplicate prevention
-- Volume labels formatted as "searches/mo" for clarity
-- Domain management with enable/disable toggles and delete controls
+#### Removed MultiStep Modal System (6 files)
+- ~~`components/MultiStepScanModal.tsx`~~ — Complex unused modal system ❌ **DELETED**
+- ~~`components/ConfigScreen.tsx`~~ — Configuration step ❌ **DELETED**
+- ~~`components/LoadingScreen.tsx`~~ — Loading step ❌ **DELETED**
+- ~~`components/KeywordSelectionScreen.tsx`~~ — Keyword selection step ❌ **DELETED**
+- ~~`components/FinalConfirmationScreen.tsx`~~ — Final confirmation step ❌ **DELETED**
+- ~~`components/StepIndicator.tsx`~~ — Step progress indicator ❌ **DELETED**
 
-### 5.4 Legacy Components
-- `components/AutomationCard.tsx` â€" row with stats + status controls.
-- `components/TicketCard.tsx` â€" displays SERP rank, Reddit engagement metrics, and CTA to open thread.
-- `components/MatchDetails.tsx` â€" shows metadata, top comments, and business summary for prompts.
+#### Removed Legacy Components (3 files)
+- ~~`components/ProjectsList.tsx`~~ — Older project list implementation ❌ **DELETED**
+- ~~`components/NoProjectsView.tsx`~~ — Separate empty state view ❌ **DELETED**
+- ~~`[id]/components/RedditThreadsList.tsx`~~ — Alternative thread list view ❌ **DELETED**
 
-### 5.5 Data Flow Architecture
-1. **Initial Input**: User provides domains or keywords from `NoProjectsView`
-2. **Configuration**: Project settings, test mode, credit validation via `ConfigScreen`
-3. **Processing**: Unified steps with dynamic descriptions via `LoadingScreen`:
-   - Credit charging
-   - Domain analysis (if applicable)
-   - Ranked keyword discovery
-   - Keyword expansion
-   - Result preparation
-4. **Selection**: Unified keyword table for final selection via `KeywordSelectionScreen`
-5. **Creation**: Project creation with selected keywords
+### 5.3 Streamlined Data Flow
+1. **Landing** (`page.tsx`): User enters keywords → Opens `SimpleScanModal`
+2. **Project Creation**: `SimpleScanModal` creates project and starts scan (500 credits)
+3. **Project List**: `ProjectsInlineList` shows all projects with metrics
+4. **Project Details**: Click project → Expand inline OR navigate to `[id]/page.tsx`
+5. **Thread Discovery**: Backend finds Reddit threads ranking for keywords
+6. **Thread Management**: View/reply/archive threads via project detail components
 
-### 5.6 Component Design Principles
-- **Modular Architecture**: Large components broken into focused, reusable pieces
-- **Unified Progress**: Single set of steps instead of domain-specific duplicates
-- **Dynamic Updates**: Real-time descriptions showing current processing status
-- **Consistent Styling**: shadcn/ui components with app theme colors throughout
-- **User Feedback**: Clear volume labels, credit validation, and test mode indicators
+### 5.4 Benefits of Cleanup
+**✅ Achieved:**
+- **Code Reduction**: ~2,000+ lines removed
+- **Complexity Reduction**: Single modal approach vs complex multi-step
+- **No Breaking Changes**: All imports verified, TypeScript passes
+- **Maintained Functionality**: All core features preserved with `SimpleScanModal`
 
 ---
 
