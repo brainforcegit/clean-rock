@@ -50,17 +50,17 @@ export default function ProjectDetailsView({
         <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto [&>*]:bg-transparent">
           <TabsTrigger
             value="serp-monitor"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
-            <Search className="h-4 w-4" />
+            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-primary" />
             SERP Monitor
           </TabsTrigger>
 
           <TabsTrigger
             value="realtime-reddit"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
-            <Clock className="h-4 w-4" />
+            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-primary" />
             Realtime Reddit Monitor
           </TabsTrigger>
 
@@ -68,7 +68,7 @@ export default function ProjectDetailsView({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 dark:text-muted-foreground/30 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
-                  <TrendingUp className="h-4 w-4" />
+                  <span className="h-2 w-2 rounded-full border border-muted-foreground" />
                   Auto Comment
                 </div>
               </TooltipTrigger>
