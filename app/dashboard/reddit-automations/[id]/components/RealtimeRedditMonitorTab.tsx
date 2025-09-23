@@ -14,7 +14,6 @@ import {
   useManualPollMonitor,
 } from "../../logic/useRealtimeRedditMonitors";
 import { Id } from "../../../../../convex/_generated/dataModel";
-import ProjectOverviewCard from "./ProjectOverviewCard";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import CreateMonitorModal from "./CreateMonitorModal";
 import {
@@ -86,6 +85,33 @@ interface RealtimeRedditMonitorTabProps {
     testMode?: boolean;
   };
 }
+
+// Helper function to format time ago
+const formatTimeAgo = (timestamp: number): string => {
+  const now = Date.now();
+  const diff = now - timestamp;
+
+  const seconds = Math.floor(diff / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const months = Math.floor(days / 30);
+  const years = Math.floor(days / 365);
+
+  if (years > 0) {
+    return `${years} year${years > 1 ? 's' : ''} ago`;
+  } else if (months > 0) {
+    return `${months} month${months > 1 ? 's' : ''} ago`;
+  } else if (days > 0) {
+    return `${days} day${days > 1 ? 's' : ''} ago`;
+  } else if (hours > 0) {
+    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  } else if (minutes > 0) {
+    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  } else {
+    return 'Just now';
+  }
+};
 
 export default function RealtimeRedditMonitorTab({
   project,
@@ -208,7 +234,7 @@ export default function RealtimeRedditMonitorTab({
       content: post.selftext,
       subreddit: post.subredditPrefixed,
       author: `u/${post.author}`,
-      timeAgo: `${Math.floor((Date.now() - post.redditCreatedUtc) / (1000 * 60 * 60 * 24))}d ago`,
+      timeAgo: formatTimeAgo(post.redditCreatedUtc),
       upvotes: post.score,
       comments: post.numComments,
       ranking: undefined, // No SERP ranking for realtime posts
@@ -253,25 +279,21 @@ export default function RealtimeRedditMonitorTab({
 
   return (
     <TabsContent value="realtime-reddit" className="mt-5 space-y-6">
-      <ProjectOverviewCard project={project} variant="realtime" />
-
       {/* Monitors Management Section */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-lg">Active Monitors</CardTitle>
-              <CardDescription>
-                Real-time Reddit monitoring for project keywords
-              </CardDescription>
-            </div>
-            <Button onClick={() => setIsCreateModalOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Monitor
-            </Button>
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-lg font-semibold">Active Monitors</h2>
+            <p className="text-sm text-muted-foreground">
+              Real-time Reddit monitoring for project keywords
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
+          <Button onClick={() => setIsCreateModalOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Create Monitor
+          </Button>
+        </div>
+        <div>
           {monitors.length === 0 ? (
             <div className="text-center py-8">
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -382,8 +404,8 @@ export default function RealtimeRedditMonitorTab({
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
       {threads.length === 0 ? (
