@@ -53,17 +53,23 @@ export default function CreateMonitorModal({
   const [excludeInput, setExcludeInput] = useState("");
   const [allowNsfw, setAllowNsfw] = useState(false);
 
-  // Initialize form with editing data
+  // Initialize form with editing data or reset for new monitor
   React.useEffect(() => {
-    if (isEditing && editingMonitor) {
-      setName(editingMonitor.name || "");
-      setDescription(editingMonitor.description || "");
-      setKeywords(editingMonitor.keywords || []);
-      setSubreddits(editingMonitor.subreddits || []);
-      setExcludeSubreddits(editingMonitor.excludeSubreddits || []);
-      setAllowNsfw(editingMonitor.allowNsfw || false);
+    if (isOpen) {
+      if (isEditing && editingMonitor) {
+        // Pre-fill form with editing data
+        setName(editingMonitor.name || "");
+        setDescription(editingMonitor.description || "");
+        setKeywords(editingMonitor.keywords || []);
+        setSubreddits(editingMonitor.subreddits || []);
+        setExcludeSubreddits(editingMonitor.excludeSubreddits || []);
+        setAllowNsfw(editingMonitor.allowNsfw || false);
+      } else {
+        // Reset form for new monitor
+        resetForm();
+      }
     }
-  }, [isEditing, editingMonitor]);
+  }, [isOpen, isEditing, editingMonitor]);
 
   const handleSubmit = () => {
     if (!name.trim() || keywords.length === 0) {
@@ -80,18 +86,24 @@ export default function CreateMonitorModal({
     });
   };
 
+  const resetForm = () => {
+    setName("");
+    setDescription("");
+    setKeywords([]);
+    setKeywordInput("");
+    setSubreddits([]);
+    setSubredditInput("");
+    setExcludeSubreddits([]);
+    setExcludeInput("");
+    setAllowNsfw(false);
+  };
+
   const handleClose = () => {
     if (!isCreating) {
-      // Reset form
-      setName("");
-      setDescription("");
-      setKeywords([]);
-      setKeywordInput("");
-      setSubreddits([]);
-      setSubredditInput("");
-      setExcludeSubreddits([]);
-      setExcludeInput("");
-      setAllowNsfw(false);
+      // Only reset form when not editing or when specifically closing
+      if (!isEditing) {
+        resetForm();
+      }
       onClose();
     }
   };
