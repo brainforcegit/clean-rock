@@ -62,6 +62,7 @@ interface Thread {
   aiReply?: string;
   isReplied?: boolean;
   estimatedTraffic?: number;
+  sampleComments?: { author: string; body: string; score: number }[];
 }
 
 interface RealtimeRedditMonitorTabProps {
@@ -288,6 +289,7 @@ export default function RealtimeRedditMonitorTab({
       isArchivedByUser: post.isArchivedByUser,
       estimatedTraffic: undefined, // No traffic estimates for realtime posts
       redditCreatedUtc: post.redditCreatedUtc, // Pass actual Reddit timestamp for accurate sorting
+      sampleComments: post.sampleComments,
     }));
   }, [realtimePosts, currentTime]); // Add currentTime dependency for live time updates
 

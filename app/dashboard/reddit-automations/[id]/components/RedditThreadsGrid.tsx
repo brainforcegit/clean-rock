@@ -67,6 +67,7 @@ interface Thread {
   isArchivedByUser?: boolean;
   estimatedTraffic?: number;
   redditCreatedUtc?: number; // Original Reddit timestamp for accurate sorting
+  sampleComments?: { author: string; body: string; score: number }[];
 }
 
 interface RedditThreadsGridProps {
@@ -184,7 +185,7 @@ function ReplyToggleUI({
 
     const reply = await generateAIReply({
       thread,
-      comments: [],
+      comments: dataType === "realtime" ? (thread.sampleComments || []) : [],
       businessContext,
       testMode: testMode || false,
       userId: convexUser._id,
@@ -242,18 +243,20 @@ function ReplyToggleUI({
     <>
       <div className="mt-5">
         {!open ? (
-          <div className="flex space-x-2">
+          <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
+              variant="secondary"
+              size="sm"
+              className="h-8"
               onClick={() => setOpen(true)}
               disabled={isGenerating}
             >
               Write Response
             </Button>
             <Button
-              variant="outline"
-              className="flex items-center gap-1 border-gray-300 dark:border-gray-600 text-yellow-600 dark:text-yellow-500 rounded px-3 py-2 text-xs font-medium hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition disabled:opacity-50 h-8"
+              variant="default"
+              size="sm"
+              className="h-8"
               disabled={
                 isAddingReply || isGenerating || thread.aiReply !== undefined
               }
@@ -261,17 +264,17 @@ function ReplyToggleUI({
             >
               {isGenerating ? (
                 <>
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin text-yellow-500" />
+                  <Loader2 className="h-3 w-3 mr-2 animate-spin" />
                   Generating...
                 </>
               ) : testMode ? (
                 <>
-                  <Sparkles className="h-3 w-3 mr-1 text-yellow-500" />
+                  <Sparkles className="h-3 w-3 mr-2" />
                   Reply with AI
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-3 w-3 mr-1 text-yellow-500" />
+                  <Sparkles className="h-3 w-3 mr-2" />
                   Reply with AI (5 Credits)
                 </>
               )}
@@ -288,7 +291,7 @@ function ReplyToggleUI({
               </div>
             )}
             <Textarea
-              className="relative z-0 min-h-[60px] w-full border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-xs text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-green-600 dark:focus:ring-green-500 bg-white dark:bg-gray-800"
+              className="relative z-0 min-h-[60px] w-full"
               placeholder="Write your response here..."
               value={responseText}
               onChange={(e) => setResponseText(e.target.value)}
@@ -297,7 +300,8 @@ function ReplyToggleUI({
             <div className="relative z-0 flex gap-2 mt-2">
               <Button
                 disabled={isAddingReply || isGenerating}
-                className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-2 text-xs font-semibold transition h-8"
+                size="sm"
+                className="h-8"
                 onClick={() => {
                   copyReplyToClipboard(responseText);
                   setOpen(false);
@@ -306,8 +310,9 @@ function ReplyToggleUI({
                 Copy to Clipboard
               </Button>
               <Button
-                variant="outline"
-                className="border-gray-300 text-gray-600 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 transition h-8"
+                variant="secondary"
+                size="sm"
+                className="h-8"
                 onClick={() => setOpen(false)}
               >
                 Cancel
@@ -403,7 +408,7 @@ function DraftEditor({
 
       const reply = await generateAIReply({
         thread,
-        comments: [],
+        comments: dataType === "realtime" ? (thread.sampleComments || []) : [],
         businessContext,
         testMode: testMode || false,
         userId: convexUser._id,

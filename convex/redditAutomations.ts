@@ -385,7 +385,8 @@ export const getProjectThreads = query({
     const unique: any[] = [];
     for (const r of rows) {
       const key = r.redditId + "::" + r.projectId;
-      if (!seen.has(key)) {
+      // Filter out archived threads from Reddit — not useful for replies
+      if (!seen.has(key) && !r.isArchived) {
         seen.add(key);
         unique.push(r);
       }

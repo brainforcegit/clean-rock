@@ -296,6 +296,11 @@ export const recordRedditPost = internalMutation({
     matchedKeywords: v.array(v.string()),
     redditCreatedUtc: v.number(),
     creditsCharged: v.number(),
+    sampleComments: v.optional(
+      v.array(
+        v.object({ author: v.string(), body: v.string(), score: v.number() })
+      )
+    ),
   },
   handler: async (ctx, args) => {
     // Check if we've already recorded this post for this monitor
@@ -332,6 +337,7 @@ export const recordRedditPost = internalMutation({
       redditCreatedUtc: args.redditCreatedUtc,
       discoveredAt: Date.now(),
       creditsCharged: args.creditsCharged,
+      sampleComments: args.sampleComments,
     });
 
     // Update monitor stats
@@ -346,6 +352,22 @@ export const recordRedditPost = internalMutation({
     }
 
     return postId;
+  },
+});
+
+// Internal mutation to update cached sample comments for a realtime post
+export const updatePostSampleComments = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    sampleComments: v.array(
+      v.object({ author: v.string(), body: v.string(), score: v.number() })
+    ),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.postId, {
+      sampleComments: args.sampleComments,
+      updatedAt: Date.now(),
+    });
   },
 });
 

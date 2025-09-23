@@ -435,6 +435,17 @@ export const realtimeRedditPostsTableFields = {
   redditCreatedUtc: v.number(), // Reddit post creation timestamp
   discoveredAt: v.number(), // When we discovered this post
   creditsCharged: v.number(), // Credits charged for this post (default: 10)
+  updatedAt: v.optional(v.number()), // Last update timestamp
+  // Lightweight cached comments for AI context
+  sampleComments: v.optional(
+    v.array(
+      v.object({
+        author: v.string(),
+        body: v.string(),
+        score: v.number(),
+      }),
+    ),
+  ),
 };
 
 export default defineSchema({
