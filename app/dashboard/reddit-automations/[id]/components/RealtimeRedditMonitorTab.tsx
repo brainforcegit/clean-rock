@@ -253,7 +253,7 @@ export default function RealtimeRedditMonitorTab({
 
   return (
     <TabsContent value="realtime-reddit" className="mt-5 space-y-6">
-      <ProjectOverviewCard project={project} />
+      <ProjectOverviewCard project={project} variant="realtime" />
 
       {/* Monitors Management Section */}
       <Card>

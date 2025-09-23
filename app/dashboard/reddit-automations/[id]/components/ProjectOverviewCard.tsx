@@ -25,10 +25,12 @@ interface ProjectOverviewCardProps {
     status?: string;
     testMode?: boolean;
   };
+  variant?: "serp" | "realtime";
 }
 
 export default function ProjectOverviewCard({
   project,
+  variant = "serp",
 }: ProjectOverviewCardProps) {
   const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
 
@@ -71,62 +73,96 @@ export default function ProjectOverviewCard({
   return (
     <Card className="w-full rounded-none border-0 p-0">
       <CardContent className="p-0">
-        <div className="grid grid-cols-4 divide-x border">
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1">
-              <Hash className="h-3 w-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Keywords Tracked
-              </span>
+        {variant === "serp" ? (
+          <div className="grid grid-cols-4 divide-x border">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <Hash className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Keywords Tracked
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                {project.keywords?.length || 0}
+              </div>
             </div>
-            <div className="text-2xl font-bold">
-              {project.keywords?.length || 0}
-            </div>
-          </div>
 
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1">
-              <TrendingUp className="h-3 w-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Est. Traffic
-              </span>
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <TrendingUp className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Est. Traffic
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                {formatNumber(estimatedMonthlyTraffic)}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                visits/month
+              </div>
             </div>
-            <div className="text-2xl font-bold">
-              {formatNumber(estimatedMonthlyTraffic)}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              visits/month
-            </div>
-          </div>
 
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1">
-              <Activity className="h-3 w-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Reddit Threads
-              </span>
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <Activity className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Reddit Threads
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                {project.totalRedditThreads || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                currently monitored
+              </div>
             </div>
-            <div className="text-2xl font-bold">
-              {project.totalRedditThreads || 0}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              currently monitored
-            </div>
-          </div>
 
-          <div className="p-4 space-y-1">
-            <div className="flex items-center gap-1">
-              <Star className="h-3 w-3 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                Median SERP Rank
-              </span>
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <Star className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Median SERP Rank
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                {medianSerpRanking || "—"}
+              </div>
+              <div className="text-xs text-muted-foreground">position</div>
             </div>
-            <div className="text-2xl font-bold">
-              {medianSerpRanking || "—"}
-            </div>
-            <div className="text-xs text-muted-foreground">position</div>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-2 divide-x border">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <Hash className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Project Keywords
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                {project.keywords?.length || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                available for monitoring
+              </div>
+            </div>
+
+            <div className="p-4 space-y-1">
+              <div className="flex items-center gap-1">
+                <Activity className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                  Realtime Monitoring
+                </span>
+              </div>
+              <div className="text-2xl font-bold">
+                Active
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Reddit posts tracked in real-time
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="border-t border-l border-r border-b">
           <div className="flex">
