@@ -442,7 +442,7 @@ export default function RealtimeRedditMonitorTab({
                   </div>
 
                   {/* Stats row */}
-                  <div className="mt-4 pt-3 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
+                  <div className="mt-4 pt-3 border-t border-border dark:border-white/15 flex items-center gap-4 text-xs text-muted-foreground">
                     <span><span className="font-medium">Posts Found:</span> {monitor.totalPostsFound || 0}</span>
                     <span><span className="font-medium">Credits Used:</span> {monitor.totalCreditsCharged || 0}</span>
                   </div>
