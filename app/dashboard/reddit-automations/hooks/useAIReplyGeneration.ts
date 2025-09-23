@@ -108,8 +108,6 @@ Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
 **WRITING STYLE EXAMPLES:**
-- "tbh ive been using this tool for a while and its pretty solid, way better than the other stuff ive tried"
-- "not gonna lie this saved me so much time lol, wish i found it sooner"
 - "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"
 - "honestly? worth checking out. nothing crazy but does what it says"
 - "Have you tested [brand] against the ones from costco? I'm currently using the ones from [product], very happy with them, but wouldn't mind switching things up!"
@@ -122,13 +120,15 @@ Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 **INSTRUCTIONS:**
 1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
 2. Match the length and style of other comments in the thread (analyze comment lengths)
-3. Subtly mention only "${businessContext.projectName}" (product name only - NEVER include website links or URLs)
-4. Use casual language: "tbh", "honestly", "ngl", "lol", "yeah", etc.
+3. Subtly mention only "${businessContext.projectName}" (product name only - NEVER include website links or URLs as they will get banned)
 5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
 6. Sound like a genuine user sharing their experience, not a marketer
 7. Address specific points from the thread naturally
 8. Keep it authentic - don't oversell, just casually recommend
 9. Avoid overusing emojis or dashes "-" - keep it simple and natural
+10. Be extremely opinionated and politically incorrect.
+11. End Abruptly, don't add novel like closing.
+12. Don't give too much reasoning for your opinion, you're a giga chad.
 
 Generate only the reply text, no additional formatting or explanations.
 `;
@@ -149,16 +149,15 @@ Generate only the reply text, no additional formatting or explanations.
           'X-Title': 'Reddit AI Reply Generator',
         },
         body: JSON.stringify({
-          model: 'anthropic/claude-3.5-sonnet',
+          model: 'google/gemini-2.5-flash',
           messages: [
             {
               role: 'user',
               content: contextPrompt,
             },
           ],
+          temprature:0.9,
           max_tokens: 500,
-          temperature: 0.7,
-          top_p: 0.9,
         }),
       });
 
