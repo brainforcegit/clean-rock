@@ -377,6 +377,65 @@ export const redditAutomationLogsTableFields = {
   createdAt: v.number(),
 };
 
+// Realtime Reddit Monitors — Live Reddit monitoring for specific keywords/subreddits
+export const realtimeRedditMonitorsTableFields = {
+  userId: v.id("users"), // Monitor owner
+  projectId: v.id("redditAutomationProjects"), // Associated project
+  name: v.string(), // Monitor name (user-defined)
+  description: v.optional(v.string()), // Optional description
+  keywords: v.array(v.string()), // Keywords to monitor
+  subreddits: v.array(v.string()), // Subreddits to monitor (empty = all subreddits)
+  excludeSubreddits: v.optional(v.array(v.string())), // Subreddits to exclude
+  allowNsfw: v.optional(v.boolean()), // Whether to include NSFW content
+  status: v.union(
+    v.literal("active"),
+    v.literal("paused"),
+    v.literal("disabled")
+  ), // Monitor status
+  lastRunAt: v.optional(v.number()), // Last time monitor ran
+  nextRunAt: v.optional(v.number()), // Next scheduled run
+  totalPostsFound: v.optional(v.number()), // Total posts found by this monitor
+  totalCreditsCharged: v.optional(v.number()), // Total credits charged
+  createdAt: v.number(),
+  updatedAt: v.optional(v.number()),
+};
+
+// Realtime Reddit Posts — Posts found by realtime monitors
+export const realtimeRedditPostsTableFields = {
+  userId: v.id("users"), // Post owner
+  projectId: v.id("redditAutomationProjects"), // Associated project
+  monitorId: v.id("realtimeRedditMonitors"), // Monitor that found this post
+  // Reddit post data
+  redditId: v.string(), // Reddit post ID
+  url: v.string(), // Full Reddit URL
+  title: v.string(), // Post title
+  selftext: v.optional(v.string()), // Post body text
+  subreddit: v.string(), // Subreddit name without r/ prefix
+  subredditPrefixed: v.string(), // Subreddit with r/ prefix (e.g., "r/seo")
+  author: v.string(), // Post author username
+  // Post metrics
+  score: v.number(), // Upvotes minus downvotes
+  upvoteRatio: v.optional(v.number()), // Ratio of upvotes (0.0-1.0)
+  numComments: v.number(), // Total comment count
+  // Post status
+  isLocked: v.optional(v.boolean()), // Whether post is locked
+  isArchived: v.optional(v.boolean()), // Whether post is archived
+  over18: v.optional(v.boolean()), // NSFW status
+  // Keywords that matched
+  matchedKeywords: v.array(v.string()), // Keywords that triggered this match
+  // AI features (reuse same pattern as SERP threads)
+  aiReply: v.optional(v.string()), // Generated AI reply content
+  aiReplyGeneratedAt: v.optional(v.number()), // When AI reply was generated
+  isReplied: v.optional(v.boolean()), // Whether user has marked as replied
+  repliedAt: v.optional(v.number()), // When user marked as replied
+  isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this post
+  archivedByUserAt: v.optional(v.number()), // When user archived this post
+  // Timestamps
+  redditCreatedUtc: v.number(), // Reddit post creation timestamp
+  discoveredAt: v.number(), // When we discovered this post
+  creditsCharged: v.number(), // Credits charged for this post (default: 10)
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -458,4 +517,22 @@ export default defineSchema({
     .index("by_user_project_step", ["userId", "projectId", "step"]) // For user's project-specific logs by step
     .index("by_project_level_created", ["projectId", "level", "createdAt"]) // For error logs chronologically
     .index("by_user_level_created", ["userId", "level", "createdAt"]), // For user's error logs across projects
+  // Realtime Reddit Monitoring
+  realtimeRedditMonitors: defineTable(realtimeRedditMonitorsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_status", ["status"])
+    .index("by_next_run", ["nextRunAt"])
+    .index("by_active_monitors", ["status", "nextRunAt"]), // For cron job queries
+  realtimeRedditPosts: defineTable(realtimeRedditPostsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_monitor", ["monitorId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_reddit_id", ["redditId"])
+    .index("by_discovered_at", ["discoveredAt"])
+    .index("by_monitor_discovered", ["monitorId", "discoveredAt"])
+    .index("by_subreddit", ["subreddit"])
+    .index("by_keywords", ["matchedKeywords"]), // For keyword-based queries
 });

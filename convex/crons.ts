@@ -21,9 +21,16 @@ crons.daily(
 
 // Generate daily stats - runs daily at 1 AM
 crons.daily(
-  "generateDailyStats", 
+  "generateDailyStats",
   { hourUTC: 1, minuteUTC: 0 }, // 1:00 AM UTC
   internal.crons.generateDailyStatsAction
+);
+
+// Realtime Reddit monitoring - runs every 30 minutes
+crons.cron(
+  "realtimeRedditMonitoring",
+  "*/30 * * * *", // Every 30 minutes
+  internal.realtimeRedditPolling.cronRunRealtimeMonitoring
 );
 
 export default crons;
