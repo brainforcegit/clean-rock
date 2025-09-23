@@ -342,7 +342,7 @@ export default function RealtimeRedditMonitorTab({
               {monitors.map((monitor: any) => (
                 <div
                   key={monitor._id}
-                  className="p-4 border rounded-lg space-y-2"
+                  className="p-4 border rounded-lg space-y-2 dark:border-white/15"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
