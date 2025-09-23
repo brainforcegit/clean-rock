@@ -238,7 +238,7 @@ export default function ProjectsInlineList() {
             Your Reddit Scans
           </h2>
           <p className="text-sm text-muted-foreground">
-            Manage your existing Reddit automation projects.
+            Manage your existing Reddit scans.
           </p>
         </div>
         <Button size="sm" onClick={() => setIsModalOpen(true)}>
