@@ -194,7 +194,7 @@ export default function RealtimeRedditMonitorTab({
           projectId,
           ...monitorData,
         });
-        toast.success("Monitor created — running first refresh...");
+        toast.success("Monitor created â€” running first refresh...");
         // Trigger first-time poll immediately so user sees results
         try {
           await manualPoll({ monitorId: newMonitorId, userId: convexUser._id });
@@ -353,7 +353,6 @@ export default function RealtimeRedditMonitorTab({
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <h4 className="font-medium">{monitor.name}</h4>
                       <div className="flex items-center gap-1.5">
                         <div
                           className={`w-2 h-2 rounded-full ${
