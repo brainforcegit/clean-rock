@@ -1,6 +1,15 @@
 /**
  * Reddit API Hydration Module
- * Handles Reddit API calls to fetch thread and comment data
+ *
+ * Purpose:
+ * - Given a list of Reddit thread IDs, fetch the thread metadata and a
+ *   lightweight slice of comments suitable for ranking, routing, and reply UX.
+ * - Keep payloads small and predictable (cap comments, shallow depth) so the
+ *   orchestrator can process many threads in parallel.
+ *
+ * Note on archived threads:
+ * - We still surface `isArchived` so the orchestrator can decide to skip
+ *   persistence for non-actionable threads. See orchestrator docs.
  */
 
 import { v } from "convex/values";
@@ -208,10 +217,11 @@ async function fetchRedditThread(threadId: string, token: string): Promise<Hydra
     upvoteRatio: threadPost.upvote_ratio || 0,
     numComments: threadPost.num_comments || 0,
     created: (threadPost.created_utc || 0) * 1000, // Convert to milliseconds
-    isOver18: threadPost.over_18 || false,
-    isLocked: threadPost.locked || false,
-    isArchived: threadPost.archived || false,
-    isRemoved: threadPost.removed || false,
+    isOver18: !!threadPost.over_18,
+    isLocked: !!threadPost.locked,
+    isArchived: !!threadPost.archived,
+    // Reddit returns removed status via `removed_by_category` when applicable
+    isRemoved: !!threadPost.removed_by_category,
   };
 
   // Parse comments (second element)

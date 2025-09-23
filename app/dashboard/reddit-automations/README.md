@@ -158,7 +158,13 @@
   2. Expands them with DataForSEO `keywords_for_keywords` (when credentials are present).
   3. Rewrites high-intent variants via OpenRouter (if configured).
   4. Feeds the expanded list forward into SERP processing and Reddit hydration.
-- Test mode simulates expansion/rewrites to keep previews fast without external API calls.
+  - Test mode simulates expansion/rewrites to keep previews fast without external API calls.
+
+### 4.9 Engagement Rule: Skip Archived Threads
+- Rationale: Archived Reddit threads are read-only; replies are disabled.
+- Behavior: The orchestrator checks `isArchived` on hydrated threads and logs
+  `skip_archived_thread` events instead of saving them to `redditThreads`.
+- Outcome: Only live, replyable threads appear in the UI and downstream flows.
 
 ---
 

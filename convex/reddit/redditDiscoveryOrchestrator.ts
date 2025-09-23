@@ -1,6 +1,17 @@
 /**
  * Reddit Discovery Orchestrator
- * Main workflow controller that reads like English
+ *
+ * What we're implementing:
+ * - Take user-provided keywords, expand/rewrite to high‑intent variants,
+ *   then discover Google SERP results that point to Reddit discussions.
+ * - Hydrate each discovered Reddit thread with metadata + a small, relevant
+ *   comment sample to enable fast triage and authentic outreach.
+ * - Persist threads and comments in Convex with enough context for reply
+ *   generation and follow‑up monitoring.
+ *
+ * Product rule (important):
+ * - Skip archived Reddit threads entirely. Archived threads are read‑only on
+ *   Reddit and not actionable for engagement, so we log and continue.
  */
 
 import { v } from "convex/values";
@@ -345,6 +356,23 @@ async function storeRedditData(ctx: any, projectId: Id<"redditAutomationProjects
     const threadTrafficData = trafficMap.get(redditUrl.threadId);
 
     if (hydratedData && !hydratedData.error) {
+      // Skip archived threads — not actionable for outreach
+      if (hydratedData.thread?.isArchived) {
+        await logDiscoveryStep(
+          ctx,
+          projectId,
+          "skip_archived_thread",
+          "info",
+          `Skipping archived thread ${hydratedData.thread.threadId}`,
+          {
+            threadId: hydratedData.thread.threadId,
+            url: hydratedData.thread.url,
+            subreddit: hydratedData.thread.subreddit,
+          }
+        );
+        continue;
+      }
+
       // Store the thread with traffic data
       const threadId = await ctx.runMutation(internal.redditAutomations.createRedditThread, {
         projectId,
