@@ -185,7 +185,16 @@ function ReplyToggleUI({
 
     const reply = await generateAIReply({
       thread,
-      comments: dataType === "realtime" ? (thread.sampleComments || []) : [],
+      comments:
+        dataType === "realtime"
+          ? (thread.sampleComments || []).map((c, i) => ({
+              id: `${thread.id}-sample-${i}`,
+              author: c.author,
+              content: c.body,
+              upvotes: c.score,
+              timeAgo: "",
+            }))
+          : [],
       businessContext,
       testMode: testMode || false,
       userId: convexUser._id,
@@ -408,7 +417,16 @@ function DraftEditor({
 
       const reply = await generateAIReply({
         thread,
-        comments: dataType === "realtime" ? (thread.sampleComments || []) : [],
+        comments:
+          dataType === "realtime"
+            ? (thread.sampleComments || []).map((c, i) => ({
+                id: `${thread.id}-sample-${i}`,
+                author: c.author,
+                content: c.body,
+                upvotes: c.score,
+                timeAgo: "",
+              }))
+            : [],
         businessContext,
         testMode: testMode || false,
         userId: convexUser._id,
