@@ -187,12 +187,20 @@ export default function RealtimeRedditMonitorTab({
         setIsCreateModalOpen(false);
       } else {
         // Create new monitor
-        await createMonitor({
+        const newMonitorId = await createMonitor({
           userId: convexUser._id,
           projectId,
           ...monitorData,
         });
-        toast.success("Monitor created successfully");
+        toast.success("Monitor created — running first poll...");
+        // Trigger first-time poll immediately so user sees results
+        try {
+          await manualPoll({ monitorId: newMonitorId, userId: convexUser._id });
+          toast.success("First poll completed");
+        } catch (e) {
+          console.error("First-time poll failed", e);
+          toast.error("Couldn't run first poll; will run automatically soon");
+        }
         setIsCreateModalOpen(false);
       }
     } catch (error) {
@@ -334,7 +342,7 @@ export default function RealtimeRedditMonitorTab({
               {monitors.map((monitor: any) => (
                 <div
                   key={monitor._id}
-                  className="p-4 border rounded-lg space-y-3"
+                  className="p-4 border rounded-lg space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -349,8 +357,15 @@ export default function RealtimeRedditMonitorTab({
                               : "bg-red-500"
                           }`}
                         />
-                        <span className="text-sm text-muted-foreground capitalize">
-                          {monitor.status}
+                        <span
+                          className={`text-sm text-muted-foreground ${
+                            monitor.status === "active" ? "animate-pulse" : ""
+                          }`}
+                        >
+                          {monitor.status === "active"
+                            ? `Monitoring ${monitor.subreddits?.length || 0} ` +
+                              ((monitor.subreddits?.length || 0) === 1 ? "Subreddit" : "Subreddits")
+                            : monitor.status.charAt(0).toUpperCase() + monitor.status.slice(1)}
                         </span>
                       </div>
                     </div>
@@ -427,13 +442,13 @@ export default function RealtimeRedditMonitorTab({
                   </div>
 
                   {/* Stats row */}
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span>Posts Found: {monitor.totalPostsFound || 0}</span>
-                    <span>Credits Used: {monitor.totalCreditsCharged || 0}</span>
+                  <div className="mt-4 pt-3 border-t border-border flex items-center gap-4 text-xs text-muted-foreground">
+                    <span><span className="font-medium">Posts Found:</span> {monitor.totalPostsFound || 0}</span>
+                    <span><span className="font-medium">Credits Used:</span> {monitor.totalCreditsCharged || 0}</span>
                   </div>
 
                   {/* Last run and error info */}
-                  <div className="space-y-1">
+                  <div className="mt-1 space-y-0">
                     {monitor.lastRunAt && (
                       <div className="text-xs text-muted-foreground space-y-0.5">
                         <p>
