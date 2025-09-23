@@ -41,6 +41,11 @@ import {
   useChargeAIReplyCredits,
   useToggleThreadArchive,
 } from "../../logic/useRedditAutomations";
+import {
+  useSaveRealtimeAIReply,
+  useMarkRealtimeAsReplied,
+  useToggleRealtimePostArchive,
+} from "../../logic/useRealtimeRedditMonitors";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
@@ -61,6 +66,7 @@ interface Thread {
   isReplied?: boolean;
   isArchivedByUser?: boolean;
   estimatedTraffic?: number;
+  redditCreatedUtc?: number; // Original Reddit timestamp for accurate sorting
 }
 
 interface RedditThreadsGridProps {
@@ -74,6 +80,8 @@ interface RedditThreadsGridProps {
     }>;
   };
   testMode?: boolean;
+  showTrafficSort?: boolean; // Whether to show traffic sorting option
+  dataType?: "serp" | "realtime"; // Type of data for proper mutation handling
   project?: {
     _id: string;
     name: string;
@@ -121,11 +129,15 @@ function ReplyToggleUI({
   businessContext,
   testMode,
   projectId,
+  dataType,
+  saveAIReplyHook,
 }: {
   thread: Thread;
   businessContext: any;
   testMode?: boolean;
   projectId?: Id<"redditAutomationProjects">;
+  dataType?: "serp" | "realtime";
+  saveAIReplyHook: any;
 }) {
   const [open, setOpen] = useState(false);
   const [responseText, setResponseText] = useState("");
@@ -134,7 +146,6 @@ function ReplyToggleUI({
   const { generateAIReply, copyReplyToClipboard, isGenerating } =
     useAIReplyGeneration();
   const convexUser = useCurrentConvexUser();
-  const saveAIReply = useSaveAIReply();
   const updateBusinessDescription = useUpdateBusinessDescription();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
@@ -182,11 +193,19 @@ function ReplyToggleUI({
 
     if (reply) {
       try {
-        await saveAIReply({
-          threadId: thread.id as Id<"redditThreads">,
-          userId: convexUser._id,
-          aiReply: reply,
-        });
+        if (dataType === "realtime") {
+          await saveAIReplyHook({
+            postId: thread.id as Id<"realtimeRedditPosts">,
+            userId: convexUser._id,
+            aiReply: reply,
+          });
+        } else {
+          await saveAIReplyHook({
+            threadId: thread.id as Id<"redditThreads">,
+            userId: convexUser._id,
+            aiReply: reply,
+          });
+        }
         setResponseText(reply);
         setOpen(true);
       } catch (error) {
@@ -226,7 +245,7 @@ function ReplyToggleUI({
           <div className="flex space-x-2">
             <Button
               variant="outline"
-              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-6"
+              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
               onClick={() => setOpen(true)}
               disabled={isGenerating}
             >
@@ -234,7 +253,7 @@ function ReplyToggleUI({
             </Button>
             <Button
               variant="outline"
-              className="flex items-center gap-1 border-gray-300 dark:border-gray-600 text-yellow-600 dark:text-yellow-500 rounded px-2 py-1 text-xs font-medium hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition disabled:opacity-50 h-6"
+              className="flex items-center gap-1 border-gray-300 dark:border-gray-600 text-yellow-600 dark:text-yellow-500 rounded px-3 py-2 text-xs font-medium hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition disabled:opacity-50 h-8"
               disabled={
                 isAddingReply || isGenerating || thread.aiReply !== undefined
               }
@@ -278,7 +297,7 @@ function ReplyToggleUI({
             <div className="relative z-0 flex gap-2 mt-2">
               <Button
                 disabled={isAddingReply || isGenerating}
-                className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-1 text-xs font-semibold transition h-6"
+                className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-2 text-xs font-semibold transition h-8"
                 onClick={() => {
                   copyReplyToClipboard(responseText);
                   setOpen(false);
@@ -288,7 +307,7 @@ function ReplyToggleUI({
               </Button>
               <Button
                 variant="outline"
-                className="border-gray-300 text-gray-600 rounded px-3 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+                className="border-gray-300 text-gray-600 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 transition h-8"
                 onClick={() => setOpen(false)}
               >
                 Cancel
@@ -314,7 +333,10 @@ function DraftEditor({
   thread,
   businessContext,
   testMode,
-  projectId
+  projectId,
+  dataType,
+  saveAIReplyHook,
+  markAsRepliedHook,
 }: {
   thread: Thread;
   businessContext?: {
@@ -327,24 +349,32 @@ function DraftEditor({
   };
   testMode?: boolean;
   projectId?: string;
+  dataType?: "serp" | "realtime";
+  saveAIReplyHook: any;
+  markAsRepliedHook: any;
 }) {
   const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [draftText, setDraftText] = useState(thread.aiReply || "");
   const [isGenerating, setIsGenerating] = useState(false);
   const { copyReplyToClipboard, generateAIReply } = useAIReplyGeneration();
   const convexUser = useCurrentConvexUser();
-  const markAsReplied = useMarkAsReplied();
-  const saveAIReply = useSaveAIReply();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   const handleMarkAsReplied = async () => {
     if (!convexUser) return;
 
     try {
-      await markAsReplied({
-        threadId: thread.id as Id<"redditThreads">,
-        userId: convexUser._id,
-      });
+      if (dataType === "realtime") {
+        await markAsRepliedHook({
+          postId: thread.id as Id<"realtimeRedditPosts">,
+          userId: convexUser._id,
+        });
+      } else {
+        await markAsRepliedHook({
+          threadId: thread.id as Id<"redditThreads">,
+          userId: convexUser._id,
+        });
+      }
     } catch (error) {
       console.error("Failed to mark as replied:", error);
       alert("Failed to update reply status. Please try again.");
@@ -386,11 +416,19 @@ function DraftEditor({
 
         // Save the AI reply to the database
         try {
-          await saveAIReply({
-            threadId: thread.id as Id<"redditThreads">,
-            userId: convexUser._id,
-            aiReply: reply,
-          });
+          if (dataType === "realtime") {
+            await saveAIReplyHook({
+              postId: thread.id as Id<"realtimeRedditPosts">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          } else {
+            await saveAIReplyHook({
+              threadId: thread.id as Id<"redditThreads">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          }
         } catch (error) {
           console.error("Failed to save AI reply:", error);
           alert("Generated reply but failed to save. Please try again.");
@@ -424,14 +462,14 @@ function DraftEditor({
           <div className="flex space-x-2">
             <Button
               variant="outline"
-              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-6"
+              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
               onClick={() => setIsEditingDraft(true)}
             >
               Edit Draft
             </Button>
             <Button
               variant="outline"
-              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-6"
+              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
               onClick={() => copyReplyToClipboard(thread.aiReply || "")}
             >
               <Copy className="h-3 w-3 mr-1" />
@@ -439,7 +477,7 @@ function DraftEditor({
             </Button>
             <Button
               variant="outline"
-              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-2 py-1 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-6"
+              className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
               onClick={handleGenerateAgain}
               disabled={isGenerating || !businessContext}
             >
@@ -462,7 +500,7 @@ function DraftEditor({
             </Button>
             <Button
               variant="default"
-              className="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition h-6"
+              className="flex items-center gap-1 rounded px-3 py-2 text-xs font-medium transition h-8"
               onClick={handleMarkAsReplied}
             >
               <CheckCircle className="h-3 w-3 mr-1" />
@@ -485,7 +523,7 @@ function DraftEditor({
       <div className="flex gap-2 mt-2">
         <Button
           variant="outline"
-          className="border-gray-300 text-gray-600 rounded px-3 py-1 text-xs font-medium hover:bg-gray-50 transition h-6"
+          className="border-gray-300 text-gray-600 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 transition h-8"
           onClick={() => {
             setDraftText(thread.aiReply || "");
             setIsEditingDraft(false);
@@ -494,7 +532,7 @@ function DraftEditor({
           Cancel
         </Button>
         <Button
-          className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-1 text-xs font-semibold transition h-6"
+          className="bg-green-600 hover:bg-green-700 text-white rounded px-3 py-2 text-xs font-semibold transition h-8"
           onClick={() => {
             // In a real app, you'd save the draft here
             setIsEditingDraft(false);
@@ -518,6 +556,7 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
+  dataType?: "serp" | "realtime";
   project?: {
     _id: string;
     name: string;
@@ -534,22 +573,36 @@ function ThreadCard({
   thread,
   businessContext,
   testMode,
+  dataType = "serp",
   project,
-}: ThreadCardProps) {
+  saveAIReplyHook,
+  markAsRepliedHook,
+  toggleArchiveHook,
+}: ThreadCardProps & {
+  saveAIReplyHook: any;
+  markAsRepliedHook: any;
+  toggleArchiveHook: any;
+}) {
   const [isArchiving, setIsArchiving] = useState(false);
   const convexUser = useCurrentConvexUser();
-  const toggleThreadArchive = useToggleThreadArchive();
 
   const handleToggleArchive = async () => {
     if (!convexUser || isArchiving) return;
 
     setIsArchiving(true);
     try {
-      await toggleThreadArchive({
-        threadId: thread.id as Id<"redditThreads">,
-        userId: convexUser._id,
-        isArchived: !thread.isArchivedByUser,
-      });
+      if (dataType === "realtime") {
+        await toggleArchiveHook({
+          postId: thread.id as Id<"realtimeRedditPosts">,
+          userId: convexUser._id,
+        });
+      } else {
+        await toggleArchiveHook({
+          threadId: thread.id as Id<"redditThreads">,
+          userId: convexUser._id,
+          isArchived: !thread.isArchivedByUser,
+        });
+      }
     } catch (error) {
       console.error("Failed to toggle thread archive:", error);
       alert("Failed to archive thread. Please try again.");
@@ -707,6 +760,9 @@ function ThreadCard({
                     businessContext={businessContext}
                     testMode={testMode}
                     projectId={project?._id}
+                    dataType={dataType}
+                    saveAIReplyHook={saveAIReplyHook}
+                    markAsRepliedHook={markAsRepliedHook}
                   />
                 </div>
               </div>
@@ -719,6 +775,8 @@ function ThreadCard({
               projectId={
                 project?._id as Id<"redditAutomationProjects"> | undefined
               }
+              dataType={dataType}
+              saveAIReplyHook={saveAIReplyHook}
             />
           )}
         </div>
@@ -731,12 +789,14 @@ export default function RedditThreadsGrid({
   threads,
   businessContext,
   testMode,
+  showTrafficSort = true,
+  dataType = "serp",
   project,
 }: RedditThreadsGridProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortBy, setSortBy] = useState<
     "traffic" | "upvotes" | "comments" | "recent"
-  >("traffic");
+  >(showTrafficSort ? "traffic" : "recent");
   const [statusFilters, setStatusFilters] = useState<{
     actionRequired: boolean;
     draftReady: boolean;
@@ -749,6 +809,11 @@ export default function RedditThreadsGrid({
   const [showArchived, setShowArchived] = useState<boolean>(false);
   const convexUser = useCurrentConvexUser();
   const rescanProject = useRescanProject();
+
+  // Use appropriate hooks based on data type
+  const saveAIReplyHook = dataType === "realtime" ? useSaveRealtimeAIReply() : useSaveAIReply();
+  const markAsRepliedHook = dataType === "realtime" ? useMarkRealtimeAsReplied() : useMarkAsReplied();
+  const toggleArchiveHook = dataType === "realtime" ? useToggleRealtimePostArchive() : useToggleThreadArchive();
 
   const handleRescan = async () => {
     if (!project || !convexUser) return;
@@ -763,7 +828,7 @@ export default function RedditThreadsGrid({
   const keywordCount = project?.keywords?.length || 0;
   const creditCost = project?.testMode ? 0 : 500;
 
-  // Convert timeAgo to timestamp for proper date sorting
+  // Convert timeAgo to timestamp for proper date sorting (with live time updates)
   const parseTimeAgo = (timeAgo: string): number => {
     const match = timeAgo.match(/(\d+)([dhm])/);
     if (!match) return 0;
@@ -784,41 +849,60 @@ export default function RedditThreadsGrid({
     }
   };
 
-  // Filter and sort threads based on selected filters
-  const filteredAndSortedThreads = [...threads]
-    .filter((thread) => {
-      // Archive filter
-      if (!showArchived && thread.isArchivedByUser) return false;
-      if (showArchived && !thread.isArchivedByUser) return false;
+  // Live filter and sort system - recalculates automatically when data changes
+  const [liveUpdateTrigger, setLiveUpdateTrigger] = React.useState(0);
 
-      // Status filters (if none are selected, show all)
-      const hasStatusFilter = statusFilters.actionRequired || statusFilters.draftReady || statusFilters.replied;
-      if (hasStatusFilter) {
-        const matchesActionRequired = statusFilters.actionRequired && !thread.isReplied && !thread.aiReply;
-        const matchesDraftReady = statusFilters.draftReady && thread.aiReply && !thread.isReplied;
-        const matchesReplied = statusFilters.replied && thread.isReplied;
+  // Auto-trigger filter updates for realtime data
+  React.useEffect(() => {
+    if (dataType === "realtime") {
+      const interval = setInterval(() => {
+        setLiveUpdateTrigger(prev => prev + 1);
+      }, 5000); // Update every 5 seconds for realtime responsiveness
 
-        if (!matchesActionRequired && !matchesDraftReady && !matchesReplied) {
-          return false;
+      return () => clearInterval(interval);
+    }
+  }, [dataType]);
+
+  // Live filter and sort system - automatically updates when data, filters, or time changes
+  const filteredAndSortedThreads = React.useMemo(() => {
+    return [...threads]
+      .filter((thread) => {
+        // Archive filter
+        if (!showArchived && thread.isArchivedByUser) return false;
+        if (showArchived && !thread.isArchivedByUser) return false;
+
+        // Status filters (if none are selected, show all)
+        const hasStatusFilter = statusFilters.actionRequired || statusFilters.draftReady || statusFilters.replied;
+        if (hasStatusFilter) {
+          const matchesActionRequired = statusFilters.actionRequired && !thread.isReplied && !thread.aiReply;
+          const matchesDraftReady = statusFilters.draftReady && thread.aiReply && !thread.isReplied;
+          const matchesReplied = statusFilters.replied && thread.isReplied;
+
+          if (!matchesActionRequired && !matchesDraftReady && !matchesReplied) {
+            return false;
+          }
         }
-      }
 
-      return true;
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case "traffic":
-          return (b.estimatedTraffic || 0) - (a.estimatedTraffic || 0); // Higher traffic first
-        case "upvotes":
-          return b.upvotes - a.upvotes; // Higher upvotes first
-        case "comments":
-          return b.comments - a.comments; // More comments first
-        case "recent":
-          return parseTimeAgo(b.timeAgo) - parseTimeAgo(a.timeAgo); // More recent first (higher timestamp)
-        default:
-          return 0;
-      }
-    });
+        return true;
+      })
+      .sort((a, b) => {
+        switch (sortBy) {
+          case "traffic":
+            return (b.estimatedTraffic || 0) - (a.estimatedTraffic || 0); // Higher traffic first
+          case "upvotes":
+            return b.upvotes - a.upvotes; // Higher upvotes first
+          case "comments":
+            return b.comments - a.comments; // More comments first
+          case "recent":
+            // Use actual Reddit creation timestamp if available, fallback to parsing timeAgo
+            const aTime = a.redditCreatedUtc || parseTimeAgo(a.timeAgo);
+            const bTime = b.redditCreatedUtc || parseTimeAgo(b.timeAgo);
+            return bTime - aTime; // More recent first (higher timestamp)
+          default:
+            return 0;
+        }
+      });
+  }, [threads, sortBy, statusFilters, showArchived, liveUpdateTrigger]); // Dependencies for live updates
 
   if (threads.length === 0) {
     return (
@@ -844,6 +928,22 @@ export default function RedditThreadsGrid({
     }));
   };
 
+  // Live counts for each filter type
+  const filterCounts = React.useMemo(() => {
+    const actionRequired = threads.filter(t => !t.isReplied && !t.aiReply && (!showArchived ? !t.isArchivedByUser : true)).length;
+    const draftReady = threads.filter(t => t.aiReply && !t.isReplied && (!showArchived ? !t.isArchivedByUser : true)).length;
+    const replied = threads.filter(t => t.isReplied && (!showArchived ? !t.isArchivedByUser : true)).length;
+    const archived = threads.filter(t => t.isArchivedByUser).length;
+
+    return {
+      actionRequired,
+      draftReady,
+      replied,
+      archived,
+      total: threads.length
+    };
+  }, [threads, showArchived, liveUpdateTrigger]); // Include live update trigger
+
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
@@ -854,7 +954,7 @@ export default function RedditThreadsGrid({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-xs">
-                  Sort: {sortBy === "traffic" ? "Highest Traffic" :
+                  Sort: {(sortBy === "traffic" && showTrafficSort) ? "Highest Traffic" :
                          sortBy === "upvotes" ? "Most Upvotes" :
                          sortBy === "comments" ? "Most Comments" :
                          "Most Recent"}
@@ -865,7 +965,9 @@ export default function RedditThreadsGrid({
                 <DropdownMenuLabel>Sort by</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuRadioGroup value={sortBy} onValueChange={(value) => setSortBy(value as any)}>
-                  <DropdownMenuRadioItem value="traffic">Highest Traffic</DropdownMenuRadioItem>
+                  {showTrafficSort && (
+                    <DropdownMenuRadioItem value="traffic">Highest Traffic</DropdownMenuRadioItem>
+                  )}
                   <DropdownMenuRadioItem value="upvotes">Most Upvotes</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="comments">Most Comments</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="recent">Most Recent</DropdownMenuRadioItem>
@@ -892,24 +994,39 @@ export default function RedditThreadsGrid({
                   checked={statusFilters.actionRequired}
                   onCheckedChange={() => toggleStatusFilter("actionRequired")}
                 >
-                  Action Required
+                  <div className="flex items-center justify-between w-full">
+                    <span>Action Required</span>
+                    <span className="ml-2 px-1.5 py-0.5 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 rounded">
+                      {filterCounts.actionRequired}
+                    </span>
+                  </div>
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
                   checked={statusFilters.draftReady}
                   onCheckedChange={() => toggleStatusFilter("draftReady")}
                 >
-                  Draft Ready
+                  <div className="flex items-center justify-between w-full">
+                    <span>Draft Ready</span>
+                    <span className="ml-2 px-1.5 py-0.5 text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded">
+                      {filterCounts.draftReady}
+                    </span>
+                  </div>
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
                   checked={statusFilters.replied}
                   onCheckedChange={() => toggleStatusFilter("replied")}
                 >
-                  Replied
+                  <div className="flex items-center justify-between w-full">
+                    <span>Replied</span>
+                    <span className="ml-2 px-1.5 py-0.5 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded">
+                      {filterCounts.replied}
+                    </span>
+                  </div>
                 </DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Archive Toggle */}
+            {/* Archive Toggle with live count */}
             <Button
               variant={showArchived ? "default" : "outline"}
               size="sm"
@@ -918,6 +1035,11 @@ export default function RedditThreadsGrid({
             >
               <Archive className="h-3 w-3" />
               {showArchived ? "Archived" : "Show Archived"}
+              {filterCounts.archived > 0 && (
+                <span className="ml-1 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded">
+                  {filterCounts.archived}
+                </span>
+              )}
             </Button>
           </div>
 
@@ -925,15 +1047,22 @@ export default function RedditThreadsGrid({
             <span className="text-sm text-gray-500 dark:text-gray-400">
               {filteredAndSortedThreads.length} threads
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
-              onClick={() => setIsModalOpen(true)}
-            >
-              <RefreshCw className="h-3 w-3 mr-1" />
-              Rescan
-            </Button>
+            {dataType === "realtime" ? (
+              <div className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                <span>Live</span>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
+                onClick={() => setIsModalOpen(true)}
+              >
+                <RefreshCw className="h-3 w-3 mr-1" />
+                Rescan
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -947,14 +1076,18 @@ export default function RedditThreadsGrid({
               thread={thread}
               businessContext={businessContext}
               testMode={testMode}
+              dataType={dataType}
               project={project}
+              saveAIReplyHook={saveAIReplyHook}
+              markAsRepliedHook={markAsRepliedHook}
+              toggleArchiveHook={toggleArchiveHook}
             />
           ))}
         </div>
       </div>
 
       {/* Rescan Confirmation Modal */}
-      {project && (
+      {project && dataType !== "realtime" && (
         <RescanConfirmationModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}

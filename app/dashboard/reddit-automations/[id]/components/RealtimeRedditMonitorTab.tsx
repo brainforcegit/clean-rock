@@ -113,6 +113,30 @@ const formatTimeAgo = (timestamp: number): string => {
   }
 };
 
+// Helper function to format time until future timestamp
+const formatTimeUntil = (timestamp: number, currentTime: number): string => {
+  const diff = timestamp - currentTime;
+
+  if (diff <= 0) {
+    return 'Due now';
+  }
+
+  const seconds = Math.floor(diff / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+
+  if (days > 0) {
+    return `${days} day${days > 1 ? 's' : ''}`;
+  } else if (hours > 0) {
+    return `${hours} hour${hours > 1 ? 's' : ''}`;
+  } else if (minutes > 0) {
+    return `${minutes} minute${minutes > 1 ? 's' : ''}`;
+  } else {
+    return `${seconds} second${seconds > 1 ? 's' : ''}`;
+  }
+};
+
 export default function RealtimeRedditMonitorTab({
   project,
 }: RealtimeRedditMonitorTabProps) {
@@ -120,6 +144,7 @@ export default function RealtimeRedditMonitorTab({
   const [isCreatingMonitor, setIsCreatingMonitor] = useState(false);
   const [editingMonitor, setEditingMonitor] = useState<any>(null);
   const [isEditingMonitor, setIsEditingMonitor] = useState(false);
+  const [currentTime, setCurrentTime] = useState(Date.now());
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
 
@@ -130,6 +155,15 @@ export default function RealtimeRedditMonitorTab({
   const updateMonitorStatus = useUpdateMonitorStatus();
   const deleteMonitor = useDeleteRealtimeMonitor();
   const manualPoll = useManualPollMonitor();
+
+  // Update current time every second for real-time countdown
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const handleCreateMonitor = async (monitorData: {
     name: string;
@@ -225,6 +259,7 @@ export default function RealtimeRedditMonitorTab({
   };
 
   // Transform realtime Reddit posts to match the Thread interface for RedditThreadsGrid
+  // Include currentTime dependency to make time displays live
   const threads: Thread[] = useMemo(() => {
     if (!realtimePosts) return [];
 
@@ -244,8 +279,9 @@ export default function RealtimeRedditMonitorTab({
       isReplied: post.isReplied,
       isArchivedByUser: post.isArchivedByUser,
       estimatedTraffic: undefined, // No traffic estimates for realtime posts
+      redditCreatedUtc: post.redditCreatedUtc, // Pass actual Reddit timestamp for accurate sorting
     }));
-  }, [realtimePosts]);
+  }, [realtimePosts, currentTime]); // Add currentTime dependency for live time updates
 
   // Create business context for AI reply generation
   const businessContext = useMemo(
@@ -264,7 +300,6 @@ export default function RealtimeRedditMonitorTab({
   if (monitors === undefined || realtimePosts === undefined) {
     return (
       <TabsContent value="realtime-reddit" className="mt-3 space-y-6">
-        <ProjectOverviewCard project={project} />
         <div className="border overflow-hidden h-[700px] max-h-[700px] flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -281,19 +316,6 @@ export default function RealtimeRedditMonitorTab({
     <TabsContent value="realtime-reddit" className="mt-5 space-y-6">
       {/* Monitors Management Section */}
       <div>
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-semibold">Active Monitors</h2>
-            <p className="text-sm text-muted-foreground">
-              Real-time Reddit monitoring for project keywords
-            </p>
-          </div>
-          <Button onClick={() => setIsCreateModalOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Monitor
-          </Button>
-        </div>
-        <div>
           {monitors.length === 0 ? (
             <div className="text-center py-8">
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -312,99 +334,128 @@ export default function RealtimeRedditMonitorTab({
               {monitors.map((monitor: any) => (
                 <div
                   key={monitor._id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
+                  className="p-4 border rounded-lg space-y-3"
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
                       <h4 className="font-medium">{monitor.name}</h4>
-                      <Badge
-                        variant={
-                          monitor.status === "active"
-                            ? "default"
-                            : monitor.status === "paused"
-                            ? "secondary"
-                            : "destructive"
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          className={`w-2 h-2 rounded-full ${
+                            monitor.status === "active"
+                              ? "bg-green-500 animate-pulse"
+                              : monitor.status === "paused"
+                              ? "bg-yellow-500"
+                              : "bg-red-500"
+                          }`}
+                        />
+                        <span className="text-sm text-muted-foreground capitalize">
+                          {monitor.status}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          handleToggleMonitor(monitor._id, monitor.status)
                         }
                       >
-                        {monitor.status}
+                        {monitor.status === "active" ? (
+                          <>
+                            <Pause className="h-4 w-4 mr-1" />
+                            Pause
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-4 w-4 mr-1" />
+                            Start
+                          </>
+                        )}
+                      </Button>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditMonitor(monitor)}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Monitor
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleManualPoll(monitor._id)}
+                            disabled={monitor.status !== "active"}
+                          >
+                            <Activity className="h-4 w-4 mr-2" />
+                            Poll Now
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => handleDeleteMonitor(monitor._id)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete Monitor
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+
+                  {/* Keywords row */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm text-muted-foreground">Keywords:</span>
+                    {monitor.keywords.map((keyword: string, index: number) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {keyword}
                       </Badge>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span>
-                        Keywords: {monitor.keywords.join(", ")}
-                      </span>
-                      <span>
-                        Subreddits: {monitor.subreddits.join(", ")}
-                      </span>
-                      <span>
-                        Posts Found: {monitor.totalPostsFound || 0}
-                      </span>
-                      <span>
-                        Credits Used: {monitor.totalCreditsCharged || 0}
-                      </span>
-                    </div>
+                    ))}
+                  </div>
+
+                  {/* Subreddits row */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm text-muted-foreground">Subreddits:</span>
+                    {monitor.subreddits.map((subreddit: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        r/{subreddit}
+                      </Badge>
+                    ))}
+                  </div>
+
+                  {/* Stats row */}
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span>Posts Found: {monitor.totalPostsFound || 0}</span>
+                    <span>Credits Used: {monitor.totalCreditsCharged || 0}</span>
+                  </div>
+
+                  {/* Last run and error info */}
+                  <div className="space-y-1">
                     {monitor.lastRunAt && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Last run:{" "}
-                        {new Date(monitor.lastRunAt).toLocaleString()}
+                      <div className="text-xs text-muted-foreground space-y-0.5">
+                        <p>
+                          Last scanned: {formatTimeAgo(monitor.lastRunAt)}
+                        </p>
+                        {monitor.nextRunAt && monitor.status === "active" && (
+                          <p>
+                            Running again in {formatTimeUntil(monitor.nextRunAt, currentTime)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {monitor.errorMessage && (
+                      <p className="text-xs text-red-600 bg-red-50 dark:bg-red-950/20 px-2 py-1 rounded">
+                        Error: {monitor.errorMessage}
                       </p>
                     )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        handleToggleMonitor(monitor._id, monitor.status)
-                      }
-                    >
-                      {monitor.status === "active" ? (
-                        <>
-                          <Pause className="h-4 w-4 mr-1" />
-                          Pause
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 mr-1" />
-                          Start
-                        </>
-                      )}
-                    </Button>
-
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEditMonitor(monitor)}>
-                          <Edit className="h-4 w-4 mr-2" />
-                          Edit Monitor
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleManualPoll(monitor._id)}
-                          disabled={monitor.status !== "active"}
-                        >
-                          <Activity className="h-4 w-4 mr-2" />
-                          Poll Now
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleDeleteMonitor(monitor._id)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete Monitor
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
       </div>
 
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
@@ -428,6 +479,8 @@ export default function RealtimeRedditMonitorTab({
             threads={threads}
             businessContext={businessContext}
             testMode={project.testMode}
+            showTrafficSort={false}
+            dataType="realtime"
             project={project}
           />
         </div>

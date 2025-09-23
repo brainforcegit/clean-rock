@@ -26,10 +26,10 @@ crons.daily(
   internal.crons.generateDailyStatsAction
 );
 
-// Realtime Reddit monitoring - runs every 1 minute (testing mode)
+// Realtime Reddit monitoring - runs every 15 minutes
 crons.cron(
   "realtimeRedditMonitoring",
-  "*/1 * * * *", // Every 1 minute for testing
+  "*/15 * * * *", // Every 15 minutes
   internal.realtimeRedditPolling.cronRunRealtimeMonitoring
 );
 

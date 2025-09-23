@@ -71,7 +71,15 @@ export const pollRedditForMonitor = internalAction({
         : "all";
 
       // Search for posts containing any of the keywords
-      const keywordQuery = monitor.keywords.join(" OR ");
+      // Reddit search syntax: use parentheses for OR operations
+      let keywordQuery;
+      if (monitor.keywords.length === 1) {
+        keywordQuery = monitor.keywords[0];
+      } else {
+        // Use Reddit's proper OR syntax with parentheses
+        keywordQuery = `(${monitor.keywords.join(" OR ")})`;
+      }
+
       const searchUrl = `https://oauth.reddit.com/r/${subredditTarget}/search?q=${encodeURIComponent(keywordQuery)}&restrict_sr=true&sort=new&limit=25&t=hour`;
 
       console.log(`Searching Reddit OAuth URL: ${searchUrl}`);
@@ -97,11 +105,45 @@ export const pollRedditForMonitor = internalAction({
 
       console.log(`Found ${posts.length} posts from Reddit`);
 
+      // If we got very few results and have multiple keywords, try searching with individual keywords for better coverage
+      let allPosts = posts;
+      if (posts.length < 5 && monitor.keywords.length > 1) {
+        console.log(`Low results (${posts.length}), trying individual keyword searches for better coverage`);
+
+        for (const keyword of monitor.keywords) {
+          const individualSearchUrl = `https://oauth.reddit.com/r/${subredditTarget}/search?q=${encodeURIComponent(keyword)}&restrict_sr=true&sort=new&limit=10&t=hour`;
+
+          try {
+            const individualResponse = await fetch(individualSearchUrl, {
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'User-Agent': userAgent,
+              },
+            });
+
+            if (individualResponse.ok) {
+              const individualData = await individualResponse.json();
+              const individualPosts = individualData.data?.children || [];
+              console.log(`Individual search for "${keyword}" found ${individualPosts.length} posts`);
+
+              // Merge posts, avoiding duplicates by Reddit ID
+              const existingIds = new Set(allPosts.map((p: any) => p.data.id));
+              const newPosts = individualPosts.filter((p: any) => !existingIds.has(p.data.id));
+              allPosts = [...allPosts, ...newPosts];
+            }
+          } catch (error) {
+            console.log(`Individual search for "${keyword}" failed:`, error);
+          }
+        }
+
+        console.log(`Total posts after individual searches: ${allPosts.length}`);
+      }
+
       let newPostsCount = 0;
       let totalCreditsToCharge = 0;
 
       // Process each post
-      for (const postData of posts) {
+      for (const postData of allPosts) {
         const post = postData.data;
 
         // Skip if post is too old (older than 4 hours)
@@ -111,15 +153,44 @@ export const pollRedditForMonitor = internalAction({
           continue;
         }
 
-        // Check if post matches keywords (case-insensitive)
+        // Check if post matches keywords (case-insensitive with word boundaries)
         const postText = `${post.title} ${post.selftext || ""}`.toLowerCase();
-        const matchedKeywords = monitor.keywords.filter((keyword: string) =>
-          postText.includes(keyword.toLowerCase())
-        );
+        const matchedKeywords = monitor.keywords.filter((keyword: string) => {
+          const keywordLower = keyword.toLowerCase().trim();
+
+          // Try exact substring match first
+          if (postText.includes(keywordLower)) {
+            return true;
+          }
+
+          // Try word boundary match for more precise matching
+          const wordBoundaryRegex = new RegExp(`\\b${keywordLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+          if (wordBoundaryRegex.test(postText)) {
+            return true;
+          }
+
+          // Try matching with common variations (plurals, etc.)
+          const variations = [
+            keywordLower + 's',    // plural
+            keywordLower + 'ing',  // gerund
+            keywordLower + 'ed',   // past tense
+          ];
+
+          return variations.some(variation =>
+            postText.includes(variation) ||
+            new RegExp(`\\b${variation.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(postText)
+          );
+        });
 
         if (matchedKeywords.length === 0) {
+          console.log(`Post "${post.title}" did not match any keywords. Post text: "${postText.substring(0, 100)}..."`);
+          console.log(`Looking for keywords: ${monitor.keywords.join(", ")}`);
           continue;
         }
+
+        console.log(`Post "${post.title}" matched keywords: ${matchedKeywords.join(", ")}`);
+
+        // Check if post is a duplicate based on Reddit ID
 
         // Filter by NSFW setting
         if (post.over_18 && !monitor.allowNsfw) {
@@ -139,6 +210,14 @@ export const pollRedditForMonitor = internalAction({
         // Check if user has enough credits for this post
         if (totalCreditsToCharge + creditsForThisPost > user.currentCycleCreditsAvailable) {
           console.log(`User ${monitor.userId} has insufficient credits, stopping at ${newPostsCount} posts`);
+
+          // Set error message if no posts were processed due to insufficient credits
+          if (newPostsCount === 0) {
+            await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorError, {
+              monitorId: args.monitorId,
+              errorMessage: `Insufficient credits. Required: ${creditsForThisPost}, Available: ${user.currentCycleCreditsAvailable}`,
+            });
+          }
           break;
         }
 
@@ -181,8 +260,8 @@ export const pollRedditForMonitor = internalAction({
         console.log(`Charged ${totalCreditsToCharge} credits for ${newPostsCount} new posts`);
       }
 
-      // Update monitor's next run time (1 minute from now for testing)
-      const nextRunAt = Date.now() + (1 * 60 * 1000);
+      // Update monitor's next run time (15 minutes from now)
+      const nextRunAt = Date.now() + (15 * 60 * 1000);
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,
@@ -195,7 +274,7 @@ export const pollRedditForMonitor = internalAction({
       console.error(`Error polling Reddit for monitor ${args.monitorId}:`, error);
 
       // Update monitor with error and schedule next run
-      const nextRunAt = Date.now() + (1 * 60 * 1000);
+      const nextRunAt = Date.now() + (15 * 60 * 1000);
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,

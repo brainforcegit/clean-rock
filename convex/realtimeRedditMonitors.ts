@@ -30,8 +30,8 @@ export const createMonitor = mutation({
       throw new Error("Project not owned by user");
     }
 
-    // Calculate next run time (1 minute from now for testing)
-    const nextRunAt = Date.now() + (1 * 60 * 1000);
+    // Calculate next run time (15 minutes from now)
+    const nextRunAt = Date.now() + (15 * 60 * 1000);
 
     // Create monitor
     const monitorId = await ctx.db.insert("realtimeRedditMonitors", {
@@ -411,6 +411,21 @@ export const updateMonitorNextRun = internalMutation({
     await ctx.db.patch(args.monitorId, {
       nextRunAt: args.nextRunAt,
       lastRunAt: args.lastRunAt,
+      updatedAt: Date.now(),
+      errorMessage: undefined, // Clear any previous errors on successful run
+    });
+  },
+});
+
+// Internal mutation to update monitor with error message
+export const updateMonitorError = internalMutation({
+  args: {
+    monitorId: v.id("realtimeRedditMonitors"),
+    errorMessage: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.monitorId, {
+      errorMessage: args.errorMessage,
       updatedAt: Date.now(),
     });
   },
