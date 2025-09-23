@@ -41,7 +41,7 @@ export default function CreateMonitorModal({
   editingMonitor,
   isEditing = false,
 }: CreateMonitorModalProps) {
-  const [name, setName] = useState("");
+  // Monitor name is derived automatically from keywords; no manual field
   const [keywordInput, setKeywordInput] = useState("");
   const [subredditInput, setSubredditInput] = useState("");
   const [allowNsfw, setAllowNsfw] = useState(false);
@@ -51,7 +51,6 @@ export default function CreateMonitorModal({
     if (isOpen) {
       if (isEditing && editingMonitor) {
         // Pre-fill form with editing data
-        setName(editingMonitor.name || "");
         setKeywordInput((editingMonitor.keywords || []).join(", "));
         setSubredditInput((editingMonitor.subreddits || []).join(", "));
         setAllowNsfw(editingMonitor.allowNsfw || false);
@@ -73,12 +72,14 @@ export default function CreateMonitorModal({
       .map(s => s.trim().toLowerCase().replace(/^r\//, ""))
       .filter(s => s.length > 0);
 
-    if (!name.trim() || keywords.length === 0 || subreddits.length === 0) {
+    if (keywords.length === 0 || subreddits.length === 0) {
       return;
     }
 
+    const derivedName = keywords.length > 0 ? `${keywords[0]} Monitor` : "Reddit Monitor";
+
     onSubmit({
-      name: name.trim(),
+      name: derivedName,
       keywords,
       subreddits,
       allowNsfw,
@@ -86,7 +87,6 @@ export default function CreateMonitorModal({
   };
 
   const resetForm = () => {
-    setName("");
     setKeywordInput("");
     setSubredditInput("");
     setAllowNsfw(false);
@@ -120,19 +120,6 @@ export default function CreateMonitorModal({
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Monitor Name */}
-          <div className="space-y-2">
-            <Label htmlFor="monitor-name">Monitor Name *</Label>
-            <Input
-              id="monitor-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., SEO Discussion Monitor"
-              disabled={isCreating}
-            />
-          </div>
-
-
           {/* Keywords */}
           <div className="space-y-2">
             <Label htmlFor="keywords">Keywords to Monitor *</Label>
@@ -195,7 +182,7 @@ export default function CreateMonitorModal({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isCreating || !name.trim() || !keywordInput.trim() || !subredditInput.trim()}
+            disabled={isCreating || !keywordInput.trim() || !subredditInput.trim()}
           >
             {isCreating
               ? (isEditing ? "Updating..." : "Creating...")
