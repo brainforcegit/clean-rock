@@ -24,6 +24,8 @@ import {
 import { Id } from "../../../../convex/_generated/dataModel";
 import KeywordsModal from "./KeywordsModal";
 import ProjectDetailsView from "../[id]/components/ProjectDetailsView";
+import SimpleScanModal from "./SimpleScanModal";
+import Image from "next/image";
 
 export default function ProjectsInlineList() {
   const convexUser = useCurrentConvexUser();
@@ -38,6 +40,7 @@ export default function ProjectsInlineList() {
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
     null,
   );
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Get full project details for expanded project
   const expandedProject = useGetRedditProject(
@@ -147,15 +150,41 @@ export default function ProjectsInlineList() {
 
   if (!projects || projects.length === 0) {
     return (
-      <div className="mt-12">
-        <div className="max-w-2xl space-y-4">
-          <div className="space-y-1">
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Watch how we automatically track Reddit conversations for your
-              domains
-            </p>
-          </div>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-8">
+        {/* Centered heading and subheading */}
+        <Image
+          src="/favicon.ico"
+          alt="trackings.ai"
+          width={64}
+          height={64}
+          className="rounded-sm mb-3"
+        />
 
+        <div className="text-center space-y-2 w-96">
+          <h1 className="text-4xl tracking-tight font-bold text-foreground">
+            Find Reddit threads that rank for your keywords
+          </h1>
+          <p className="text-muted-foreground max-w-2xl text-sm text-center">
+            Enter your keywords and we'll find ranking Reddit conversations
+            where you can engage with AI-ready replies.
+          </p>
+        </div>
+
+        {/* Start Scan button */}
+        <Button
+          size="lg"
+          className="px-12 py-4 text-sm w-48"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsModalOpen(true);
+          }}
+        >
+          Start Scan
+        </Button>
+
+        {/* Video taking 80% screen width */}
+        <div className="w-[80vw] max-w-4xl">
           <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
             <iframe
               src="https://www.youtube.com/embed/Yv4_SC8h7MI?autoplay=1&mute=1&start=3&controls=1&modestbranding=1&rel=0&loop=1&playlist=Yv4_SC8h7MI"
@@ -165,11 +194,15 @@ export default function ProjectsInlineList() {
               allowFullScreen
             />
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            Enter keywords above to start your first automation
-          </p>
         </div>
+
+        {/* Simple Scan Modal (mounted in empty state too) */}
+        <SimpleScanModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          keywords={[]}
+          onProjectCreated={() => setIsModalOpen(false)}
+        />
       </div>
     );
   }
@@ -197,15 +230,20 @@ export default function ProjectsInlineList() {
   }
 
   return (
-    <div className="mt-12 w-full max-w-6xl mx-auto">
+    <div className="mt-6 w-full max-w-6xl mx-auto">
       {/* Section Header */}
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold text-foreground mb-2">
-          Your Reddit Scans
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Manage your existing Reddit automation projects.
-        </p>
+      <div className="mb-6 flex items-start justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-foreground mb-2">
+            Your Reddit Scans
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Manage your existing Reddit automation projects.
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setIsModalOpen(true)}>
+          Create A New Scan
+        </Button>
       </div>
 
       {/* Search Bar */}
@@ -383,6 +421,14 @@ export default function ProjectsInlineList() {
         onClose={() => setIsKeywordsModalOpen(false)}
         keywords={selectedProject?.keywords || []}
         projectName={selectedProject?.name || ""}
+      />
+
+      {/* Simple Scan Modal - Debug: isModalOpen = {isModalOpen ? 'true' : 'false'} */}
+      <SimpleScanModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        keywords={[]}
+        onProjectCreated={() => setIsModalOpen(false)}
       />
     </div>
   );

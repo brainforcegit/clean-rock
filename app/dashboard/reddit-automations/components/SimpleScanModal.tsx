@@ -21,10 +21,11 @@ interface SimpleScanModalProps {
 export default function SimpleScanModal({
   isOpen,
   onClose,
-  keywords,
+  keywords: initialKeywords,
   onProjectCreated,
 }: SimpleScanModalProps) {
   const [projectName, setProjectName] = useState("");
+  const [keywordsInput, setKeywordsInput] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [creationStep, setCreationStep] = useState<"idle" | "creating" | "starting">("idle");
   const convexUser = useCurrentConvexUser();
@@ -33,6 +34,11 @@ export default function SimpleScanModal({
 
   // Fixed credit cost - Only scan start costs credits, project creation is free
   const CREDITS_PER_SCAN = 500;
+
+  // Parse keywords from input or use initial keywords
+  const keywords = keywordsInput
+    ? keywordsInput.split(',').map(k => k.trim()).filter(k => k.length > 0)
+    : initialKeywords;
 
   const availableCredits = convexUser?.currentCycleCreditsAvailable || 0;
   const hasEnoughCredits = availableCredits >= CREDITS_PER_SCAN;
@@ -44,6 +50,11 @@ export default function SimpleScanModal({
   const handleCreateProject = async () => {
     if (!projectName.trim()) {
       toast.error("Please enter a project name");
+      return;
+    }
+
+    if (keywords.length === 0) {
+      toast.error("Please enter at least one keyword");
       return;
     }
 
@@ -84,6 +95,7 @@ export default function SimpleScanModal({
       onProjectCreated();
       onClose();
       setProjectName("");
+      setKeywordsInput("");
       setCreationStep("idle");
     } catch (error) {
       console.error("Failed to create project:", error);
@@ -105,11 +117,15 @@ export default function SimpleScanModal({
     if (isCreating) return;
     onClose();
     setProjectName("");
+    setKeywordsInput("");
   };
 
+  //
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+    <>
+      <Dialog open={isOpen} onOpenChange={handleClose}>
+        <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Create Reddit Scan</DialogTitle>
         </DialogHeader>
@@ -127,19 +143,39 @@ export default function SimpleScanModal({
             />
           </div>
 
-          {/* Keywords Preview */}
+          {/* Keywords Input/Preview */}
           <div className="space-y-2">
-            <Label>Keywords to scan ({keywords.length})</Label>
-            <div className="bg-muted/30 rounded-lg p-3 max-h-32 overflow-y-auto">
-              <div className="flex flex-wrap gap-1">
-                {keywords.map((keyword, index) => (
-                  <Badge key={index} variant="secondary" className="text-xs">
-                    {keyword}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-            {keywords.length < 3 && (
+            {initialKeywords.length > 0 ? (
+              // Show keywords preview if passed in
+              <>
+                <Label>Keywords to scan ({keywords.length})</Label>
+                <div className="bg-muted/30 rounded-lg p-3 max-h-32 overflow-y-auto">
+                  <div className="flex flex-wrap gap-1">
+                    {keywords.map((keyword, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {keyword}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              // Show keywords input if no initial keywords
+              <>
+                <Label htmlFor="keywords">Keywords to track</Label>
+                <Input
+                  id="keywords"
+                  value={keywordsInput}
+                  onChange={(e) => setKeywordsInput(e.target.value)}
+                  placeholder="rank tracking software, seo tool, keyword tracker"
+                  disabled={isCreating}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Separate keywords with commas. We'll find Reddit threads where these keywords rank.
+                </p>
+              </>
+            )}
+            {keywords.length > 0 && keywords.length < 3 && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
                 <div className="text-sm text-amber-700">
                   💡 <strong>Tip:</strong> Add up to 10 keywords for best results. More keywords help discover more Reddit discussions.
@@ -202,5 +238,6 @@ export default function SimpleScanModal({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
