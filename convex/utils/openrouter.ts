@@ -116,11 +116,12 @@ export async function openRouterJSONSchema(
   user: string,
   schema: any,
   name: string,
+  modelOverride?: string,
 ): Promise<OR> {
   const key =
     process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
   if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
-  const model = OPENROUTER_MODEL;
+  const model = modelOverride || OPENROUTER_MODEL;
   const body = {
     model,
     messages: [

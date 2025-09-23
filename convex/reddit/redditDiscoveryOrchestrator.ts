@@ -21,7 +21,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { processSerpForRedditUrls } from "./serpProcessor";
 import { api } from "../_generated/api";
 import { hydrateRedditThreads } from "./redditHydrator";
-import { openRouterJSONSchema } from "../utils/openrouter";
+import { openRouterJSONSchema, OPENROUTER_MODEL } from "../utils/openrouter";
 
 /**
  * Main Reddit Discovery Workflow
@@ -495,7 +495,67 @@ async function prepareKeywordsForDiscovery(
       expandedKeywordCount: Math.max(metadata.length - seedKeywords.length, 0),
     };
   }
+  // TEMPORARY: Bypass DFS KFK and go straight to OpenRouter rewrite for testing
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "dfs_kfk_bypass_temp",
+    "info",
+    "Temporarily bypassing DataForSEO keywords_for_keywords; using seed keywords → OpenRouter rewrite only",
+    { seedCount: seedKeywords.length }
+  );
 
+  const keywordsForIntentBypass = seedKeywords.map((keyword) => ({ keyword, searchVolume: 0 }));
+
+  const rewriteBypass = await rewriteKeywordsHighIntent(
+    keywordsForIntentBypass.map((k) => k.keyword),
+    project.description,
+  );
+
+  if (!rewriteBypass.success) {
+    await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_skipped", "warn",
+      rewriteBypass.error || "OpenRouter unavailable (temp bypass)", { keywordCount: keywordsForIntentBypass.length });
+
+    return {
+      finalKeywords: seedKeywords,
+      keywordMetadata: keywordsForIntentBypass,
+      expandedKeywordCount: 0,
+    };
+  }
+
+  await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_complete", "info",
+    `High-intent rewrite (temp bypass) produced ${rewriteBypass.items.length} keywords`, {
+      requestedCount: keywordsForIntentBypass.length,
+      returnedCount: rewriteBypass.items.length,
+    });
+
+  const volumeMapBypass = new Map<string, number>();
+  keywordsForIntentBypass.forEach((item) => volumeMapBypass.set(item.keyword.toLowerCase(), item.searchVolume ?? 0));
+
+  const finalMapBypass = new Map<string, KeywordMetadata>();
+  rewriteBypass.items.forEach((entry) => {
+    const rewritten = entry.rewritten?.trim();
+    if (!rewritten) return;
+    const lower = rewritten.toLowerCase();
+    const volume = volumeMapBypass.get(entry.original.toLowerCase()) ?? volumeMapBypass.get(lower) ?? 0;
+    if (!finalMapBypass.has(lower)) finalMapBypass.set(lower, { keyword: rewritten, searchVolume: volume });
+  });
+
+  // Ensure original seeds persist
+  seedKeywords.forEach((kw) => {
+    const cleaned = kw.trim(); if (!cleaned) return;
+    const lower = cleaned.toLowerCase();
+    if (!finalMapBypass.has(lower)) finalMapBypass.set(lower, { keyword: cleaned, searchVolume: volumeMapBypass.get(lower) ?? 0 });
+  });
+
+  const finalKeywordsBypass = Array.from(finalMapBypass.values()).slice(0, 80);
+  return {
+    finalKeywords: finalKeywordsBypass.map((i) => i.keyword),
+    keywordMetadata: finalKeywordsBypass,
+    expandedKeywordCount: rewriteBypass.items.length,
+  };
+
+  /* TEMP DISABLED: DFS keywords_for_keywords expansion path
   const expansion = await fetchExpandedKeywords(ctx, projectId, seedKeywords);
 
   if (!expansion.success) {
@@ -600,6 +660,7 @@ async function prepareKeywordsForDiscovery(
     keywordMetadata: finalKeywords,
     expandedKeywordCount: expansionMetadata.length,
   };
+  */
 }
 
 async function fetchExpandedKeywords(
@@ -788,12 +849,74 @@ async function rewriteKeywordsHighIntent(
     return { success: true, items: [] };
   }
 
-  const system = "You rewrite keyword lists into high-intent variations for Reddit discovery. Output valid JSON only.";
+  const system = "You must respond with valid JSON only.";
   const businessContext = businessDescription?.trim()
-    ? `\n\nBusiness Context:\n${businessDescription.trim()}`
+    ? `\n\nBusiness Context: ${businessDescription.trim()}\n\nUse this business context to ensure keywords are relevant and could potentially surface this brand in search results.`
     : "";
 
-  const prompt = `Rewrite the following keywords so that they capture strong buying or discussion intent suitable for finding Reddit threads.\n\nGuidelines:\n- Create comparison, pricing, review, recommendation, troubleshooting, or experience-seeking angles.\n- Do NOT mention Reddit explicitly.\n- Add 10-30 additional related high-intent keywords if helpful.\n- Keep keywords relevant to the same product or topic.\n${businessContext}\n\nRaw keywords:\n${keywords.join(", ")}`;
+  const prompt = `You are a keyword intent rewriter. Given this list of raw keywords, you need to:
+
+1. Rewrite the provided keywords to have HIGH SEARCH INTENT that could lead people to Reddit discussions
+2. Add 20-50 additional related keywords that people might search for when looking for advice, opinions, or discussions
+3. Focus on keywords that are likely to surface Reddit threads in search results but don't mention reddit in the keyword.
+
+NOTE: If your model supports web search (":online" variants), use it to infer current discussion language, brand/product terms, and trending comparisons to improve recommendations. Do not include sources; still return JSON only.
+
+When using web search, first identify the core theme of the provided inputs (concept, product, service, company, or brand). Build a quick mental map of:
+- Canonical terminology, common synonyms, and adjacent jargon
+- Competitor and alternative brand names and product lines
+- Typical comparison axes (pricing, accuracy, features, support, integrations)
+- Current year phrasing and trending questions
+
+Only propose keywords that are strictly relevant to that core theme. Discard ambiguous or off‑topic queries even if they are popular. Do not include unrelated industries or generic queries that wouldn’t surface this theme in search.
+
+Think like you are building a "People Also search for:" recomendation enginge, keywords you rewrite and suggest should be relevant to the implicit, topic, cateegory, product, service, company or brand.
+
+
+INTENT TYPES TO INCLUDE:
+- High commercial intent: "best", "top", "vs", "alternative", "review", "pricing", "worth it"
+- Informational: "how to", "what is", "guide", "tutorial", "explained"
+- Comparative: "vs", "compared to", "better than", "differences"
+- Knowledge/advice seeking: "opinions", "experiences", "recommendations"
+- Problem-solving: "issues with", "problems", "troubleshooting", "not working"
+
+
+Some Examples:
+
+input: "keyword research",
+Output: "best keyword research tool", "keyword research tutorial", "keyword research techniques in 2025", "alternatives to ahrefs for keyword research" etc.
+
+Your output must cover a wide array of different search queries about the implicit intent of the search query.
+
+
+Here is the information about my business:
+${businessContext}
+
+--------------------------------------
+
+IMPORTANT: These keywords should be the type that when people search for there is a chance that the business can come up in google results for that description, when they want to find discussions, reviews, and real user opinions.
+
+Here are the RAW keywords: ${keywords.join(", ")}
+
+Return a JSON object with a single property "keywords" that is an array of objects.
+Each object must include the fields "original" and "rewritten" (both strings).
+
+Example format:
+{
+  "keywords": [
+    {"original": "seo tool", "rewritten": "best seo tool"},
+    {"original": "rank tracker", "rewritten": "rank tracker worth it"},
+    {"original": "marketing", "rewritten": "marketing advice"}
+  ]
+}
+
+
+-----------------
+
+VERY IMPORTANT:
+
+Only give keywords that are related to my business category domain product etc.. don't return totally unrelated keywords.
+`;
 
   const schema = {
     type: "object",
@@ -817,7 +940,13 @@ async function rewriteKeywordsHighIntent(
   };
 
   try {
-    const response = await openRouterJSONSchema(system, prompt, schema, "high_intent_keywords");
+    const response = await openRouterJSONSchema(
+      system,
+      prompt,
+      schema,
+      "high_intent_keywords",
+      `${OPENROUTER_MODEL}:online`
+    );
     if (!response.ok || !response.content) {
       return {
         success: false,
