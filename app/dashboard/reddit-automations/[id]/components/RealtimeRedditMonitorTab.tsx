@@ -107,10 +107,8 @@ export default function RealtimeRedditMonitorTab({
 
   const handleCreateMonitor = async (monitorData: {
     name: string;
-    description?: string;
     keywords: string[];
     subreddits: string[];
-    excludeSubreddits?: string[];
     allowNsfw?: boolean;
   }) => {
     if (!convexUser) return;
@@ -309,20 +307,12 @@ export default function RealtimeRedditMonitorTab({
                         {monitor.status}
                       </Badge>
                     </div>
-                    {monitor.description && (
-                      <p className="text-sm text-muted-foreground mb-2">
-                        {monitor.description}
-                      </p>
-                    )}
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       <span>
                         Keywords: {monitor.keywords.join(", ")}
                       </span>
                       <span>
-                        Subreddits:{" "}
-                        {monitor.subreddits.length > 0
-                          ? monitor.subreddits.join(", ")
-                          : "All"}
+                        Subreddits: {monitor.subreddits.join(", ")}
                       </span>
                       <span>
                         Posts Found: {monitor.totalPostsFound || 0}

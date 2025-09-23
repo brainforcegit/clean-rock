@@ -22,10 +22,8 @@ interface CreateMonitorModalProps {
   onClose: () => void;
   onSubmit: (data: {
     name: string;
-    description?: string;
     keywords: string[];
     subreddits: string[];
-    excludeSubreddits?: string[];
     allowNsfw?: boolean;
   }) => void;
   isCreating: boolean;
@@ -44,35 +42,19 @@ export default function CreateMonitorModal({
   isEditing = false,
 }: CreateMonitorModalProps) {
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [keywords, setKeywords] = useState<string[]>([]);
   const [keywordInput, setKeywordInput] = useState("");
-  const [subreddits, setSubreddits] = useState<string[]>([]);
   const [subredditInput, setSubredditInput] = useState("");
-  const [excludeSubreddits, setExcludeSubreddits] = useState<string[]>([]);
-  const [excludeInput, setExcludeInput] = useState("");
   const [allowNsfw, setAllowNsfw] = useState(false);
 
   // Initialize form with editing data or reset for new monitor
   React.useEffect(() => {
     if (isOpen) {
       if (isEditing && editingMonitor) {
-        // Debug logging to see what data we're getting
-        console.log("Editing monitor data:", editingMonitor);
-        console.log("Subreddits from monitor:", editingMonitor.subreddits);
-        console.log("ExcludeSubreddits from monitor:", editingMonitor.excludeSubreddits);
-
         // Pre-fill form with editing data
         setName(editingMonitor.name || "");
-        setDescription(editingMonitor.description || "");
-        setKeywords(editingMonitor.keywords || []);
-        setSubreddits(editingMonitor.subreddits || []);
-        setExcludeSubreddits(editingMonitor.excludeSubreddits || []);
+        setKeywordInput((editingMonitor.keywords || []).join(", "));
+        setSubredditInput((editingMonitor.subreddits || []).join(", "));
         setAllowNsfw(editingMonitor.allowNsfw || false);
-
-        // Debug logging to see what we're setting
-        console.log("Setting subreddits to:", editingMonitor.subreddits || []);
-        console.log("Setting excludeSubreddits to:", editingMonitor.excludeSubreddits || []);
       } else {
         // Reset form for new monitor
         resetForm();
@@ -81,29 +63,32 @@ export default function CreateMonitorModal({
   }, [isOpen, isEditing, editingMonitor]);
 
   const handleSubmit = () => {
-    if (!name.trim() || keywords.length === 0) {
+    const keywords = keywordInput
+      .split(",")
+      .map(k => k.trim().toLowerCase())
+      .filter(k => k.length > 0);
+
+    const subreddits = subredditInput
+      .split(",")
+      .map(s => s.trim().toLowerCase().replace(/^r\//, ""))
+      .filter(s => s.length > 0);
+
+    if (!name.trim() || keywords.length === 0 || subreddits.length === 0) {
       return;
     }
 
     onSubmit({
       name: name.trim(),
-      description: description.trim() || undefined,
       keywords,
       subreddits,
-      excludeSubreddits: excludeSubreddits.length > 0 ? excludeSubreddits : undefined,
       allowNsfw,
     });
   };
 
   const resetForm = () => {
     setName("");
-    setDescription("");
-    setKeywords([]);
     setKeywordInput("");
-    setSubreddits([]);
     setSubredditInput("");
-    setExcludeSubreddits([]);
-    setExcludeInput("");
     setAllowNsfw(false);
   };
 
@@ -117,62 +102,7 @@ export default function CreateMonitorModal({
     }
   };
 
-  const addKeyword = (keyword: string) => {
-    const trimmed = keyword.trim().toLowerCase();
-    if (trimmed && !keywords.includes(trimmed)) {
-      setKeywords([...keywords, trimmed]);
-    }
-  };
 
-  const removeKeyword = (keyword: string) => {
-    setKeywords(keywords.filter((k) => k !== keyword));
-  };
-
-  const addSubreddit = (subreddit: string) => {
-    const trimmed = subreddit.trim().toLowerCase().replace(/^r\//, "");
-    if (trimmed && !subreddits.includes(trimmed)) {
-      setSubreddits([...subreddits, trimmed]);
-    }
-  };
-
-  const removeSubreddit = (subreddit: string) => {
-    setSubreddits(subreddits.filter((s) => s !== subreddit));
-  };
-
-  const addExcludeSubreddit = (subreddit: string) => {
-    const trimmed = subreddit.trim().toLowerCase().replace(/^r\//, "");
-    if (trimmed && !excludeSubreddits.includes(trimmed)) {
-      setExcludeSubreddits([...excludeSubreddits, trimmed]);
-    }
-  };
-
-  const removeExcludeSubreddit = (subreddit: string) => {
-    setExcludeSubreddits(excludeSubreddits.filter((s) => s !== subreddit));
-  };
-
-  const handleKeywordKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && keywordInput.trim()) {
-      e.preventDefault();
-      addKeyword(keywordInput);
-      setKeywordInput("");
-    }
-  };
-
-  const handleSubredditKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && subredditInput.trim()) {
-      e.preventDefault();
-      addSubreddit(subredditInput);
-      setSubredditInput("");
-    }
-  };
-
-  const handleExcludeKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && excludeInput.trim()) {
-      e.preventDefault();
-      addExcludeSubreddit(excludeInput);
-      setExcludeInput("");
-    }
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -202,191 +132,37 @@ export default function CreateMonitorModal({
             />
           </div>
 
-          {/* Description */}
-          <div className="space-y-2">
-            <Label htmlFor="monitor-description">Description</Label>
-            <Textarea
-              id="monitor-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional description for this monitor"
-              disabled={isCreating}
-              rows={2}
-            />
-          </div>
 
           {/* Keywords */}
           <div className="space-y-2">
-            <Label>Keywords to Monitor *</Label>
-            <div className="space-y-2">
-              {/* Quick add from project keywords */}
-              {projectKeywords.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    Quick add from project keywords:
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {projectKeywords
-                      .filter((k) => !keywords.includes(k.toLowerCase()))
-                      .map((keyword) => (
-                        <Badge
-                          key={keyword}
-                          variant="outline"
-                          className="cursor-pointer hover:bg-accent"
-                          onClick={() => addKeyword(keyword)}
-                        >
-                          <Plus className="h-3 w-3 mr-1" />
-                          {keyword}
-                        </Badge>
-                      ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Manual keyword input */}
-              <div className="flex gap-2">
-                <Input
-                  value={keywordInput}
-                  onChange={(e) => setKeywordInput(e.target.value)}
-                  onKeyPress={handleKeywordKeyPress}
-                  placeholder="Enter a keyword and press Enter"
-                  disabled={isCreating}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    if (keywordInput.trim()) {
-                      addKeyword(keywordInput);
-                      setKeywordInput("");
-                    }
-                  }}
-                  disabled={isCreating || !keywordInput.trim()}
-                >
-                  Add
-                </Button>
-              </div>
-
-              {/* Selected keywords */}
-              {keywords.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {keywords.map((keyword) => (
-                    <Badge key={keyword} variant="default">
-                      {keyword}
-                      <button
-                        onClick={() => removeKeyword(keyword)}
-                        className="ml-2 hover:text-destructive"
-                        disabled={isCreating}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Label htmlFor="keywords">Keywords to Monitor *</Label>
+            <p className="text-sm text-muted-foreground">
+              Enter keywords separated by commas (e.g., rank tracking software, seo tools)
+            </p>
+            <Input
+              id="keywords"
+              value={keywordInput}
+              onChange={(e) => setKeywordInput(e.target.value)}
+              placeholder="e.g., rank tracking software, seo tools"
+              disabled={isCreating}
+            />
           </div>
 
           {/* Target Subreddits */}
           <div className="space-y-2">
-            <Label>Target Subreddits</Label>
+            <Label htmlFor="subreddits">Target Subreddits *</Label>
             <p className="text-sm text-muted-foreground">
-              Leave empty to monitor all subreddits, or specify subreddits to focus on
+              Enter subreddits separated by commas. Use "seo, marketing, webdev" not "r/seo, r/marketing"
             </p>
-            <div className="flex gap-2">
-              <Input
-                value={subredditInput}
-                onChange={(e) => setSubredditInput(e.target.value)}
-                onKeyPress={handleSubredditKeyPress}
-                placeholder="e.g., seo, marketing, webdev (without r/)"
-                disabled={isCreating}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (subredditInput.trim()) {
-                    addSubreddit(subredditInput);
-                    setSubredditInput("");
-                  }
-                }}
-                disabled={isCreating || !subredditInput.trim()}
-              >
-                Add
-              </Button>
-            </div>
-
-            {subreddits.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {subreddits.map((subreddit) => (
-                  <Badge key={subreddit} variant="secondary">
-                    r/{subreddit}
-                    <button
-                      onClick={() => removeSubreddit(subreddit)}
-                      className="ml-2 hover:text-destructive"
-                      disabled={isCreating}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            )}
-
-            {/* Debug info */}
-            {isEditing && (
-              <div className="text-xs text-muted-foreground">
-                Debug: Current subreddits state: {JSON.stringify(subreddits)}
-              </div>
-            )}
+            <Input
+              id="subreddits"
+              value={subredditInput}
+              onChange={(e) => setSubredditInput(e.target.value)}
+              placeholder="e.g., seo, marketing, webdev"
+              disabled={isCreating}
+            />
           </div>
 
-          {/* Exclude Subreddits */}
-          <div className="space-y-2">
-            <Label>Exclude Subreddits</Label>
-            <p className="text-sm text-muted-foreground">
-              Subreddits to skip (e.g., off-topic or problematic communities)
-            </p>
-            <div className="flex gap-2">
-              <Input
-                value={excludeInput}
-                onChange={(e) => setExcludeInput(e.target.value)}
-                onKeyPress={handleExcludeKeyPress}
-                placeholder="e.g., politics, memes (without r/)"
-                disabled={isCreating}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (excludeInput.trim()) {
-                    addExcludeSubreddit(excludeInput);
-                    setExcludeInput("");
-                  }
-                }}
-                disabled={isCreating || !excludeInput.trim()}
-              >
-                Add
-              </Button>
-            </div>
-
-            {excludeSubreddits.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {excludeSubreddits.map((subreddit) => (
-                  <Badge key={subreddit} variant="destructive">
-                    r/{subreddit}
-                    <button
-                      onClick={() => removeExcludeSubreddit(subreddit)}
-                      className="ml-2 hover:text-destructive-foreground"
-                      disabled={isCreating}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* NSFW Content */}
           <div className="flex items-center space-x-2">
@@ -419,7 +195,7 @@ export default function CreateMonitorModal({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isCreating || !name.trim() || keywords.length === 0}
+            disabled={isCreating || !name.trim() || !keywordInput.trim() || !subredditInput.trim()}
           >
             {isCreating
               ? (isEditing ? "Updating..." : "Creating...")

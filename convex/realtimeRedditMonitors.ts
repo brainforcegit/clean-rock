@@ -10,10 +10,8 @@ export const createMonitor = mutation({
     userId: v.id("users"),
     projectId: v.id("redditAutomationProjects"),
     name: realtimeRedditMonitorsTableFields.name,
-    description: v.optional(realtimeRedditMonitorsTableFields.description),
     keywords: realtimeRedditMonitorsTableFields.keywords,
     subreddits: realtimeRedditMonitorsTableFields.subreddits,
-    excludeSubreddits: v.optional(realtimeRedditMonitorsTableFields.excludeSubreddits),
     allowNsfw: v.optional(realtimeRedditMonitorsTableFields.allowNsfw),
   },
   handler: async (ctx, args) => {
@@ -40,10 +38,8 @@ export const createMonitor = mutation({
       userId: args.userId,
       projectId: args.projectId,
       name: args.name,
-      description: args.description,
       keywords: args.keywords,
       subreddits: args.subreddits,
-      excludeSubreddits: args.excludeSubreddits,
       allowNsfw: args.allowNsfw || false,
       status: "active",
       nextRunAt,
@@ -168,10 +164,8 @@ export const updateMonitor = mutation({
     monitorId: v.id("realtimeRedditMonitors"),
     userId: v.id("users"),
     name: v.optional(realtimeRedditMonitorsTableFields.name),
-    description: v.optional(realtimeRedditMonitorsTableFields.description),
     keywords: v.optional(realtimeRedditMonitorsTableFields.keywords),
     subreddits: v.optional(realtimeRedditMonitorsTableFields.subreddits),
-    excludeSubreddits: v.optional(realtimeRedditMonitorsTableFields.excludeSubreddits),
     allowNsfw: v.optional(realtimeRedditMonitorsTableFields.allowNsfw),
   },
   handler: async (ctx, args) => {
@@ -186,10 +180,8 @@ export const updateMonitor = mutation({
     };
 
     if (args.name !== undefined) updateData.name = args.name;
-    if (args.description !== undefined) updateData.description = args.description;
     if (args.keywords !== undefined) updateData.keywords = args.keywords;
     if (args.subreddits !== undefined) updateData.subreddits = args.subreddits;
-    if (args.excludeSubreddits !== undefined) updateData.excludeSubreddits = args.excludeSubreddits;
     if (args.allowNsfw !== undefined) updateData.allowNsfw = args.allowNsfw;
 
     await ctx.db.patch(args.monitorId, updateData);
