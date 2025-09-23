@@ -396,6 +396,7 @@ export const realtimeRedditMonitorsTableFields = {
   nextRunAt: v.optional(v.number()), // Next scheduled run
   totalPostsFound: v.optional(v.number()), // Total posts found by this monitor
   totalCreditsCharged: v.optional(v.number()), // Total credits charged
+  errorMessage: v.optional(v.string()), // Error description if run failed
   createdAt: v.number(),
   updatedAt: v.optional(v.number()),
 };
@@ -530,9 +531,11 @@ export default defineSchema({
     .index("by_project", ["projectId"])
     .index("by_monitor", ["monitorId"])
     .index("by_user_project", ["userId", "projectId"])
+    .index("by_user_project_discovered", ["userId", "projectId", "discoveredAt"]) // For sorted user queries
     .index("by_reddit_id", ["redditId"])
     .index("by_discovered_at", ["discoveredAt"])
     .index("by_monitor_discovered", ["monitorId", "discoveredAt"])
     .index("by_subreddit", ["subreddit"])
-    .index("by_keywords", ["matchedKeywords"]), // For keyword-based queries
+    .index("by_keywords", ["matchedKeywords"]) // For keyword-based queries
+    .index("by_archive_status", ["isArchivedByUser", "discoveredAt"]), // For filtering archived posts
 });
