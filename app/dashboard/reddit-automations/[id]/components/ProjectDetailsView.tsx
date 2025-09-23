@@ -50,17 +50,17 @@ export default function ProjectDetailsView({
         <TabsList className="w-fit rounded-none bg-transparent border-b border-border p-0 h-auto [&>*]:bg-transparent">
           <TabsTrigger
             value="serp-monitor"
-            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
-            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-primary" />
+            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
             SERP Monitor
           </TabsTrigger>
 
           <TabsTrigger
             value="realtime-reddit"
-            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-primary dark:data-[state=active]:text-primary text-muted-foreground flex items-center gap-2 cursor-pointer"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
-            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-primary" />
+            <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
             Realtime Reddit Monitor
           </TabsTrigger>
 
