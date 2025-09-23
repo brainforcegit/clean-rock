@@ -202,12 +202,12 @@ export default function ProjectOverviewCard({
 
               {/* Fade overlay positioned within container bounds */}
               {project.keywords && project.keywords.length > 0 && (
-                <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-r from-transparent via-white/50 to-white dark:from-transparent dark:via-gray-900/70 dark:to-gray-900 pointer-events-none z-10"></div>
+                <div className="absolute top-0 left-0 right-0 h-full bg-gradient-to-r from-transparent via-background/80 to-background pointer-events-none z-10"></div>
               )}
 
               {/* View All button */}
               {project.keywords && project.keywords.length > 0 && (
-                <div className="absolute top-0 right-0 h-full flex items-center bg-white dark:bg-gray-900 border-l border-border px-3 z-20">
+                <div className="absolute top-0 right-0 h-full flex items-center bg-background border-l border-border px-3 z-20">
                   <Button
                     variant="ghost"
                     size="sm"
