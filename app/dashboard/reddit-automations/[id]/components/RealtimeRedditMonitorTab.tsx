@@ -8,6 +8,7 @@ import {
   useProjectRealtimeMonitors,
   useProjectRealtimePosts,
   useCreateRealtimeMonitor,
+  useUpdateRealtimeMonitor,
   useUpdateMonitorStatus,
   useDeleteRealtimeMonitor,
   useManualPollMonitor,
@@ -27,6 +28,8 @@ import {
   Pause,
   Trash2,
   Clock,
+  MoreVertical,
+  Edit,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -37,6 +40,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface Thread {
   id: string;
@@ -82,12 +92,15 @@ export default function RealtimeRedditMonitorTab({
 }: RealtimeRedditMonitorTabProps) {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreatingMonitor, setIsCreatingMonitor] = useState(false);
+  const [editingMonitor, setEditingMonitor] = useState<any>(null);
+  const [isEditingMonitor, setIsEditingMonitor] = useState(false);
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
 
   const monitors = useProjectRealtimeMonitors(projectId, convexUser?._id);
   const realtimePosts = useProjectRealtimePosts(projectId, convexUser?._id);
   const createMonitor = useCreateRealtimeMonitor();
+  const updateMonitor = useUpdateRealtimeMonitor();
   const updateMonitorStatus = useUpdateMonitorStatus();
   const deleteMonitor = useDeleteRealtimeMonitor();
   const manualPoll = useManualPollMonitor();
@@ -104,19 +117,37 @@ export default function RealtimeRedditMonitorTab({
 
     setIsCreatingMonitor(true);
     try {
-      await createMonitor({
-        userId: convexUser._id,
-        projectId,
-        ...monitorData,
-      });
-      toast.success("Monitor created successfully");
-      setIsCreateModalOpen(false);
+      if (editingMonitor) {
+        // Update existing monitor
+        await updateMonitor({
+          monitorId: editingMonitor._id,
+          userId: convexUser._id,
+          ...monitorData,
+        });
+        toast.success("Monitor updated successfully");
+        setEditingMonitor(null);
+        setIsCreateModalOpen(false);
+      } else {
+        // Create new monitor
+        await createMonitor({
+          userId: convexUser._id,
+          projectId,
+          ...monitorData,
+        });
+        toast.success("Monitor created successfully");
+        setIsCreateModalOpen(false);
+      }
     } catch (error) {
-      console.error("Failed to create monitor:", error);
-      toast.error("Failed to create monitor");
+      console.error("Failed to save monitor:", error);
+      toast.error("Failed to save monitor");
     } finally {
       setIsCreatingMonitor(false);
     }
+  };
+
+  const handleEditMonitor = (monitor: any) => {
+    setEditingMonitor(monitor);
+    setIsCreateModalOpen(true);
   };
 
   const handleToggleMonitor = async (
@@ -327,23 +358,35 @@ export default function RealtimeRedditMonitorTab({
                         </>
                       )}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleManualPoll(monitor._id)}
-                      disabled={monitor.status !== "active"}
-                    >
-                      <Activity className="h-4 w-4 mr-1" />
-                      Poll Now
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDeleteMonitor(monitor._id)}
-                    >
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Delete
-                    </Button>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEditMonitor(monitor)}>
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit Monitor
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleManualPoll(monitor._id)}
+                          disabled={monitor.status !== "active"}
+                        >
+                          <Activity className="h-4 w-4 mr-2" />
+                          Poll Now
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteMonitor(monitor._id)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete Monitor
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               ))}
@@ -378,13 +421,18 @@ export default function RealtimeRedditMonitorTab({
         </div>
       )}
 
-      {/* Create Monitor Modal */}
+      {/* Create/Edit Monitor Modal */}
       <CreateMonitorModal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setEditingMonitor(null);
+        }}
         onSubmit={handleCreateMonitor}
         isCreating={isCreatingMonitor}
         projectKeywords={project.keywords.map((k) => k.keyword)}
+        editingMonitor={editingMonitor}
+        isEditing={!!editingMonitor}
       />
     </TabsContent>
   );

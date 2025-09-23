@@ -70,6 +70,11 @@ export const useUpdateMonitorStatus = () => {
   return useMutation(api.realtimeRedditMonitors.updateMonitorStatus);
 };
 
+// Update monitor details
+export const useUpdateRealtimeMonitor = () => {
+  return useMutation(api.realtimeRedditMonitors.updateMonitor);
+};
+
 // Delete monitor
 export const useDeleteRealtimeMonitor = () => {
   return useMutation(api.realtimeRedditMonitors.deleteMonitor);

@@ -30,6 +30,8 @@ interface CreateMonitorModalProps {
   }) => void;
   isCreating: boolean;
   projectKeywords: string[];
+  editingMonitor?: any;
+  isEditing?: boolean;
 }
 
 export default function CreateMonitorModal({
@@ -38,6 +40,8 @@ export default function CreateMonitorModal({
   onSubmit,
   isCreating,
   projectKeywords,
+  editingMonitor,
+  isEditing = false,
 }: CreateMonitorModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -48,6 +52,18 @@ export default function CreateMonitorModal({
   const [excludeSubreddits, setExcludeSubreddits] = useState<string[]>([]);
   const [excludeInput, setExcludeInput] = useState("");
   const [allowNsfw, setAllowNsfw] = useState(false);
+
+  // Initialize form with editing data
+  React.useEffect(() => {
+    if (isEditing && editingMonitor) {
+      setName(editingMonitor.name || "");
+      setDescription(editingMonitor.description || "");
+      setKeywords(editingMonitor.keywords || []);
+      setSubreddits(editingMonitor.subreddits || []);
+      setExcludeSubreddits(editingMonitor.excludeSubreddits || []);
+      setAllowNsfw(editingMonitor.allowNsfw || false);
+    }
+  }, [isEditing, editingMonitor]);
 
   const handleSubmit = () => {
     if (!name.trim() || keywords.length === 0) {
@@ -141,10 +157,14 @@ export default function CreateMonitorModal({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create Realtime Reddit Monitor</DialogTitle>
+          <DialogTitle>
+            {isEditing ? "Edit Realtime Reddit Monitor" : "Create Realtime Reddit Monitor"}
+          </DialogTitle>
           <DialogDescription>
-            Set up automatic monitoring of Reddit for specific keywords and subreddits.
-            You'll be charged 10 credits per post found.
+            {isEditing
+              ? "Update your Reddit monitor configuration."
+              : "Set up automatic monitoring of Reddit for specific keywords and subreddits. You'll be charged 10 credits per post found."
+            }
           </DialogDescription>
         </DialogHeader>
 
@@ -351,16 +371,18 @@ export default function CreateMonitorModal({
             <Label htmlFor="allow-nsfw">Include NSFW content</Label>
           </div>
 
-          {/* Cost Information */}
-          <div className="p-4 bg-muted rounded-lg">
-            <h4 className="font-medium mb-2">Cost Information</h4>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              <li>• Monitors run automatically every 1 minute (testing mode)</li>
-              <li>• You are charged 10 credits per Reddit post found</li>
-              <li>• Monitoring stops if you run out of credits</li>
-              <li>• You can pause/resume monitors at any time</li>
-            </ul>
-          </div>
+          {/* Cost Information - only show for new monitors */}
+          {!isEditing && (
+            <div className="p-4 bg-muted rounded-lg">
+              <h4 className="font-medium mb-2">Cost Information</h4>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li>• Monitors run automatically every 1 minute (testing mode)</li>
+                <li>• You are charged 10 credits per Reddit post found</li>
+                <li>• Monitoring stops if you run out of credits</li>
+                <li>• You can pause/resume monitors at any time</li>
+              </ul>
+            </div>
+          )}
         </div>
 
         <DialogFooter>
@@ -371,7 +393,10 @@ export default function CreateMonitorModal({
             onClick={handleSubmit}
             disabled={isCreating || !name.trim() || keywords.length === 0}
           >
-            {isCreating ? "Creating..." : "Create Monitor"}
+            {isCreating
+              ? (isEditing ? "Updating..." : "Creating...")
+              : (isEditing ? "Update Monitor" : "Create Monitor")
+            }
           </Button>
         </DialogFooter>
       </DialogContent>

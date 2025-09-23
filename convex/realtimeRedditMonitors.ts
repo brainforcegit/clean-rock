@@ -162,6 +162,40 @@ export const updateMonitorStatus = mutation({
   },
 });
 
+// Update monitor details
+export const updateMonitor = mutation({
+  args: {
+    monitorId: v.id("realtimeRedditMonitors"),
+    userId: v.id("users"),
+    name: v.optional(realtimeRedditMonitorsTableFields.name),
+    description: v.optional(realtimeRedditMonitorsTableFields.description),
+    keywords: v.optional(realtimeRedditMonitorsTableFields.keywords),
+    subreddits: v.optional(realtimeRedditMonitorsTableFields.subreddits),
+    excludeSubreddits: v.optional(realtimeRedditMonitorsTableFields.excludeSubreddits),
+    allowNsfw: v.optional(realtimeRedditMonitorsTableFields.allowNsfw),
+  },
+  handler: async (ctx, args) => {
+    const monitor = await ctx.db.get(args.monitorId);
+    if (!monitor || monitor.userId !== args.userId) {
+      throw new Error("Monitor not found or not owned by user");
+    }
+
+    // Build update object with only provided fields
+    const updateData: any = {
+      updatedAt: Date.now(),
+    };
+
+    if (args.name !== undefined) updateData.name = args.name;
+    if (args.description !== undefined) updateData.description = args.description;
+    if (args.keywords !== undefined) updateData.keywords = args.keywords;
+    if (args.subreddits !== undefined) updateData.subreddits = args.subreddits;
+    if (args.excludeSubreddits !== undefined) updateData.excludeSubreddits = args.excludeSubreddits;
+    if (args.allowNsfw !== undefined) updateData.allowNsfw = args.allowNsfw;
+
+    await ctx.db.patch(args.monitorId, updateData);
+  },
+});
+
 // Delete monitor
 export const deleteMonitor = mutation({
   args: {
