@@ -947,7 +947,7 @@ export default function RedditThreadsGrid({
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-5">
+      <div className="flex-shrink-0 my-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             {/* Sort Dropdown */}
