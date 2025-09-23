@@ -69,7 +69,7 @@ export default function ProjectDetailsView({
               <TooltipTrigger asChild>
                 <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 dark:text-muted-foreground/30 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
                   <TrendingUp className="h-4 w-4" />
-                  Historical Best Reddit
+                  Auto Comment
                 </div>
               </TooltipTrigger>
               <TooltipContent>
@@ -86,7 +86,7 @@ export default function ProjectDetailsView({
         <EmptyStateTab
           value="historical-best"
           icon={TrendingUp}
-          title="Historical Best Reddit"
+          title="Auto Comment"
           description="This feature will be available soon"
         />
       </Tabs>
