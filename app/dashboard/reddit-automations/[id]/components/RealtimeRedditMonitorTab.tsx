@@ -146,6 +146,7 @@ export default function RealtimeRedditMonitorTab({
   const [editingMonitor, setEditingMonitor] = useState<any>(null);
   const [isEditingMonitor, setIsEditingMonitor] = useState(false);
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [isRefreshing, setIsRefreshing] = useState<Record<string, boolean>>({});
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
 
@@ -193,14 +194,14 @@ export default function RealtimeRedditMonitorTab({
           projectId,
           ...monitorData,
         });
-        toast.success("Monitor created — running first poll...");
+        toast.success("Monitor created — running first refresh...");
         // Trigger first-time poll immediately so user sees results
         try {
           await manualPoll({ monitorId: newMonitorId, userId: convexUser._id });
-          toast.success("First poll completed");
+          toast.success("First refresh completed");
         } catch (e) {
           console.error("First-time poll failed", e);
-          toast.error("Couldn't run first poll; will run automatically soon");
+          toast.error("Couldn't run first refresh; will run automatically soon");
         }
         setIsCreateModalOpen(false);
       }
@@ -255,15 +256,19 @@ export default function RealtimeRedditMonitorTab({
   const handleManualPoll = async (monitorId: Id<"realtimeRedditMonitors">) => {
     if (!convexUser) return;
 
+    setIsRefreshing(prev => ({...prev, [monitorId]: true}));
+
     try {
       await manualPoll({
         monitorId,
         userId: convexUser._id,
       });
-      toast.success("Manual poll triggered");
+      toast.success("Manual refresh completed");
     } catch (error) {
       console.error("Failed to trigger manual poll:", error);
-      toast.error("Failed to trigger poll");
+      toast.error("Failed to trigger refresh");
+    } finally {
+      setIsRefreshing(prev => ({...prev, [monitorId]: false}));
     }
   };
 
@@ -404,11 +409,15 @@ export default function RealtimeRedditMonitorTab({
                             Edit Monitor
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => handleManualPoll(monitor._id)}
-                            disabled={monitor.status !== "active"}
+                            onSelect={() => !isRefreshing[monitor._id] && monitor.status === "active" && handleManualPoll(monitor._id)}
+                            disabled={monitor.status !== "active" || isRefreshing[monitor._id]}
                           >
-                            <Activity className="h-4 w-4 mr-2" />
-                            Poll Now
+                            {isRefreshing[monitor._id] ? (
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            ) : (
+                              <Activity className="h-4 w-4 mr-2" />
+                            )}
+                            {isRefreshing[monitor._id] ? "Refreshing..." : "Refresh Now"}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
