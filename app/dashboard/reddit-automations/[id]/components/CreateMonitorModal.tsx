@@ -57,6 +57,11 @@ export default function CreateMonitorModal({
   React.useEffect(() => {
     if (isOpen) {
       if (isEditing && editingMonitor) {
+        // Debug logging to see what data we're getting
+        console.log("Editing monitor data:", editingMonitor);
+        console.log("Subreddits from monitor:", editingMonitor.subreddits);
+        console.log("ExcludeSubreddits from monitor:", editingMonitor.excludeSubreddits);
+
         // Pre-fill form with editing data
         setName(editingMonitor.name || "");
         setDescription(editingMonitor.description || "");
@@ -64,6 +69,10 @@ export default function CreateMonitorModal({
         setSubreddits(editingMonitor.subreddits || []);
         setExcludeSubreddits(editingMonitor.excludeSubreddits || []);
         setAllowNsfw(editingMonitor.allowNsfw || false);
+
+        // Debug logging to see what we're setting
+        console.log("Setting subreddits to:", editingMonitor.subreddits || []);
+        console.log("Setting excludeSubreddits to:", editingMonitor.excludeSubreddits || []);
       } else {
         // Reset form for new monitor
         resetForm();
@@ -321,6 +330,13 @@ export default function CreateMonitorModal({
                     </button>
                   </Badge>
                 ))}
+              </div>
+            )}
+
+            {/* Debug info */}
+            {isEditing && (
+              <div className="text-xs text-muted-foreground">
+                Debug: Current subreddits state: {JSON.stringify(subreddits)}
               </div>
             )}
           </div>
