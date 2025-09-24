@@ -285,9 +285,15 @@ export default function BillingPage() {
                     <p className="font-semibold text-base sm:text-lg leading-tight text-foreground">{plan.displayName}</p>
 
                     <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                      {dynamicPricingService.formatPrice(currentPlanData.amount, currentPlanData.currency)}
-                      <span className="text-muted-foreground text-xs sm:text-sm">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
+                      {dynamicPricingService.formatPrice(
+                        interval === 'annual' ? Math.round((currentPlanData.amount || 0) / 12) : currentPlanData.amount,
+                        currentPlanData.currency
+                      )}
+                      <span className="text-muted-foreground text-xs sm:text-sm">/mo</span>
                     </h1>
+                    {interval === 'annual' && (
+                      <p className="text-muted-foreground text-xs sm:text-sm -mt-1">Billed yearly</p>
+                    )}
                     {interval === 'annual' && plan.yearly?.savings && (
                       <Badge variant="outline" className="test-mode text-xs mt-1">
                         {plan.yearly.savings}
