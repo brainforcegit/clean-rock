@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/app/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/app/components/ui/card";
-import { useCurrentConvexUser } from "@/app/hooks/useCurrentConvexUser";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
+import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
 import { Loader2, CreditCard } from "lucide-react";
-import dynamicPricingService from "@/app/services/dynamicPricingService";
+import { dynamicPricingService } from "../../services/dynamicPricingService";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -98,4 +98,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-

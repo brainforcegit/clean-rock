@@ -16,8 +16,8 @@ import {
   LayoutDashboard,
   Search,
   MessageSquare,
-  Megaphone,
 } from "lucide-react";
+import { FaRedditAlien } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useQuery } from "convex/react";
@@ -230,7 +230,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const sidebarItemsWithBadge = useMemo(() => {
     const items: SidebarItem[] = [...sidebarItems];
     if (isAdmin) {
-      items.splice(3, 0, { title: "Reddit Automations", href: "/dashboard/reddit-automations", icon: Megaphone });
+      items.splice(3, 0, { title: "Reddit Tracker", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
     }
     return items.map(item => item.title === "Projects" ? { ...item, badge: projects?.length?.toString() || "0" } : item);
   }, [projects, isAdmin]);
