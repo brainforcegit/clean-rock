@@ -303,7 +303,7 @@ export default function RealtimeRedditMonitorTab({
       redditCreatedUtc: post.redditCreatedUtc, // Pass actual Reddit timestamp for accurate sorting
       sampleComments: post.sampleComments,
     }));
-  }, [realtimePosts, currentTime]); // Add currentTime dependency for live time updates
+  }, [realtimePosts, serverNow]); // Use server time to drive live updates
 
   // Create business context for AI reply generation
   const businessContext = useMemo(
