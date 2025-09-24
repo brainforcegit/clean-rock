@@ -201,7 +201,7 @@ export default function BillingPage() {
 
         {/* Pricing Plans */}
         <div
-          className="flex gap-6 flex-nowrap overflow-x-auto no-scrollbar w-full max-w-6xl mx-auto mt-16"
+          className="flex gap-4 flex-nowrap w-full max-w-6xl mx-auto mt-16 items-stretch"
           id="pricing-section"
           data-pricing
         >
@@ -259,7 +259,7 @@ export default function BillingPage() {
             return (
               <div
                 key={`${plan.productName}-${interval}`}
-                className={`relative z-0 w-full min-w-[320px] sm:min-w-[360px] md:min-w-[380px] flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
+                className={`relative z-0 w-full flex-1 min-w-0 flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
                     ? "border-2 border-primary bg-gradient-to-br from-primary/5 to-primary/10 shadow-lg opacity-80"
                     : shouldBePopular
                       ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
