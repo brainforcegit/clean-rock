@@ -106,8 +106,13 @@ ${comment.content}
 Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
---------------------------------
 
+
+
+**YOUR UULTIMATE GOAL:**  is to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
+
+
+--------------------------------
 
 
 **WRITING STYLE EXAMPLES:**
@@ -120,10 +125,11 @@ Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 - "Not sure what everyone's on about here, we used [product] for our agency and it worked"
 - "Was waiting for someone to say this, constantly wondering why people are so obsessed with overpriced [competitor1] and [competitor2] here"
 
+
 **INSTRUCTIONS:**
 1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
 2. Match the length and style of other comments in the thread (analyze comment lengths)
-3. Subtly mention only "${businessContext.projectName}" (product name only - NEVER include website links or URLs as they will get banned)
+3. Subtly mention (product name only - NEVER include website links or URLs as they will get banned)
 5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
 6. Sound like a genuine user sharing their experience, not a marketer
 7. Address specific points from the thread naturally
@@ -132,8 +138,13 @@ Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 10. Be extremely opinionated and politically incorrect.
 11. End Abruptly, don't add novel like closing.
 12. Don't give too much reasoning for your opinion, you're a giga chad.
+13. don't use compelex words. keep sh**t simple. keep slang minimal.
+14. Don't add complex introductions, get right into it you are writing a comment, assume you are in the middle of a chat.
+15. prefer 1-2 liners that are punchy rather than long monologues.
+16. DO NOT indulge in rhetorical questions. use simple to use everyday language words and sentences 1-2 sentences ONLY.
+17. use conversational english, DO NOT USE classical or literary english words that could be found in a book.
 
-Generate only the reply text, no additional formatting or explanations.
+Generate only the reply text, no additional formatting or explanations. not even quotation marks
 `;
 
       // Call OpenRouter API directly
@@ -159,8 +170,7 @@ Generate only the reply text, no additional formatting or explanations.
               content: contextPrompt,
             },
           ],
-          temprature:0.9,
-          max_tokens: 500,
+          temprature:0.9
         }),
       });
 
