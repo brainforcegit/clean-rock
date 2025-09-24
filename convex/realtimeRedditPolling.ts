@@ -284,12 +284,15 @@ export const pollRedditForMonitor = internalAction({
         console.log(`Charged ${totalCreditsToCharge} credits for ${newPostsCount} new posts`);
       }
 
-      // Update monitor's next run time (15 minutes from now)
-      const nextRunAt = Date.now() + (15 * 60 * 1000);
+      // Update and schedule next run in 15 minutes
+      const nextRunAt = Date.now() + 15 * 60 * 1000;
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,
         lastRunAt: Date.now(),
+      });
+      await ctx.scheduler.runAt(nextRunAt, internal.realtimeRedditPolling.pollRedditForMonitor, {
+        monitorId: args.monitorId,
       });
 
       console.log(`Monitor ${monitor.name} completed: ${newPostsCount} new posts, ${totalCreditsToCharge} credits charged`);
@@ -298,11 +301,14 @@ export const pollRedditForMonitor = internalAction({
       console.error(`Error polling Reddit for monitor ${args.monitorId}:`, error);
 
       // Update monitor with error and schedule next run
-      const nextRunAt = Date.now() + (15 * 60 * 1000);
+      const nextRunAt = Date.now() + 15 * 60 * 1000;
       await ctx.runMutation(internal.realtimeRedditMonitors.updateMonitorNextRun, {
         monitorId: args.monitorId,
         nextRunAt,
         lastRunAt: Date.now(),
+      });
+      await ctx.scheduler.runAt(nextRunAt, internal.realtimeRedditPolling.pollRedditForMonitor, {
+        monitorId: args.monitorId,
       });
     }
   },
@@ -324,7 +330,7 @@ export const manualPollMonitor = action({
       throw new Error("Monitor not found or not owned by user");
     }
 
-    // Trigger polling
+    // Trigger polling immediately; poll schedules its own next run
     await ctx.runAction(internal.realtimeRedditPolling.pollRedditForMonitor, {
       monitorId: args.monitorId,
     });
@@ -333,36 +339,4 @@ export const manualPollMonitor = action({
   },
 });
 
-// Main cron job that runs every 30 minutes
-export const cronRunRealtimeMonitoring = internalAction({
-  args: {},
-  handler: async (ctx) => {
-    console.log("Starting realtime Reddit monitoring cron job");
-
-    try {
-      // Get all active monitors that are due to run
-      const currentTime = Date.now();
-      const monitorsToRun = await ctx.runQuery(internal.realtimeRedditMonitors.getActiveMonitorsDueForRun, {
-        currentTime,
-      });
-
-      console.log(`Found ${monitorsToRun.length} monitors ready to run`);
-
-      // Process each monitor
-      for (const monitor of monitorsToRun) {
-        try {
-          await ctx.runAction(internal.realtimeRedditPolling.pollRedditForMonitor, {
-            monitorId: monitor._id,
-          });
-        } catch (error) {
-          console.error(`Failed to poll monitor ${monitor._id}:`, error);
-        }
-      }
-
-      console.log("Realtime Reddit monitoring cron job completed");
-
-    } catch (error) {
-      console.error("Error in realtime Reddit monitoring cron job:", error);
-    }
-  },
-});
+// Global cron-based runner removed in favor of per-monitor scheduler.

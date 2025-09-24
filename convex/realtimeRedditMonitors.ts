@@ -31,7 +31,7 @@ export const createMonitor = mutation({
     }
 
     // Calculate next run time (15 minutes from now)
-    const nextRunAt = Date.now() + (15 * 60 * 1000);
+    const nextRunAt = Date.now() + 15 * 60 * 1000;
 
     // Create monitor
     const monitorId = await ctx.db.insert("realtimeRedditMonitors", {
@@ -46,6 +46,11 @@ export const createMonitor = mutation({
       totalPostsFound: 0,
       totalCreditsCharged: 0,
       createdAt: Date.now(),
+    });
+
+    // Schedule the first run for this monitor
+    await ctx.scheduler.runAt(nextRunAt, internal.realtimeRedditPolling.pollRedditForMonitor, {
+      monitorId,
     });
 
     return monitorId;

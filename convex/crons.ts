@@ -26,11 +26,14 @@ crons.daily(
   internal.crons.generateDailyStatsAction
 );
 
-// Realtime Reddit monitoring - runs every 15 minutes
+// Realtime Reddit monitoring moved to per-monitor scheduler.
+// Intentionally no global cron here to avoid long sequential runs.
+
+// Reddit Autopilot — runs every 10 minutes (env‑driven project allowlist)
 crons.cron(
-  "realtimeRedditMonitoring",
-  "*/15 * * * *", // Every 15 minutes
-  internal.realtimeRedditPolling.cronRunRealtimeMonitoring
+  "redditAutopilot",
+  "*/10 * * * *",
+  internal.reddit.autopilot.runAutopilotCron
 );
 
 export default crons;
@@ -128,4 +131,3 @@ export const generateDailyStatsAction = internalAction({
     }
   },
 });
-
