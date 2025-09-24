@@ -112,8 +112,8 @@ export default function BillingPage() {
     // Regular feature
     return (
       <div className="flex flex-row justify-start items-start gap-x-2 w-full">
-        <CheckIcon className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
-        <p className="flex-1 text-foreground">{feature}</p>
+        <CheckIcon className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary" />
+        <p className="flex-1 text-foreground text-xs sm:text-sm">{feature}</p>
       </div>
     );
   };
@@ -282,11 +282,11 @@ export default function BillingPage() {
                 <div className="flex flex-col justify-start items-start gap-y-2 w-full p-6 flex-1">
 
                   <div className="w-full space-y-2 min-h-36">
-                    <p className="font-bold text-lg sm:text-xl leading-tight text-foreground">{plan.displayName}</p>
+                    <p className="font-semibold text-base sm:text-lg leading-tight text-foreground">{plan.displayName}</p>
 
-                    <h1 className="text-3xl sm:text-4xl font-bold text-foreground">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
                       {dynamicPricingService.formatPrice(currentPlanData.amount, currentPlanData.currency)}
-                      <span className="text-muted-foreground text-base sm:text-lg">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
+                      <span className="text-muted-foreground text-xs sm:text-sm">/{interval === 'monthly' ? 'mo' : 'yr'}</span>
                     </h1>
                     {interval === 'annual' && plan.yearly?.savings && (
                       <Badge variant="outline" className="test-mode text-xs mt-1">
@@ -294,7 +294,7 @@ export default function BillingPage() {
                       </Badge>
                     )}
 
-                    <p className="text-foreground font-medium text-sm leading-snug">{plan.description}</p>
+                    <p className="text-foreground font-medium text-xs sm:text-sm leading-snug">{plan.description}</p>
                   </div>
 
                   <div className="mt-auto w-full">
@@ -321,8 +321,8 @@ export default function BillingPage() {
                     </Button>
                   </div>
 
-                  <div className="flex flex-row justify-start items-start gap-x-2 mt-6 flex-1">
-                    <div className="text-foreground font-medium text-sm leading-snug flex flex-col justify-start items-start gap-y-2 w-full">
+                  <div className="flex flex-row justify-start items-start gap-x-2 mt-4 flex-1">
+                    <div className="text-foreground font-medium text-xs sm:text-sm leading-snug flex flex-col justify-start items-start gap-y-2 w-full">
                       {currentPlanData?.features?.map((feature, featureIndex) => (
                         <div key={featureIndex}>
                           {renderFeature(feature)}
