@@ -72,6 +72,7 @@ interface Thread {
 
 interface RedditThreadsGridProps {
   threads: Thread[];
+  totalCount?: number; // optional total results available (e.g., realtime sum)
   businessContext?: {
     projectName: string;
     businessDescription: string;
@@ -1068,7 +1069,10 @@ export default function RedditThreadsGrid({
 
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-500 dark:text-gray-400">
-              {filteredAndSortedThreads.length} threads
+              {filteredAndSortedThreads.length}
+              {typeof totalCount === 'number' && totalCount > filteredAndSortedThreads.length
+                ? ` shown of ${totalCount}`
+                : ' threads'}
             </span>
             {dataType === "realtime" ? (
               <div className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">

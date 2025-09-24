@@ -46,6 +46,7 @@ export default function ProjectDetailsView({
   const convexUser = useCurrentConvexUser();
   const tier = convexUser?.subscriptionTier || "free";
   const isStarterOrGrowth = tier === "Starter" || tier === "Growth";
+  const isScaleOrEnterprise = tier === "Scale" || tier === "Enterprise";
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6">
       <ProjectHeader project={project} />
@@ -90,19 +91,29 @@ export default function ProjectDetailsView({
             </TooltipProvider>
           </TabsTrigger>
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 dark:text-muted-foreground/30 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
-                  <span className="h-2 w-2 rounded-full border border-muted-foreground" />
-                  Autopilot
-                </div>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs whitespace-normal break-words">
-                <p>{isStarterOrGrowth ? "Upgrade to Unlock" : "Coming Soon"}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          {isScaleOrEnterprise ? (
+            <TabsTrigger
+              value="autopilot"
+              className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
+            >
+              <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
+              Autopilot
+            </TabsTrigger>
+          ) : (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground dark:text-muted-foreground/80 flex items-center gap-2 cursor-not-allowed hover:bg-transparent">
+                    <span className="h-2 w-2 rounded-full border border-muted-foreground/80" />
+                    Autopilot
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs whitespace-normal break-words">
+                  <p>{isStarterOrGrowth ? "Upgrade to Unlock" : "Coming Soon"}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
         </TabsList>
 
         <SerpMonitorTab project={project} />
@@ -110,7 +121,7 @@ export default function ProjectDetailsView({
         <RealtimeRedditMonitorTab project={project} />
 
         <EmptyStateTab
-          value="historical-best"
+          value="autopilot"
           icon={TrendingUp}
           title="Autopilot"
           description="This feature will be available soon"

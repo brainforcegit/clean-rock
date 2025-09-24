@@ -151,7 +151,8 @@ export default function RealtimeRedditMonitorTab({
   const projectId = project._id as Id<"redditAutomationProjects">;
 
   const monitors = useProjectRealtimeMonitors(projectId, convexUser?._id);
-  const realtimePosts = useProjectRealtimePosts(projectId, convexUser?._id);
+  // Fetch more than the default 50 so the list better reflects totals
+  const realtimePosts = useProjectRealtimePosts(projectId, convexUser?._id, 200);
   const createMonitor = useCreateRealtimeMonitor();
   const updateMonitor = useUpdateRealtimeMonitor();
   const updateMonitorStatus = useUpdateMonitorStatus();
@@ -500,6 +501,8 @@ export default function RealtimeRedditMonitorTab({
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">
+          {/** Sum of posts found across monitors for context */}
+          {/** We pass this so the grid can show "showing X of Y" */}
           <RedditThreadsGrid
             threads={threads}
             businessContext={businessContext}
@@ -507,6 +510,7 @@ export default function RealtimeRedditMonitorTab({
             showTrafficSort={false}
             dataType="realtime"
             project={project}
+            totalCount={(monitors || []).reduce((acc: number, m: any) => acc + (m.totalPostsFound || 0), 0)}
           />
         </div>
       )}
