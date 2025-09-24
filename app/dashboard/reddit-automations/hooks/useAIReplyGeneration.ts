@@ -102,10 +102,13 @@ Comment ${index + 1} by ${comment.author} (${comment.upvotes} upvotes):
 ${comment.content}
 `).join("\n")}
 
-**BUSINESS CONTEXT:**
+**BUSINESS CONTEXT:** (You should use this to form your knowledge about the business and only reply in that context this will be a paragraph about the business/brand/service/product etc)
 Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
+--------------------------------
+
+
 
 **WRITING STYLE EXAMPLES:**
 - "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"

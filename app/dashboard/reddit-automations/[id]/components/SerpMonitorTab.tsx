@@ -12,6 +12,7 @@ import {
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectOverviewCard from "./ProjectOverviewCard";
 import RedditThreadsGrid from "./RedditThreadsGrid";
+import RescanConfirmationModal from "./RescanConfirmationModal";
 import {
   Loader2,
   Activity,
@@ -62,6 +63,7 @@ interface SerpMonitorTabProps {
 
 export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
   const [isRescanning, setIsRescanning] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
 
@@ -84,6 +86,9 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       setIsRescanning(false);
     }
   };
+
+  const keywordCount = project?.keywords?.length || 0;
+  const creditCost = project?.testMode ? 0 : 500;
 
   // Get the latest log for progress information
   const latestLog = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
@@ -288,8 +293,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
               </Button>
             </div>
           ) : (
-            // Show completed state with no results
-            <div className="flex flex-col items-center justify-center h-full space-y-4 p-8">
+            // Show completed state with no results (allow rescan)
+            <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
               <CheckCircle className="h-16 w-16 text-muted-foreground/50" />
               <div className="text-center space-y-2">
                 <p className="text-lg font-medium">No Reddit Threads Found</p>
@@ -299,6 +304,33 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                   or there aren't active Reddit discussions about these topics.
                 </p>
               </div>
+              <Button
+                onClick={() => setIsModalOpen(true)}
+                disabled={isRescanning}
+                className="flex items-center gap-2"
+              >
+                {isRescanning ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Scanning...
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="h-4 w-4" />
+                    Rescan
+                  </>
+                )}
+              </Button>
+              <RescanConfirmationModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onConfirm={handleRescan}
+                projectName={project.name}
+                keywordCount={keywordCount}
+                userCredits={convexUser?.currentCycleCreditsAvailable || 0}
+                creditCost={creditCost}
+                isTestMode={project.testMode || false}
+              />
             </div>
           )}
         </div>
