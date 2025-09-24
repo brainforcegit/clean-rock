@@ -16,6 +16,7 @@ import {
   CreditCard, 
   LogOut,
   Crown,
+  Settings as SettingsIcon,
   Sun,
   Moon
 } from "lucide-react";
@@ -89,6 +90,14 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent align="end" side="right" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/settings" className="flex items-center gap-2" onClick={handleMenuClick}>
+            <SettingsIcon className="h-4 w-4" />
+            <span>Settings</span>
+          </Link>
+        </DropdownMenuItem>
+        
+        <DropdownMenuSeparator />
         {!isFreeTier && (
           <DropdownMenuItem asChild>
             <Link href="/dashboard/billing" className="flex items-center gap-2" onClick={handleMenuClick}>

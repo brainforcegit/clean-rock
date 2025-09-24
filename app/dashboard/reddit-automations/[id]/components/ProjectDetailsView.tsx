@@ -60,7 +60,7 @@ export default function ProjectDetailsView({
                     Discover
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>
+                <TooltipContent className="max-w-xs whitespace-normal break-words">
                   <p>Find High Traffic Reddit Threads that rank for your keywords and get instant visability</p>
                 </TooltipContent>
               </Tooltip>
@@ -79,7 +79,7 @@ export default function ProjectDetailsView({
                     Reddit Signals
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>
+                <TooltipContent className="max-w-xs whitespace-normal break-words">
                   <p>Monitor Subreddits in realtime to get posts that match your keywords and get instant AI generated replies.</p>
                 </TooltipContent>
               </Tooltip>
@@ -94,7 +94,7 @@ export default function ProjectDetailsView({
                   Auto Comment
                 </div>
               </TooltipTrigger>
-              <TooltipContent>
+              <TooltipContent className="max-w-xs whitespace-normal break-words">
                 <p>Coming Soon</p>
               </TooltipContent>
             </Tooltip>
@@ -115,5 +115,4 @@ export default function ProjectDetailsView({
     </div>
   );
 }
-
 
