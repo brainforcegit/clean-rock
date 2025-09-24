@@ -40,6 +40,7 @@ import {
   useUpdateBusinessDescription,
   useChargeAIReplyCredits,
   useToggleThreadArchive,
+  useRedditComments,
 } from "../../logic/useRedditAutomations";
 import {
   useSaveRealtimeAIReply,
@@ -151,6 +152,12 @@ function ReplyToggleUI({
   const updateBusinessDescription = useUpdateBusinessDescription();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
+  // Fetch SERP thread comments for AI generation context
+  const serpComments = useRedditComments(
+    dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+    convexUser?._id
+  );
+
   const handleGenerateAIReply = async () => {
     if (!convexUser) {
       alert("Please ensure you are logged in.");
@@ -195,7 +202,13 @@ function ReplyToggleUI({
               upvotes: c.score,
               timeAgo: "",
             }))
-          : [],
+          : (serpComments || []).map((c, i) => ({
+              id: c._id,
+              author: c.author,
+              content: c.body,
+              upvotes: c.score,
+              timeAgo: "",
+            })),
       businessContext,
       testMode: testMode || false,
       userId: convexUser._id,
@@ -375,6 +388,12 @@ function DraftEditor({
   const convexUser = useCurrentConvexUser();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
+  // Fetch SERP thread comments for AI generation context
+  const serpComments = useRedditComments(
+    dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+    convexUser?._id
+  );
+
   const handleMarkAsReplied = async () => {
     if (!convexUser) return;
 
@@ -427,7 +446,13 @@ function DraftEditor({
                 upvotes: c.score,
                 timeAgo: "",
               }))
-            : [],
+            : (serpComments || []).map((c, i) => ({
+                id: c._id,
+                author: c.author,
+                content: c.body,
+                upvotes: c.score,
+                timeAgo: "",
+              })),
         businessContext,
         testMode: testMode || false,
         userId: convexUser._id,
