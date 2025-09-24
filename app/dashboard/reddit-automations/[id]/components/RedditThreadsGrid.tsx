@@ -811,6 +811,7 @@ function ThreadCard({
 
 export default function RedditThreadsGrid({
   threads,
+  totalCount,
   businessContext,
   testMode,
   showTrafficSort = true,
