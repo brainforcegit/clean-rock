@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useCurrentConvexUser } from "@/app/hooks/useCurrentConvexUser";
+import { useCurrentConvexUser } from "@/app/../hooks/useCurrentConvexUser";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
