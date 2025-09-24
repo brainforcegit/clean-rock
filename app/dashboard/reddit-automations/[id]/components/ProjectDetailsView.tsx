@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useCurrentConvexUser } from "@/app/hooks/useCurrentConvexUser";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -42,6 +43,9 @@ interface ProjectDetailsViewProps {
 export default function ProjectDetailsView({
   project,
 }: ProjectDetailsViewProps) {
+  const convexUser = useCurrentConvexUser();
+  const tier = convexUser?.subscriptionTier || "free";
+  const isStarterOrGrowth = tier === "Starter" || tier === "Growth";
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6">
       <ProjectHeader project={project} />
@@ -91,11 +95,11 @@ export default function ProjectDetailsView({
               <TooltipTrigger asChild>
                 <div className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-medium transition-colors text-muted-foreground/50 dark:text-muted-foreground/30 flex items-center gap-2 cursor-not-allowed opacity-50 hover:bg-transparent">
                   <span className="h-2 w-2 rounded-full border border-muted-foreground" />
-                  Auto Comment
+                  Autopilot
                 </div>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs whitespace-normal break-words">
-                <p>Coming Soon</p>
+                <p>{isStarterOrGrowth ? "Upgrade to Unlock" : "Coming Soon"}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -108,11 +112,10 @@ export default function ProjectDetailsView({
         <EmptyStateTab
           value="historical-best"
           icon={TrendingUp}
-          title="Auto Comment"
+          title="Autopilot"
           description="This feature will be available soon"
         />
       </Tabs>
     </div>
   );
 }
-
