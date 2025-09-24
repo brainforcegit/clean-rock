@@ -125,7 +125,7 @@ export default function BillingPage() {
           <Skeleton className="h-8 w-64 mx-auto mb-4" />
           <Skeleton className="h-4 w-96 mx-auto" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="flex gap-6 flex-nowrap overflow-x-auto no-scrollbar py-1">
           <Skeleton className="h-96" />
           <Skeleton className="h-96" />
           <Skeleton className="h-96" />
@@ -201,7 +201,7 @@ export default function BillingPage() {
 
         {/* Pricing Plans */}
         <div
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl mx-auto mt-16"
+          className="flex gap-6 flex-nowrap overflow-x-auto no-scrollbar w-full max-w-6xl mx-auto mt-16"
           id="pricing-section"
           data-pricing
         >
@@ -259,7 +259,7 @@ export default function BillingPage() {
             return (
               <div
                 key={`${plan.productName}-${interval}`}
-                className={`relative z-0 w-full flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
+                className={`relative z-0 w-full min-w-[320px] sm:min-w-[360px] md:min-w-[380px] flex flex-col justify-start items-center gap-y-2 ${isCurrentPlan
                     ? "border-2 border-primary bg-gradient-to-br from-primary/5 to-primary/10 shadow-lg opacity-80"
                     : shouldBePopular
                       ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
