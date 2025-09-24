@@ -36,6 +36,7 @@ import type * as reddit_trafficEstimator from "../reddit/trafficEstimator.js";
 import type * as redditAutomations from "../redditAutomations.js";
 import type * as resetSpecificUser from "../resetSpecificUser.js";
 import type * as resetUser from "../resetUser.js";
+import type * as serverTime from "../serverTime.js";
 import type * as userApi from "../userApi.js";
 import type * as users from "../users.js";
 import type * as utils_dfs from "../utils/dfs.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   redditAutomations: typeof redditAutomations;
   resetSpecificUser: typeof resetSpecificUser;
   resetUser: typeof resetUser;
+  serverTime: typeof serverTime;
   userApi: typeof userApi;
   users: typeof users;
   "utils/dfs": typeof utils_dfs;

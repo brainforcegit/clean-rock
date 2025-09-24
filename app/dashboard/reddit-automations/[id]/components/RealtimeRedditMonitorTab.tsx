@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useQuery } from "convex/react";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -14,6 +15,7 @@ import {
   useManualPollMonitor,
 } from "../../logic/useRealtimeRedditMonitors";
 import { Id } from "../../../../../convex/_generated/dataModel";
+import { api } from "../../../../../convex/_generated/api";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import CreateMonitorModal from "./CreateMonitorModal";
 import {
@@ -145,7 +147,8 @@ export default function RealtimeRedditMonitorTab({
   const [isCreatingMonitor, setIsCreatingMonitor] = useState(false);
   const [editingMonitor, setEditingMonitor] = useState<any>(null);
   const [isEditingMonitor, setIsEditingMonitor] = useState(false);
-  const [currentTime, setCurrentTime] = useState(Date.now());
+  // Use server time for countdowns to avoid client clock drift
+  const [tick, setTick] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState<Record<string, boolean>>({});
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
@@ -159,14 +162,17 @@ export default function RealtimeRedditMonitorTab({
   const deleteMonitor = useDeleteRealtimeMonitor();
   const manualPoll = useManualPollMonitor();
 
-  // Update current time every second for real-time countdown
+  // Refresh server time every 5 seconds
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 1000);
+      setTick((t) => t + 1);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
+
+  // Server time from Convex (falls back to client time if unavailable)
+  const serverNow = useQuery(api.serverTime.now as any, { tick }) as number | undefined;
 
   const handleCreateMonitor = async (monitorData: {
     name: string;
@@ -467,7 +473,12 @@ export default function RealtimeRedditMonitorTab({
                         </p>
                         {monitor.nextRunAt && monitor.status === "active" && (
                           <p>
-                            Running again in {formatTimeUntil(monitor.nextRunAt, currentTime)}
+                            {(() => {
+                              const now = serverNow ?? Date.now();
+                              return now >= (monitor.nextRunAt as number)
+                                ? "Queued"
+                                : `Running again in ${formatTimeUntil(monitor.nextRunAt as number, now)}`;
+                            })()}
                           </p>
                         )}
                       </div>
