@@ -47,8 +47,10 @@ export default function ProjectDetailsView({
 }: ProjectDetailsViewProps) {
   const convexUser = useCurrentConvexUser();
   const tier = convexUser?.subscriptionTier || "free";
-  const isStarterOrGrowth = tier === "Starter" || tier === "Growth";
-  const isScaleOrEnterprise = tier === "Scale" || tier === "Enterprise";
+  const ADMIN_EMAILS = ["hassanhamza930@gmail.com","hello@indexsy.com","alertspeteralerts@gmail.com"];
+  const isAdmin = (convexUser?.email || "").toLowerCase() && ADMIN_EMAILS.includes((convexUser?.email || "").toLowerCase());
+  // Autopilot availability: only admins can access, all others see disabled with "Coming Soon"
+  const canAccessAutopilot = Boolean(isAdmin);
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6">
       <ProjectHeader project={project} />
@@ -93,7 +95,7 @@ export default function ProjectDetailsView({
             </TooltipProvider>
           </TabsTrigger>
 
-          {isScaleOrEnterprise ? (
+          {canAccessAutopilot ? (
             <TabsTrigger
               value="autopilot"
               className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
@@ -111,7 +113,7 @@ export default function ProjectDetailsView({
                   </div>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs whitespace-normal break-words">
-                  <p>{isStarterOrGrowth ? "Upgrade to Unlock" : "Coming Soon"}</p>
+                  <p>Coming Soon</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -122,7 +124,7 @@ export default function ProjectDetailsView({
 
         <RealtimeRedditMonitorTab project={project} />
 
-{isScaleOrEnterprise ? (
+{canAccessAutopilot ? (
           <AutopilotTab project={project} />
         ) : (
           <EmptyStateTab
