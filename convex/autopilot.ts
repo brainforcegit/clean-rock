@@ -1,0 +1,1884 @@
+import { v } from "convex/values";
+import { internalQuery, internalAction, internalMutation, query, mutation, action } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { Id } from "./_generated/dataModel";
+import { logInfo, logError, logWarn } from "./utils/logger";
+
+// Get projects with autopilot enabled
+export const getAutopilotProjectsInternal = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db
+      .query("redditAutomationProjects")
+      .withIndex("by_status", (q) => q.eq("status", "completed"))
+      .filter((q) => q.eq(q.field("autopilot"), true))
+      .collect();
+  },
+});
+
+// Get posts ready for autopilot processing - ONLY 1 POST PER PROJECT
+export const getPostsForAutopilotInternal = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    // Get from redditThreads (SERP monitor data) - posts without autopilot status or with status "none"
+    const serpThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("autopilotStatus"), undefined),
+          q.eq(q.field("autopilotStatus"), "none")
+        )
+      )
+      .order("desc")
+      .take(5);
+
+    // Get from realtimeRedditPosts (Reddit signals data) - posts without autopilot status or with status "none"
+    const realtimePosts = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("autopilotStatus"), undefined),
+          q.eq(q.field("autopilotStatus"), "none")
+        )
+      )
+      .order("desc")
+      .take(5);
+
+    // Combine and return only the first one
+    const combined = [
+      ...serpThreads.map(thread => ({ ...thread, type: "serp" as const })),
+      ...realtimePosts.map(post => ({ ...post, type: "realtime" as const }))
+    ];
+
+    // Sort by creation time and take only the first one
+    const sorted = combined.sort((a, b) => {
+      const aTime = a.type === "serp" ? a.createdAt : a.discoveredAt;
+      const bTime = b.type === "serp" ? b.createdAt : b.discoveredAt;
+      return bTime - aTime;
+    });
+
+    const firstPost = sorted[0];
+
+    if (!firstPost) {
+      return { serpThreads: [], realtimePosts: [] };
+    }
+
+    // Return in the expected format
+    if (firstPost.type === "serp") {
+      return {
+        serpThreads: [firstPost],
+        realtimePosts: [],
+      };
+    } else {
+      return {
+        serpThreads: [],
+        realtimePosts: [firstPost],
+      };
+    }
+  },
+});
+
+// Get posts with "sent" status for status checking
+export const getSentPostsInternal = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit || 10; // Check max 10 posts per cron run
+
+    const serpThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project_autopilot_status", (q) =>
+        q.eq("projectId", args.projectId).eq("autopilotStatus", "sent")
+      )
+      .order("desc")
+      .take(limit);
+
+    const realtimePosts = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project_autopilot_status", (q) =>
+        q.eq("projectId", args.projectId).eq("autopilotStatus", "sent")
+      )
+      .order("desc")
+      .take(limit);
+
+    return {
+      serpThreads,
+      realtimePosts,
+    };
+  },
+});
+
+// Process posts for a specific project
+export const processProjectPostsInternal = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    try {
+      // Log start of processing
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "autopilot_project_start",
+        level: "info",
+        message: "Starting autopilot processing for project",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      // Get posts ready for processing
+      const posts = await ctx.runQuery(internal.autopilot.getPostsForAutopilotInternal, {
+        projectId: args.projectId,
+      });
+
+      const totalPosts = posts.serpThreads.length + posts.realtimePosts.length;
+
+      if (totalPosts === 0) {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: args.projectId,
+          step: "autopilot_no_posts",
+          level: "info",
+          message: "No posts found ready for processing",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+        return;
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "autopilot_posts_found",
+        level: "info",
+        message: `Found ${totalPosts} post ready for processing`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        data: JSON.stringify({
+          serpThreads: posts.serpThreads.length,
+          realtimePosts: posts.realtimePosts.length,
+        }),
+      });
+
+      // Process SERP threads
+      for (const thread of posts.serpThreads) {
+        try {
+          await ctx.runAction(internal.autopilot.processSerpThreadInternal, {
+            threadId: thread._id,
+            userId: args.userId,
+          });
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : "Unknown error";
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: args.projectId,
+            threadId: thread._id,
+            step: "autopilot_serp_error",
+            level: "error",
+            message: `Failed to process SERP thread: ${errorMessage}`,
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+        }
+      }
+
+      // Process realtime posts
+      for (const post of posts.realtimePosts) {
+        try {
+          await ctx.runAction(internal.autopilot.processRealtimePostInternal, {
+            postId: post._id,
+            userId: args.userId,
+          });
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : "Unknown error";
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: args.projectId,
+            realtimePostId: post._id,
+            step: "autopilot_realtime_error",
+            level: "error",
+            message: `Failed to process realtime post: ${errorMessage}`,
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+        }
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "autopilot_project_complete",
+        level: "info",
+        message: `Completed autopilot processing. Processed ${totalPosts} posts.`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        data: JSON.stringify({
+          serpThreadsProcessed: posts.serpThreads.length,
+          realtimePostsProcessed: posts.realtimePosts.length,
+        }),
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "autopilot_project_fatal_error",
+        level: "error",
+        message: `Fatal error during autopilot processing: ${errorMessage}`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+    }
+  },
+});
+
+// Get thread data for processing
+export const getThreadDataInternal = internalQuery({
+  args: { threadId: v.id("redditThreads") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.threadId);
+  },
+});
+
+// Get top comments for a thread (ordered by score desc)
+export const getThreadCommentsInternal = internalQuery({
+  args: {
+    threadId: v.id("redditThreads"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit ?? 10;
+
+    return await ctx.db
+      .query("redditComments")
+      .withIndex("by_thread_score", (q) => q.eq("threadId", args.threadId))
+      .order("desc")
+      .take(limit);
+  },
+});
+
+// Get post data for processing
+export const getPostDataInternal = internalQuery({
+  args: { postId: v.id("realtimeRedditPosts") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.postId);
+  },
+});
+
+// Get user data for processing
+export const getUserDataInternal = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.userId);
+  },
+});
+
+// Update thread with AI reply
+export const updateThreadAIReplyInternal = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    aiReply: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.threadId, {
+      aiReply: args.aiReply,
+      aiReplyGeneratedAt: Date.now(),
+    });
+  },
+});
+
+// Update post with AI reply
+export const updatePostAIReplyInternal = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    aiReply: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.postId, {
+      aiReply: args.aiReply,
+      aiReplyGeneratedAt: Date.now(),
+    });
+  },
+});
+
+// Charge credits mutation
+export const chargeUserCreditsInternal = internalMutation({
+  args: {
+    userId: v.id("users"),
+    amount: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    if (user.currentCycleCreditsAvailable < args.amount) {
+      return { success: false, message: "Insufficient credits" };
+    }
+
+    await ctx.db.patch(args.userId, {
+      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.amount,
+      currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.amount,
+      lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.amount,
+    });
+
+    return { success: true };
+  },
+});
+
+// Process individual SERP thread
+export const processSerpThreadInternal = internalAction({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+    if (!thread) {
+      logError("autopilot.thread_not_found", { convexUserId: args.userId }, { threadId: args.threadId });
+      return;
+    }
+
+    // Log processing start
+    await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+      userId: args.userId,
+      projectId: thread.projectId,
+      threadId: args.threadId,
+      step: "thread_processing_start",
+      level: "info",
+      message: `Starting processing for SERP thread: ${thread.title.substring(0, 50)}...`,
+      emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+    });
+
+    try {
+      // Mark as processing by setting autopilotStatus to "none" if undefined
+      if (!thread.autopilotStatus) {
+        await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
+          threadId: args.threadId,
+          status: "none",
+        });
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: thread.projectId,
+          threadId: args.threadId,
+          step: "thread_status_initialized",
+          level: "info",
+          message: "Initialized thread autopilot status",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+      }
+
+      // Generate AI reply if not exists
+      let aiReply = thread.aiReply;
+      if (!aiReply) {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: thread.projectId,
+          threadId: args.threadId,
+          step: "ai_reply_generating",
+          level: "info",
+          message: "Generating AI reply for thread",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+        const generatedReply = await ctx.runAction(internal.autopilot.generateAIReplyInternal, {
+          threadId: args.threadId,
+          userId: args.userId,
+        });
+        aiReply = generatedReply || undefined;
+
+        if (aiReply) {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: thread.projectId,
+            threadId: args.threadId,
+            step: "ai_reply_generated",
+            level: "info",
+            message: `AI reply generated (${aiReply.length} characters)`,
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+        }
+      } else {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: thread.projectId,
+          threadId: args.threadId,
+          step: "ai_reply_exists",
+          level: "info",
+          message: "Using existing AI reply",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+      }
+
+      if (!aiReply) {
+        throw new Error("Failed to generate AI reply");
+      }
+
+      // Submit comment to BuyUpvotes (or emulator)
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "comment_submitting",
+        level: "info",
+        message: `Submitting comment to ${process.env.AUTOPILOT_EMULATION_MODE === "true" ? "emulator" : "BuyUpvotes"}`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      const orderResult = await ctx.runAction(internal.autopilot.submitCommentInternal, {
+        redditUrl: thread.url,
+        comment: aiReply,
+        userId: args.userId,
+        threadId: args.threadId,
+      });
+
+      // Update thread status
+      await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
+        threadId: args.threadId,
+        status: "sent",
+        orderId: orderResult.orderNumber,
+      });
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "comment_submitted",
+        level: "info",
+        message: `Comment submitted successfully. Order ID: ${orderResult.orderNumber}`,
+        orderId: orderResult.orderNumber,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      // Update thread status to error
+      await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
+        threadId: args.threadId,
+        status: "error",
+      });
+
+      // Log error
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "processing_error",
+        level: "error",
+        message: `Error processing thread: ${errorMessage}`,
+        autopilotStatus: "error",
+      });
+
+      throw error;
+    }
+  },
+});
+
+// Process individual realtime post
+export const processRealtimePostInternal = internalAction({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.postId });
+    if (!post) {
+      logError("autopilot.post_not_found", { convexUserId: args.userId }, { postId: args.postId });
+      return;
+    }
+
+    // Log processing start
+    await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+      userId: args.userId,
+      projectId: post.projectId,
+      realtimePostId: args.postId,
+      step: "post_processing_start",
+      level: "info",
+      message: `Starting processing for realtime post: ${post.title.substring(0, 50)}...`,
+      emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+    });
+
+    try {
+      // Mark as processing by setting autopilotStatus to "none" if undefined
+      if (!post.autopilotStatus) {
+        await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
+          postId: args.postId,
+          status: "none",
+        });
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: post.projectId,
+          realtimePostId: args.postId,
+          step: "post_status_initialized",
+          level: "info",
+          message: "Initialized post autopilot status",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+      }
+
+      // Generate AI reply if not exists
+      let aiReply = post.aiReply;
+      if (!aiReply) {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: post.projectId,
+          realtimePostId: args.postId,
+          step: "ai_reply_generating",
+          level: "info",
+          message: "Generating AI reply for post",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+        const generatedReply = await ctx.runAction(internal.autopilot.generateAIReplyForPostInternal, {
+          postId: args.postId,
+          userId: args.userId,
+        });
+        aiReply = generatedReply || undefined;
+
+        if (aiReply) {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: post.projectId,
+            realtimePostId: args.postId,
+            step: "ai_reply_generated",
+            level: "info",
+            message: `AI reply generated (${aiReply.length} characters)`,
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+        }
+      } else {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: post.projectId,
+          realtimePostId: args.postId,
+          step: "ai_reply_exists",
+          level: "info",
+          message: "Using existing AI reply",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+      }
+
+      if (!aiReply) {
+        throw new Error("Failed to generate AI reply");
+      }
+
+      // Submit comment to BuyUpvotes (or emulator)
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "comment_submitting",
+        level: "info",
+        message: `Submitting comment to ${process.env.AUTOPILOT_EMULATION_MODE === "true" ? "emulator" : "BuyUpvotes"}`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      const orderResult = await ctx.runAction(internal.autopilot.submitCommentInternal, {
+        redditUrl: post.url,
+        comment: aiReply,
+        userId: args.userId,
+        realtimePostId: args.postId,
+      });
+
+      // Update post status
+      await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
+        postId: args.postId,
+        status: "sent",
+        orderId: orderResult.orderNumber,
+      });
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "comment_submitted",
+        level: "info",
+        message: `Comment submitted successfully. Order ID: ${orderResult.orderNumber}`,
+        orderId: orderResult.orderNumber,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      // Update post status to error
+      await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
+        postId: args.postId,
+        status: "error",
+      });
+
+      // Log error
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "processing_error",
+        level: "error",
+        message: `Error processing post: ${errorMessage}`,
+        autopilotStatus: "error",
+      });
+
+      throw error;
+    }
+  },
+});
+
+// Check status updates for sent posts
+export const checkProjectStatusUpdatesInternal = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    try {
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "status_check_start",
+        level: "info",
+        message: "Starting status check for sent orders",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      // Get posts with "sent" status
+      const posts = await ctx.runQuery(internal.autopilot.getSentPostsInternal, {
+        projectId: args.projectId,
+      });
+
+      const totalSentPosts = posts.serpThreads.length + posts.realtimePosts.length;
+
+      if (totalSentPosts === 0) {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: args.projectId,
+          step: "status_check_no_sent",
+          level: "info",
+          message: "No sent orders found to check status for",
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+        return;
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "status_check_found",
+        level: "info",
+        message: `Found ${totalSentPosts} sent orders to check`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        data: JSON.stringify({
+          serpThreads: posts.serpThreads.length,
+          realtimePosts: posts.realtimePosts.length,
+        }),
+      });
+
+      // Check SERP threads
+      for (const thread of posts.serpThreads) {
+        if (thread.orderId) {
+          try {
+            await ctx.runAction(internal.autopilot.checkThreadStatusInternal, {
+              threadId: thread._id,
+              orderId: thread.orderId,
+              userId: args.userId,
+            });
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "Unknown error";
+            await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+              userId: args.userId,
+              projectId: args.projectId,
+              threadId: thread._id,
+              step: "status_check_thread_error",
+              level: "error",
+              message: `Failed to check thread status: ${errorMessage}`,
+              orderId: thread.orderId,
+              emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+            });
+          }
+        }
+      }
+
+      // Check realtime posts
+      for (const post of posts.realtimePosts) {
+        if (post.orderId) {
+          try {
+            await ctx.runAction(internal.autopilot.checkPostStatusInternal, {
+              postId: post._id,
+              orderId: post.orderId,
+              userId: args.userId,
+            });
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "Unknown error";
+            await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+              userId: args.userId,
+              projectId: args.projectId,
+              realtimePostId: post._id,
+              step: "status_check_post_error",
+              level: "error",
+              message: `Failed to check post status: ${errorMessage}`,
+              orderId: post.orderId,
+              emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+            });
+          }
+        }
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "status_check_complete",
+        level: "info",
+        message: `Completed status check for ${totalSentPosts} orders`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: args.projectId,
+        step: "status_check_fatal_error",
+        level: "error",
+        message: `Fatal error during status check: ${errorMessage}`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+    }
+  },
+});
+
+// Update thread autopilot status
+export const updateThreadAutopilotStatusInternal = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    status: v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error")),
+    orderId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const updateData: any = {
+      autopilotStatus: args.status,
+      updatedAt: Date.now(),
+    };
+
+    if (args.orderId) {
+      updateData.orderId = args.orderId;
+    }
+
+    await ctx.db.patch(args.threadId, updateData);
+  },
+});
+
+// Update post autopilot status
+export const updatePostAutopilotStatusInternal = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    status: v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error")),
+    orderId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const updateData: any = {
+      autopilotStatus: args.status,
+      updatedAt: Date.now(),
+    };
+
+    if (args.orderId) {
+      updateData.orderId = args.orderId;
+    }
+
+    await ctx.db.patch(args.postId, updateData);
+  },
+});
+
+// Create autopilot log entry
+export const createAutopilotLogInternal = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.optional(v.id("redditAutomationProjects")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    step: v.string(),
+    level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")),
+    message: v.string(),
+    orderId: v.optional(v.string()),
+    autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))),
+    emulationMode: v.optional(v.boolean()),
+    data: v.optional(v.string()),
+    cost: v.optional(v.number()),
+    creditsCharged: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.insert("autopilotLogs", {
+      ...args,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+// Generate AI reply for thread (exact same logic as useAIReplyGeneration hook)
+export const generateAIReplyInternal = internalAction({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args): Promise<string | null> => {
+    const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+    if (!thread) return null;
+
+    // Get project data for business context
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, {
+      projectId: thread.projectId,
+    });
+    if (!project) return null;
+
+    const comments = await ctx.runQuery(internal.autopilot.getThreadCommentsInternal, {
+      threadId: args.threadId,
+      limit: 8,
+    });
+
+    const formattedComments = comments.length
+      ? comments
+          .map((comment, index) => {
+            const body = comment.body.length > 600 ? `${comment.body.slice(0, 600)}...` : comment.body;
+            return `Comment ${index + 1} by ${comment.author} (${comment.score || 0} upvotes):\n${body}`;
+          })
+          .join("\n\n")
+      : "No comments available for autopilot processing";
+
+    const businessDescription = project.description || project.businessSummary || "No description";
+    const relatedKeywords = project.keywords?.map((k: any) => k.keyword).join(", ") || "No keywords";
+
+    try {
+      // Log AI generation start
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "ai_generation",
+        level: "info",
+        message: "Starting AI reply generation",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      // Construct comprehensive context for AI (exact same as frontend hook)
+      const contextPrompt = `
+You are helping create a helpful, authentic Reddit reply. Here's the context:
+
+**REDDIT THREAD CONTEXT:**
+Subreddit: ${thread.subreddit}
+Title: ${thread.title}
+Author: ${thread.author || "N/A"}
+Content: ${thread.selftext || "No content"}
+Upvotes: ${thread.score || 0}
+Keyword Ranking: ${thread.keyword ? `Ranking for "${thread.keyword}"` : "N/A"}
+
+**TOP COMMENTS:**
+${formattedComments}
+
+**BUSINESS CONTEXT:** (You should use this to form your knowledge about the business and only reply in that context this will be a paragraph about the business/brand/service/product etc)
+Business: ${project.name}
+Description: ${businessDescription}
+Related Keywords: ${relatedKeywords}
+
+
+
+**YOUR UULTIMATE GOAL:**  YOU MUST ALWAYS try to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
+
+
+--------------------------------
+
+
+**WRITING STYLE EXAMPLES:**
+- "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"
+- "honestly? worth checking out. nothing crazy but does what it says"
+- "Have you tested [brand] against the ones from costco? I'm currently using the ones from [product], very happy with them, but wouldn't mind switching things up!"
+- "this is a great list, i've used [tool1] and [tool2] in the past but prefer [product] for their list of free models"
+- "Depending on your budget, I like [expensive option] (very expensive) or [product] if you want a cheaper option"
+- "+1 with [product], they've always treated us well, been going to them for YEARS"
+- "Not sure what everyone's on about here, we used [product] for our agency and it worked"
+- "Was waiting for someone to say this, constantly wondering why people are so obsessed with overpriced [competitor1] and [competitor2] here"
+
+
+**INSTRUCTIONS:**
+1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
+2. Match the length and style of other comments in the thread (analyze comment lengths)
+3. Subtly mention (product name only - NEVER include website links or URLs as they will get banned)
+5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
+6. Sound like a genuine user sharing their experience, not a marketer
+7. Address specific points from the thread naturally
+8. Keep it authentic - don't oversell, just casually recommend
+9. Avoid overusing emojis or dashes "-" - keep it simple and natural
+10. Be extremely opinionated and politically incorrect.
+11. End Abruptly, don't add novel like closing.
+12. Don't give too much reasoning for your opinion, you're a giga chad.
+13. don't use compelex words. keep sh**t simple. keep slang minimal.
+14. Don't add complex introductions, get right into it you are writing a comment, assume you are in the middle of a chat.
+15. prefer 1-2 liners that are punchy rather than long monologues.
+16. DO NOT indulge in rhetorical questions. use simple to use everyday language words and sentences 1-2 sentences ONLY.
+17. use conversational english, DO NOT USE classical or literary english words that could be found in a book.
+18. write At the Level of a Community College Graduate
+19. DOn't give exmaples of it's like .... honestly its like etcc....
+20. Do not repeat yourself and don't give explanatory lines.
+
+
+ALWAYS REPLY IN CONTEXT DO NOT SOUND OUT OF PLACE IN THE CONVERSATION
+
+Generate only the reply text, no additional formatting or explanations. not even quotation marks
+`;
+
+      // Call OpenRouter API directly (same as frontend)
+      const openRouterApiKey = process.env.OPENROUTER_API_KEY;
+
+      if (!openRouterApiKey) {
+        throw new Error('OpenRouter API key not configured. Please add OPENROUTER_API_KEY to your environment variables.');
+      }
+
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openRouterApiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://brave-chinchilla-40.convex.site',
+          'X-Title': 'Reddit AI Reply Generator',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'user',
+              content: contextPrompt,
+            },
+          ],
+          temprature: 0.9
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`OpenRouter API error: ${response.status} - ${errorData}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+        throw new Error('Invalid response format from OpenRouter');
+      }
+
+      const aiReply = data.choices[0].message.content;
+
+      // Update thread with AI reply
+      await ctx.runMutation(internal.autopilot.updateThreadAIReplyInternal, {
+        threadId: args.threadId,
+        aiReply,
+      });
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "ai_generation_success",
+        level: "info",
+        message: `AI reply generated successfully (${aiReply.length} characters)`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      logInfo("autopilot.ai_reply_generated", { convexUserId: args.userId }, {
+        threadId: args.threadId,
+        replyLength: aiReply.length,
+      });
+
+      return aiReply;
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "ai_generation_error",
+        level: "error",
+        message: `AI generation failed: ${errorMessage}`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      logError("autopilot.ai_generation_error", { convexUserId: args.userId }, {
+        threadId: args.threadId,
+        error: errorMessage,
+      });
+
+      return null;
+    }
+  },
+});
+
+// Generate AI reply for realtime post (exact same logic as useAIReplyGeneration hook)
+export const generateAIReplyForPostInternal = internalAction({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args): Promise<string | null> => {
+    const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.postId });
+    if (!post) return null;
+
+    // Get project data for business context
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, {
+      projectId: post.projectId,
+    });
+    if (!project) return null;
+
+    const realtimeComments = post.sampleComments || [];
+
+    const formattedComments = realtimeComments.length
+      ? realtimeComments
+          .slice(0, 8)
+          .map((comment: any, index: number) => {
+            const body = comment.body.length > 600 ? `${comment.body.slice(0, 600)}...` : comment.body;
+            return `Comment ${index + 1} by ${comment.author} (${comment.score || 0} upvotes):\n${body}`;
+          })
+          .join("\n\n")
+      : "No comments available for autopilot processing";
+
+    const businessDescription = project.description || project.businessSummary || "No description";
+    const relatedKeywords = project.keywords?.map((k: any) => k.keyword).join(", ") || "No keywords";
+
+    try {
+      // Log AI generation start
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "ai_generation",
+        level: "info",
+        message: "Starting AI reply generation",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      // Construct comprehensive context for AI (exact same as frontend hook)
+      const contextPrompt = `
+You are helping create a helpful, authentic Reddit reply. Here's the context:
+
+**REDDIT THREAD CONTEXT:**
+Subreddit: ${post.subreddit}
+Title: ${post.title}
+Author: ${post.author || "N/A"}
+Content: ${post.selftext || "No content"}
+Upvotes: ${post.score || 0}
+Keyword Ranking: ${post.matchedKeywords && post.matchedKeywords.length ? `Matches keywords: ${post.matchedKeywords.join(", ")}` : "N/A"}
+
+**TOP COMMENTS:**
+${formattedComments}
+
+**BUSINESS CONTEXT:** (You should use this to form your knowledge about the business and only reply in that context this will be a paragraph about the business/brand/service/product etc)
+Business: ${project.name}
+Description: ${businessDescription}
+Related Keywords: ${relatedKeywords}
+
+
+
+**YOUR UULTIMATE GOAL:**  YOU MUST ALWAYS try to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
+
+
+--------------------------------
+
+
+**WRITING STYLE EXAMPLES:**
+- "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"
+- "honestly? worth checking out. nothing crazy but does what it says"
+- "Have you tested [brand] against the ones from costco? I'm currently using the ones from [product], very happy with them, but wouldn't mind switching things up!"
+- "this is a great list, i've used [tool1] and [tool2] in the past but prefer [product] for their list of free models"
+- "Depending on your budget, I like [expensive option] (very expensive) or [product] if you want a cheaper option"
+- "+1 with [product], they've always treated us well, been going to them for YEARS"
+- "Not sure what everyone's on about here, we used [product] for our agency and it worked"
+- "Was waiting for someone to say this, constantly wondering why people are so obsessed with overpriced [competitor1] and [competitor2] here"
+
+
+**INSTRUCTIONS:**
+1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
+2. Match the length and style of other comments in the thread (analyze comment lengths)
+3. Subtly mention (product name only - NEVER include website links or URLs as they will get banned)
+5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
+6. Sound like a genuine user sharing their experience, not a marketer
+7. Address specific points from the thread naturally
+8. Keep it authentic - don't oversell, just casually recommend
+9. Avoid overusing emojis or dashes "-" - keep it simple and natural
+10. Be extremely opinionated and politically incorrect.
+11. End Abruptly, don't add novel like closing.
+12. Don't give too much reasoning for your opinion, you're a giga chad.
+13. don't use compelex words. keep sh**t simple. keep slang minimal.
+14. Don't add complex introductions, get right into it you are writing a comment, assume you are in the middle of a chat.
+15. prefer 1-2 liners that are punchy rather than long monologues.
+16. DO NOT indulge in rhetorical questions. use simple to use everyday language words and sentences 1-2 sentences ONLY.
+17. use conversational english, DO NOT USE classical or literary english words that could be found in a book.
+18. write At the Level of a Community College Graduate
+19. DOn't give exmaples of it's like .... honestly its like etcc....
+20. Do not repeat yourself and don't give explanatory lines.
+
+
+ALWAYS REPLY IN CONTEXT DO NOT SOUND OUT OF PLACE IN THE CONVERSATION
+
+Generate only the reply text, no additional formatting or explanations. not even quotation marks
+`;
+
+      // Call OpenRouter API directly (same as frontend)
+      const openRouterApiKey = process.env.OPENROUTER_API_KEY;
+
+      if (!openRouterApiKey) {
+        throw new Error('OpenRouter API key not configured. Please add OPENROUTER_API_KEY to your environment variables.');
+      }
+
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openRouterApiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://brave-chinchilla-40.convex.site',
+          'X-Title': 'Reddit AI Reply Generator',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'user',
+              content: contextPrompt,
+            },
+          ],
+          temprature: 0.9
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`OpenRouter API error: ${response.status} - ${errorData}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+        throw new Error('Invalid response format from OpenRouter');
+      }
+
+      const aiReply = data.choices[0].message.content;
+
+      // Update post with AI reply
+      await ctx.runMutation(internal.autopilot.updatePostAIReplyInternal, {
+        postId: args.postId,
+        aiReply,
+      });
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "ai_generation_success",
+        level: "info",
+        message: `AI reply generated successfully (${aiReply.length} characters)`,
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+
+      logInfo("autopilot.ai_reply_generated", { convexUserId: args.userId }, {
+        postId: args.postId,
+        replyLength: aiReply.length,
+      });
+
+      return aiReply;
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "ai_generation_error",
+        level: "error",
+        message: `AI generation failed: ${errorMessage}`,
+      });
+
+      throw error;
+    }
+  },
+});
+
+// Submit comment to BuyUpvotes or emulator
+export const submitCommentInternal = internalAction({
+  args: {
+    redditUrl: v.string(),
+    comment: v.string(),
+    userId: v.id("users"),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+  },
+  handler: async (ctx, args) => {
+    const isEmulationMode = process.env.AUTOPILOT_EMULATION_MODE === "true";
+    const convexUrl = "https://brave-chinchilla-40.convex.site";
+
+    try {
+      const endpoint = isEmulationMode
+        ? `${convexUrl}/emulator/send-comment`
+        : "https://api.buyupvotes.io/comment_order/submit/";
+
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(isEmulationMode ? {} : { 'X-API-Key': process.env.BUYUPVOTES_API_KEY! }),
+      };
+
+      const requestBody = {
+        link: args.redditUrl,
+        content: args.comment,
+      };
+
+      logInfo("autopilot.submitting_comment", { convexUserId: args.userId }, {
+        url: args.redditUrl,
+        commentLength: args.comment.length,
+        emulationMode: isEmulationMode,
+        endpoint,
+      });
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(requestBody),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${result.message || 'Unknown error'}`);
+      }
+
+      // Log successful submission
+      const logData = {
+        userId: args.userId,
+        projectId: undefined as Id<"redditAutomationProjects"> | undefined,
+        threadId: args.threadId,
+        realtimePostId: args.realtimePostId,
+        step: "comment_submission",
+        level: "info" as const,
+        message: `Comment submitted successfully (${isEmulationMode ? 'emulated' : 'real'})`,
+        orderId: result.order_number,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ endpoint, responseStatus: response.status }),
+      };
+
+      // Get projectId from thread or post
+      if (args.threadId) {
+        const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+        logData.projectId = thread?.projectId;
+      } else if (args.realtimePostId) {
+        const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.realtimePostId });
+        logData.projectId = post?.projectId;
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, logData);
+
+      return {
+        orderNumber: result.order_number,
+        success: true,
+        emulationMode: isEmulationMode,
+      };
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      // Log error
+      const logData = {
+        userId: args.userId,
+        projectId: undefined as Id<"redditAutomationProjects"> | undefined,
+        threadId: args.threadId,
+        realtimePostId: args.realtimePostId,
+        step: "comment_submission_error",
+        level: "error" as const,
+        message: `Comment submission failed: ${errorMessage}`,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ error: errorMessage }),
+      };
+
+      // Get projectId from thread or post
+      if (args.threadId) {
+        const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+        logData.projectId = thread?.projectId;
+      } else if (args.realtimePostId) {
+        const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.realtimePostId });
+        logData.projectId = post?.projectId;
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, logData);
+
+      throw error;
+    }
+  },
+});
+
+// Check thread status
+export const checkThreadStatusInternal = internalAction({
+  args: {
+    threadId: v.id("redditThreads"),
+    orderId: v.string(),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const isEmulationMode = process.env.AUTOPILOT_EMULATION_MODE === "true";
+    const convexUrl = "https://brave-chinchilla-40.convex.site";
+
+    // Get thread data for logging
+    const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+      userId: args.userId,
+      projectId: thread.projectId,
+      threadId: args.threadId,
+      step: "status_check_start",
+      level: "info",
+      message: `Checking thread status for order ${args.orderId}`,
+      orderId: args.orderId,
+      emulationMode: isEmulationMode,
+    });
+
+    try {
+      const endpoint = isEmulationMode
+        ? `${convexUrl}/emulator/check-status`
+        : "https://api.buyupvotes.io/comment_order/status/";
+
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(isEmulationMode ? {} : { 'X-API-Key': process.env.BUYUPVOTES_API_KEY! }),
+      };
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "status_api_call",
+        level: "info",
+        message: `Calling ${isEmulationMode ? "emulator" : "BuyUpvotes"} status API`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ endpoint }),
+      });
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ order_number: args.orderId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${result.message || 'Unknown error'}`);
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "status_api_response",
+        level: "info",
+        message: `Status API returned: ${result.status}`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ status: result.status, responseStatus: response.status }),
+      });
+
+      if (result.status === "Completed") {
+        // Update thread status to published
+        await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
+          threadId: args.threadId,
+          status: "published",
+        });
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: thread.projectId,
+          threadId: args.threadId,
+          step: "status_updated_published",
+          level: "info",
+          message: `Thread status updated to published`,
+          orderId: args.orderId,
+          emulationMode: isEmulationMode,
+          autopilotStatus: "published",
+        });
+
+        // Charge credits (20 credits as per plan)
+        if (!isEmulationMode) {
+          await ctx.runAction(internal.autopilot.chargeCreditsInternal, {
+            userId: args.userId,
+            amount: 20,
+            threadId: args.threadId,
+          });
+
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: thread.projectId,
+            threadId: args.threadId,
+            step: "credits_charged",
+            level: "info",
+            message: `Charged 20 credits for published thread`,
+            orderId: args.orderId,
+            emulationMode: isEmulationMode,
+            data: JSON.stringify({ creditsCharged: 20 }),
+          });
+        } else {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: thread.projectId,
+            threadId: args.threadId,
+            step: "credits_skipped_emulation",
+            level: "info",
+            message: `Skipped charging credits (emulation mode)`,
+            orderId: args.orderId,
+            emulationMode: isEmulationMode,
+          });
+        }
+
+        logInfo("autopilot.thread_published", { convexUserId: args.userId }, {
+          threadId: args.threadId,
+          orderId: args.orderId,
+          creditsCharged: isEmulationMode ? 0 : 20,
+        });
+      } else {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: thread.projectId,
+          threadId: args.threadId,
+          step: "status_still_pending",
+          level: "info",
+          message: `Thread still in progress (${result.status})`,
+          orderId: args.orderId,
+          emulationMode: isEmulationMode,
+          autopilotStatus: "sent",
+        });
+      }
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: thread.projectId,
+        threadId: args.threadId,
+        step: "status_check_error",
+        level: "error",
+        message: `Error checking thread status: ${errorMessage}`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+      });
+
+      logError("autopilot.status_check_error", { convexUserId: args.userId }, {
+        threadId: args.threadId,
+        orderId: args.orderId,
+        error: errorMessage
+      });
+    }
+  },
+});
+
+// Check post status
+export const checkPostStatusInternal = internalAction({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    orderId: v.string(),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const isEmulationMode = process.env.AUTOPILOT_EMULATION_MODE === "true";
+    const convexUrl = "https://brave-chinchilla-40.convex.site";
+
+    // Get post data for logging
+    const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.postId });
+    if (!post) {
+      throw new Error("Post not found");
+    }
+
+    await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+      userId: args.userId,
+      projectId: post.projectId,
+      realtimePostId: args.postId,
+      step: "status_check_start",
+      level: "info",
+      message: `Checking post status for order ${args.orderId}`,
+      orderId: args.orderId,
+      emulationMode: isEmulationMode,
+    });
+
+    try {
+      const endpoint = isEmulationMode
+        ? `${convexUrl}/emulator/check-status`
+        : "https://api.buyupvotes.io/comment_order/status/";
+
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(isEmulationMode ? {} : { 'X-API-Key': process.env.BUYUPVOTES_API_KEY! }),
+      };
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "status_api_call",
+        level: "info",
+        message: `Calling ${isEmulationMode ? "emulator" : "BuyUpvotes"} status API`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ endpoint }),
+      });
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ order_number: args.orderId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${result.message || 'Unknown error'}`);
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "status_api_response",
+        level: "info",
+        message: `Status API returned: ${result.status}`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+        data: JSON.stringify({ status: result.status, responseStatus: response.status }),
+      });
+
+      if (result.status === "Completed") {
+        // Update post status to published
+        await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
+          postId: args.postId,
+          status: "published",
+        });
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: post.projectId,
+          realtimePostId: args.postId,
+          step: "status_updated_published",
+          level: "info",
+          message: `Post status updated to published`,
+          orderId: args.orderId,
+          emulationMode: isEmulationMode,
+          autopilotStatus: "published",
+        });
+
+        // Charge credits (20 credits as per plan)
+        if (!isEmulationMode) {
+          await ctx.runAction(internal.autopilot.chargeCreditsInternal, {
+            userId: args.userId,
+            amount: 20,
+            realtimePostId: args.postId,
+          });
+
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: post.projectId,
+            realtimePostId: args.postId,
+            step: "credits_charged",
+            level: "info",
+            message: `Charged 20 credits for published post`,
+            orderId: args.orderId,
+            emulationMode: isEmulationMode,
+            data: JSON.stringify({ creditsCharged: 20 }),
+          });
+        } else {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: args.userId,
+            projectId: post.projectId,
+            realtimePostId: args.postId,
+            step: "credits_skipped_emulation",
+            level: "info",
+            message: `Skipped charging credits (emulation mode)`,
+            orderId: args.orderId,
+            emulationMode: isEmulationMode,
+          });
+        }
+
+        logInfo("autopilot.post_published", { convexUserId: args.userId }, {
+          postId: args.postId,
+          orderId: args.orderId,
+          creditsCharged: isEmulationMode ? 0 : 20,
+        });
+      } else {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: args.userId,
+          projectId: post.projectId,
+          realtimePostId: args.postId,
+          step: "status_still_pending",
+          level: "info",
+          message: `Post still in progress (${result.status})`,
+          orderId: args.orderId,
+          emulationMode: isEmulationMode,
+          autopilotStatus: "sent",
+        });
+      }
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: args.userId,
+        projectId: post.projectId,
+        realtimePostId: args.postId,
+        step: "status_check_error",
+        level: "error",
+        message: `Error checking post status: ${errorMessage}`,
+        orderId: args.orderId,
+        emulationMode: isEmulationMode,
+      });
+
+      logError("autopilot.status_check_error", { convexUserId: args.userId }, {
+        postId: args.postId,
+        orderId: args.orderId,
+        error: errorMessage
+      });
+    }
+  },
+});
+
+// ========== UI-SPECIFIC FUNCTIONS ==========
+
+// Toggle autopilot for a project
+export const toggleProjectAutopilot = mutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    enabled: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Validate project ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      throw new Error("Project not found or access denied");
+    }
+
+    // Update autopilot setting
+    await ctx.db.patch(args.projectId, {
+      autopilot: args.enabled,
+    });
+
+    return { success: true };
+  },
+});
+
+// Get autopilot logs for a project
+export const getAutopilotLogs = query({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit || 50;
+
+    return await ctx.db
+      .query("autopilotLogs")
+      .withIndex("by_project_created", (q) =>
+        q.eq("projectId", args.projectId)
+      )
+      .order("desc")
+      .take(limit);
+  },
+});
+
+// Get combined autopilot activity data - include all posts, treat undefined as "none"
+export const getAutopilotActivity = query({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit ?? null;
+
+    // Get all SERP threads (we'll treat undefined status as "none")
+    const serpThreadsQuery = ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .order("desc");
+
+    const serpThreads = limit
+      ? await serpThreadsQuery.take(limit)
+      : await serpThreadsQuery.collect();
+
+    // Get all realtime posts (we'll treat undefined status as "none")
+    const realtimePostsQuery = ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .order("desc");
+
+    const realtimePosts = limit
+      ? await realtimePostsQuery.take(limit)
+      : await realtimePostsQuery.collect();
+
+    // Combine and sort by creation time
+    const combined = [
+      ...serpThreads.map((thread) => ({
+        ...thread,
+        type: "serp" as const,
+        createdTime: thread.createdAt,
+        displayTimestamp: thread.createdUtc ? thread.createdUtc * 1000 : thread.createdAt,
+        autopilotStatus: thread.autopilotStatus || "none", // Default to "none" if undefined
+      })),
+      ...realtimePosts.map((post) => ({
+        ...post,
+        type: "realtime" as const,
+        createdTime: post.discoveredAt,
+        displayTimestamp: post.redditCreatedUtc ? post.redditCreatedUtc * 1000 : post.discoveredAt,
+        autopilotStatus: post.autopilotStatus || "none", // Default to "none" if undefined
+      })),
+    ];
+
+    // Sort by creation time and limit
+    const sorted = combined.sort((a, b) => b.createdTime - a.createdTime);
+
+    return limit ? sorted.slice(0, limit) : sorted;
+  },
+});
+
+// Get project autopilot status and stats
+export const getProjectAutopilotStatus = query({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      return null;
+    }
+
+    // Count posts by status - treat undefined as "none" (pending)
+    const [serpCounts, realtimeCounts] = await Promise.all([
+      ctx.db
+        .query("redditThreads")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .collect()
+        .then((threads) => {
+          const counts = {
+            none: 0,
+            sent: 0,
+            published: 0,
+            error: 0,
+          };
+          threads.forEach((thread) => {
+            const status = thread.autopilotStatus || "none";
+            counts[status]++;
+          });
+          return counts;
+        }),
+      ctx.db
+        .query("realtimeRedditPosts")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .collect()
+        .then((posts) => {
+          const counts = {
+            none: 0,
+            sent: 0,
+            published: 0,
+            error: 0,
+          };
+          posts.forEach((post) => {
+            const status = post.autopilotStatus || "none";
+            counts[status]++;
+          });
+          return counts;
+        }),
+    ]);
+
+    return {
+      project: {
+        autopilot: project.autopilot || false,
+        name: project.name,
+      },
+      stats: {
+        serp: serpCounts,
+        realtime: realtimeCounts,
+        total: {
+          none: serpCounts.none + realtimeCounts.none,
+          sent: serpCounts.sent + realtimeCounts.sent,
+          published: serpCounts.published + realtimeCounts.published,
+          error: serpCounts.error + realtimeCounts.error,
+        },
+      },
+    };
+  },
+});
+
+// Charge credits for published comments
+export const chargeCreditsInternal = internalAction({
+  args: {
+    userId: v.id("users"),
+    amount: v.number(),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+  },
+  handler: async (ctx, args) => {
+    try {
+      // Charge credits using mutation
+      const result = await ctx.runMutation(internal.autopilot.chargeUserCreditsInternal, {
+        userId: args.userId,
+        amount: args.amount,
+      });
+
+      if (!result.success) {
+        logWarn("autopilot.insufficient_credits", { convexUserId: args.userId }, {
+          required: args.amount,
+          message: result.message,
+        });
+        return;
+      }
+
+      // Log credit charge
+      const logData = {
+        userId: args.userId,
+        projectId: undefined as Id<"redditAutomationProjects"> | undefined,
+        threadId: args.threadId,
+        realtimePostId: args.realtimePostId,
+        step: "credit_charge",
+        level: "info" as const,
+        message: `Charged ${args.amount} credits for published comment`,
+        creditsCharged: args.amount,
+      };
+
+      // Get projectId from thread or post
+      if (args.threadId) {
+        const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
+        logData.projectId = thread?.projectId;
+      } else if (args.realtimePostId) {
+        const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.realtimePostId });
+        logData.projectId = post?.projectId;
+      }
+
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, logData);
+
+      logInfo("autopilot.credits_charged", { convexUserId: args.userId }, {
+        amount: args.amount,
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      logError("autopilot.credit_charge_error", { convexUserId: args.userId }, {
+        amount: args.amount,
+        error: errorMessage
+      });
+    }
+  },
+});

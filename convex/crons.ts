@@ -26,6 +26,12 @@ crons.daily(
   internal.crons.generateDailyStatsAction
 );
 
+// Autopilot processing - runs every 5 minutes
+crons.cron(
+  "processAutopilot",
+  "*/5 * * * *", // Every 5 minutes
+  internal.crons.processAutopilotAction
+);
 
 export default crons;
 
@@ -119,6 +125,60 @@ export const generateDailyStatsAction = internalAction({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       logError("cron.daily_stats.error", undefined, { error: errorMessage });
+    }
+  },
+});
+
+// Internal action for autopilot processing
+export const processAutopilotAction = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      logInfo("cron.autopilot.start");
+
+      // Get all projects with autopilot enabled
+      const autopilotProjects = await ctx.runQuery(internal.autopilot.getAutopilotProjectsInternal, {});
+      logInfo("cron.autopilot.projects_found", undefined, { count: autopilotProjects.length });
+
+      if (autopilotProjects.length === 0) {
+        logInfo("cron.autopilot.no_projects");
+        return;
+      }
+
+      // Process each project
+      for (const project of autopilotProjects) {
+        try {
+          logInfo("cron.autopilot.processing_project", { convexUserId: project.userId }, { projectId: project._id });
+
+          // Process pending posts for this project
+          await ctx.runAction(internal.autopilot.processProjectPostsInternal, {
+            projectId: project._id,
+            userId: project.userId,
+          });
+
+          // Check status of sent posts for this project
+          await ctx.runAction(internal.autopilot.checkProjectStatusUpdatesInternal, {
+            projectId: project._id,
+            userId: project.userId,
+          });
+
+          // Add delay between projects to avoid overwhelming APIs
+          await new Promise(resolve => setTimeout(resolve, 2000));
+
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : "Unknown error";
+          logError("cron.autopilot.project_error", { convexUserId: project.userId }, {
+            projectId: project._id,
+            error: errorMessage
+          });
+        }
+      }
+
+      logInfo("cron.autopilot.complete", undefined, { projectCount: autopilotProjects.length });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      logError("cron.autopilot.fatal", undefined, { error: errorMessage });
     }
   },
 });

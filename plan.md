@@ -14,10 +14,10 @@
 ### 3. Processing Logic
 - Check Reddit Posts from both redditThreads table (SERP monitor) + realtimeRedditPosts (Reddit signals)
 - Find first post with AutoPilotResponse="none" and mark as queued
-- If AI generated reply exists, use it; otherwise generate AI reply using exact same prompt + data
+- If AI generated reply exists, use it; otherwise generate AI reply using exact same prompt + data + model
 - Use same comments data + posts data exactly as discover or reddit signals tabs for AI reply generation
 - Store AI reply in thread's convex table in same field as the regular useAIREplygeneration hook would store.
-- Pass comment and reddit URL to BuyUpvotes service
+- Pass comment and reddit URL to BuyUpvotes service check @buyupvotedocs.md file for API reference to BuyUpvotes service.
 - Mark status as "sent"
 
 ### 4. Status Checking
@@ -46,6 +46,9 @@
 - Conditional logic in autopilot functions to use emulator vs real API
 - No credit charging in emulation mode
 - Special logging for emulated actions
+
+CONVEX HTTP ACTIONS URL IS https://brave-chinchilla-40.convex.site so use this for making the mock call when emulation mode is turned on via env otherwise swap it out for the real API.
+
 
 ## UI Implementation
 

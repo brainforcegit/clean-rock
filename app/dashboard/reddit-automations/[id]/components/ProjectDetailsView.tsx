@@ -14,6 +14,7 @@ import ProjectHeader from "./ProjectHeader";
 import SerpMonitorTab from "./SerpMonitorTab";
 import RealtimeRedditMonitorTab from "./RealtimeRedditMonitorTab";
 import EmptyStateTab from "./EmptyStateTab";
+import AutopilotTab from "./AutopilotTab";
 
 interface ProjectDetailsViewProps {
   project: {
@@ -29,6 +30,7 @@ interface ProjectDetailsViewProps {
       source?: "original" | "openrouter";
     }>;
     testMode?: boolean;
+    autopilot?: boolean;
     progress?: number;
     progressMessage?: string;
     totalRedditThreads?: number;
@@ -120,12 +122,16 @@ export default function ProjectDetailsView({
 
         <RealtimeRedditMonitorTab project={project} />
 
-        <EmptyStateTab
-          value="autopilot"
-          icon={TrendingUp}
-          title="Autopilot"
-          description="This feature will be available soon"
-        />
+{isScaleOrEnterprise ? (
+          <AutopilotTab project={project} />
+        ) : (
+          <EmptyStateTab
+            value="autopilot"
+            icon={TrendingUp}
+            title="Autopilot"
+            description="This feature will be available soon"
+          />
+        )}
       </Tabs>
     </div>
   );

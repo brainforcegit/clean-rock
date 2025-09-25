@@ -14,12 +14,14 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as apiDocs from "../apiDocs.js";
+import type * as autopilot from "../autopilot.js";
 import type * as brandSentiment from "../brandSentiment.js";
 import type * as cleanup from "../cleanup.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
 import type * as debug from "../debug.js";
 import type * as debugEngines from "../debugEngines.js";
+import type * as emulator_buyUpvotesEmulator from "../emulator/buyUpvotesEmulator.js";
 import type * as http from "../http.js";
 import type * as keywordEngineScans from "../keywordEngineScans.js";
 import type * as keywordResearch from "../keywordResearch.js";
@@ -54,12 +56,14 @@ import type * as utils_openrouter from "../utils/openrouter.js";
  */
 declare const fullApi: ApiFromModules<{
   apiDocs: typeof apiDocs;
+  autopilot: typeof autopilot;
   brandSentiment: typeof brandSentiment;
   cleanup: typeof cleanup;
   const: typeof const_;
   crons: typeof crons;
   debug: typeof debug;
   debugEngines: typeof debugEngines;
+  "emulator/buyUpvotesEmulator": typeof emulator_buyUpvotesEmulator;
   http: typeof http;
   keywordEngineScans: typeof keywordEngineScans;
   keywordResearch: typeof keywordResearch;

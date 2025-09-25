@@ -274,6 +274,8 @@ export const redditAutomationProjectsTableFields = {
   estimatedMonthlyTraffic: v.optional(v.number()), // Combined estimated monthly traffic from all Reddit threads
   // Test mode support
   testMode: v.optional(v.boolean()), // Whether this is a test mode project
+  // Autopilot support
+  autopilot: v.optional(v.boolean()), // Whether autopilot is enabled for this project
   // Timestamps
   createdAt: v.number(),
   completedAt: v.optional(v.number()),
@@ -322,6 +324,9 @@ export const redditThreadsTableFields = {
   repliedAt: v.optional(v.number()), // When user marked as replied
   isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this thread
   archivedByUserAt: v.optional(v.number()), // When user archived this thread
+  // Autopilot support
+  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
+  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
   createdAt: v.number(), // When we discovered this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };
@@ -431,6 +436,9 @@ export const realtimeRedditPostsTableFields = {
   repliedAt: v.optional(v.number()), // When user marked as replied
   isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this post
   archivedByUserAt: v.optional(v.number()), // When user archived this post
+  // Autopilot support
+  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
+  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
   // Timestamps
   redditCreatedUtc: v.number(), // Reddit post creation timestamp
   discoveredAt: v.number(), // When we discovered this post
@@ -446,6 +454,29 @@ export const realtimeRedditPostsTableFields = {
       }),
     ),
   ),
+};
+
+// Autopilot Logs — Processing logs for autopilot operations
+export const autopilotLogsTableFields = {
+  userId: v.id("users"), // Log owner
+  projectId: v.optional(v.id("redditAutomationProjects")), // Related project (if applicable)
+  threadId: v.optional(v.id("redditThreads")), // Related SERP thread (if applicable)
+  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Related realtime post (if applicable)
+  // Log metadata
+  step: v.string(), // Processing step (e.g., 'ai_generation', 'comment_submission', 'status_check', 'credit_charge')
+  level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")), // Log level
+  message: v.string(), // Log message
+  // Autopilot context
+  orderId: v.optional(v.string()), // BuyUpvotes order ID if applicable
+  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Status being processed
+  emulationMode: v.optional(v.boolean()), // Whether operation was in emulation mode
+  // Context data
+  data: v.optional(v.string()), // JSON string payload (API responses, errors, etc.)
+  // Cost tracking
+  cost: v.optional(v.number()), // API cost for this operation
+  creditsCharged: v.optional(v.number()), // Credits charged for this operation
+  // Timestamps
+  createdAt: v.number(),
 };
 
 export default defineSchema({
@@ -506,7 +537,9 @@ export default defineSchema({
     .index("by_user_project_created", ["userId", "projectId", "createdUtc"]) // Compound index for user + project + date sorting
     .index("by_user_ai_replies", ["userId", "aiReply"]) // For finding user's AI replies
     .index("by_user_replied", ["userId", "isReplied"]) // For finding user's replied threads
-    .index("by_project_archived", ["projectId", "isArchivedByUser"]), // For filtering archived/unarchived threads
+    .index("by_project_archived", ["projectId", "isArchivedByUser"]) // For filtering archived/unarchived threads
+    .index("by_autopilot_status", ["autopilotStatus"]) // For autopilot processing queries
+    .index("by_project_autopilot_status", ["projectId", "autopilotStatus"]), // For project-specific autopilot queries
   redditComments: defineTable(redditCommentsTableFields)
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])
@@ -548,5 +581,19 @@ export default defineSchema({
     .index("by_monitor_discovered", ["monitorId", "discoveredAt"])
     .index("by_subreddit", ["subreddit"])
     .index("by_keywords", ["matchedKeywords"]) // For keyword-based queries
-    .index("by_archive_status", ["isArchivedByUser", "discoveredAt"]), // For filtering archived posts
+    .index("by_archive_status", ["isArchivedByUser", "discoveredAt"]) // For filtering archived posts
+    .index("by_autopilot_status", ["autopilotStatus"]) // For autopilot processing queries
+    .index("by_project_autopilot_status", ["projectId", "autopilotStatus"]), // For project-specific autopilot queries
+  // Autopilot Logs
+  autopilotLogs: defineTable(autopilotLogsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_thread", ["threadId"])
+    .index("by_realtime_post", ["realtimePostId"])
+    .index("by_order_id", ["orderId"])
+    .index("by_step", ["step"])
+    .index("by_level", ["level"])
+    .index("by_created", ["createdAt"])
+    .index("by_project_created", ["projectId", "createdAt"])
+    .index("by_user_level_created", ["userId", "level", "createdAt"]),
 });
