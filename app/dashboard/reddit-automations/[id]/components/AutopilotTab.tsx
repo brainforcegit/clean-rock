@@ -502,14 +502,6 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                 <span className="font-medium text-card-foreground">{convexUser?.currentCycleCreditsAvailable || 0} credits</span>
               </div>
             </div>
-            <div className="rounded-md border border-border bg-muted/40 p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Replies you can cover</span>
-                <span className="font-medium text-card-foreground">
-                  {Math.floor((convexUser?.currentCycleCreditsAvailable || 0) / 20)} comments
-                </span>
-              </div>
-            </div>
           </div>
 
           <DialogFooter className="gap-2">
