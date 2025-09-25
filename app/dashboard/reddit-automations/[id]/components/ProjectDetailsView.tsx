@@ -49,8 +49,8 @@ export default function ProjectDetailsView({
   const tier = convexUser?.subscriptionTier || "free";
   const ADMIN_EMAILS = ["hassanhamza930@gmail.com","hello@indexsy.com","alertspeteralerts@gmail.com"];
   const isAdmin = (convexUser?.email || "").toLowerCase() && ADMIN_EMAILS.includes((convexUser?.email || "").toLowerCase());
-  // Autopilot availability: only admins can access, all others see disabled with "Coming Soon"
-  const canAccessAutopilot = Boolean(isAdmin);
+  // Autopilot availability: only for scale and enterprise users
+  const canAccessAutopilot = tier?.toLowerCase() === 'scale' || tier?.toLowerCase() === 'enterprise';
   return (
     <div className="container mx-auto max-w-7xl px-4 py-6">
       <ProjectHeader project={project} />
@@ -113,7 +113,7 @@ export default function ProjectDetailsView({
                   </div>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs whitespace-normal break-words">
-                  <p>Coming Soon</p>
+                  <p>Upgrade to Unlock</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

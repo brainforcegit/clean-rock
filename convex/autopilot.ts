@@ -22,7 +22,7 @@ export const getPostsForAutopilotInternal = internalQuery({
     projectId: v.id("redditAutomationProjects"),
   },
   handler: async (ctx, args) => {
-    // Get from redditThreads (SERP monitor data) - posts without autopilot status or with status "none"
+    // Get from redditThreads (SERP monitor data) - ONLY posts that are ready for processing (exclude error, sent, published)
     const serpThreads = await ctx.db
       .query("redditThreads")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -35,7 +35,7 @@ export const getPostsForAutopilotInternal = internalQuery({
       .order("desc")
       .take(5);
 
-    // Get from realtimeRedditPosts (Reddit signals data) - posts without autopilot status or with status "none"
+    // Get from realtimeRedditPosts (Reddit signals data) - ONLY posts that are ready for processing (exclude error, sent, published)
     const realtimePosts = await ctx.db
       .query("realtimeRedditPosts")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -164,6 +164,9 @@ export const processProjectPostsInternal = internalAction({
         }),
       });
 
+      let processedCount = 0;
+      let errorCount = 0;
+
       // Process SERP threads
       for (const thread of posts.serpThreads) {
         try {
@@ -171,8 +174,10 @@ export const processProjectPostsInternal = internalAction({
             threadId: thread._id,
             userId: args.userId,
           });
+          processedCount++;
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "Unknown error";
+          errorCount++;
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
             userId: args.userId,
             projectId: args.projectId,
@@ -182,6 +187,7 @@ export const processProjectPostsInternal = internalAction({
             message: `Failed to process SERP thread: ${errorMessage}`,
             emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
           });
+          // Continue processing other threads instead of stopping
         }
       }
 
@@ -192,8 +198,10 @@ export const processProjectPostsInternal = internalAction({
             postId: post._id,
             userId: args.userId,
           });
+          processedCount++;
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "Unknown error";
+          errorCount++;
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
             userId: args.userId,
             projectId: args.projectId,
@@ -203,6 +211,7 @@ export const processProjectPostsInternal = internalAction({
             message: `Failed to process realtime post: ${errorMessage}`,
             emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
           });
+          // Continue processing other posts instead of stopping
         }
       }
 
@@ -211,9 +220,12 @@ export const processProjectPostsInternal = internalAction({
         projectId: args.projectId,
         step: "autopilot_project_complete",
         level: "info",
-        message: `Completed autopilot processing. Processed ${totalPosts} posts.`,
+        message: `Completed autopilot processing. Processed ${processedCount} posts successfully, ${errorCount} errors.`,
         emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
         data: JSON.stringify({
+          totalPosts,
+          processedCount,
+          errorCount,
           serpThreadsProcessed: posts.serpThreads.length,
           realtimePostsProcessed: posts.realtimePosts.length,
         }),
@@ -473,7 +485,7 @@ export const processSerpThreadInternal = internalAction({
         autopilotStatus: "error",
       });
 
-      throw error;
+      // Don't throw error - let processing continue for other threads
     }
   },
 });
@@ -623,7 +635,7 @@ export const processRealtimePostInternal = internalAction({
         autopilotStatus: "error",
       });
 
-      throw error;
+      // Don't throw error - let processing continue for other posts
     }
   },
 });

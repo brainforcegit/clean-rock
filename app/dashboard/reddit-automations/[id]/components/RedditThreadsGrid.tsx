@@ -496,7 +496,7 @@ function DraftEditor({
 
       if (result.success) {
         toast.success("Comment Submitted Successfully!", {
-          description: `Your comment has been posted to Reddit. Comments will appear in 1-5 minutes.`,
+          description: `Your comment has been queued to be posted on Reddit. Comments will appear in 5-10 minutes.`,
           duration: 8000,
         });
 
@@ -643,13 +643,13 @@ function DraftEditor({
                     ) : (
                       <>
                         <Send className="h-3 w-3 mr-1" />
-                        Post From Our Network
+                        Post to Reddit Via Our Network
                       </>
                     )}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>
-                  <p>Standard stick rates - 20 credits</p>
+                <TooltipContent className="text-center">
+                  <p>Stick Rate Varies ( 20 credits / Comment )</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

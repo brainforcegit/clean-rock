@@ -163,8 +163,8 @@ export default function BillingPage() {
         <div className="mb-4 text-center flex flex-col justify-center items-center max-w-4xl mx-auto relative">
           <h1 className="text-2xl md:text-3xl font-bold mb-3 md:mt-0 mt-10 text-foreground">Choose Your Plan</h1>
 
-          <p className="text-muted-foreground text-sm md:text-base mb-6 md:mb-8 text-center">
-            <span className="text-foreground font-bold">Track AI rankings or money back · 90-day guarantee</span>
+          <p className="text-muted-foreground text-sm mb-6 md:mb-8 text-center w-3/4">
+            <span className="text-foreground font-normal"><span className="font-medium underline">Included in all plans:</span> Unlimited projects, LLM Rank Tracking, Competitor tracking, Signals (Reddit monitoring), Discover (Reddit research), AI Reddit comment generation</span>
           </p>
 
           {/* Monthly/Yearly Toggle */}

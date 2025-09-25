@@ -226,14 +226,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     setSearchQuery(e.target.value);
   }, []);
 
-  // Compose items conditionally (Reddit Automations for admins only) and add project badge
+  // Compose items and add project badge
   const sidebarItemsWithBadge = useMemo(() => {
     const items: SidebarItem[] = [...sidebarItems];
-    if (isAdmin) {
-      items.splice(3, 0, { title: "Reddit Tracker", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
-    }
+    items.splice(3, 0, { title: "Reddit Tracker", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
     return items.map(item => item.title === "Projects" ? { ...item, badge: projects?.length?.toString() || "0" } : item);
-  }, [projects, isAdmin]);
+  }, [projects]);
 
   const handleLinkClick = () => {
     onClose?.();
