@@ -324,7 +324,6 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
             <div className="md:col-span-2 flex min-h-[112px] items-center justify-center p-4">
               {timelineLogs.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <Bot className="mb-4 h-10 w-10 text-muted-foreground" />
                   <h4 className="mb-2 text-base font-semibold text-card-foreground">No recent activity</h4>
                   <p className="max-w-xs text-sm text-muted-foreground">
                     Autopilot is monitoring your sources. Activity logs will appear here as events occur.
@@ -335,7 +334,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                   {displayedLog ? (
                     <Card
                       key={displayedLog._id || displayedLog.step}
-                      className={`absolute w-full rounded-lg border border-border bg-card/95 p-3 shadow-sm transition-all duration-500 ease-in-out ${
+                      className={`absolute w-full rounded-lg border-none shadow-none transition-all duration-500 ease-in-out ${
                         isFadingOut ? "opacity-0 -translate-y-4" : "opacity-100 translate-y-0"
                       }`}
                     >
@@ -397,56 +396,47 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
           <div className="max-h-[600px] overflow-auto">
             {publishedActivity.length > 0 ? (
               <div className="divide-y divide-border">
-                {publishedActivity.slice(0, 8).map((item) => (
-                  <div key={`${item.type}-${item._id}`} className="transition-colors hover:bg-muted/30 p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0">
-                        <Badge variant="secondary" className="px-2 py-1 text-xs rounded-md">
-                          {item.type === "serp" ? item.subredditPrefixed : `r/${item.subreddit}`}
-                        </Badge>
-                      </div>
-
+                {publishedActivity.map((item) => (
+                  <div key={`${item.type}-${item._id}`} className="transition-colors hover:bg-muted/30 px-4 py-3">
+                    <div className="flex items-center justify-between">
                       <div className="min-w-0 flex-1">
-                        <div className="mb-2 flex items-center gap-2">
-                          <h4 className="truncate text-sm font-medium text-card-foreground">{item.title}</h4>
+                        <div className="flex items-center gap-2 mb-1">
+                          <Badge variant="secondary" className="px-2 py-0.5 text-xs rounded-md">
+                            {item.type === "serp" ? item.subredditPrefixed : `r/${item.subreddit}`}
+                          </Badge>
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <CheckCircle className="h-3 w-3" />
                             Published
                           </div>
                         </div>
 
-                        <p className="mb-3 line-clamp-2 text-sm text-muted-foreground">
-                          {item.aiReply || "No reply content available"}
+                        <h4 className="truncate text-xs font-medium text-card-foreground mb-1">{item.title}</h4>
+
+                        <p className="line-clamp-2 text-sm mb-1 italic text-muted-foreground dark:text-white/80">
+                          "{item.aiReply || "No reply content available"}"
                         </p>
 
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-muted-foreground">
-                            {formatRelativeTime(
-                              item.displayTimestamp,
-                              item.createdTime,
-                              "discoveredAt" in item ? item.discoveredAt : undefined,
-                              "redditCreatedUtc" in item ? item.redditCreatedUtc : undefined,
-                              "createdUtc" in item ? item.createdUtc : undefined
-                            )}
-                          </span>
-                          <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-md">
-                            <a href={item.url} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          </Button>
-                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {formatRelativeTime(
+                            item.displayTimestamp,
+                            item.createdTime,
+                            "discoveredAt" in item ? item.discoveredAt : undefined,
+                            "redditCreatedUtc" in item ? item.redditCreatedUtc : undefined,
+                            "createdUtc" in item ? item.createdUtc : undefined
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="flex-shrink-0">
+                        <Button variant="ghost" size="icon" asChild className="h-7 w-7 rounded-md">
+                          <a href={item.url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </Button>
                       </div>
                     </div>
                   </div>
                 ))}
-
-                {publishedActivity.length > 8 && (
-                  <div className="border-t border-border p-4 text-center">
-                    <p className="text-xs text-muted-foreground">
-                      Showing 8 of {publishedActivity.length} comments
-                    </p>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
