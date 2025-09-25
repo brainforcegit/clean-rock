@@ -1,0 +1,358 @@
+import { v } from "convex/values";
+import { action, mutation, internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+
+// Submit comment to CrowdReply service
+export const submitCommentToCrowdReply = action({
+  args: {
+    threadId: v.optional(v.id("redditThreads")),
+    postId: v.optional(v.id("realtimeRedditPosts")),
+    userId: v.id("users"),
+    redditUrl: v.string(),
+    commentContent: v.string(),
+    dataType: v.union(v.literal("serp"), v.literal("realtime")),
+  },
+  handler: async (ctx, args) => {
+    // Validate that either threadId or postId is provided
+    if (!args.threadId && !args.postId) {
+      throw new Error("Either threadId or postId must be provided");
+    }
+
+    // Validate ownership via internal queries
+    if (args.dataType === "serp" && args.threadId) {
+      const isAuthorized = await ctx.runQuery(internal.crowdReplyIntegration.validateSerpThreadAccess, {
+        threadId: args.threadId,
+        userId: args.userId,
+      });
+      if (!isAuthorized) {
+        throw new Error("Thread not found or unauthorized");
+      }
+    } else if (args.dataType === "realtime" && args.postId) {
+      const isAuthorized = await ctx.runQuery(internal.crowdReplyIntegration.validateRealtimePostAccess, {
+        postId: args.postId,
+        userId: args.userId,
+      });
+      if (!isAuthorized) {
+        throw new Error("Post not found or unauthorized");
+      }
+    }
+
+    // Get user for credit checking
+    const user = await ctx.runQuery(internal.crowdReplyIntegration.getUserById, { userId: args.userId });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Credit cost for CrowdReply comment submission
+    const CREDITS_PER_COMMENT = 1500; // Premium service cost
+
+    // Check if user has enough credits (but don't deduct yet)
+    if (CREDITS_PER_COMMENT > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${CREDITS_PER_COMMENT}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    // Validate comment content
+    if (!args.commentContent || args.commentContent.trim().length === 0) {
+      throw new Error("Comment content cannot be empty");
+    }
+
+    // Make API call to CrowdReply
+    try {
+      const apiKey = process.env.CROWDREPLY_API_KEY;
+      if (!apiKey) {
+        throw new Error("CrowdReply API key not configured");
+      }
+
+      // First check balance to debug the 402 error
+      try {
+        const balanceResponse = await fetch("https://crowdreply.io/api/billing/balance", {
+          method: "GET",
+          headers: {
+            "x-api-key": apiKey,
+          },
+        });
+
+        if (balanceResponse.ok) {
+          const balanceData = await balanceResponse.json();
+          console.log("CrowdReply balance:", balanceData);
+        } else {
+          console.log("Balance check failed:", balanceResponse.status, await balanceResponse.text());
+        }
+      } catch (balanceError) {
+        console.log("Balance check error:", balanceError);
+      }
+
+      // Get existing projects and find "trackings.ai orders"
+      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
+        method: "GET",
+        headers: {
+          "x-api-key": apiKey,
+        },
+      });
+
+      console.log("Projects response status:", projectsResponse.status);
+
+      if (!projectsResponse.ok) {
+        const errorText = await projectsResponse.text();
+        console.log("Projects fetch failed:", projectsResponse.status, errorText);
+        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
+      }
+
+      const projectsData = await projectsResponse.json();
+      console.log("CrowdReply projects:", projectsData);
+
+      if (!projectsData || projectsData.length === 0) {
+        throw new Error("No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first.");
+      }
+
+      // Find the "trackings.ai orders" project specifically
+      const trackingsProject = projectsData.find((project: any) =>
+        project.name === "trackings.ai orders"
+      );
+
+      if (!trackingsProject) {
+        console.log("Available projects:", projectsData.map((p: any) => ({ name: p.name, id: p._id })));
+        throw new Error("Project 'trackings.ai orders' not found. Available projects: " +
+          projectsData.map((p: any) => p.name).join(", "));
+      }
+
+      const projectId = trackingsProject._id;
+      console.log("Found trackings.ai orders project - ID:", projectId, "Name:", trackingsProject.name);
+
+      // Create request body with only necessary fields
+      const requestBody = {
+        taskData: {
+          taskType: "comment",
+          type: "RedditCommentTask",
+          platform: "reddit",
+          project: projectId,
+          content: args.commentContent,
+          threadUrl: args.redditUrl,
+        }
+      };
+
+      console.log("Submitting to CrowdReply:", {
+        url: "https://crowdreply.io/api/tasks",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey.substring(0, 8) + "...",
+        },
+        body: {
+          taskData: {
+            taskType: requestBody.taskData.taskType,
+            type: requestBody.taskData.type,
+            platform: requestBody.taskData.platform,
+            project: requestBody.taskData.project,
+            content: requestBody.taskData.content.substring(0, 100) + (requestBody.taskData.content.length > 100 ? "..." : ""),
+            threadUrl: requestBody.taskData.threadUrl,
+          }
+        }
+      });
+
+      const response = await fetch("https://crowdreply.io/api/tasks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      console.log("CrowdReply response status:", response.status);
+      console.log("CrowdReply response content-type:", response.headers.get('content-type'));
+
+      let responseData;
+      try {
+        const responseText = await response.text();
+        console.log("CrowdReply raw response:", responseText);
+        responseData = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error("Failed to parse CrowdReply response as JSON:", parseError);
+        throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
+      }
+
+      console.log("CrowdReply parsed response data:", responseData);
+
+      if (!response.ok) {
+        console.error("CrowdReply API error details:", {
+          status: response.status,
+          statusText: response.statusText,
+          responseData,
+          requestBody,
+          projectId,
+        });
+
+        // Just throw the exact error message from the API
+        throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
+      }
+
+      // Deduct credits after successful submission
+      await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
+        userId: args.userId,
+        creditsToDeduct: CREDITS_PER_COMMENT,
+      });
+
+      // Mark as replied based on data type
+      if (args.dataType === "serp" && args.threadId) {
+        await ctx.runMutation(internal.crowdReplyIntegration.markSerpThreadAsReplied, {
+          threadId: args.threadId,
+          userId: args.userId,
+        });
+      } else if (args.dataType === "realtime" && args.postId) {
+        await ctx.runMutation(internal.crowdReplyIntegration.markRealtimePostAsReplied, {
+          postId: args.postId,
+          userId: args.userId,
+        });
+      }
+
+      return {
+        success: true,
+        message: "Comment task submitted successfully to premium network",
+        taskId: responseData._id || responseData.id,
+        creditsCharged: CREDITS_PER_COMMENT,
+      };
+    } catch (error: any) {
+      console.error("CrowdReply API error:", error);
+      throw new Error(`Failed to submit comment: ${error.message || "Unknown error"}`);
+    }
+  },
+});
+
+// Internal helper queries
+export const getUserById = internalQuery({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.userId);
+  },
+});
+
+// Internal validation queries
+export const validateSerpThreadAccess = internalQuery({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return false;
+
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) return false;
+
+    return thread.userId === args.userId;
+  },
+});
+
+export const validateRealtimePostAccess = internalQuery({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return false;
+
+    const post = await ctx.db.get(args.postId);
+    if (!post) return false;
+
+    return post.userId === args.userId;
+  },
+});
+
+// Internal mutations for marking as replied
+export const markSerpThreadAsReplied = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate thread
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    // Verify ownership
+    if (thread.userId !== args.userId) {
+      throw new Error("Not authorized to update this thread");
+    }
+
+    // Mark as replied
+    await ctx.db.patch(args.threadId, {
+      isReplied: true,
+      repliedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+export const markRealtimePostAsReplied = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate post
+    const post = await ctx.db.get(args.postId);
+    if (!post) {
+      throw new Error("Post not found");
+    }
+
+    // Verify ownership
+    if (post.userId !== args.userId) {
+      throw new Error("Not authorized to update this post");
+    }
+
+    // Mark as replied
+    await ctx.db.patch(args.postId, {
+      isReplied: true,
+      repliedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Internal credit deduction
+export const deductCredits = internalMutation({
+  args: {
+    userId: v.id("users"),
+    creditsToDeduct: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Deduct credits
+    await ctx.db.patch(args.userId, {
+      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToDeduct,
+      currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToDeduct,
+      lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToDeduct,
+      updatedAt: Date.now(),
+    });
+
+    return { success: true, creditsDeducted: args.creditsToDeduct };
+  },
+});

@@ -44,6 +44,7 @@ import {
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useBuyUpvotesIntegration } from "../../hooks/useBuyUpvotesIntegration";
+import { useCrowdReplyIntegration } from "../../hooks/useCrowdReplyIntegration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
   useSaveAIReply,
@@ -351,8 +352,10 @@ function DraftEditor({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmittingToBuyUpvotes, setIsSubmittingToBuyUpvotes] = useState(false);
+  const [isSubmittingToCrowdReply, setIsSubmittingToCrowdReply] = useState(false);
   const { copyReplyToClipboard, generateAIReply } = useAIReplyGeneration();
   const { submitCommentToBuyUpvotes } = useBuyUpvotesIntegration();
+  const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
   const convexUser = useCurrentConvexUser();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
@@ -508,12 +511,69 @@ function DraftEditor({
         });
         setIsSubmittingToBuyUpvotes(false);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to submit comment:", error);
-      toast.error("Submission Failed", {
-        description: error.message || "Unknown error occurred while submitting comment",
+      toast.error("Error", {
+        description: "Try again in a while or contact support",
       });
       setIsSubmittingToBuyUpvotes(false);
+    }
+  };
+
+  const handlePostFromPremiumNetwork = async () => {
+    console.log("handlePostFromPremiumNetwork called with:", {
+      convexUser: !!convexUser,
+      threadUrl: thread.url,
+      aiReply: thread.aiReply,
+      dataType,
+      threadId: thread.id,
+    });
+
+    if (!convexUser || !thread.url || !thread.aiReply) {
+      toast.error("Missing Required Data", {
+        description: "Please ensure you have an AI reply generated before posting",
+      });
+      return;
+    }
+
+    setIsSubmittingToCrowdReply(true);
+
+    try {
+      const requestData = {
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        userId: convexUser._id,
+        redditUrl: thread.url,
+        commentContent: thread.aiReply,
+        dataType: dataType || "serp",
+      };
+
+      console.log("Submitting to CrowdReply with:", requestData);
+
+      const result = await submitCommentToCrowdReply(requestData);
+
+      if (result.success) {
+        toast.success("Premium Comment Task Submitted!", {
+          description: `Your comment has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
+          duration: 8000,
+        });
+
+        // Wait for the thread to be marked as replied before stopping the loader
+        setTimeout(() => {
+          setIsSubmittingToCrowdReply(false);
+        }, 2000);
+      } else {
+        toast.error("Submission Failed", {
+          description: "Failed to submit comment to our premium posting service",
+        });
+        setIsSubmittingToCrowdReply(false);
+      }
+    } catch (error: any) {
+      console.error("Failed to submit premium comment:", error);
+      toast.error("Submission Failed", {
+        description: error.message || "Unknown error occurred while submitting premium comment",
+      });
+      setIsSubmittingToCrowdReply(false);
     }
   };
 
@@ -589,30 +649,38 @@ function DraftEditor({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Standard sticky rates for comments - 20 credits</p>
+                  <p>Standard stick rates - 20 credits</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <TooltipProvider>
+            {/* Premium Network Button - Temporarily Commented Out */}
+            {/* <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     variant="ghost"
                     className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
-                    onClick={() => {
-                      // TODO: Integrate with crowdreply service
-                      console.log("Post From Our Premium Network clicked");
-                    }}
+                    onClick={handlePostFromPremiumNetwork}
+                    disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
                   >
-                    <Crown className="h-3 w-3 mr-1" />
-                    Post From Our Premium Network
+                    {isSubmittingToCrowdReply ? (
+                      <>
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        Posting...
+                      </>
+                    ) : (
+                      <>
+                        <Crown className="h-3 w-3 mr-1" />
+                        Post From Our Premium Network
+                      </>
+                    )}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>High Karma accounts with higher sticky rates - 1500 credits</p>
+                  <p>High stick rates, high karma accounts - 1500 credits</p>
                 </TooltipContent>
               </Tooltip>
-            </TooltipProvider>
+            </TooltipProvider> */}
           </div>
         </div>
       </>

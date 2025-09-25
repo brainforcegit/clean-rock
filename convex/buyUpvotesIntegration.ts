@@ -47,33 +47,17 @@ export const submitCommentToBuyUpvotes = action({
     // Credit cost for BuyUpvotes comment submission
     const CREDITS_PER_COMMENT = 20; // Standard credit cost for comment posting
 
-    // Check if user has enough credits
+    // Check if user has enough credits (but don't deduct yet)
     if (CREDITS_PER_COMMENT > user.currentCycleCreditsAvailable) {
       throw new Error(
         `Insufficient credits. Required: ${CREDITS_PER_COMMENT}, Available: ${user.currentCycleCreditsAvailable}`
       );
     }
 
-    // Clean and validate Reddit URL format for BuyUpvotes
-    let cleanUrl = args.redditUrl;
+    // Use the original Reddit URL without any cleaning
+    const urlToSubmit = args.redditUrl;
 
-    // Convert www.reddit.com to reddit.com (BuyUpvotes seems to prefer reddit.com)
-    cleanUrl = cleanUrl.replace('https://www.reddit.com', 'https://reddit.com');
-
-    // Remove title slug from URL - keep only: /r/subreddit/comments/post_id
-    const urlMatch = cleanUrl.match(/https:\/\/reddit\.com\/r\/[^\/]+\/comments\/[^\/]+/);
-    if (!urlMatch) {
-      throw new Error("Invalid Reddit URL format. Must be a Reddit post URL.");
-    }
-    cleanUrl = urlMatch[0]; // This removes trailing slash and title slug
-
-    // Validate it's not a mobile link
-    if (cleanUrl.includes('m.reddit.com')) {
-      throw new Error("Invalid Reddit URL format. Must be a desktop Reddit link, not mobile.");
-    }
-
-    console.log("Original URL:", args.redditUrl);
-    console.log("Cleaned URL:", cleanUrl);
+    console.log("Submitting URL:", urlToSubmit);
 
     // Validate comment content
     if (!args.commentContent || args.commentContent.trim().length === 0) {
@@ -94,13 +78,13 @@ export const submitCommentToBuyUpvotes = action({
           "X-API-Key": apiKey.substring(0, 8) + "...",
         },
         body: {
-          link: cleanUrl,
+          link: urlToSubmit,
           content: args.commentContent.substring(0, 100) + (args.commentContent.length > 100 ? "..." : ""),
         }
       });
 
       const requestBody = {
-        link: cleanUrl,
+        link: urlToSubmit,
         content: args.commentContent,
       };
 

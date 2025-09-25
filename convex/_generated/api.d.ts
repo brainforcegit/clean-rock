@@ -20,6 +20,7 @@ import type * as buyUpvotesIntegration from "../buyUpvotesIntegration.js";
 import type * as cleanup from "../cleanup.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
+import type * as crowdReplyIntegration from "../crowdReplyIntegration.js";
 import type * as debug from "../debug.js";
 import type * as debugEngines from "../debugEngines.js";
 import type * as emulator_buyUpvotesEmulator from "../emulator/buyUpvotesEmulator.js";
@@ -63,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   cleanup: typeof cleanup;
   const: typeof const_;
   crons: typeof crons;
+  crowdReplyIntegration: typeof crowdReplyIntegration;
   debug: typeof debug;
   debugEngines: typeof debugEngines;
   "emulator/buyUpvotesEmulator": typeof emulator_buyUpvotesEmulator;
