@@ -407,6 +407,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <CheckCircle className="h-3 w-3" />
                             Published
+                            <span className="ml-2 text-[11px] text-muted-foreground">(May take 1–5 minutes to appear)</span>
                           </div>
                         </div>
 

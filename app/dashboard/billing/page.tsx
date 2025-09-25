@@ -264,7 +264,7 @@ export default function BillingPage() {
                     : shouldBePopular
                       ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
                       : "border border-border/60 shadow-lg bg-gradient-to-br from-card/80 to-muted/20 hover:border-border hover:shadow-xl"
-                  } rounded-xl sm:min-h-[550px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out ${!isCurrentPlan ? 'hover:scale-[1.015] hover:-translate-y-1' : ''}`}
+                  } rounded-xl sm:min-h-[450px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out ${!isCurrentPlan ? 'hover:scale-[1.015] hover:-translate-y-1' : ''}`}
               >
 
                 {isCurrentPlan && (
