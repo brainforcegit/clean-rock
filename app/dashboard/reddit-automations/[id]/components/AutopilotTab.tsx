@@ -11,8 +11,13 @@ import {
   Loader2,
   CheckCircle,
   Play,
-  Pause,
-  Activity
+  Activity,
+  Clock,
+  TrendingUp,
+  Zap,
+  Info,
+  XCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -20,10 +25,17 @@ import {
   useAutopilotStatus,
   useToggleAutopilot,
   useAutopilotActivity,
-  useAutopilotLogs
+  useAutopilotLogs,
 } from "../../logic/useAutopilot";
 import { useUpdateBusinessDescription } from "../../logic/useRedditAutomations";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +48,20 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
+import { Card } from "@/components/ui/card";
+
+const getLogIcon = (step: string | undefined) => {
+  switch (step) {
+    case "published":
+      return CheckCircle;
+    case "error":
+      return XCircle;
+    case "warning":
+      return AlertTriangle;
+    default:
+      return Info;
+  }
+};
 
 interface AutopilotTabProps {
   project: {
@@ -63,15 +89,42 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [showBusinessModal, setShowBusinessModal] = React.useState(false);
 
+  const [displayedLog, setDisplayedLog] = React.useState<any | null>(null);
+  const [isFadingOut, setIsFadingOut] = React.useState(false);
+
+  const timelineLogs = autopilotLogs || [];
+
+  React.useEffect(() => {
+    if (timelineLogs.length > 0) {
+      const newLog = timelineLogs[0];
+      if (!displayedLog || newLog._id !== displayedLog._id) {
+        setIsFadingOut(true);
+        const fadeOutTimer = setTimeout(() => {
+          setDisplayedLog(newLog);
+          setIsFadingOut(false);
+        }, 500); // Fade out for 500ms
+        return () => clearTimeout(fadeOutTimer);
+      }
+    } else if (timelineLogs.length === 0) {
+      setDisplayedLog(null);
+    }
+  }, [timelineLogs]);
+
   const handleToggleAutopilot = async (enabled: boolean) => {
     if (!userId) return;
 
-    // Check if enabling autopilot and business description is missing
     if (enabled && (!project.description || project.description.trim() === "")) {
       setShowBusinessModal(true);
       return;
     }
 
+    // Always show confirmation modal when enabling
+    if (enabled) {
+      setIsModalOpen(true);
+      return;
+    }
+
+    // Disable directly (no confirmation needed)
     setIsToggling(true);
     try {
       await toggleAutopilot({
@@ -79,7 +132,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
         projectId,
         enabled,
       });
-      toast.success(enabled ? "Autopilot enabled" : "Autopilot disabled");
+      toast.success("Autopilot disabled");
     } catch (error) {
       toast.error("Failed to update autopilot");
     } finally {
@@ -98,20 +151,87 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
       description,
     });
 
-    // After saving business description, show the autopilot confirmation modal
     setIsModalOpen(true);
   };
 
-  const timelineLogs = autopilotLogs || [];
+  const resolveTimestamp = (...candidates: Array<unknown>): number | null => {
+    for (const candidate of candidates) {
+      if (candidate === undefined || candidate === null) {
+        continue;
+      }
+
+      if (candidate instanceof Date) {
+        const time = candidate.getTime();
+        if (!Number.isNaN(time) && time > 0) {
+          return time;
+        }
+        continue;
+      }
+
+      if (typeof candidate === "number" && Number.isFinite(candidate) && candidate > 0) {
+        const value = Math.abs(candidate);
+        if (value > 1e13) {
+          return value / 1000;
+        }
+        return value < 1e12 ? value * 1000 : value;
+      }
+
+      if (typeof candidate === "string") {
+        const trimmed = candidate.trim();
+        if (!trimmed) {
+          continue;
+        }
+
+        const parsedIso = Date.parse(trimmed);
+        if (!Number.isNaN(parsedIso) && parsedIso > 0) {
+          return parsedIso;
+        }
+
+        const numeric = Number(trimmed.replace(/[^\d.-]/g, ""));
+        if (!Number.isNaN(numeric) && numeric > 0) {
+          const absolute = Math.abs(numeric);
+          if (absolute > 1e13) {
+            return absolute / 1000;
+          }
+          return absolute < 1e12 ? absolute * 1000 : absolute;
+        }
+      }
+    }
+
+    return null;
+  };
+
+  const formatRelativeTime = (...candidates: Array<unknown>): string => {
+    const timestamp = resolveTimestamp(...candidates);
+    if (!timestamp) {
+      return "moments ago";
+    }
+
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) {
+      return "moments ago";
+    }
+
+    return formatDistanceToNow(date, { addSuffix: true }).replace(/^about\s+/i, "");
+  };
+
+  const formatStepLabel = (value?: string | null) => {
+    if (!value) return "Event";
+    return value
+      .split("_")
+      .filter(Boolean)
+      .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+      .join(" ");
+  };
 
   // Loading state
   if (!autopilotStatus) {
     return (
       <TabsContent value="autopilot" className="mt-3 space-y-6">
-        <div className="border overflow-hidden h-[700px] max-h-[700px] flex items-center justify-center">
+        <div className="border border-border overflow-hidden h-[700px] max-h-[700px] flex items-center justify-center rounded-none bg-card">
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Loading autopilot...</p>
+            <p className="text-sm text-muted-foreground font-sans tracking-tight">Loading autopilot...</p>
           </div>
         </div>
       </TabsContent>
@@ -121,315 +241,307 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
   const { project: projectData, stats } = autopilotStatus;
   const isEnabled = projectData.autopilot;
 
-  // Only show published posts in the table
-  const publishedActivity = autopilotActivity?.filter(item => item.autopilotStatus === "published") || [];
+  const publishedActivity =
+    autopilotActivity?.filter((item) => item.autopilotStatus === "published") || [];
 
   return (
-    <TabsContent value="autopilot" className="mt-5 space-y-6">
-      {/* Autopilot Control & Info Card */}
-      <div className="w-full rounded-none border-0 p-0">
-        <div className="p-0">
-          <div className="grid grid-cols-3 divide-x border">
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1">
-                <Bot className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                  Autopilot Status
-                </span>
+    <TabsContent value="autopilot" className="mt-5">
+      <div className="font-sans tracking-tight max-w-7xl mx-auto text-card-foreground space-y-3">
+        {/* Compact system info */}
+        <div className="w-full rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <p className="text-xs text-muted-foreground text-center">
+            Autopilot monitors all of your Reddit posts, drafts contextual product mentions, and publishes every five minutes.
+          </p>
+        </div>
+
+        {/* Enhanced Stats Header with Bigger Toggle */}
+        <div className="border border-border rounded-none overflow-hidden bg-card/50">
+          <div className="grid grid-cols-12 divide-x divide-border">
+            <div className="col-span-3 p-6 text-center">
+              <div className="text-xs text-muted-foreground uppercase tracking-tight mb-1">Status</div>
+              <div className={`text-xl font-bold tracking-tight ${isEnabled ? 'text-success' : 'text-muted-foreground'}`}>
+                {isEnabled ? "Activated" : "Inactive"}
               </div>
-              <div className="text-2xl font-bold">
-                {isEnabled ? "Active" : "Inactive"}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {isEnabled ? "running every 5 minutes" : "currently disabled"}
+              <div className="text-xs text-muted-foreground tracking-tight mt-1">
+                {isEnabled ? "Running every 5m" : "Awaiting activation"}
               </div>
             </div>
-
-            <div className="p-4 space-y-1">
-              <div className="flex items-center gap-1">
-                <Activity className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                  Credit Cost
-                </span>
-              </div>
-              <div className="text-2xl font-bold">20</div>
-              <div className="text-xs text-muted-foreground">
-                per published comment
-              </div>
+            <div className="col-span-3 p-6 text-center">
+              <div className="text-xs text-muted-foreground uppercase tracking-tight mb-1">Cost Rate</div>
+              <div className="text-xl font-bold tracking-tight text-card-foreground">20</div>
+              <div className="text-xs text-muted-foreground tracking-tight mt-1">credits per reply</div>
             </div>
+            <div className="col-span-3 p-6 text-center">
+              <div className="text-xs text-muted-foreground uppercase tracking-tight mb-1">Balance</div>
+              <div className="text-xl font-bold tracking-tight text-card-foreground">{convexUser?.currentCycleCreditsAvailable || 0}</div>
+              <div className="text-xs text-muted-foreground tracking-tight mt-1">available credits</div>
+            </div>
+            <div className="col-span-3 p-6 flex flex-col items-center justify-center relative">
+              {/* <div className="text-xs text-muted-foreground uppercase tracking-tight mb-3">Autopilot Control</div> */}
 
-            <div className="p-4 space-y-1 relative">
-              <div className="flex items-center gap-1 justify-between">
-                <div className="flex items-center gap-1">
-                  <CheckCircle className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
-                    Toggle Control
-                  </span>
-                </div>
-                <div className={`px-3 py-1.5 rounded-lg transition-colors ${
-                  isEnabled
-                    ? 'bg-primary/20 text-primary'
-                    : 'bg-primary/10 text-primary/70'
-                }`}>
+              {/* Enhanced toggle with bigger size and stronger highlight */}
+              <div className={`relative p-4 rounded-xl border-2 transition-all duration-300 ${
+                isEnabled
+                  ? "bg-success/20 border-success/50 shadow-lg shadow-success/20"
+                  : "bg-primary/10 border-primary/20 hover:border-primary/30"
+              }`}>
+                <div className="flex flex-col items-center gap-2">
                   <Switch
                     checked={isEnabled}
-                    onCheckedChange={(checked) => {
-                      handleToggleAutopilot(checked);
-                    }}
+                    onCheckedChange={(checked) => handleToggleAutopilot(checked)}
                     disabled={isToggling}
-                    className="scale-125"
+                    className={`data-[state=unchecked]:bg-primary/40 data-[state=checked]:bg-success scale-125 ${
+                      isEnabled ? 'shadow-lg shadow-success/30' : 'shadow-sm'
+                    }`}
                   />
+                  {isToggling && (
+                    <div className="flex items-center gap-2 text-xs text-success font-medium tracking-tight">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Updating...
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="text-2xl font-bold">
-                {isEnabled ? "ON" : "OFF"}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {isToggling ? "updating..." : isEnabled ? "click to toggle off" : "click to toggle on"}
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-l border-r border-b">
-            <div className="flex">
-              <div className="bg-gray-100 dark:bg-gray-800 px-4 py-1.5 border-r flex items-center justify-center min-w-[80px]">
-                <span className="text-xs font-semibold uppercase font-mono text-black/80 dark:text-white/90">
-                  Description
-                </span>
-              </div>
-              <div className="flex flex-1 px-3 py-1.5 items-center">
-                <span className="text-xs text-muted-foreground">
-                  Auto-generates AI replies and submits them to Reddit posts from Discover and Reddit Signals tabs
-                </span>
-              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Compressed Progress Report */}
-      <div className="flex items-center justify-center gap-4 flex-wrap">
-        {timelineLogs.length === 0 ? (
-          <div className="bg-muted/30 border rounded-lg px-6 py-2 flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            <span className="text-xs">Waiting for autopilot activity...</span>
+        {/* Activity overview */}
+        <div className="border border-border rounded-none bg-card">
+          <div className="px-6 py-3 border-b border-border bg-black/10 dark:bg-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-card-foreground">Activity feed</span>
+              </div>
+              <span className="text-xs text-muted-foreground">Live status</span>
+            </div>
           </div>
-        ) : (
-          timelineLogs.length > 0 && (
-            <>
-              {timelineLogs.slice(0, 1).map((log, index) => {
-                const isError = log.level === "error";
-                const isLatest = index === 0;
-                const stepLabel = (log.step || "autopilot_event").replace(/_/g, " ");
 
-                return (
-                  <div
-                    key={`${log._id || `${log.step}-${index}`}`}
-                    className="bg-background border rounded-lg px-6 py-2 text-xs animate-in fade-in slide-in-from-top-2 duration-500 max-w-md"
-                  >
-                    <div className="w-full">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium uppercase tracking-wide text-muted-foreground text-[10px]">
-                          {stepLabel}
-                        </span>
-                        {isLatest && !isError && (
-                          <Loader2 className="h-3 w-3 animate-spin text-primary flex-shrink-0" />
-                        )}
-                        {log.emulationMode && (
-                          <Badge variant="outline" className="text-[9px] uppercase tracking-wide px-1 py-0 h-4">
-                            Emulation
-                          </Badge>
-                        )}
+          <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-y-0 md:divide-x">
+            {/* Recent activity */}
+            <div className="md:col-span-2 flex min-h-[112px] items-center justify-center p-4">
+              {timelineLogs.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <Bot className="mb-4 h-10 w-10 text-muted-foreground" />
+                  <h4 className="mb-2 text-base font-semibold text-card-foreground">No recent activity</h4>
+                  <p className="max-w-xs text-sm text-muted-foreground">
+                    Autopilot is monitoring your sources. Activity logs will appear here as events occur.
+                  </p>
+                </div>
+              ) : (
+                <div className="relative flex h-full w-full items-center justify-center">
+                  {displayedLog ? (
+                    <Card
+                      key={displayedLog._id || displayedLog.step}
+                      className={`absolute w-full rounded-lg border border-border bg-card/95 p-3 shadow-sm transition-all duration-500 ease-in-out ${
+                        isFadingOut ? "opacity-0 -translate-y-4" : "opacity-100 translate-y-0"
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        {React.createElement(getLogIcon(displayedLog.step), {
+                          className: "mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-muted-foreground",
+                        })}
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <Badge variant="secondary" className="rounded-full px-2 py-0.5 text-xs">
+                              {formatStepLabel(displayedLog.step)}
+                            </Badge>
+                            <p className="text-xs text-muted-foreground">
+                              {formatRelativeTime(displayedLog.createdAt)}
+                            </p>
+                          </div>
+                          <p className="mt-1 text-sm leading-tight text-card-foreground">{displayedLog.message}</p>
+                        </div>
                       </div>
-                      <p className="text-muted-foreground text-xs leading-tight">
-                        {log.message}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground/70">
-                        {formatDistanceToNow(new Date(log.createdAt))} ago
-                      </p>
+                    </Card>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            {/* Performance stats */}
+            <div className="p-4">
+              <p className="mb-1 text-xs text-muted-foreground">Performance metrics</p>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Queued</span>
+                  <span className="text-sm font-semibold text-card-foreground">{stats.total.none}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Submitted</span>
+                  <span className="text-sm font-semibold text-card-foreground">{stats.total.sent}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Published</span>
+                  <span className="text-sm font-semibold text-card-foreground">{stats.total.published}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Published comments */}
+        <div className="border border-border rounded-none bg-card">
+          <div className="px-6 py-4 border-b border-border bg-black/10 dark:bg-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-card-foreground">Published comments</span>
+              </div>
+              <span className="text-xs text-muted-foreground">{publishedActivity.length} total</span>
+            </div>
+          </div>
+
+          <div className="max-h-[600px] overflow-auto">
+            {publishedActivity.length > 0 ? (
+              <div className="divide-y divide-border">
+                {publishedActivity.slice(0, 8).map((item) => (
+                  <div key={`${item.type}-${item._id}`} className="transition-colors hover:bg-muted/30 p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="flex-shrink-0">
+                        <Badge variant="secondary" className="px-2 py-1 text-xs rounded-md">
+                          {item.type === "serp" ? item.subredditPrefixed : `r/${item.subreddit}`}
+                        </Badge>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-2 flex items-center gap-2">
+                          <h4 className="truncate text-sm font-medium text-card-foreground">{item.title}</h4>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <CheckCircle className="h-3 w-3" />
+                            Published
+                          </div>
+                        </div>
+
+                        <p className="mb-3 line-clamp-2 text-sm text-muted-foreground">
+                          {item.aiReply || "No reply content available"}
+                        </p>
+
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground">
+                            {formatRelativeTime(
+                              item.displayTimestamp,
+                              item.createdTime,
+                              "discoveredAt" in item ? item.discoveredAt : undefined,
+                              "redditCreatedUtc" in item ? item.redditCreatedUtc : undefined,
+                              "createdUtc" in item ? item.createdUtc : undefined
+                            )}
+                          </span>
+                          <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-md">
+                            <a href={item.url} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                );
-              })}
-            </>
-          )
-        )}
-
-        {/* Stats badges - in same row */}
-        <div className="flex gap-2">
-          <div className="bg-muted/30 px-2 py-1 rounded-full text-xs font-medium">
-            {stats.total.none} pending
-          </div>
-          <div className="bg-blue-500/10 text-blue-600 px-2 py-1 rounded-full text-xs font-medium">
-            {stats.total.sent} sent
-          </div>
-          <div className="bg-green-500/10 text-green-600 px-2 py-1 rounded-full text-xs font-medium">
-            {stats.total.published} published
-          </div>
-        </div>
-      </div>
-
-      {/* Published Posts Table */}
-      <div className="border rounded-none overflow-hidden h-[400px] max-h-[400px]">
-        {publishedActivity.length > 0 ? (
-          <div className="overflow-auto h-full">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Post</TableHead>
-                  <TableHead>Subreddit</TableHead>
-                  <TableHead>AI Reply</TableHead>
-                  <TableHead>Published</TableHead>
-                  <TableHead>Link</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {publishedActivity.map((item) => (
-                  <TableRow key={`${item.type}-${item._id}`}>
-                    <TableCell className="align-top">
-                        <div className="font-medium whitespace-pre-wrap break-words">
-                          {item.title}
-                        </div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(item.displayTimestamp ?? item.createdTime))} ago
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top whitespace-nowrap">
-                      <Badge variant="outline" className="text-xs">
-                        {item.type === "serp" ? item.subredditPrefixed : `r/${item.subreddit}`}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      {item.aiReply ? (
-                        <div className="text-xs text-muted-foreground whitespace-pre-wrap break-words">
-                          {item.aiReply}
-                        </div>
-                      ) : (
-                        <div className="text-xs text-muted-foreground italic">
-                          No reply
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-xs">Published</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <Button variant="ghost" size="sm" asChild>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1 h-auto"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
                 ))}
-              </TableBody>
-            </Table>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full space-y-4 p-8">
-            <Bot className="h-16 w-16 text-muted-foreground" />
-            <div className="text-center space-y-2">
-              <p className="font-medium">No Published Comments Yet</p>
-              <p className="text-sm text-muted-foreground max-w-md">
-                {isEnabled
-                  ? "Autopilot is active. Published comments will appear here once posts are processed and successfully submitted (runs every 5 minutes)."
-                  : "Enable autopilot to start automatic processing. Published comments will appear here."}
-              </p>
-            </div>
-            {!isEnabled && (
-              <Button
-                onClick={() => setIsModalOpen(true)}
-                disabled={isToggling}
-                className="flex items-center gap-2"
-              >
-                {isToggling ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Enabling...
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-4 w-4" />
-                    Enable Autopilot
-                  </>
+
+                {publishedActivity.length > 8 && (
+                  <div className="border-t border-border p-4 text-center">
+                    <p className="text-xs text-muted-foreground">
+                      Showing 8 of {publishedActivity.length} comments
+                    </p>
+                  </div>
                 )}
-              </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+                <Bot className="h-12 w-12 text-muted-foreground" />
+                <div className="space-y-3">
+                  <h3 className="text-lg font-medium text-card-foreground">No published comments yet</h3>
+                  <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                    {isEnabled
+                      ? "System is processing posts from your sources. Published replies will appear here shortly."
+                      : "Enable autopilot to start generating and publishing AI-powered comments automatically."}
+                  </p>
+                  {!isEnabled && (
+                    <Button onClick={() => setIsModalOpen(true)} disabled={isToggling} className="mt-2">
+                      {isToggling ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Activating...
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="mr-2 h-4 w-4" />
+                          Enable Autopilot
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
 
-      {/* Autopilot Confirmation Modal */}
+      {/* Confirmation Modal - Compact */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Bot className="h-5 w-5" />
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <Bot className="h-4 w-4" />
               Enable Autopilot
             </DialogTitle>
             <DialogDescription>
-              Start automated AI reply generation for "{project.name}"
+              Kick off AI replies for “{project.name}”. Autopilot will run on a cadence and charge credits only when a reply is published.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
-            {/* Autopilot Details */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Frequency</span>
-                <span className="text-sm font-medium">Every 5 minutes</span>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-md border border-border bg-muted/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Frequency</span>
+                <span className="font-medium text-card-foreground">Every 5 minutes</span>
               </div>
-
-              <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Credit cost per reply</span>
-                <span className="text-sm font-medium">20 credits</span>
+            </div>
+            <div className="rounded-md border border-border bg-muted/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Credit cost per reply</span>
+                <span className="font-medium text-card-foreground">20 credits</span>
               </div>
-
-              <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Your current balance</span>
-                <span className="text-sm font-medium">
-                  {convexUser?.currentCycleCreditsAvailable || 0} credits
-                </span>
+            </div>
+            <div className="rounded-md border border-border bg-muted/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Current balance</span>
+                <span className="font-medium text-card-foreground">{convexUser?.currentCycleCreditsAvailable || 0} credits</span>
               </div>
-
-              <div className="flex justify-between items-center py-2">
-                <span className="text-sm text-muted-foreground">Comments you can afford</span>
-                <span className="text-sm font-medium">
+            </div>
+            <div className="rounded-md border border-border bg-muted/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Replies you can cover</span>
+                <span className="font-medium text-card-foreground">
                   {Math.floor((convexUser?.currentCycleCreditsAvailable || 0) / 20)} comments
                 </span>
               </div>
             </div>
-
-            {/* Info about what will happen */}
-            <Alert>
-              <Bot className="h-4 w-4" />
-              <AlertDescription>
-                Autopilot will automatically scan posts from your Discover and Reddit Signals tabs, generate relevant AI replies, and submit them to Reddit.
-                You'll be charged 20 credits only for successful publications.
-              </AlertDescription>
-            </Alert>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setIsModalOpen(false)}
-              disabled={isToggling}
-            >
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setIsModalOpen(false)} disabled={isToggling}>
               Cancel
             </Button>
             <Button
               onClick={async () => {
+                if (!userId) return;
                 setIsModalOpen(false);
-                await handleToggleAutopilot(true);
+                setIsToggling(true);
+                try {
+                  await toggleAutopilot({
+                    userId,
+                    projectId,
+                    enabled: true,
+                  });
+                  toast.success("Autopilot enabled");
+                } catch (error) {
+                  toast.error("Failed to update autopilot");
+                } finally {
+                  setIsToggling(false);
+                }
               }}
               disabled={isToggling}
               className="gap-2"
@@ -437,11 +549,11 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
               {isToggling ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Enabling...
+                  Enabling…
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4" />
+                  <Zap className="h-4 w-4" />
                   Enable Autopilot
                 </>
               )}
