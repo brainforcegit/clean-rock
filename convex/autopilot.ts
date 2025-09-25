@@ -1030,10 +1030,27 @@ export const generateAIReplyForPostInternal = internalAction({
     });
     if (!project) return null;
 
-    const realtimeComments = post.sampleComments || [];
+    // Hydrate comments just-in-time
+    const hydrated = await ctx.runAction(internal.reddit.redditHydrator.hydrateRedditThreads, {
+      threadIds: [post.redditId],
+      testMode: false,
+    });
+    const freshComments = hydrated?.[0]?.comments || [];
 
-    const formattedComments = realtimeComments.length
-      ? realtimeComments
+    // Save the fresh comments back to the post for caching
+    if (freshComments.length > 0) {
+      await ctx.runMutation(internal.realtimeRedditMonitors.updatePostSampleComments, {
+        postId: post._id,
+        sampleComments: freshComments.slice(0, 10).map((c: any) => ({
+          author: c.author || "",
+          body: c.body || "",
+          score: c.score || 0,
+        })),
+      });
+    }
+
+    const formattedComments = freshComments.length
+      ? freshComments
           .slice(0, 8)
           .map((comment: any, index: number) => {
             const body = comment.body.length > 600 ? `${comment.body.slice(0, 600)}...` : comment.body;

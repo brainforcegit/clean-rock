@@ -245,30 +245,6 @@ export const pollRedditForMonitor = internalAction({
         });
 
         if (postId) {
-          // Hydrate a small set of comments for AI context (no extra storage tables)
-          try {
-            if (!post.archived && !post.locked) {
-              const hydrated = await ctx.runAction(internal.reddit.redditHydrator.hydrateRedditThreads, {
-                threadIds: [post.id],
-                testMode: false,
-              });
-              const first = hydrated?.[0];
-              const sampleComments = (first?.comments || []).slice(0, 10).map((c: any) => ({
-                author: c.author || "",
-                body: c.body || "",
-                score: c.score || 0,
-              }));
-              if (sampleComments.length > 0) {
-                await ctx.runMutation(internal.realtimeRedditMonitors.updatePostSampleComments, {
-                  postId,
-                  sampleComments,
-                });
-              }
-            }
-          } catch (e) {
-            console.log("Hydrating comments for realtime post failed", e);
-          }
-
           newPostsCount++;
           totalCreditsToCharge += creditsForThisPost;
           console.log(`Recorded new Reddit post: ${post.title} (${creditsForThisPost} credits)`);
