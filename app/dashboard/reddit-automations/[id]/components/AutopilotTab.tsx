@@ -376,6 +376,10 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                   <span className="text-sm text-muted-foreground">Published</span>
                   <span className="text-sm font-semibold text-card-foreground">{stats.total.published}</span>
                 </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Errors</span>
+                  <span className="text-sm font-semibold text-red-600 dark:text-red-400">{stats.total.error}</span>
+                </div>
               </div>
             </div>
           </div>
