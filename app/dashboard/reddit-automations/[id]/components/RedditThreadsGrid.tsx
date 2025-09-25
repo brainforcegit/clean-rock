@@ -41,7 +41,9 @@ import {
   Edit,
   Save,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
+import { useBuyUpvotesIntegration } from "../../hooks/useBuyUpvotesIntegration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
   useSaveAIReply,
@@ -348,7 +350,9 @@ function DraftEditor({
   const [draftText, setDraftText] = useState(thread.aiReply || "");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSubmittingToBuyUpvotes, setIsSubmittingToBuyUpvotes] = useState(false);
   const { copyReplyToClipboard, generateAIReply } = useAIReplyGeneration();
+  const { submitCommentToBuyUpvotes } = useBuyUpvotesIntegration();
   const convexUser = useCurrentConvexUser();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
@@ -455,6 +459,64 @@ function DraftEditor({
     }
   };
 
+  const handlePostFromOurNetwork = async () => {
+    console.log("handlePostFromOurNetwork called with:", {
+      convexUser: !!convexUser,
+      threadUrl: thread.url,
+      aiReply: thread.aiReply,
+      dataType,
+      threadId: thread.id,
+    });
+
+    if (!convexUser || !thread.url || !thread.aiReply) {
+      toast.error("Missing Required Data", {
+        description: "Please ensure you have an AI reply generated before posting",
+      });
+      return;
+    }
+
+    setIsSubmittingToBuyUpvotes(true);
+
+    try {
+      const requestData = {
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        userId: convexUser._id,
+        redditUrl: thread.url,
+        commentContent: thread.aiReply,
+        dataType: dataType || "serp",
+      };
+
+      console.log("Submitting to BuyUpvotes with:", requestData);
+
+      const result = await submitCommentToBuyUpvotes(requestData);
+
+      if (result.success) {
+        toast.success("Comment Submitted Successfully!", {
+          description: `Your comment has been posted to Reddit. Comments will appear in 1-5 minutes.`,
+          duration: 8000,
+        });
+
+        // Wait for the thread to be marked as replied before stopping the loader
+        // The Convex action automatically marks it as replied, but we need to wait for UI refresh
+        setTimeout(() => {
+          setIsSubmittingToBuyUpvotes(false);
+        }, 2000); // Give Convex time to update the database and refresh the UI
+      } else {
+        toast.error("Submission Failed", {
+          description: "Failed to submit comment to our posting service",
+        });
+        setIsSubmittingToBuyUpvotes(false);
+      }
+    } catch (error) {
+      console.error("Failed to submit comment:", error);
+      toast.error("Submission Failed", {
+        description: error.message || "Unknown error occurred while submitting comment",
+      });
+      setIsSubmittingToBuyUpvotes(false);
+    }
+  };
+
   if (!isEditingDraft) {
     return (
       <>
@@ -510,13 +572,20 @@ function DraftEditor({
                   <Button
                     variant="default"
                     className="flex items-center gap-1 rounded px-3 py-2 text-xs font-medium transition h-8"
-                    onClick={() => {
-                      // TODO: Integrate with buyupvotes service
-                      console.log("Post From Our Network clicked");
-                    }}
+                    onClick={handlePostFromOurNetwork}
+                    disabled={isSubmittingToBuyUpvotes || !thread.url || !thread.aiReply}
                   >
-                    <Send className="h-3 w-3 mr-1" />
-                    Post From Our Network
+                    {isSubmittingToBuyUpvotes ? (
+                      <>
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        Posting...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3 w-3 mr-1" />
+                        Post From Our Network
+                      </>
+                    )}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
