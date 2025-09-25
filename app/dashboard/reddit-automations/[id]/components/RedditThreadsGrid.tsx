@@ -677,7 +677,7 @@ function DraftEditor({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>High stick rates, high karma accounts - 1500 credits</p>
+                  <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
