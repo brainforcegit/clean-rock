@@ -654,7 +654,7 @@ function DraftEditor({
               </Tooltip>
             </TooltipProvider>
             {/* Premium Network Button - Temporarily Commented Out */}
-            {/* <TooltipProvider>
+            <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -680,7 +680,7 @@ function DraftEditor({
                   <p>High stick rates, high karma accounts - 1500 credits</p>
                 </TooltipContent>
               </Tooltip>
-            </TooltipProvider> */}
+            </TooltipProvider>
           </div>
         </div>
       </>
