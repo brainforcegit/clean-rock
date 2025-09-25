@@ -43,7 +43,7 @@ export const createProject = mutation({
       totalSearchVolume,
       status: "pending",
       progress: 0,
-      progressMessage: "Project created, starting processing...",
+      progressMessage: "🚀 Getting started...",
       totalRedditThreads: 0,
       totalComments: 0,
       testMode: args.testMode,
@@ -505,7 +505,7 @@ export const rescanProject = mutation({
     await ctx.db.patch(args.projectId, {
       status: "pending",
       progress: 0,
-      progressMessage: "Restarting Reddit discovery...",
+      progressMessage: "🔄 Restarting search...",
       totalRedditThreads: 0,
       totalComments: 0,
       estimatedMonthlyTraffic: 0,

@@ -49,7 +49,7 @@ export const startRedditDiscovery = internalAction({
       const dedupedKeywords = [...new Set(keywords.map(k => k.toLowerCase().trim()))];
 
       await logDiscoveryStep(ctx, projectId, "keyword_deduplication", "info",
-        `Deduplicated keywords: ${keywords.length} → ${dedupedKeywords.length}`, {
+        `📝 Optimized ${keywords.length} search terms`, {
           originalCount: keywords.length,
           uniqueCount: dedupedKeywords.length
         });
@@ -69,12 +69,12 @@ export const startRedditDiscovery = internalAction({
         await updateProjectProgressInternal(ctx, projectId, {
           status: "failed",
           progress: 0,
-          progressMessage: "No keywords available after expansion",
+          progressMessage: "⚠️ No suitable keywords found",
           errorMessage: "Keyword expansion returned no results",
         });
 
         await logDiscoveryStep(ctx, projectId, "keyword_expansion_failed", "error",
-          "Keyword expansion returned no results", {
+          "⚠️ Unable to expand search terms", {
             dedupedKeywordCount: dedupedKeywords.length,
           });
 
@@ -85,12 +85,12 @@ export const startRedditDiscovery = internalAction({
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 10,
-        progressMessage: "Starting Reddit discovery process...",
+        progressMessage: "🔍 Starting search for Reddit discussions...",
       });
 
       // Step 4: Log the start of discovery
       await logDiscoveryStep(ctx, projectId, "reddit_discovery_start", "info",
-        `Starting Reddit discovery for ${preparedKeywords.length} prepared keywords`, {
+        `🚀 Beginning search with ${preparedKeywords.length} optimized terms`, {
           keywordCount: preparedKeywords.length,
           originalSeedCount: dedupedKeywords.length,
           expandedKeywords: keywordPreparation.expandedKeywordCount,
@@ -101,7 +101,7 @@ export const startRedditDiscovery = internalAction({
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 20,
-        progressMessage: `Searching Google SERP for Reddit discussions (${preparedKeywords.length} keywords)...`,
+        progressMessage: "🌐 Searching for relevant discussions...",
       });
 
       const serpResults = await ctx.runAction(internal.reddit.serpProcessor.processSerpForRedditUrls, {
@@ -119,7 +119,7 @@ export const startRedditDiscovery = internalAction({
       const totalThreadsFound = allRedditUrls.length;
 
       await logDiscoveryStep(ctx, projectId, "serp_processing_complete", "info",
-        `Found ${totalThreadsFound} unique Reddit threads (${allRedditUrlsRaw} total before deduplication) across ${preparedKeywords.length} keywords`,
+        `✅ Found ${totalThreadsFound} relevant discussions`,
         {
           totalThreadsFound,
           totalBeforeDedup: allRedditUrlsRaw,
@@ -131,7 +131,7 @@ export const startRedditDiscovery = internalAction({
         await updateProjectProgressInternal(ctx, projectId, {
           status: "completed",
           progress: 100,
-          progressMessage: "No Reddit threads found in search results",
+          progressMessage: "😔 No discussions found for your topics",
           totalRedditThreads: 0,
           totalComments: 0,
         });
@@ -142,7 +142,7 @@ export const startRedditDiscovery = internalAction({
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 50,
-        progressMessage: `Fetching detailed data for ${totalThreadsFound} Reddit threads...`,
+        progressMessage: "📊 Analyzing discussion quality...",
       });
 
       const threadIds = allRedditUrls.map(url => url.threadId);
@@ -152,11 +152,11 @@ export const startRedditDiscovery = internalAction({
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 70,
-        progressMessage: `Estimating traffic for ${totalThreadsFound} Reddit threads...`,
+        progressMessage: "📈 Calculating engagement potential...",
       });
 
       await logDiscoveryStep(ctx, projectId, "traffic_batch_request", "info",
-        `Requesting DFS bulk traffic for ${allRedditUrls.length} targets`,
+        `📈 Analyzing engagement for ${allRedditUrls.length} discussions`,
         {
           targets: allRedditUrls.slice(0, 10).map(u => `https://www.reddit.com${u.url}`),
           sampleCount: Math.min(10, allRedditUrls.length),
@@ -217,7 +217,7 @@ export const startRedditDiscovery = internalAction({
       const nonZero = trafficData.filter((t: any) => t.totalTraffic > 0).length;
       const zeros = trafficData.length - nonZero;
       await logDiscoveryStep(ctx, projectId, "traffic_batch_result_summary", "info",
-        `Traffic results: ${nonZero} non-zero, ${zeros} zero, total ${totalEstimatedTraffic}`,
+        `📊 Found ${nonZero} high-engagement discussions`,
         {
           nonZero,
           zeros,
@@ -227,14 +227,14 @@ export const startRedditDiscovery = internalAction({
       );
 
       await logDiscoveryStep(ctx, projectId, "traffic_estimation_complete", "info",
-        `Estimated total monthly traffic: ${totalEstimatedTraffic.toLocaleString()} visits`,
+        `🎆 Total monthly reach: ${totalEstimatedTraffic.toLocaleString()} potential views`,
         { totalEstimatedTraffic, threadsAnalyzed: trafficData.length });
 
       // Step 8: Store all the data in database
       await updateProjectProgressInternal(ctx, projectId, {
         status: "running",
         progress: 85,
-        progressMessage: "Storing Reddit threads and comments...",
+        progressMessage: "💾 Organizing your results...",
       });
 
       const storedCounts = await storeRedditData(ctx, projectId, allRedditUrls, hydratedThreads, trafficData);
@@ -269,14 +269,14 @@ export const startRedditDiscovery = internalAction({
       await updateProjectProgressInternal(ctx, projectId, {
         status: "completed",
         progress: 100,
-        progressMessage: `Discovery complete! Found ${threadsCount} threads with ${commentsCount} comments`,
+        progressMessage: `✅ Search complete! Found ${threadsCount} discussions with ${commentsCount} comments`,
         totalRedditThreads: threadsCount,
         totalComments: commentsCount,
         estimatedMonthlyTraffic: totalEstimatedTraffic,
       });
 
       await logDiscoveryStep(ctx, projectId, "reddit_discovery_complete", "info",
-        `Reddit discovery completed successfully`, { threads: threadsCount, comments: commentsCount });
+        `✨ Discovery completed successfully`, { threads: threadsCount, comments: commentsCount });
 
     } catch (error) {
       // Handle any errors in the discovery process
@@ -363,7 +363,7 @@ async function storeRedditData(ctx: any, projectId: Id<"redditAutomationProjects
           projectId,
           "skip_archived_thread",
           "info",
-          `Skipping archived thread ${hydratedData.thread.threadId}`,
+          `📋 Skipping archived discussion (no longer active)`,
           {
             threadId: hydratedData.thread.threadId,
             url: hydratedData.thread.url,
@@ -432,7 +432,7 @@ async function handleDiscoveryError(ctx: any, projectId: Id<"redditAutomationPro
   await updateProjectProgressInternal(ctx, projectId, {
     status: "failed",
     progress: 0,
-    progressMessage: `Discovery failed: ${errorMessage}`,
+    progressMessage: `❌ Search failed: ${errorMessage}`,
     errorMessage,
   });
 
@@ -465,7 +465,7 @@ async function prepareKeywordsForDiscovery(
   }
 
   await logDiscoveryStep(ctx, projectId, "keyword_expansion_start", "info",
-    `Starting keyword expansion for ${seedKeywords.length} seed keywords`, {
+    `📝 Expanding ${seedKeywords.length} search terms`, {
       seedKeywords: seedKeywords.slice(0, 10),
     });
 
@@ -484,7 +484,7 @@ async function prepareKeywordsForDiscovery(
     const metadata = deduped.map((keyword) => ({ keyword, searchVolume: 0 }));
 
     await logDiscoveryStep(ctx, projectId, "keyword_expansion_complete", "info",
-      `Generated ${metadata.length} simulated keywords for test mode`, {
+      `✅ Prepared ${metadata.length} search terms`, {
         seedCount: seedKeywords.length,
         expandedCount: metadata.length,
       });
@@ -501,7 +501,7 @@ async function prepareKeywordsForDiscovery(
     projectId,
     "dfs_kfk_bypass_temp",
     "info",
-    "Temporarily bypassing DataForSEO keywords_for_keywords; using seed keywords → OpenRouter rewrite only",
+    "🔧 Optimizing search terms for better results",
     { seedCount: seedKeywords.length }
   );
 
@@ -514,7 +514,7 @@ async function prepareKeywordsForDiscovery(
 
   if (!rewriteBypass.success) {
     await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_skipped", "warn",
-      rewriteBypass.error || "OpenRouter unavailable (temp bypass)", { keywordCount: keywordsForIntentBypass.length });
+      "⚠️ Using original search terms", { keywordCount: keywordsForIntentBypass.length });
 
     return {
       finalKeywords: seedKeywords,
@@ -524,7 +524,7 @@ async function prepareKeywordsForDiscovery(
   }
 
   await logDiscoveryStep(ctx, projectId, "high_intent_rewrite_complete", "info",
-    `High-intent rewrite (temp bypass) produced ${rewriteBypass.items.length} keywords`, {
+    `✨ Enhanced ${rewriteBypass.items.length} search terms for better targeting`, {
       requestedCount: keywordsForIntentBypass.length,
       returnedCount: rewriteBypass.items.length,
     });

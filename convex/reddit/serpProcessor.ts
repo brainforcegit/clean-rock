@@ -68,14 +68,14 @@ export const processSerpForRedditUrls = internalAction({
         await ctx.runMutation(internal.reddit.redditDiscoveryOrchestrator.updateProjectProgress, {
           projectId,
           progress: progressPercent,
-          progressMessage: `Processing SERP batch ${batchNum}/${totalBatches} (${batch.length} keywords)...`,
+          progressMessage: `🔍 Searching discussions (batch ${batchNum} of ${totalBatches})...`,
         });
 
         // Log simple progress for UI
         await ctx.runMutation(internal.reddit.redditDiscoveryOrchestrator.logProgressStep, {
           projectId,
           step: "serp_batch_progress",
-          message: `Processing keywords batch ${batchNum}/${totalBatches}`,
+          message: `🔍 Searching batch ${batchNum} of ${totalBatches}`,
           data: JSON.stringify({
             keywordsProcessed: keywordsProcessedSoFar,
             totalKeywords: keywords.length,

@@ -212,12 +212,12 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                       <div className="flex gap-3 justify-center">
                         {progressInfo.keywordCount > 0 && (
                           <div className="bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium">
-                            {progressInfo.keywordCount} keywords processed
+                            {progressInfo.keywordCount} terms searched
                           </div>
                         )}
                         {progressInfo.threadCount > 0 && (
                           <div className="bg-green-500/10 text-green-600 px-3 py-1 rounded-full text-xs font-medium">
-                            {progressInfo.threadCount} threads found
+                            {progressInfo.threadCount} discussions found
                           </div>
                         )}
                       </div>
@@ -243,11 +243,11 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                       <Loader2 className="h-3 w-3 animate-spin text-primary" />
                       <span className="text-xs text-muted-foreground">
                         {progressInfo.step === "reddit_discovery_start" &&
-                          "Initializing discovery..."}
+                          "Starting discovery..."}
                         {progressInfo.step === "serp_processing_complete" &&
-                          "Processing SERP results..."}
+                          "Found relevant discussions..."}
                         {progressInfo.step === "reddit_discovery_complete" &&
-                          "Finalizing results..."}
+                          "Discovery complete!"}
                         {!progressInfo.step && "Processing..."}
                       </span>
                     </div>
