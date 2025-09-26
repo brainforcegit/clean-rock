@@ -82,6 +82,296 @@ export const getPostsForAutopilotInternal = internalQuery({
   },
 });
 
+// Constants for retry behaviour
+export const MAX_AUTOPILOT_RETRY_ATTEMPTS = 10;
+export const BASE_AUTOPILOT_RETRY_BACKOFF_MS = 60 * 1000; // 1 minute
+
+
+// Retry errored threads/posts for a project (invoked from cron)
+export const retryErroredPostsInternal = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+
+    const now = Date.now();
+
+    // Use an internal query to fetch errored items eligible for retry
+    const posts = await ctx.runQuery(internal.autopilot.getErroredPostsInternal, {
+      projectId: args.projectId,
+      limit: 50,
+    });
+
+    const items = [
+      ...posts.serpThreads.map((t: any) => ({ type: "serp" as const, id: t._id })),
+      ...posts.realtimePosts.map((p: any) => ({ type: "realtime" as const, id: p._id })),
+    ];
+
+    if (items.length === 0) {
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: undefined as any,
+        projectId: args.projectId,
+        step: "retry_no_items",
+        level: "info",
+        message: "No errored items eligible for retry",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+      return;
+    }
+
+    // Fetch project to determine userId for actions
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
+    const projectUserId = project?.userId;
+
+    for (const item of items) {
+      try {
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: undefined as any,
+          projectId: args.projectId,
+          step: "retry_item_start",
+          level: "info",
+          message: `Retrying autopilot for ${item.type} ${item.id}`,
+          data: JSON.stringify({ item }),
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+        // Before attempting, fetch full record and check nextRetryAt
+        const full = item.type === "serp"
+          ? await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
+          : await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null);
+
+        if (!full) {
+          // cannot fetch record, skip
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: undefined as any,
+            projectId: args.projectId,
+            step: "retry_skip_missing_record",
+            level: "warn",
+            message: `Skipping retry for ${item.type} ${item.id} - record missing`,
+            data: JSON.stringify({ item }),
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+          continue;
+        }
+
+  const nextRetryAt = (full as any).autopilotNextRetryAt as number | undefined;
+        if (nextRetryAt && nextRetryAt > Date.now()) {
+          // Not yet eligible
+          continue;
+        }
+
+        if (item.type === "serp") {
+          // If AI reply already exists, just attempt to re-submit to avoid regenerating via OpenRouter.
+          if ((full as any).aiReply) {
+            const aiReply = (full as any).aiReply as string;
+            const redditUrl = (full as any).url as string;
+
+            const orderResult = await ctx.runAction(internal.autopilot.submitCommentInternal, {
+              redditUrl,
+              comment: aiReply,
+              userId: projectUserId,
+              threadId: item.id,
+            });
+
+            // Update thread status and clear retry metadata
+            await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
+              threadId: item.id,
+              status: "sent",
+              orderId: orderResult.orderNumber,
+            });
+
+            await ctx.runMutation(internal.autopilot.updateThreadRetryMetadataInternal, {
+              threadId: item.id,
+              attempts: 0,
+              nextRetryAt: 0,
+            });
+
+            await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+              userId: projectUserId as any,
+              projectId: args.projectId,
+              threadId: item.id,
+              step: "retry_resubmit_success",
+              level: "info",
+              message: `Resubmitted existing AI reply for thread ${item.id}. Order: ${orderResult.orderNumber}`,
+              orderId: orderResult.orderNumber,
+              emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+            });
+          } else {
+            // No aiReply - run full pipeline which will generate and submit
+            await ctx.runAction(internal.autopilot.processSerpThreadInternal, {
+              threadId: item.id,
+              userId: projectUserId,
+            });
+          }
+        } else {
+          // Realtime post
+          if ((full as any).aiReply) {
+            const aiReply = (full as any).aiReply as string;
+            const redditUrl = (full as any).url as string;
+
+            const orderResult = await ctx.runAction(internal.autopilot.submitCommentInternal, {
+              redditUrl,
+              comment: aiReply,
+              userId: projectUserId,
+              realtimePostId: item.id,
+            });
+
+            // Update post status and clear retry metadata
+            await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
+              postId: item.id,
+              status: "sent",
+              orderId: orderResult.orderNumber,
+            });
+
+            await ctx.runMutation(internal.autopilot.updatePostRetryMetadataInternal, {
+              postId: item.id,
+              attempts: 0,
+              nextRetryAt: 0,
+            });
+
+            await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+              userId: projectUserId as any,
+              projectId: args.projectId,
+              realtimePostId: item.id,
+              step: "retry_resubmit_success",
+              level: "info",
+              message: `Resubmitted existing AI reply for realtime post ${item.id}. Order: ${orderResult.orderNumber}`,
+              orderId: orderResult.orderNumber,
+              emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+            });
+          } else {
+            await ctx.runAction(internal.autopilot.processRealtimePostInternal, {
+              postId: item.id,
+              userId: projectUserId,
+            });
+          }
+        }
+
+        // If processing succeeded, processing functions will update status/logs
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+
+          // Get current retry attempts via a small query
+          const currentRecord = await (item.type === "serp"
+            ? ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
+            : ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null)
+          );
+
+          const attempts = ((currentRecord as any)?.autopilotRetryAttempt || 0) + 1;
+          const backoff = Math.min(
+            BASE_AUTOPILOT_RETRY_BACKOFF_MS * Math.pow(2, attempts - 1),
+            60 * 60 * 1000 // cap 1 hour
+          );
+          const nextRetryAt = Date.now() + backoff;
+
+          // Persist retry metadata using mutations
+          if (item.type === "serp") {
+            await ctx.runMutation(internal.autopilot.updateThreadRetryMetadataInternal, {
+              threadId: item.id,
+              attempts,
+              nextRetryAt,
+            });
+          } else {
+            await ctx.runMutation(internal.autopilot.updatePostRetryMetadataInternal, {
+              postId: item.id,
+              attempts,
+              nextRetryAt,
+            });
+          }
+
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: undefined as any,
+            projectId: args.projectId,
+            step: "retry_item_failed",
+            level: "error",
+            message: `Retry failed for ${item.type} ${item.id}: ${errorMessage}`,
+            data: JSON.stringify({ item, attempts, nextRetryAt }),
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+
+          if (attempts >= MAX_AUTOPILOT_RETRY_ATTEMPTS) {
+            // Give up after max attempts - leave status as error but log a warning
+            await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+              userId: undefined as any,
+              projectId: args.projectId,
+              step: "retry_giveup",
+              level: "warn",
+              message: `Giving up retries for ${item.type} ${item.id} after ${attempts} attempts`,
+              data: JSON.stringify({ item, attempts }),
+              emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+            });
+          }
+      }
+    }
+  },
+});
+
+// Internal query to fetch errored posts eligible for retry
+export const getErroredPostsInternal = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.optional(v.number()),
+    now: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit || 50;
+    const now = args.now ?? Date.now();
+
+    // Query only by error status here; eligibility (nextRetryAt) will be checked after fetching full records
+    const serpThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) => q.eq(q.field("autopilotStatus"), "error"))
+      .order("desc")
+      .take(limit);
+
+    const realtimePosts = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) => q.eq(q.field("autopilotStatus"), "error"))
+      .order("desc")
+      .take(limit);
+
+    return { serpThreads, realtimePosts };
+  },
+});
+
+// Update retry metadata for a thread
+export const updateThreadRetryMetadataInternal = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    attempts: v.number(),
+    nextRetryAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const patch: any = {
+      autopilotRetryAttempt: args.attempts,
+      autopilotNextRetryAt: args.nextRetryAt,
+      updatedAt: Date.now(),
+    };
+
+    await (ctx.db as any).patch(args.threadId, patch);
+  },
+});
+
+// Update retry metadata for a realtime post
+export const updatePostRetryMetadataInternal = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    attempts: v.number(),
+    nextRetryAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const patch: any = {
+      autopilotRetryAttempt: args.attempts,
+      autopilotNextRetryAt: args.nextRetryAt,
+      updatedAt: Date.now(),
+    };
+
+    await (ctx.db as any).patch(args.postId, patch);
+  },
+});
+
 // Get posts with "sent" status for status checking
 export const getSentPostsInternal = internalQuery({
   args: {

@@ -327,6 +327,9 @@ export const redditThreadsTableFields = {
   // Autopilot support
   autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
   orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
+  // Retry metadata for autopilot error retries
+  autopilotRetryAttempt: v.optional(v.number()),
+  autopilotNextRetryAt: v.optional(v.number()),
   createdAt: v.number(), // When we discovered this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };

@@ -150,6 +150,11 @@ export const processAutopilotAction = internalAction({
         try {
           logInfo("cron.autopilot.processing_project", { convexUserId: project.userId }, { projectId: project._id });
 
+          // First: retry any errored posts for this project (exponential backoff)
+          await ctx.runAction(internal.autopilot.retryErroredPostsInternal, {
+            projectId: project._id,
+          });
+
           // Process pending posts for this project
           await ctx.runAction(internal.autopilot.processProjectPostsInternal, {
             projectId: project._id,
