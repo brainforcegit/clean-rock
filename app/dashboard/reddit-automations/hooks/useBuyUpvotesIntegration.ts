@@ -5,10 +5,11 @@ import type { Id } from "../../../../convex/_generated/dataModel";
 interface SubmitCommentArgs {
   threadId?: Id<"redditThreads">;
   postId?: Id<"realtimeRedditPosts">;
+  diyThreadId?: Id<"diyRedditThreads">;
   userId: Id<"users">;
   redditUrl: string;
   commentContent: string;
-  dataType: "serp" | "realtime";
+  dataType: "serp" | "realtime" | "diy";
 }
 
 export const useBuyUpvotesIntegration = () => {

@@ -60,6 +60,11 @@ import {
   useMarkRealtimeAsReplied,
   useToggleRealtimePostArchive,
 } from "../../logic/useRealtimeRedditMonitors";
+import {
+  useSaveDiyAIReply,
+  useMarkDiyAsReplied,
+  useToggleDiyThreadArchive,
+} from "../../logic/useDiyThreads";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
@@ -97,7 +102,7 @@ interface RedditThreadsGridProps {
   };
   testMode?: boolean;
   showTrafficSort?: boolean; // Whether to show traffic sorting option
-  dataType?: "serp" | "realtime"; // Type of data for proper mutation handling
+  dataType?: "serp" | "realtime" | "diy"; // Type of data for proper mutation handling
   project?: {
     _id: string;
     name: string;
@@ -152,7 +157,7 @@ function ReplyToggleUI({
   businessContext: any;
   testMode?: boolean;
   projectId?: Id<"redditAutomationProjects">;
-  dataType?: "serp" | "realtime";
+  dataType?: "serp" | "realtime" | "diy";
   saveAIReplyHook: any;
 }) {
   const [isAddingReply, setIsAddingReply] = useState(false);
@@ -206,7 +211,7 @@ function ReplyToggleUI({
       const reply = await generateAIReply({
         thread,
         comments:
-          dataType === "realtime"
+          dataType === "realtime" || dataType === "diy"
             ? (thread.sampleComments || []).map((c, i) => ({
                 id: `${thread.id}-sample-${i}`,
                 author: c.author,
@@ -232,6 +237,12 @@ function ReplyToggleUI({
           if (dataType === "realtime") {
             await saveAIReplyHook({
               postId: thread.id as Id<"realtimeRedditPosts">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          } else if (dataType === "diy") {
+            await saveAIReplyHook({
+              threadId: thread.id as Id<"diyRedditThreads">,
               userId: convexUser._id,
               aiReply: reply,
             });
@@ -343,7 +354,7 @@ function DraftEditor({
   };
   testMode?: boolean;
   projectId?: string;
-  dataType?: "serp" | "realtime";
+  dataType?: "serp" | "realtime" | "diy";
   saveAIReplyHook: any;
   markAsRepliedHook: any;
 }) {
@@ -372,6 +383,11 @@ function DraftEditor({
       if (dataType === "realtime") {
         await markAsRepliedHook({
           postId: thread.id as Id<"realtimeRedditPosts">,
+          userId: convexUser._id,
+        });
+      } else if (dataType === "diy") {
+        await markAsRepliedHook({
+          threadId: thread.id as Id<"diyRedditThreads">,
           userId: convexUser._id,
         });
       } else {
@@ -409,7 +425,7 @@ function DraftEditor({
       const reply = await generateAIReply({
         thread,
         comments:
-          dataType === "realtime"
+          dataType === "realtime" || dataType === "diy"
             ? (thread.sampleComments || []).map((c, i) => ({
                 id: `${thread.id}-sample-${i}`,
                 author: c.author,
@@ -436,6 +452,12 @@ function DraftEditor({
           if (dataType === "realtime") {
             await saveAIReplyHook({
               postId: thread.id as Id<"realtimeRedditPosts">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          } else if (dataType === "diy") {
+            await saveAIReplyHook({
+              threadId: thread.id as Id<"diyRedditThreads">,
               userId: convexUser._id,
               aiReply: reply,
             });
@@ -484,6 +506,7 @@ function DraftEditor({
       const requestData = {
         threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
         postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
         userId: convexUser._id,
         redditUrl: thread.url,
         commentContent: thread.aiReply,
@@ -542,6 +565,7 @@ function DraftEditor({
       const requestData = {
         threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
         postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
         userId: convexUser._id,
         redditUrl: thread.url,
         commentContent: thread.aiReply,
@@ -767,7 +791,7 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
-  dataType?: "serp" | "realtime";
+  dataType?: "serp" | "realtime" | "diy";
   project?: {
     _id: string;
     name: string;
@@ -806,6 +830,12 @@ function ThreadCard({
         await toggleArchiveHook({
           postId: thread.id as Id<"realtimeRedditPosts">,
           userId: convexUser._id,
+        });
+      } else if (dataType === "diy") {
+        await toggleArchiveHook({
+          threadId: thread.id as Id<"diyRedditThreads">,
+          userId: convexUser._id,
+          isArchived: !thread.isArchivedByUser,
         });
       } else {
         await toggleArchiveHook({
@@ -1031,12 +1061,22 @@ export default function RedditThreadsGrid({
 
   // Use appropriate hooks based on data type
   const saveAIReplyHook =
-    dataType === "realtime" ? useSaveRealtimeAIReply() : useSaveAIReply();
+    dataType === "realtime"
+      ? useSaveRealtimeAIReply()
+      : dataType === "diy"
+      ? useSaveDiyAIReply()
+      : useSaveAIReply();
   const markAsRepliedHook =
-    dataType === "realtime" ? useMarkRealtimeAsReplied() : useMarkAsReplied();
+    dataType === "realtime"
+      ? useMarkRealtimeAsReplied()
+      : dataType === "diy"
+      ? useMarkDiyAsReplied()
+      : useMarkAsReplied();
   const toggleArchiveHook =
     dataType === "realtime"
       ? useToggleRealtimePostArchive()
+      : dataType === "diy"
+      ? useToggleDiyThreadArchive()
       : useToggleThreadArchive();
 
   const handleRescan = async () => {
@@ -1322,7 +1362,7 @@ export default function RedditThreadsGrid({
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                 <span>Live</span>
               </div>
-            ) : (
+            ) : dataType !== "diy" ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -1332,7 +1372,7 @@ export default function RedditThreadsGrid({
                 <RefreshCw className="h-3 w-3 mr-1" />
                 Rescan
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

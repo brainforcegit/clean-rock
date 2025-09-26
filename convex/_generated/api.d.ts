@@ -23,6 +23,7 @@ import type * as crons from "../crons.js";
 import type * as crowdReplyIntegration from "../crowdReplyIntegration.js";
 import type * as debug from "../debug.js";
 import type * as debugEngines from "../debugEngines.js";
+import type * as diyRedditThreads from "../diyRedditThreads.js";
 import type * as emulator_buyUpvotesEmulator from "../emulator/buyUpvotesEmulator.js";
 import type * as http from "../http.js";
 import type * as keywordEngineScans from "../keywordEngineScans.js";
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   crowdReplyIntegration: typeof crowdReplyIntegration;
   debug: typeof debug;
   debugEngines: typeof debugEngines;
+  diyRedditThreads: typeof diyRedditThreads;
   "emulator/buyUpvotesEmulator": typeof emulator_buyUpvotesEmulator;
   http: typeof http;
   keywordEngineScans: typeof keywordEngineScans;

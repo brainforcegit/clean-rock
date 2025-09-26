@@ -482,6 +482,59 @@ export const autopilotLogsTableFields = {
   createdAt: v.number(),
 };
 
+// DIY Reddit Threads — Manually added Reddit threads for individual tracking
+export const diyRedditThreadsTableFields = {
+  userId: v.id("users"), // Thread owner
+  projectId: v.id("redditAutomationProjects"), // Parent project
+  // User input
+  url: v.string(), // Reddit URL provided by user
+  notes: v.optional(v.string()), // Optional user notes about this thread
+  // Reddit thread metadata (hydrated from Reddit API)
+  redditId: v.optional(v.string()), // Reddit thread ID (e.g., "1e3psy4")
+  title: v.optional(v.string()), // Thread title
+  selftext: v.optional(v.string()), // Thread body text
+  subreddit: v.optional(v.string()), // Subreddit name without r/ prefix
+  subredditPrefixed: v.optional(v.string()), // Subreddit with r/ prefix (e.g., "r/localseo")
+  author: v.optional(v.string()), // Thread author username
+  // Thread metrics (hydrated from Reddit API)
+  score: v.optional(v.number()), // Upvotes minus downvotes
+  upvoteRatio: v.optional(v.number()), // Ratio of upvotes (0.0-1.0)
+  numComments: v.optional(v.number()), // Total comment count
+  // Thread status (hydrated from Reddit API)
+  isLocked: v.optional(v.boolean()), // Whether thread is locked
+  isArchived: v.optional(v.boolean()), // Whether thread is archived
+  over18: v.optional(v.boolean()), // NSFW status
+  // Timestamps (hydrated from Reddit API)
+  redditCreatedUtc: v.optional(v.number()), // Reddit thread creation timestamp
+  // Processing metadata
+  isHydrated: v.optional(v.boolean()), // Whether Reddit data has been fetched
+  hydratedAt: v.optional(v.number()), // When Reddit data was fetched
+  hydrationError: v.optional(v.string()), // Error message if hydration failed
+  // AI Reply tracking (same pattern as other thread types)
+  aiReply: v.optional(v.string()), // Generated AI reply content
+  aiReplyGeneratedAt: v.optional(v.number()), // When AI reply was generated
+  isReplied: v.optional(v.boolean()), // Whether user has marked as replied
+  repliedAt: v.optional(v.number()), // When user marked as replied
+  isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this thread
+  archivedByUserAt: v.optional(v.number()), // When user archived this thread
+  // Autopilot support
+  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
+  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
+  // Timestamps
+  createdAt: v.number(), // When user added this thread
+  updatedAt: v.optional(v.number()), // Last time we updated this record
+  // Lightweight cached comments for AI context
+  sampleComments: v.optional(
+    v.array(
+      v.object({
+        author: v.string(),
+        body: v.string(),
+        score: v.number(),
+      }),
+    ),
+  ),
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -599,4 +652,17 @@ export default defineSchema({
     .index("by_created", ["createdAt"])
     .index("by_project_created", ["projectId", "createdAt"])
     .index("by_user_level_created", ["userId", "level", "createdAt"]),
+  // DIY Reddit Threads
+  diyRedditThreads: defineTable(diyRedditThreadsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_url", ["url"])
+    .index("by_reddit_id", ["redditId"])
+    .index("by_created", ["createdAt"])
+    .index("by_project_created", ["projectId", "createdAt"])
+    .index("by_hydration_status", ["isHydrated"])
+    .index("by_ai_status", ["aiReply", "isReplied"])
+    .index("by_archived", ["isArchivedByUser"])
+    .index("by_autopilot_status", ["autopilotStatus"]),
 });

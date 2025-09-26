@@ -8,15 +8,16 @@ export const submitCommentToBuyUpvotes = action({
   args: {
     threadId: v.optional(v.id("redditThreads")),
     postId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
     userId: v.id("users"),
     redditUrl: v.string(),
     commentContent: v.string(),
-    dataType: v.union(v.literal("serp"), v.literal("realtime")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
   },
   handler: async (ctx, args) => {
-    // Validate that either threadId or postId is provided
-    if (!args.threadId && !args.postId) {
-      throw new Error("Either threadId or postId must be provided");
+    // Validate that one of threadId, postId, or diyThreadId is provided
+    if (!args.threadId && !args.postId && !args.diyThreadId) {
+      throw new Error("Either threadId, postId, or diyThreadId must be provided");
     }
 
     // Validate ownership via internal queries
@@ -35,6 +36,14 @@ export const submitCommentToBuyUpvotes = action({
       });
       if (!isAuthorized) {
         throw new Error("Post not found or unauthorized");
+      }
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      const isAuthorized = await ctx.runQuery(internal.buyUpvotesIntegration.validateDiyThreadAccess, {
+        diyThreadId: args.diyThreadId,
+        userId: args.userId,
+      });
+      if (!isAuthorized) {
+        throw new Error("DIY thread not found or unauthorized");
       }
     }
 
@@ -137,6 +146,11 @@ export const submitCommentToBuyUpvotes = action({
       } else if (args.dataType === "realtime" && args.postId) {
         await ctx.runMutation(internal.buyUpvotesIntegration.markRealtimePostAsReplied, {
           postId: args.postId,
+          userId: args.userId,
+        });
+      } else if (args.dataType === "diy" && args.diyThreadId) {
+        await ctx.runMutation(internal.buyUpvotesIntegration.markDiyThreadAsReplied, {
+          diyThreadId: args.diyThreadId,
           userId: args.userId,
         });
       }
@@ -287,5 +301,56 @@ export const deductCredits = internalMutation({
     });
 
     return { success: true, creditsDeducted: args.creditsToDeduct };
+  },
+});
+
+// DIY thread validation and marking functions
+export const validateDiyThreadAccess = internalQuery({
+  args: {
+    diyThreadId: v.id("diyRedditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return false;
+
+    const diyThread = await ctx.db.get(args.diyThreadId);
+    if (!diyThread) return false;
+
+    return diyThread.userId === args.userId;
+  },
+});
+
+export const markDiyThreadAsReplied = internalMutation({
+  args: {
+    diyThreadId: v.id("diyRedditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate DIY thread
+    const diyThread = await ctx.db.get(args.diyThreadId);
+    if (!diyThread) {
+      throw new Error("DIY thread not found");
+    }
+
+    // Verify ownership
+    if (diyThread.userId !== args.userId) {
+      throw new Error("Not authorized to update this DIY thread");
+    }
+
+    // Mark as replied
+    await ctx.db.patch(args.diyThreadId, {
+      isReplied: true,
+      repliedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
   },
 });
