@@ -130,9 +130,11 @@ export default function BulkGenerateModal({
               </div>
               <Progress value={progressPercent} className="h-2" />
               {progress.currentThread && (
-                <p className="text-xs text-muted-foreground truncate">
-                  Currently processing: {progress.currentThread}
-                </p>
+                <div className="w-full">
+                  <p className="text-xs text-muted-foreground truncate w-full">
+                    Currently processing: {progress.currentThread}
+                  </p>
+                </div>
               )}
             </div>
           )}

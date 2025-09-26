@@ -1502,8 +1502,8 @@ export default function RedditThreadsGrid({
               )}
             </Button>
 
-            {/* Bulk Generate AI Replies Button - Only show for Discover tab */}
-            {dataType === "serp" && threadsNeedingReplies.length > 0 && (
+            {/* Bulk Generate AI Replies Button - Show for all tabs */}
+            {(dataType === "serp" || dataType === "realtime" || dataType === "diy") && threadsNeedingReplies.length > 0 && (
               <Button
                 variant="default"
                 size="sm"
