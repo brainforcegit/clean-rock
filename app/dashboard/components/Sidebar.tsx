@@ -229,7 +229,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   // Compose items and add project badge
   const sidebarItemsWithBadge = useMemo(() => {
     const items: SidebarItem[] = [...sidebarItems];
-    items.splice(3, 0, { title: "Reddit Tracker", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
+    items.splice(3, 0, { title: "Reddit Boost", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
     return items.map(item => item.title === "Projects" ? { ...item, badge: projects?.length?.toString() || "0" } : item);
   }, [projects]);
 
