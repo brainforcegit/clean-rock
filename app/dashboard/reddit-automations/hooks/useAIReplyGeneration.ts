@@ -42,6 +42,7 @@ interface AIReplyGenerationParams {
   testMode?: boolean;
   userId?: string;
   chargeCredits?: (creditsToCharge: number, testMode?: boolean) => Promise<void>;
+  suppressToasts?: boolean;
 }
 
 export const useAIReplyGeneration = () => {
@@ -55,6 +56,7 @@ export const useAIReplyGeneration = () => {
     testMode = false,
     userId,
     chargeCredits,
+    suppressToasts = false,
   }: AIReplyGenerationParams): Promise<string | null> => {
     setIsGenerating(true);
 
@@ -81,7 +83,9 @@ export const useAIReplyGeneration = () => {
 
         const randomReply = stockReplies[Math.floor(Math.random() * stockReplies.length)];
         setGeneratedReply(randomReply);
-        toast.success("Test AI reply generated successfully!");
+        if (!suppressToasts) {
+          toast.success("Test AI reply generated successfully!");
+        }
         return randomReply;
       }
       // Construct comprehensive context for AI
@@ -195,12 +199,16 @@ Generate only the reply text, no additional formatting or explanations. not even
       const reply = data.choices[0].message.content;
 
       setGeneratedReply(reply);
-      toast.success("AI reply generated successfully!");
+      if (!suppressToasts) {
+        toast.success("AI reply generated successfully!");
+      }
 
       return reply;
     } catch (error) {
       console.error("Failed to generate AI reply:", error);
-      toast.error("Failed to generate AI reply. Please try again.");
+      if (!suppressToasts) {
+        toast.error("Failed to generate AI reply. Please try again.");
+      }
       return null;
     } finally {
       setIsGenerating(false);

@@ -68,6 +68,7 @@ import {
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
+import BulkGenerateModal from "./BulkGenerateModal";
 
 interface Thread {
   id: string;
@@ -1056,8 +1057,20 @@ export default function RedditThreadsGrid({
     replied: false,
   });
   const [showArchived, setShowArchived] = useState<boolean>(false);
+
+  // Bulk generation state
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [isBulkGenerating, setIsBulkGenerating] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState({
+    current: 0,
+    total: 0,
+    currentThread: ""
+  });
+
   const convexUser = useCurrentConvexUser();
   const rescanProject = useRescanProject();
+  const { generateAIReply } = useAIReplyGeneration();
+  const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   // Use appropriate hooks based on data type
   const saveAIReplyHook =
@@ -1088,9 +1101,150 @@ export default function RedditThreadsGrid({
     });
   };
 
+  // Get threads that need AI replies
+  const threadsNeedingReplies = React.useMemo(() => {
+    return threads.filter(thread => !thread.aiReply && !thread.isReplied);
+  }, [threads]);
+
+  // Bulk generation functions
+  const handleBulkGenerate = async () => {
+    if (!convexUser || !businessContext || threadsNeedingReplies.length === 0) return;
+
+    setIsBulkGenerating(true);
+    setBulkProgress({
+      current: 0,
+      total: threadsNeedingReplies.length,
+      currentThread: ""
+    });
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    try {
+      // Create staggered promises for parallel execution
+      const generatePromises = threadsNeedingReplies.map((thread, index) => {
+        return new Promise<{success: boolean, error?: string}>((resolve) => {
+          // Stagger the start of each request by 500ms
+          setTimeout(async () => {
+            try {
+              setBulkProgress(prev => ({
+                ...prev,
+                current: index + 1,
+                currentThread: thread.title
+              }));
+
+              // Credit charging function
+              const handleChargeCredits = async (
+                creditsToCharge: number,
+                testMode?: boolean,
+              ) => {
+                await chargeAIReplyCredits({
+                  userId: convexUser._id,
+                  creditsToCharge,
+                  testMode,
+                });
+              };
+
+              const reply = await generateAIReply({
+                thread,
+                comments: dataType === "realtime" || dataType === "diy"
+                  ? (thread.sampleComments || []).map((c, cIndex) => ({
+                      id: `${thread.id}-sample-${cIndex}`,
+                      author: c.author,
+                      content: c.body,
+                      upvotes: c.score,
+                      timeAgo: "",
+                    }))
+                  : [], // For SERP threads, we'd need to fetch comments separately
+                businessContext,
+                testMode: testMode || false,
+                userId: convexUser._id,
+                chargeCredits: handleChargeCredits,
+                suppressToasts: true, // Suppress individual toasts during bulk generation
+              });
+
+              if (reply) {
+                // Save the AI reply based on data type
+                if (dataType === "realtime") {
+                  const realtimeSaveHook = saveAIReplyHook as any;
+                  await realtimeSaveHook({
+                    postId: thread.id as Id<"realtimeRedditPosts">,
+                    userId: convexUser._id,
+                    aiReply: reply,
+                  });
+                } else if (dataType === "diy") {
+                  const diySaveHook = saveAIReplyHook as any;
+                  await diySaveHook({
+                    threadId: thread.id as Id<"diyRedditThreads">,
+                    userId: convexUser._id,
+                    aiReply: reply,
+                  });
+                } else {
+                  const serpSaveHook = saveAIReplyHook as any;
+                  await serpSaveHook({
+                    threadId: thread.id as Id<"redditThreads">,
+                    userId: convexUser._id,
+                    aiReply: reply,
+                  });
+                }
+
+                // Update local thread state
+                thread.aiReply = reply;
+                resolve({ success: true });
+              } else {
+                resolve({ success: false, error: "No reply generated" });
+              }
+            } catch (error) {
+              console.error(`Failed to generate AI reply for thread ${thread.id}:`, error);
+              resolve({
+                success: false,
+                error: error instanceof Error ? error.message : "Unknown error"
+              });
+            }
+          }, index * 500); // Stagger by 500ms
+        });
+      });
+
+      // Wait for all promises to complete and count results
+      const results = await Promise.all(generatePromises);
+
+      results.forEach(result => {
+        if (result.success) {
+          successCount++;
+        } else {
+          errorCount++;
+        }
+      });
+
+      setBulkProgress(prev => ({
+        ...prev,
+        current: threadsNeedingReplies.length
+      }));
+
+      // Show appropriate success/error message
+      if (errorCount === 0) {
+        toast.success(`Successfully generated ${successCount} AI replies!`);
+      } else if (successCount === 0) {
+        toast.error(`Failed to generate any AI replies. ${errorCount} errors occurred.`);
+      } else {
+        toast.success(`Generated ${successCount} AI replies successfully. ${errorCount} failed.`);
+      }
+
+      // Close the modal after completion
+      setIsBulkModalOpen(false);
+
+    } catch (error) {
+      console.error("Bulk generation failed:", error);
+      toast.error("Bulk generation failed. Please try again.");
+    } finally {
+      setIsBulkGenerating(false);
+    }
+  };
+
   // Fixed credit cost (500 credits per scan, 0 for test mode)
   const keywordCount = project?.keywords?.length || 0;
   const creditCost = project?.testMode ? 0 : 500;
+  const CREDITS_PER_AI_REPLY = 5;
 
   // Convert timeAgo to timestamp for proper date sorting (with live time updates)
   const parseTimeAgo = (timeAgo: string): number => {
@@ -1347,6 +1501,27 @@ export default function RedditThreadsGrid({
                 </span>
               )}
             </Button>
+
+            {/* Bulk Generate AI Replies Button - Only show for Discover tab */}
+            {dataType === "serp" && threadsNeedingReplies.length > 0 && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => setIsBulkModalOpen(true)}
+                disabled={isBulkGenerating}
+                className="h-8 px-3 text-xs flex items-center gap-1 bg-primary hover:bg-primary/90"
+              >
+                {isBulkGenerating ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3 w-3" />
+                )}
+                Bulk Generate AI Replies
+                <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary-foreground/20 text-primary-foreground rounded">
+                  {threadsNeedingReplies.length}
+                </span>
+              </Button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -1409,6 +1584,19 @@ export default function RedditThreadsGrid({
           isTestMode={project.testMode || false}
         />
       )}
+
+      {/* Bulk Generate Modal */}
+      <BulkGenerateModal
+        isOpen={isBulkModalOpen}
+        onClose={() => setIsBulkModalOpen(false)}
+        onConfirm={handleBulkGenerate}
+        threadsToGenerate={threadsNeedingReplies}
+        userCredits={convexUser?.currentCycleCreditsAvailable || 0}
+        creditCostPerThread={CREDITS_PER_AI_REPLY}
+        isTestMode={testMode || false}
+        isGenerating={isBulkGenerating}
+        progress={bulkProgress}
+      />
     </div>
   );
 }
