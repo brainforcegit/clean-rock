@@ -61,7 +61,6 @@ const sidebarItems: SidebarItem[] = [
     title: "Projects",
     href: "/dashboard/projects",
     icon: FolderOpen,
-    badge: "", // Will be set dynamically
     children: []
   },
 ];
@@ -76,6 +75,7 @@ interface SidebarItemComponentProps {
   searchQuery: string;
   handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   filteredProjects: Project[];
+  projectCount?: number;
   onLinkClick?: () => void;
 }
 
@@ -87,6 +87,7 @@ const SidebarItemComponent = memo(({
   searchQuery, 
   handleSearchChange, 
   filteredProjects,
+  projectCount,
   onLinkClick 
 }: SidebarItemComponentProps) => {
   const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
@@ -107,15 +108,11 @@ const SidebarItemComponent = memo(({
             )}
         >
           <item.icon className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate">{item.title}</span>
-          {item.badge && (
-            <div className="flex items-center gap-1">
-              <FolderOpen className="h-3 w-3 text-sidebar-foreground" />
-              <span className="text-xs text-sidebar-foreground">
-                {item.badge}
-              </span>
-            </div>
-          )}
+          <span className="flex-1 truncate">
+            {item.title === "Projects" 
+              ? <>Projects <span className="text-xs">({projectCount || 0})</span></> 
+              : item.title}
+          </span>
         </Link>
         {hasChildren && (
             <Button
@@ -226,12 +223,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     setSearchQuery(e.target.value);
   }, []);
 
-  // Compose items and add project badge
-  const sidebarItemsWithBadge = useMemo(() => {
+  // Compose items
+  const sidebarItemsFinal = useMemo(() => {
     const items: SidebarItem[] = [...sidebarItems];
     items.splice(3, 0, { title: "Reddit Boost", href: "/dashboard/reddit-automations", icon: FaRedditAlien as unknown as React.ComponentType<any> });
-    return items.map(item => item.title === "Projects" ? { ...item, badge: projects?.length?.toString() || "0" } : item);
-  }, [projects]);
+    return items;
+  }, []);
 
   const handleLinkClick = () => {
     onClose?.();
@@ -284,7 +281,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       {/* Scrollable navigation area */}
       <div className="flex-1 overflow-hidden flex flex-col">
         <div className="p-3 pt-0 space-y-1 flex-1 overflow-y-auto custom-scrollbar">
-          {sidebarItemsWithBadge.map((item) => (
+          {sidebarItemsFinal.map((item) => (
             <SidebarItemComponent 
               key={item.href} 
               item={item}
@@ -294,6 +291,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
               searchQuery={searchQuery}
               handleSearchChange={handleSearchChange}
               filteredProjects={filteredProjects}
+              projectCount={projects?.length || 0}
               onLinkClick={handleLinkClick}
             />
           ))}

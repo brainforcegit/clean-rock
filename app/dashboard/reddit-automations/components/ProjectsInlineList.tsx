@@ -230,38 +230,31 @@ export default function ProjectsInlineList() {
   }
 
   return (
-    <div className="mt-6 w-full max-w-6xl mx-auto">
-      {/* Section Header */}
-      <div className="mb-6 flex items-start justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-foreground mb-2">
+    <div className="mt-2 w-full max-w-6xl mx-auto">
+      {/* Section Header, Search Bar and Button in one row */}
+      <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex-1">
+          <h2 className="text-xl font-semibold text-foreground">
             Your Reddit Scans
           </h2>
           <p className="text-sm text-muted-foreground">
             Manage your existing Reddit scans.
           </p>
         </div>
-        <Button size="sm" onClick={() => setIsModalOpen(true)}>
-          Create A New Scan
-        </Button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="mb-6">
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input
-            placeholder="Search projects by title..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
+        <div className="flex items-center gap-3">
+          <div className="relative max-w-md flex-1 md:w-64">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <Input
+              placeholder="Search projects by title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button size="sm" onClick={() => setIsModalOpen(true)}>
+            Create A New Scan
+          </Button>
         </div>
-        {searchQuery && (
-          <p className="text-sm text-muted-foreground mt-2">
-            {filteredProjects.length} of {projects.length} projects shown
-          </p>
-        )}
       </div>
 
       {/* Projects Grid */}
