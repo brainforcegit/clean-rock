@@ -252,7 +252,7 @@ export default function ProjectsInlineList() {
             />
           </div>
           <Button size="sm" onClick={() => setIsModalOpen(true)}>
-            Create A New Scan
+            New Scan
           </Button>
         </div>
       </div>
