@@ -2,7 +2,6 @@
   "scripts": {
     "setup": "./conductor-setup.sh && npx convex dev --once && npx convex run users:ensureDevUser",
     "run": "npm run dev",
-    "run-convex": "npx convex dev",
     "archive": ""
   }
 }
