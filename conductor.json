@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "setup": "./conductor-setup.sh",
+    "run": "npm run dev",
+    "run-convex": "npx convex dev",
+    "archive": ""
+  }
+}
