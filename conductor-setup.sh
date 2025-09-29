@@ -81,19 +81,12 @@ npm run type-check
 
 echo "✅ Workspace setup complete!"
 echo ""
-
-echo ""
-echo "🔧 Setting up dev user with 200k credits..."
-npx convex run users:ensureDevUser
-
-echo ""
-echo "✅ Setup complete! Starting development servers..."
-echo ""
 echo "🎯 Your llm-tracker workspace is ready!"
 echo "💡 Dev auth bypass enabled - no login required!"
 echo ""
-echo "📡 Starting Convex backend and Next.js dev server..."
-
-# Start both dev servers
-npx convex dev &
-npm run dev
+echo "📋 Next steps:"
+echo "1. Start Convex backend: npx convex dev"
+echo "2. Create dev user (in another terminal): npx convex run users:ensureDevUser"
+echo "3. Start Next.js: npm run dev"
+echo ""
+echo "💡 Tip: The dev user will have 200k enterprise credits for testing!"
