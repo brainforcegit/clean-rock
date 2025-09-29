@@ -19,43 +19,48 @@ if ! command -v npm &> /dev/null; then
     exit 1
 fi
 
-# Copy environment file from the base repository if it exists
-if [ -f ".env" ]; then
-    echo "📋 Copying environment configuration..."
-    cp .env .env.local
+# Copy environment file from root .env.local (not .env)
+# Root .env.local has the actual Convex deployment config
+if [ -f "../../.env.local" ]; then
+    echo "📋 Copying environment from root .env.local..."
+    cp ../../.env.local .env.local
 
     # Enable dev auth bypass for Conductor workspaces
     if ! grep -q "NEXT_PUBLIC_DEV_AUTH_BYPASS" .env.local; then
         echo "NEXT_PUBLIC_DEV_AUTH_BYPASS=true" >> .env.local
         echo "✅ Development auth bypass enabled"
     fi
+elif [ -f ".env" ]; then
+    echo "⚠️  Warning: Root .env.local not found, falling back to .env"
+    cp .env .env.local
 
-    # Create Convex environment file if it doesn't exist
-    if [ ! -f "convex/.env.local" ]; then
-        echo "📋 Setting up Convex environment..."
-
-        # Extract Convex-specific variables and create convex/.env.local
-        grep -E "CONVEX_|DATAFORSEO_|GROQ_|OPENROUTER_" .env > convex/.env.local 2>/dev/null || true
-
-        # Add essential variables if they weren't found
-        if ! grep -q "CONVEX_DEPLOY_KEY" convex/.env.local 2>/dev/null; then
-            echo "# CONVEX_DEPLOY_KEY=your_convex_deploy_key" >> convex/.env.local
-        fi
-
-        echo "✅ Convex environment file created at convex/.env.local"
+    # Enable dev auth bypass
+    if ! grep -q "NEXT_PUBLIC_DEV_AUTH_BYPASS" .env.local; then
+        echo "NEXT_PUBLIC_DEV_AUTH_BYPASS=true" >> .env.local
     fi
-
-    echo "✅ Environment file copied to .env.local"
-    echo "🔐 Environment variables configured:"
-    echo "   - Groq API Key: ✓"
-    echo "   - OpenRouter Key: ✓"
-    echo "   - App URL: ✓"
-    echo "   - Convex URL: ✓"
-    echo "   - Convex Deploy Key: ✓ (copied to convex/.env.local)"
-    echo "   - DataForSEO Credentials: ✓ (copied to convex/.env.local)"
 else
-    echo "⚠️  Warning: No .env file found in base repository. You may need to configure environment manually."
+    echo "❌ Error: No .env.local or .env found in root repository"
+    exit 1
 fi
+
+# Create Convex environment file if it doesn't exist
+if [ ! -f "convex/.env.local" ]; then
+    echo "📋 Setting up Convex environment..."
+
+    # Extract Convex-specific variables from .env.local and create convex/.env.local
+    grep -E "CONVEX_|DATAFORSEO_|GROQ_|OPENROUTER_" .env.local > convex/.env.local 2>/dev/null || true
+
+    echo "✅ Convex environment file created at convex/.env.local"
+fi
+
+echo "✅ Environment setup complete!"
+echo "🔐 Environment variables configured:"
+echo "   - Groq API Key: ✓"
+echo "   - OpenRouter Key: ✓"
+echo "   - App URL: ✓"
+echo "   - Convex URL: ✓"
+echo "   - Convex Deployment: ✓"
+echo "   - DataForSEO Credentials: ✓ (copied to convex/.env.local)"
 
 # Install dependencies
 echo "📦 Installing dependencies..."
@@ -84,9 +89,16 @@ echo ""
 echo "🎯 Your llm-tracker workspace is ready!"
 echo "💡 Dev auth bypass enabled - no login required!"
 echo ""
-echo "📋 Next steps:"
-echo "1. Start Convex backend: npx convex dev"
-echo "2. Create dev user (in another terminal): npx convex run users:ensureDevUser"
-echo "3. Start Next.js: npm run dev"
+echo "📋 IMPORTANT - Follow these steps in order:"
 echo ""
-echo "💡 Tip: The dev user will have 200k enterprise credits for testing!"
+echo "1️⃣  Start Convex backend first:"
+echo "   npx convex dev"
+echo ""
+echo "2️⃣  In another terminal, create the dev user (REQUIRED!):"
+echo "   npx convex run users:ensureDevUser"
+echo ""
+echo "3️⃣  Start Next.js dev server:"
+echo "   npm run dev"
+echo ""
+echo "⚠️  Without step 2, you'll see 'free plan' with 0 credits!"
+echo "✅ After step 2, you'll have ENTERPRISE tier with 200k credits!"
