@@ -24,6 +24,12 @@ if [ -f ".env" ]; then
     echo "📋 Copying environment configuration..."
     cp .env .env.local
 
+    # Enable dev auth bypass for Conductor workspaces
+    if ! grep -q "NEXT_PUBLIC_DEV_AUTH_BYPASS" .env.local; then
+        echo "NEXT_PUBLIC_DEV_AUTH_BYPASS=true" >> .env.local
+        echo "✅ Development auth bypass enabled"
+    fi
+
     # Create Convex environment file if it doesn't exist
     if [ ! -f "convex/.env.local" ]; then
         echo "📋 Setting up Convex environment..."
@@ -77,9 +83,17 @@ echo "✅ Workspace setup complete!"
 echo ""
 
 echo ""
-echo "Next steps:"
-echo "1. Click the 'Run Convex' button in Conductor to start the backend"
-echo "2. Click the 'Run' button to start the Next.js development server"
-echo "3. Open http://localhost:3000 in your browser"
+echo "🔧 Setting up dev user with 200k credits..."
+npx convex run users:ensureDevUser
+
+echo ""
+echo "✅ Setup complete! Starting development servers..."
 echo ""
 echo "🎯 Your llm-tracker workspace is ready!"
+echo "💡 Dev auth bypass enabled - no login required!"
+echo ""
+echo "📡 Starting Convex backend and Next.js dev server..."
+
+# Start both dev servers
+npx convex dev &
+npm run dev

@@ -242,3 +242,54 @@ export const updateUserSubscription = mutation({
     return await ctx.db.get(user._id);
   },
 });
+
+// Create or update dev user for Conductor workspaces - idempotent
+export const ensureDevUser = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const DEV_DJANGO_ID = "dev-user-bypass";
+    const DEV_EMAIL = "hassanhamza930@gmail.com";
+
+    // Check if dev user already exists
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", DEV_DJANGO_ID))
+      .first();
+
+    if (existingUser) {
+      // User exists, just ensure they have credits
+      await ctx.db.patch(existingUser._id, {
+        subscriptionTier: "ENTERPRISE",
+        subscriptionInterval: "annual",
+        subscriptionStatus: "active",
+        currentCycleCreditsAvailable: 200000, // 200k credits
+        updatedAt: Date.now(),
+      });
+      logInfo("dev_user.ensure.updated", { convexUserId: existingUser._id });
+      return existingUser._id;
+    }
+
+    // Create new dev user with enterprise tier
+    const now = Date.now();
+    const userId = await ctx.db.insert("users", {
+      djangoUserId: DEV_DJANGO_ID,
+      email: DEV_EMAIL,
+      subscriptionTier: "ENTERPRISE",
+      subscriptionInterval: "annual",
+      subscriptionStatus: "active",
+      currentCycleCreditsAvailable: 200000, // 200k credits
+      currentCycleCreditsConsumed: 0,
+      lifetimeCreditsUsed: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    logAudit("dev_user.create", { convexUserId: userId }, {
+      djangoUserId: DEV_DJANGO_ID,
+      email: DEV_EMAIL,
+      tier: "ENTERPRISE",
+      credits: 200000,
+    });
+
+    return userId;
+  },
+});

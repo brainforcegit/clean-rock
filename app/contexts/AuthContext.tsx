@@ -87,15 +87,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const router = useRouter();
-  
+
   const { setDjangoUserId, clearDjangoUserId } = useDjangoUserId();
   const createUserFromDjango = useMutation(api.users.createUserFromDjango);
+
+  // Development auth bypass
+  const DEV_BYPASS = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === 'true';
 
   // Verify JWT token on mount and set djangoUserId
   useEffect(() => {
     const verifyToken = async () => {
+      // Development auth bypass - skip authentication
+      if (DEV_BYPASS) {
+        setDjangoUserId('dev-user-bypass');
+        setIsAuthenticated(true);
+        setIsLoading(false);
+        return;
+      }
+
       const token = localStorage.getItem('authToken');
-      
+
       if (!token) {
         setIsLoading(false);
         setIsAuthenticated(false);
