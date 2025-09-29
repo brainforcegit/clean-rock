@@ -14,6 +14,7 @@
 
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
+import { isThreadBodyUnavailable } from "./threadAccessGuards";
 
 export interface RedditThreadData {
   threadId: string;
@@ -24,6 +25,7 @@ export interface RedditThreadData {
   subreddit: string;
   subredditPrefixed: string;
   subredditSubscribers: number;
+  subredditType: string;
   author: string;
   authorFullname: string;
   score: number;
@@ -33,6 +35,7 @@ export interface RedditThreadData {
   isOver18: boolean;
   isLocked: boolean;
   isArchived: boolean;
+  isQuarantined: boolean;
   isRemoved: boolean;
   error?: string;
 }
@@ -202,15 +205,20 @@ async function fetchRedditThread(threadId: string, token: string): Promise<Hydra
     throw new Error('No thread data found in Reddit response');
   }
 
+  const threadSelftext = threadPost.selftext || '';
+  const threadSelftextHtml = threadPost.selftext_html || '';
+  const isBodyRemoved = isThreadBodyUnavailable({ selftext: threadPost.selftext });
+
   const thread: RedditThreadData = {
     threadId: threadPost.id,
     url: `https://reddit.com${threadPost.permalink}`,
     title: threadPost.title || '',
-    selftext: threadPost.selftext || '',
-    selftextHtml: threadPost.selftext_html || '',
+    selftext: threadSelftext,
+    selftextHtml: threadSelftextHtml,
     subreddit: threadPost.subreddit || '',
     subredditPrefixed: threadPost.subreddit_name_prefixed || '',
     subredditSubscribers: threadPost.subreddit_subscribers || 0,
+    subredditType: threadPost.subreddit_type || '',
     author: threadPost.author || '',
     authorFullname: threadPost.author_fullname || '',
     score: threadPost.score || 0,
@@ -220,8 +228,9 @@ async function fetchRedditThread(threadId: string, token: string): Promise<Hydra
     isOver18: !!threadPost.over_18,
     isLocked: !!threadPost.locked,
     isArchived: !!threadPost.archived,
-    // Reddit returns removed status via `removed_by_category` when applicable
-    isRemoved: !!threadPost.removed_by_category,
+    isQuarantined: !!threadPost.quarantine,
+    // Reddit flags removals via `removed_by_category`, but some deletions only surface through placeholder bodies
+    isRemoved: !!threadPost.removed_by_category || isBodyRemoved,
   };
 
   // Parse comments (second element)
@@ -300,6 +309,7 @@ function createErrorThread(threadId: string, errorMessage: string): RedditThread
     subreddit: '',
     subredditPrefixed: '',
     subredditSubscribers: 0,
+    subredditType: '',
     author: '',
     authorFullname: '',
     score: 0,
@@ -309,6 +319,7 @@ function createErrorThread(threadId: string, errorMessage: string): RedditThread
     isOver18: false,
     isLocked: false,
     isArchived: false,
+    isQuarantined: false,
     isRemoved: false,
     error: errorMessage,
   };
@@ -430,6 +441,7 @@ function generateTestThreadData(threadId: string): HydratedRedditThread {
       subreddit,
       subredditPrefixed: `r/${subreddit}`,
       subredditSubscribers: subscribers,
+      subredditType: 'public',
       author,
       authorFullname: `t2_${author}`,
       score,
@@ -439,6 +451,7 @@ function generateTestThreadData(threadId: string): HydratedRedditThread {
       isOver18: false,
       isLocked: Math.random() > 0.95, // 5% chance of being locked
       isArchived: Math.random() > 0.9, // 10% chance of being archived
+      isQuarantined: false,
       isRemoved: false,
     },
     comments,

@@ -10,8 +10,10 @@
  *   generation and follow‑up monitoring.
  *
  * Product rule (important):
- * - Skip archived Reddit threads entirely. Archived threads are read‑only on
- *   Reddit and not actionable for engagement, so we log and continue.
+ * - Skip any Reddit thread that can't be commented on (archived, locked,
+ *   removed, quarantined, or in a gated subreddit such as private,
+ *   restricted, premium-only, or employees-only communities). These items are
+ *   read-only or inaccessible for most users, so we log and continue.
  */
 
 import { v } from "convex/values";
@@ -21,6 +23,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { processSerpForRedditUrls } from "./serpProcessor";
 import { api } from "../_generated/api";
 import { hydrateRedditThreads } from "./redditHydrator";
+import type { RedditThreadData } from "./redditHydrator";
+import { getSubredditAccessBlock, isThreadBodyUnavailable } from "./threadAccessGuards";
 import { openRouterJSONSchema, OPENROUTER_MODEL } from "../utils/openrouter";
 
 /**
@@ -356,19 +360,15 @@ async function storeRedditData(ctx: any, projectId: Id<"redditAutomationProjects
     const threadTrafficData = trafficMap.get(redditUrl.threadId);
 
     if (hydratedData && !hydratedData.error) {
-      // Skip archived threads — not actionable for outreach
-      if (hydratedData.thread?.isArchived) {
+      const skip = getUncommentableThreadReason(hydratedData.thread);
+      if (skip) {
         await logDiscoveryStep(
           ctx,
           projectId,
-          "skip_archived_thread",
+          skip.step,
           "info",
-          `📋 Skipping archived discussion (no longer active)`,
-          {
-            threadId: hydratedData.thread.threadId,
-            url: hydratedData.thread.url,
-            subreddit: hydratedData.thread.subreddit,
-          }
+          skip.message,
+          skip.meta
         );
         continue;
       }
@@ -398,6 +398,68 @@ async function storeRedditData(ctx: any, projectId: Id<"redditAutomationProjects
   }
 
   return { threads: threadsStored, comments: commentsStored };
+}
+
+function getUncommentableThreadReason(thread: RedditThreadData | undefined) {
+  if (!thread) return null;
+
+  const baseMeta = {
+    threadId: thread.threadId,
+    url: thread.url,
+    subreddit: thread.subreddit,
+  };
+
+  if (thread.isRemoved || isThreadBodyUnavailable(thread)) {
+    return {
+      step: "skip_removed_thread",
+      message: "🚫 Skipping removed discussion (content unavailable)",
+      meta: {
+        ...baseMeta,
+        removed: true,
+      },
+    };
+  }
+
+  if (thread.isLocked) {
+    return {
+      step: "skip_locked_thread",
+      message: "🔒 Skipping locked discussion (comments disabled)",
+      meta: baseMeta,
+    };
+  }
+
+  if (thread.isArchived) {
+    return {
+      step: "skip_archived_thread",
+      message: "📋 Skipping archived discussion (no longer active)",
+      meta: baseMeta,
+    };
+  }
+
+  if (thread.isQuarantined) {
+    return {
+      step: "skip_quarantined_thread",
+      message: "⚠️ Skipping quarantined subreddit (requires opt-in)",
+      meta: {
+        ...baseMeta,
+        subredditType: thread.subredditType,
+      },
+    };
+  }
+
+  const accessBlock = getSubredditAccessBlock(thread.subredditType);
+  if (accessBlock) {
+    return {
+      step: accessBlock.step,
+      message: accessBlock.message,
+      meta: {
+        ...baseMeta,
+        subredditType: thread.subredditType,
+      },
+    };
+  }
+
+  return null;
 }
 
 /**

@@ -299,6 +299,7 @@ export const redditThreadsTableFields = {
   selftextHtml: v.optional(v.string()), // Thread body HTML
   subreddit: v.string(), // Subreddit name without r/ prefix
   subredditPrefixed: v.string(), // Subreddit with r/ prefix (e.g., "r/localseo")
+  subredditType: v.optional(v.string()), // Subreddit visibility type (public, private, etc.)
   subredditSubscribers: v.optional(v.number()), // Subreddit subscriber count
   author: v.string(), // Thread author username
   authorFullname: v.optional(v.string()), // Reddit author fullname (t2_xxx)
@@ -310,6 +311,8 @@ export const redditThreadsTableFields = {
   // Thread status
   isLocked: v.optional(v.boolean()), // Whether thread is locked
   isArchived: v.optional(v.boolean()), // Whether thread is archived
+  isRemoved: v.optional(v.boolean()), // Whether thread was removed by mods/admins
+  isQuarantined: v.optional(v.boolean()), // Whether subreddit is quarantined
   over18: v.optional(v.boolean()), // NSFW status
   // Timestamps
   createdUtc: v.number(), // Reddit thread creation timestamp
@@ -495,6 +498,7 @@ export const diyRedditThreadsTableFields = {
   selftext: v.optional(v.string()), // Thread body text
   subreddit: v.optional(v.string()), // Subreddit name without r/ prefix
   subredditPrefixed: v.optional(v.string()), // Subreddit with r/ prefix (e.g., "r/localseo")
+  subredditType: v.optional(v.string()), // Subreddit visibility type (public, private, etc.)
   author: v.optional(v.string()), // Thread author username
   // Thread metrics (hydrated from Reddit API)
   score: v.optional(v.number()), // Upvotes minus downvotes
@@ -503,6 +507,8 @@ export const diyRedditThreadsTableFields = {
   // Thread status (hydrated from Reddit API)
   isLocked: v.optional(v.boolean()), // Whether thread is locked
   isArchived: v.optional(v.boolean()), // Whether thread is archived
+  isRemoved: v.optional(v.boolean()), // Whether thread was removed by mods/admins
+  isQuarantined: v.optional(v.boolean()), // Whether subreddit is quarantined
   over18: v.optional(v.boolean()), // NSFW status
   // Timestamps (hydrated from Reddit API)
   redditCreatedUtc: v.optional(v.number()), // Reddit thread creation timestamp

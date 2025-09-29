@@ -2,7 +2,8 @@ import { v } from "convex/values";
 import { mutation, query, action, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { redditAutomationProjectsTableFields, redditThreadsTableFields, redditCommentsTableFields } from "./schema";
-import type { Id } from "./_generated/dataModel";
+import { isThreadCommentable } from "./reddit/threadAccessGuards";
+import type { Doc, Id } from "./_generated/dataModel";
 
 // Create a new Reddit automation project
 export const createProject = mutation({
@@ -382,11 +383,10 @@ export const getProjectThreads = query({
       .collect();
 
     const seen = new Set<string>();
-    const unique: any[] = [];
+    const unique: Doc<"redditThreads">[] = [];
     for (const r of rows) {
       const key = r.redditId + "::" + r.projectId;
-      // Filter out archived threads from Reddit — not useful for replies
-      if (!seen.has(key) && !r.isArchived) {
+      if (!seen.has(key) && isThreadCommentable(r)) {
         seen.add(key);
         unique.push(r);
       }
@@ -840,6 +840,7 @@ export const createRedditThread = internalMutation({
       subreddit: v.string(),
       subredditPrefixed: v.string(),
       subredditSubscribers: v.number(),
+      subredditType: v.optional(v.string()),
       author: v.string(),
       authorFullname: v.string(),
       score: v.number(),
@@ -849,6 +850,7 @@ export const createRedditThread = internalMutation({
       isOver18: v.boolean(),
       isLocked: v.boolean(),
       isArchived: v.boolean(),
+      isQuarantined: v.optional(v.boolean()),
       isRemoved: v.boolean(),
     }),
     estimatedTraffic: v.optional(v.number()),
@@ -871,6 +873,11 @@ export const createRedditThread = internalMutation({
         serpSnippet,
         score: threadData.score,
         numComments: threadData.numComments,
+        isLocked: threadData.isLocked,
+        isArchived: threadData.isArchived,
+        isRemoved: threadData.isRemoved,
+        isQuarantined: threadData.isQuarantined,
+        subredditType: threadData.subredditType,
         estimatedTraffic: estimatedTraffic ?? already.estimatedTraffic ?? 0,
         updatedAt: Date.now(),
       });
@@ -890,6 +897,7 @@ export const createRedditThread = internalMutation({
       selftextHtml: threadData.selftextHtml,
       subreddit: threadData.subreddit,
       subredditPrefixed: threadData.subredditPrefixed,
+      subredditType: threadData.subredditType,
       subredditSubscribers: threadData.subredditSubscribers,
       author: threadData.author,
       authorFullname: threadData.authorFullname,
@@ -901,6 +909,8 @@ export const createRedditThread = internalMutation({
       over18: threadData.isOver18,
       isLocked: threadData.isLocked,
       isArchived: threadData.isArchived,
+      isRemoved: threadData.isRemoved,
+      isQuarantined: threadData.isQuarantined,
       createdAt: Date.now(),
     });
 

@@ -160,11 +160,12 @@
   4. Feeds the expanded list forward into SERP processing and Reddit hydration.
   - Test mode simulates expansion/rewrites to keep previews fast without external API calls.
 
-### 4.9 Engagement Rule: Skip Archived Threads
-- Rationale: Archived Reddit threads are read-only; replies are disabled.
-- Behavior: The orchestrator checks `isArchived` on hydrated threads and logs
-  `skip_archived_thread` events instead of saving them to `redditThreads`.
-- Outcome: Only live, replyable threads appear in the UI and downstream flows.
+### 4.9 Engagement Rule: Skip Non-Commentable Threads
+- Rationale: Locked, archived, removed, quarantined, or gated-subreddit threads (private, restricted, Premium-only, employees-only) block replies for most users.
+- Behavior: The orchestrator inspects hydration flags (`isLocked`, `isArchived`, `isRemoved`, `isQuarantined`, `subredditType`) and logs a detailed `skip_*` event instead of persisting the item.
+- Storage: We persist `subredditType` and `isQuarantined` on `redditThreads`/DIY records so downstream queries can recognize stale private, restricted, or quarantined discussions.
+- Filtering: `getProjectThreads` (Discover/SERP Monitor) and `getDiyThreads` now drop locked, archived, removed, quarantined, or gated-subreddit threads before sending data to the UI.
+- Outcome: Discover, SERP Monitor, and DIY tabs only surface threads that support new comments.
 
 ---
 

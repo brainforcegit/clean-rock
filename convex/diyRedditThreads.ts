@@ -2,7 +2,11 @@ import { v } from "convex/values";
 import { mutation, query, action, internalAction, internalQuery, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { diyRedditThreadsTableFields } from "./schema";
-import type { Id } from "./_generated/dataModel";
+import {
+  isThreadBodyUnavailable,
+  isThreadCommentable,
+} from "./reddit/threadAccessGuards";
+import type { Doc, Id } from "./_generated/dataModel";
 
 // Add a new DIY Reddit thread
 export const addDiyThread = mutation({
@@ -85,7 +89,7 @@ export const getDiyThreads = query({
       .order("desc")
       .collect();
 
-    return threads;
+    return threads.filter(isThreadCommentable);
   },
 });
 
@@ -326,12 +330,17 @@ export const hydrateDiyThread = internalAction({
         selftext: threadData.selftext || undefined,
         subreddit: threadData.subreddit,
         subredditPrefixed: threadData.subreddit_name_prefixed,
+        subredditType: threadData.subreddit_type,
         author: threadData.author,
         score: threadData.score,
         upvoteRatio: threadData.upvote_ratio,
         numComments: threadData.num_comments,
         isLocked: threadData.locked,
         isArchived: threadData.archived,
+        isRemoved:
+          !!threadData.removed_by_category ||
+          isThreadBodyUnavailable({ selftext: threadData.selftext }),
+        isQuarantined: !!threadData.quarantine,
         over18: threadData.over_18,
         redditCreatedUtc: threadData.created_utc * 1000, // Convert to milliseconds
         sampleComments: sampleComments.length > 0 ? sampleComments : undefined,
@@ -370,11 +379,14 @@ export const updateDiyThreadHydration = internalMutation({
     subreddit: v.optional(v.string()),
     subredditPrefixed: v.optional(v.string()),
     author: v.optional(v.string()),
+    subredditType: v.optional(v.string()),
     score: v.optional(v.number()),
     upvoteRatio: v.optional(v.number()),
     numComments: v.optional(v.number()),
     isLocked: v.optional(v.boolean()),
     isArchived: v.optional(v.boolean()),
+    isRemoved: v.optional(v.boolean()),
+    isQuarantined: v.optional(v.boolean()),
     over18: v.optional(v.boolean()),
     redditCreatedUtc: v.optional(v.number()),
     isHydrated: v.optional(v.boolean()),
