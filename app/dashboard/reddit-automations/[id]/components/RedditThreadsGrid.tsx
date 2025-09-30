@@ -1072,7 +1072,7 @@ function ThreadCard({
 
           await saveCommentReply({
             userId: convexUser._id,
-            projectId: project._id,
+            projectId: project._id as Id<"redditAutomationProjects">,
             dataType: dataType,
             threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
             realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
@@ -1662,7 +1662,7 @@ function ThreadCard({
                 {/* Comments Section - Reddit Style - UNIFIED FOR ALL TABS */}
                 <div className="bg-card">
                   {/* Toggle for My Comments Only */}
-                  {!isFetchingComments && threadComments && threadComments.length > 0 && thread.orderId && (
+                  {!isFetchingComments && threadComments && threadComments.length > 0 && (thread.orderId || Object.keys(commentReplies).length > 0) && (
                     <div className="border-b border-gray-200 dark:border-gray-700 px-6 py-3">
                       <Button
                         variant={showMyCommentsOnly ? "default" : "outline"}
@@ -1678,7 +1678,7 @@ function ThreadCard({
                         ) : (
                           <>
                             <Trophy className="h-3.5 w-3.5 mr-1.5" />
-                            Show My Comments Only
+                            Show My Comments & Drafts Only
                           </>
                         )}
                       </Button>
@@ -1709,14 +1709,65 @@ function ThreadCard({
                         );
                         const calculatedRank = userCommentIndex !== -1 ? userCommentIndex + 1 : null;
 
-                        // Filter comments if toggle is on
-                        const filteredComments = showMyCommentsOnly
+                        // Filter comments if toggle is on - include both published comments and draft replies
+                        let filteredComments = showMyCommentsOnly
                           ? threadComments.filter((comment: any) => {
-                              const aiReply = thread.aiReply;
-                              if (!aiReply) return false;
-                              return comment.body.trim().toLowerCase() === aiReply.trim().toLowerCase();
+                              // Check if this is user's published comment (main thread reply)
+                              const isPublishedComment = thread.aiReply && comment.body.trim().toLowerCase() === thread.aiReply.trim().toLowerCase();
+
+                              // Check if this comment has a draft reply from user
+                              const hasDraftReply = commentReplies[comment._id] && !commentReplies[comment._id].commentStatus;
+
+                              // Check if this comment has a pending/published reply from user
+                              const hasSubmittedReply = commentReplies[comment._id] && commentReplies[comment._id].commentStatus;
+
+                              return isPublishedComment || hasDraftReply || hasSubmittedReply;
                             })
                           : threadComments;
+
+                        // Add virtual comments for draft replies that aren't attached to visible comments
+                        // Also include entire conversation thread for nested replies
+                        if (showMyCommentsOnly) {
+                          const commentsToAdd = new Set<any>();
+
+                          // Find comments with drafts/replies
+                          Object.keys(commentReplies).forEach(commentId => {
+                            const comment = threadComments.find((c: any) => c._id === commentId);
+                            if (comment && !filteredComments.some((fc: any) => fc._id === commentId)) {
+                              // Add this comment
+                              commentsToAdd.add(comment);
+
+                              // If this is a nested comment, add all parent comments in the thread
+                              if (comment.depth > 0) {
+                                let parentId = comment.parentId;
+                                while (parentId) {
+                                  // Remove "t1_" prefix if present
+                                  const cleanParentId = parentId.replace(/^t1_/, '');
+                                  const parentComment = threadComments.find((c: any) => c.redditId === cleanParentId);
+                                  if (parentComment && !filteredComments.some((fc: any) => fc._id === parentComment._id)) {
+                                    commentsToAdd.add(parentComment);
+                                    parentId = parentComment.parentId;
+                                  } else {
+                                    break;
+                                  }
+                                }
+                              }
+                            }
+                          });
+
+                          // Add all collected comments
+                          commentsToAdd.forEach(comment => {
+                            if (!filteredComments.some((fc: any) => fc._id === comment._id)) {
+                              filteredComments.push(comment);
+                            }
+                          });
+
+                          // Sort by depth and creation time to maintain thread structure
+                          filteredComments.sort((a: any, b: any) => {
+                            if (a.depth !== b.depth) return a.depth - b.depth;
+                            return a.createdUtc - b.createdUtc;
+                          });
+                        }
 
                         return filteredComments.map((comment: any, index: number) => {
                         // Check if next comment is top-level to add stronger separator
@@ -1727,6 +1778,15 @@ function ThreadCard({
                         const isUserComment = thread.aiReply &&
                           comment.body.trim().toLowerCase() === thread.aiReply.trim().toLowerCase();
                         const userCommentRank = calculatedRank;
+
+                        // Check if this comment has a draft/pending/published reply
+                        const hasUserReply = commentReplies[comment._id];
+                        const replyStatus = hasUserReply?.commentStatus;
+
+                        // Calculate projected rank for the draft reply (if it were posted now)
+                        const projectedRank = hasUserReply && comment.depth === 0
+                          ? topLevelComments.findIndex((c: any) => c._id === comment._id) + 2 // +2 because it would appear after this comment
+                          : null;
 
                         return (
                         <div
@@ -1769,6 +1829,29 @@ function ThreadCard({
                                   {userCommentRank && (
                                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30">
                                       RANK #{userCommentRank}
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                              {hasUserReply && !isUserComment && (
+                                <>
+                                  {replyStatus === "pending" ? (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 flex items-center gap-1">
+                                      <Loader2 className="h-2 w-2 animate-spin" />
+                                      REPLY PENDING
+                                    </span>
+                                  ) : replyStatus === "published" ? (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
+                                      YOUR REPLY
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30">
+                                      DRAFT REPLY
+                                    </span>
+                                  )}
+                                  {projectedRank && !replyStatus && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30 border-dashed">
+                                      PROJECTED RANK #{projectedRank}
                                     </span>
                                   )}
                                 </>
