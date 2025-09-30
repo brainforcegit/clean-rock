@@ -308,6 +308,7 @@ export default function RealtimeRedditMonitorTab({
       commentStatus: post.commentStatus,
       orderId: post.orderId,
       commentService: post.commentService,
+      crowdReplyTaskData: post.crowdReplyTaskData,
     }));
   }, [realtimePosts, serverNow]); // Use server time to drive live updates
 

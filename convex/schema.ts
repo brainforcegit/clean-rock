@@ -344,6 +344,7 @@ export const redditThreadsTableFields = {
   commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
   // Retry metadata for autopilot error retries
   autopilotRetryAttempt: v.optional(v.number()),
   autopilotNextRetryAt: v.optional(v.number()),
@@ -473,6 +474,7 @@ export const realtimeRedditPostsTableFields = {
   commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
   // Timestamps
   redditCreatedUtc: v.number(), // Reddit post creation timestamp
   discoveredAt: v.number(), // When we discovered this post
@@ -569,6 +571,7 @@ export const diyRedditThreadsTableFields = {
   commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
   // Timestamps
   createdAt: v.number(), // When user added this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record

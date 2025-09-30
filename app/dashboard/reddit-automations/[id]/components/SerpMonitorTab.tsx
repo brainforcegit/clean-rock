@@ -151,6 +151,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       commentStatus: thread.commentStatus,
       orderId: thread.orderId,
       commentService: thread.commentService,
+      crowdReplyTaskData: thread.crowdReplyTaskData,
     }));
   }, [redditThreads]);
 

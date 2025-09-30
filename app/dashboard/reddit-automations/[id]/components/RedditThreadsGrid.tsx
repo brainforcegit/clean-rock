@@ -92,6 +92,7 @@ interface Thread {
   commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
   orderId?: string;
   commentService?: "buyupvotes" | "crowdreply";
+  crowdReplyTaskData?: any; // Full CrowdReply API response with rank/score data
 }
 
 interface RedditThreadsGridProps {
@@ -1064,6 +1065,31 @@ function ThreadCard({
                         .replace(/\n/g, "<br>"),
                     }}
                   />
+
+                  {/* CrowdReply metrics - rank and upvotes */}
+                  {thread.crowdReplyTaskData?.latestCommentDetails && (
+                    <div className="flex items-center gap-3 text-xs mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                      {thread.crowdReplyTaskData.latestCommentDetails.rank && (
+                        <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
+                          <span className="font-semibold">Rank:</span>
+                          <span>#{thread.crowdReplyTaskData.latestCommentDetails.rank}</span>
+                        </div>
+                      )}
+                      {thread.crowdReplyTaskData.latestCommentDetails.score !== undefined && (
+                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
+                          <span className="font-semibold">Upvotes:</span>
+                          <span>{thread.crowdReplyTaskData.latestCommentDetails.score}</span>
+                        </div>
+                      )}
+                      {thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes !== undefined && (
+                        <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400">
+                          <span className="font-semibold">Thread Upvotes:</span>
+                          <span>{thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-2">
                     <Clock className="h-3 w-3 flex-shrink-0" />
                     <span>Responded recently</span>

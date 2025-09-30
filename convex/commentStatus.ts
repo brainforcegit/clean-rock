@@ -75,6 +75,7 @@ export const checkCommentStatus = internalAction({
           success: true,
           status: mappedStatus,
           rawStatus: data.status,
+          fullResponse: data, // Store full CrowdReply response for rank/score data
         };
       } else {
         // Call BuyUpvotes API
@@ -174,6 +175,7 @@ export const updateCommentStatus = internalMutation({
     table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
     id: v.string(),
     status: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
+    crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -188,6 +190,11 @@ export const updateCommentStatus = internalMutation({
       updateData.commentPublishedAt = now;
       updateData.isReplied = true;
       updateData.repliedAt = now;
+
+      // Store full CrowdReply response for rank/score data (only if provided)
+      if (args.crowdReplyTaskData) {
+        updateData.crowdReplyTaskData = args.crowdReplyTaskData;
+      }
     }
 
     if (args.table === "redditThreads") {
@@ -236,6 +243,7 @@ export const pollPendingComments = internalAction({
               table: comment.table,
               id: comment.id,
               status: statusResult.status,
+              crowdReplyTaskData: statusResult.fullResponse, // Store full CrowdReply response
             });
 
             logInfo("cron.comment_status.updated", undefined, {
@@ -326,6 +334,7 @@ export const manualCheckCommentStatus = action({
       table: args.table,
       id: args.id,
       status: statusResult.status!,
+      crowdReplyTaskData: statusResult.fullResponse, // Store full CrowdReply response
     });
 
     return {
