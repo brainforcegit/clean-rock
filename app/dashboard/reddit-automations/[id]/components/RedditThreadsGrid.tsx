@@ -1673,7 +1673,7 @@ function ThreadCard({
                         {showMyCommentsOnly ? (
                           <>
                             <Eye className="h-3.5 w-3.5 mr-1.5" />
-                            Show All Comments
+                            Showing Your Comments
                           </>
                         ) : (
                           <>
@@ -1725,41 +1725,88 @@ function ThreadCard({
                             })
                           : threadComments;
 
-                        // Add virtual comments for draft replies that aren't attached to visible comments
-                        // Also include entire conversation thread for nested replies
+                        // Include entire conversation thread for comments with drafts/replies
                         if (showMyCommentsOnly) {
                           const commentsToAdd = new Set<any>();
+                          const topLevelThreadsToInclude = new Set<string>();
 
-                          // Find comments with drafts/replies
+                          // Find all top-level threads that contain user drafts/replies
                           Object.keys(commentReplies).forEach(commentId => {
                             const comment = threadComments.find((c: any) => c._id === commentId);
-                            if (comment && !filteredComments.some((fc: any) => fc._id === commentId)) {
-                              // Add this comment
-                              commentsToAdd.add(comment);
+                            if (comment) {
+                              // Find the top-level parent of this comment
+                              let topLevelParent = comment;
+                              let currentComment = comment;
 
-                              // If this is a nested comment, add all parent comments in the thread
-                              if (comment.depth > 0) {
-                                let parentId = comment.parentId;
-                                while (parentId) {
-                                  // Remove "t1_" prefix if present
-                                  const cleanParentId = parentId.replace(/^t1_/, '');
-                                  const parentComment = threadComments.find((c: any) => c.redditId === cleanParentId);
-                                  if (parentComment && !filteredComments.some((fc: any) => fc._id === parentComment._id)) {
-                                    commentsToAdd.add(parentComment);
-                                    parentId = parentComment.parentId;
-                                  } else {
-                                    break;
-                                  }
+                              while (currentComment.depth > 0 && currentComment.parentId) {
+                                const cleanParentId = currentComment.parentId.replace(/^t1_/, '');
+                                const parentComment = threadComments.find((c: any) => c.redditId === cleanParentId);
+                                if (parentComment) {
+                                  topLevelParent = parentComment;
+                                  currentComment = parentComment;
+                                } else {
+                                  break;
                                 }
                               }
+
+                              // Mark this entire thread for inclusion
+                              topLevelThreadsToInclude.add(topLevelParent.redditId);
+                            }
+                          });
+
+                          // Also include threads with published comments
+                          filteredComments.forEach((c: any) => {
+                            if (c.depth === 0) {
+                              topLevelThreadsToInclude.add(c.redditId);
+                            } else {
+                              // Find top-level parent
+                              let topLevelParent = c;
+                              let currentComment = c;
+
+                              while (currentComment.depth > 0 && currentComment.parentId) {
+                                const cleanParentId = currentComment.parentId.replace(/^t1_/, '');
+                                const parentComment = threadComments.find((pc: any) => pc.redditId === cleanParentId);
+                                if (parentComment) {
+                                  topLevelParent = parentComment;
+                                  currentComment = parentComment;
+                                } else {
+                                  break;
+                                }
+                              }
+                              topLevelThreadsToInclude.add(topLevelParent.redditId);
+                            }
+                          });
+
+                          // Add all comments from marked threads
+                          threadComments.forEach((comment: any) => {
+                            // Check if this comment belongs to a marked thread
+                            let belongsToMarkedThread = false;
+
+                            if (comment.depth === 0) {
+                              belongsToMarkedThread = topLevelThreadsToInclude.has(comment.redditId);
+                            } else {
+                              // Find top-level parent
+                              let currentComment = comment;
+                              while (currentComment.depth > 0 && currentComment.parentId) {
+                                const cleanParentId = currentComment.parentId.replace(/^t1_/, '');
+                                const parentComment = threadComments.find((c: any) => c.redditId === cleanParentId);
+                                if (parentComment) {
+                                  currentComment = parentComment;
+                                } else {
+                                  break;
+                                }
+                              }
+                              belongsToMarkedThread = topLevelThreadsToInclude.has(currentComment.redditId);
+                            }
+
+                            if (belongsToMarkedThread && !filteredComments.some((fc: any) => fc._id === comment._id)) {
+                              commentsToAdd.add(comment);
                             }
                           });
 
                           // Add all collected comments
                           commentsToAdd.forEach(comment => {
-                            if (!filteredComments.some((fc: any) => fc._id === comment._id)) {
-                              filteredComments.push(comment);
-                            }
+                            filteredComments.push(comment);
                           });
 
                           // Sort to maintain proper Reddit thread order (parent before children)
