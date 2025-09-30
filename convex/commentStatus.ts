@@ -183,9 +183,11 @@ export const updateCommentStatus = internalMutation({
       updatedAt: now,
     };
 
-    // If status changed to published, record the publication time
+    // If status changed to published, record the publication time AND mark as replied
     if (args.status === "published") {
       updateData.commentPublishedAt = now;
+      updateData.isReplied = true;
+      updateData.repliedAt = now;
     }
 
     if (args.table === "redditThreads") {

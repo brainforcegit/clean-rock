@@ -65,6 +65,9 @@ interface Thread {
   isReplied?: boolean;
   estimatedTraffic?: number;
   sampleComments?: { author: string; body: string; score: number }[];
+  commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+  orderId?: string;
+  commentService?: "buyupvotes" | "crowdreply";
 }
 
 interface RealtimeRedditMonitorTabProps {
@@ -302,6 +305,9 @@ export default function RealtimeRedditMonitorTab({
       estimatedTraffic: undefined, // No traffic estimates for realtime posts
       redditCreatedUtc: post.redditCreatedUtc, // Pass actual Reddit timestamp for accurate sorting
       sampleComments: post.sampleComments,
+      commentStatus: post.commentStatus,
+      orderId: post.orderId,
+      commentService: post.commentService,
     }));
   }, [realtimePosts, serverNow]); // Use server time to drive live updates
 

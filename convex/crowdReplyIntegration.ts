@@ -307,10 +307,9 @@ export const markSerpThreadAsReplied = internalMutation({
       throw new Error("Not authorized to update this thread");
     }
 
-    // Mark as replied and store service info with new unified status
+    // Store service info with pending status - don't mark as replied yet
     await ctx.db.patch(args.threadId, {
-      isReplied: true,
-      repliedAt: Date.now(),
+      isReplied: false, // Only set to true when status becomes "published"
       updatedAt: Date.now(),
       orderId: args.orderId,
       commentService: "crowdreply",
@@ -346,10 +345,9 @@ export const markRealtimePostAsReplied = internalMutation({
       throw new Error("Not authorized to update this post");
     }
 
-    // Mark as replied and store service info with new unified status
+    // Store service info with pending status - don't mark as replied yet
     await ctx.db.patch(args.postId, {
-      isReplied: true,
-      repliedAt: Date.now(),
+      isReplied: false, // Only set to true when status becomes "published"
       updatedAt: Date.now(),
       orderId: args.orderId,
       commentService: "crowdreply",
@@ -426,10 +424,9 @@ export const markDiyThreadAsReplied = internalMutation({
       throw new Error("Not authorized to update this DIY thread");
     }
 
-    // Mark as replied and store service info with new unified status
+    // Store service info with pending status - don't mark as replied yet
     await ctx.db.patch(args.diyThreadId, {
-      isReplied: true,
-      repliedAt: Date.now(),
+      isReplied: false, // Only set to true when status becomes "published"
       updatedAt: Date.now(),
       orderId: args.orderId,
       commentService: "crowdreply",

@@ -39,6 +39,9 @@ interface Thread {
   isArchivedByUser?: boolean;
   estimatedTraffic?: number;
   redditCreatedUtc?: number;
+  commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+  orderId?: string;
+  commentService?: "buyupvotes" | "crowdreply";
 }
 
 interface DIYTabProps {
@@ -118,6 +121,9 @@ export default function DIYTab({ project }: DIYTabProps) {
       isArchivedByUser: thread.isArchivedByUser,
       redditCreatedUtc: thread.redditCreatedUtc,
       sampleComments: thread.sampleComments || [], // Include sample comments for AI context
+      commentStatus: thread.commentStatus,
+      orderId: thread.orderId,
+      commentService: thread.commentService,
     }));
   }, [diyThreads]);
 

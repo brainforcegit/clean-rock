@@ -37,6 +37,9 @@ interface Thread {
   aiReply?: string;
   isReplied?: boolean;
   estimatedTraffic?: number;
+  commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+  orderId?: string;
+  commentService?: "buyupvotes" | "crowdreply";
 }
 
 interface SerpMonitorTabProps {
@@ -145,6 +148,9 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       isReplied: thread.isReplied,
       isArchivedByUser: thread.isArchivedByUser,
       estimatedTraffic: thread.estimatedTraffic,
+      commentStatus: thread.commentStatus,
+      orderId: thread.orderId,
+      commentService: thread.commentService,
     }));
   }, [redditThreads]);
 

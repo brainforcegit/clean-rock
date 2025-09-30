@@ -954,7 +954,68 @@ function ThreadCard({
 
         {/* Response Area Container - more compact */}
         <div>
-          {thread.isReplied ? (
+          {thread.commentStatus === "pending" && thread.orderId ? (
+            // Pending submission state - comment submitted but not yet published
+            <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-700 rounded-md p-3 space-y-2">
+              <div className="flex justify-between items-start w-full">
+                <div className="w-full">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-xs"
+                      >
+                        <div className="flex items-center">
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          Comment Submitted - Pending
+                        </div>
+                      </Badge>
+                      <CheckStatusButton
+                        table={
+                          dataType === "serp"
+                            ? "redditThreads"
+                            : dataType === "realtime"
+                            ? "realtimeRedditPosts"
+                            : "diyRedditThreads"
+                        }
+                        id={thread.id as any}
+                        commentStatus={thread.commentStatus}
+                        orderId={thread.orderId}
+                        commentService={thread.commentService}
+                        size="sm"
+                        showLabel={true}
+                      />
+                    </div>
+                    {thread.url && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-blue-600 border-blue-300 hover:bg-blue-50 h-6 px-2 text-xs"
+                        onClick={() => window.open(thread.url, "_blank")}
+                      >
+                        <ExternalLink className="h-3 w-3 mr-1" />
+                        Reddit
+                      </Button>
+                    )}
+                  </div>
+                  <div
+                    className="text-xs text-gray-800 dark:text-gray-200 mt-2 whitespace-pre-wrap"
+                    dangerouslySetInnerHTML={{
+                      __html: (thread.aiReply || "")
+                        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+                        .replace(/\*(.*?)\*/g, "<em>$1</em>")
+                        .replace(/\n/g, "<br>"),
+                    }}
+                  />
+                  <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 mt-2">
+                    <Clock className="h-3 w-3 flex-shrink-0" />
+                    <span>Comment submitted and awaiting posting (usually 5-10 minutes)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : thread.isReplied ? (
+            // Published state - comment is live on Reddit
             <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
@@ -1011,6 +1072,7 @@ function ThreadCard({
               </div>
             </div>
           ) : thread.aiReply ? (
+            // Draft state - AI reply generated but not yet submitted
             <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
