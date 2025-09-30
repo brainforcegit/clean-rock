@@ -1902,11 +1902,6 @@ function ThreadCard({
                         const hasUserReply = commentReplies[comment._id];
                         const replyStatus = hasUserReply?.commentStatus;
 
-                        // Calculate projected rank for the draft reply (if it were posted now)
-                        const projectedRank = hasUserReply && comment.depth === 0
-                          ? topLevelComments.findIndex((c: any) => c._id === comment._id) + 2 // +2 because it would appear after this comment
-                          : null;
-
                         return (
                         <div
                           key={comment._id}
@@ -1948,29 +1943,6 @@ function ThreadCard({
                                   {userCommentRank && (
                                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30">
                                       RANK #{userCommentRank}
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                              {hasUserReply && !isUserComment && (
-                                <>
-                                  {replyStatus === "pending" ? (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 flex items-center gap-1">
-                                      <Loader2 className="h-2 w-2 animate-spin" />
-                                      REPLY PENDING
-                                    </span>
-                                  ) : replyStatus === "published" ? (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
-                                      YOUR REPLY
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30">
-                                      DRAFT REPLY
-                                    </span>
-                                  )}
-                                  {projectedRank && !replyStatus && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30 border-dashed">
-                                      PROJECTED RANK #{projectedRank}
                                     </span>
                                   )}
                                 </>
@@ -2098,6 +2070,14 @@ function ThreadCard({
                                 ) : (
                                   // Draft state - not yet submitted
                                   <div className="space-y-2">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Badge
+                                        variant="outline"
+                                        className="border-purple-400 dark:border-purple-500 bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 text-[10px]"
+                                      >
+                                        Draft Reply
+                                      </Badge>
+                                    </div>
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
                                     </div>
