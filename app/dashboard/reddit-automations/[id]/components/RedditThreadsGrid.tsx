@@ -879,9 +879,10 @@ function ThreadCard({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isFetchingComments, setIsFetchingComments] = useState(false);
   const [showMyCommentsOnly, setShowMyCommentsOnly] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [commentReplies, setCommentReplies] = useState<Record<string, { aiReply: string; isEditing: boolean; isGenerating: boolean; isSubmitting: boolean }>>({});
   const convexUser = useCurrentConvexUser();
   const { generateAIReply } = useAIReplyGeneration();
+  const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   // Check if user has access to view all comments
@@ -933,12 +934,6 @@ function ThreadCard({
     }
   };
 
-  // Fetch comments for AI reply generation context
-  const serpComments = useRedditComments(
-    dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-    convexUser?._id,
-  );
-
   const handleChargeCredits = async (amount: number) => {
     if (!convexUser || testMode) return;
 
@@ -953,16 +948,22 @@ function ThreadCard({
     }
   };
 
-  const handleGenerateReply = async () => {
+  const handleGenerateCommentReply = async (comment: any) => {
     if (!convexUser || !businessContext) return;
 
-    setIsGenerating(true);
+    setCommentReplies(prev => ({
+      ...prev,
+      [comment._id]: { ...prev[comment._id], isGenerating: true, aiReply: prev[comment._id]?.aiReply || '' }
+    }));
+
     try {
+      // Generate AI reply for this specific comment
+      // Use the comment as context by including it in the thread content
       const reply = await generateAIReply({
         thread: {
           id: thread.id,
           title: thread.title,
-          content: thread.content || "",
+          content: `${thread.content || ""}\n\n---\nReplying to comment by u/${comment.author}:\n"${comment.body}"`,
           subreddit: thread.subreddit,
           author: thread.author,
           url: thread.url || "",
@@ -970,22 +971,13 @@ function ThreadCard({
           upvotes: thread.upvotes,
           comments: thread.comments,
         },
-        comments:
-          dataType === "realtime" || dataType === "diy"
-            ? (thread.sampleComments || []).map((c, i) => ({
-                id: `${thread.id}-sample-${i}`,
-                author: c.author,
-                content: c.body,
-                upvotes: c.score,
-                timeAgo: "",
-              }))
-            : (serpComments || []).map((c, i) => ({
-                id: c._id,
-                author: c.author,
-                content: c.body,
-                upvotes: c.score,
-                timeAgo: "",
-              })),
+        comments: [{
+          id: comment._id,
+          author: comment.author,
+          content: comment.body,
+          upvotes: comment.score,
+          timeAgo: "",
+        }],
         businessContext,
         testMode: testMode || false,
         userId: convexUser._id,
@@ -993,40 +985,77 @@ function ThreadCard({
       });
 
       if (reply) {
-        // Save the AI reply to the database
-        try {
-          if (dataType === "realtime") {
-            await saveAIReplyHook({
-              postId: thread.id as Id<"realtimeRedditPosts">,
-              userId: convexUser._id,
-              aiReply: reply,
-            });
-          } else if (dataType === "diy") {
-            await saveAIReplyHook({
-              threadId: thread.id as Id<"diyRedditThreads">,
-              userId: convexUser._id,
-              aiReply: reply,
-            });
-          } else {
-            await saveAIReplyHook({
-              threadId: thread.id as Id<"redditThreads">,
-              userId: convexUser._id,
-              aiReply: reply,
-            });
-          }
-          // Update local state
-          thread.aiReply = reply;
-          toast.success("AI reply generated successfully!");
-        } catch (error) {
-          console.error("Failed to save AI reply:", error);
-          toast.error("Generated reply but failed to save. Please try again.");
-        }
+        setCommentReplies(prev => ({
+          ...prev,
+          [comment._id]: { aiReply: reply, isEditing: false, isGenerating: false, isSubmitting: false }
+        }));
+        toast.success("AI reply generated successfully!");
       }
     } catch (error) {
       console.error("Failed to generate AI reply:", error);
       toast.error("Failed to generate AI reply. Please try again.");
-    } finally {
-      setIsGenerating(false);
+      setCommentReplies(prev => ({
+        ...prev,
+        [comment._id]: { ...prev[comment._id], isGenerating: false }
+      }));
+    }
+  };
+
+  const handleSubmitCommentReply = async (comment: any) => {
+    if (!convexUser || !commentReplies[comment._id]?.aiReply) {
+      toast.error("Missing Required Data", {
+        description: "Please ensure you have an AI reply generated before posting",
+      });
+      return;
+    }
+
+    setCommentReplies(prev => ({
+      ...prev,
+      [comment._id]: { ...prev[comment._id], isSubmitting: true }
+    }));
+
+    try {
+      // Submit reply to CrowdReply
+      // TODO: Add support for parentCommentId to reply to specific comments
+      const result = await submitCommentToCrowdReply({
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        userId: convexUser._id,
+        redditUrl: thread.url || "",
+        commentContent: `Replying to u/${comment.author}:\n\n${commentReplies[comment._id].aiReply}`,
+        dataType: dataType || "serp",
+      });
+
+      if (result.success) {
+        toast.success("Premium Comment Reply Submitted!", {
+          description: `Your reply has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
+          duration: 8000,
+        });
+        // Clear the reply state
+        setCommentReplies(prev => {
+          const newState = { ...prev };
+          delete newState[comment._id];
+          return newState;
+        });
+      } else {
+        toast.error("Submission Failed", {
+          description: "Failed to submit reply to our premium posting service",
+        });
+        setCommentReplies(prev => ({
+          ...prev,
+          [comment._id]: { ...prev[comment._id], isSubmitting: false }
+        }));
+      }
+    } catch (error: any) {
+      console.error("Failed to submit premium reply:", error);
+      toast.error("Submission Failed", {
+        description: error.message || "Unknown error occurred while submitting premium reply",
+      });
+      setCommentReplies(prev => ({
+        ...prev,
+        [comment._id]: { ...prev[comment._id], isSubmitting: false }
+      }));
     }
   };
 
@@ -1510,49 +1539,6 @@ function ThreadCard({
                   </div>
                 </div>
 
-                {/* AI Reply Generation Section */}
-                {!thread.isReplied && (
-                  <div className="bg-card border-b border-border p-6">
-                    {!thread.aiReply ? (
-                      <div className="flex flex-col items-center gap-3">
-                        <p className="text-sm text-muted-foreground">Generate an AI reply to post on this thread</p>
-                        <Button
-                          onClick={handleGenerateReply}
-                          disabled={isGenerating || !businessContext}
-                          size="sm"
-                        >
-                          {isGenerating ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                              Generating...
-                            </>
-                          ) : testMode ? (
-                            <>
-                              <Sparkles className="h-3.5 w-3.5 mr-2" />
-                              Generate Reply
-                            </>
-                          ) : (
-                            <>
-                              <Sparkles className="h-3.5 w-3.5 mr-2" />
-                              Generate Reply (5 Credits)
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    ) : (
-                      <DraftEditor
-                        thread={thread}
-                        testMode={testMode}
-                        businessContext={businessContext}
-                        dataType={dataType}
-                        saveAIReplyHook={saveAIReplyHook}
-                        markAsRepliedHook={markAsRepliedHook}
-                        isModalContext={true}
-                      />
-                    )}
-                  </div>
-                )}
-
                 {/* Comments Section - Reddit Style - UNIFIED FOR ALL TABS */}
                 <div className="bg-card">
                   {/* Toggle for My Comments Only */}
@@ -1675,12 +1661,130 @@ function ThreadCard({
                             </div>
 
                             {/* Action Bar */}
-                            <div className="flex items-center gap-3 text-xs font-bold">
+                            <div className="flex items-center gap-3 text-xs font-bold mb-2">
                               <button className="flex items-center gap-1 hover:bg-muted rounded px-1.5 py-1 transition-colors text-muted-foreground hover:text-orange-600">
                                 <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
                                 <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
                               </button>
+                              {!commentReplies[comment._id] && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-foreground"
+                                  onClick={() => handleGenerateCommentReply(comment)}
+                                  disabled={!businessContext}
+                                >
+                                  <Sparkles className="h-3 w-3 mr-1.5" />
+                                  {testMode ? "Generate Reply" : "Generate Reply (5 Credits)"}
+                                </Button>
+                              )}
                             </div>
+
+                            {/* AI Reply Section for this comment */}
+                            {commentReplies[comment._id] && (
+                              <div className="mt-3 p-3 bg-muted/30 rounded-lg border border-border">
+                                {commentReplies[comment._id].isGenerating ? (
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    Generating AI reply...
+                                  </div>
+                                ) : commentReplies[comment._id].isEditing ? (
+                                  <div className="space-y-2">
+                                    <Textarea
+                                      value={commentReplies[comment._id].aiReply}
+                                      onChange={(e) => setCommentReplies(prev => ({
+                                        ...prev,
+                                        [comment._id]: { ...prev[comment._id], aiReply: e.target.value }
+                                      }))}
+                                      className="min-h-[80px] text-xs"
+                                      placeholder="Edit your reply..."
+                                    />
+                                    <div className="flex gap-2">
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setCommentReplies(prev => ({
+                                          ...prev,
+                                          [comment._id]: { ...prev[comment._id], isEditing: false }
+                                        }))}
+                                        className="h-7 text-xs"
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        onClick={() => setCommentReplies(prev => ({
+                                          ...prev,
+                                          [comment._id]: { ...prev[comment._id], isEditing: false }
+                                        }))}
+                                        className="h-7 text-xs"
+                                      >
+                                        <Save className="h-3 w-3 mr-1" />
+                                        Save
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="space-y-2">
+                                    <div className="text-xs text-foreground/90 whitespace-pre-wrap">
+                                      {commentReplies[comment._id].aiReply}
+                                    </div>
+                                    <div className="flex gap-2 flex-wrap">
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleGenerateCommentReply(comment)}
+                                        disabled={commentReplies[comment._id].isSubmitting}
+                                        className="h-7 text-xs"
+                                      >
+                                        <RefreshCw className="h-3 w-3 mr-1" />
+                                        {testMode ? "Regenerate" : "Regenerate (5 Credits)"}
+                                      </Button>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setCommentReplies(prev => ({
+                                          ...prev,
+                                          [comment._id]: { ...prev[comment._id], isEditing: true }
+                                        }))}
+                                        disabled={commentReplies[comment._id].isSubmitting}
+                                        className="h-7 text-xs"
+                                      >
+                                        <Edit className="h-3 w-3 mr-1" />
+                                        Edit
+                                      </Button>
+                                      <TooltipProvider>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <Button
+                                              size="sm"
+                                              onClick={() => handleSubmitCommentReply(comment)}
+                                              disabled={commentReplies[comment._id].isSubmitting}
+                                              className="h-7 text-xs bg-gradient-to-b from-indigo-50/50 to-indigo-100 dark:from-indigo-50 dark:to-indigo-100 dark:text-black border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
+                                            >
+                                              {commentReplies[comment._id].isSubmitting ? (
+                                                <>
+                                                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                                  Submitting...
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <Crown className="h-3 w-3 mr-1" />
+                                                  {testMode ? "Submit via Premium Network" : "Submit via Premium Network (1500 Credits)"}
+                                                </>
+                                              )}
+                                            </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                            <p>High stick rates, high karma accounts</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </TooltipProvider>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                         );
