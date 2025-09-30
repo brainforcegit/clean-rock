@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   Search,
   MessageSquare,
+  Receipt,
 } from "lucide-react";
 import { FaRedditAlien } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
@@ -62,6 +63,11 @@ const sidebarItems: SidebarItem[] = [
     href: "/dashboard/projects",
     icon: FolderOpen,
     children: []
+  },
+  {
+    title: "Billing & Invoices",
+    href: "/dashboard/billing/invoices",
+    icon: Receipt
   },
 ];
 
