@@ -997,17 +997,6 @@ function ThreadCard({
                         showLabel={true}
                       />
                     </div>
-                    {thread.url && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-blue-600 border-blue-300 hover:bg-blue-50 h-6 px-2 text-xs"
-                        onClick={() => window.open(thread.url, "_blank")}
-                      >
-                        <ExternalLink className="h-3 w-3 mr-1" />
-                        Reddit
-                      </Button>
-                    )}
                   </div>
                   <div
                     className="text-xs text-gray-800 dark:text-gray-200 mt-2 whitespace-pre-wrap"
@@ -1042,6 +1031,15 @@ function ThreadCard({
                       >
                         Published Response
                       </Badge>
+                      {thread.commentService === "crowdreply" && (
+                        <Badge
+                          variant="outline"
+                          className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs"
+                        >
+                          <Crown className="h-3 w-3" />
+                          Premium
+                        </Badge>
+                      )}
                       <CheckStatusButton
                         table={
                           dataType === "serp"
@@ -1058,17 +1056,6 @@ function ThreadCard({
                         showLabel={false}
                       />
                     </div>
-                    {thread.url && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-blue-600 border-blue-300 hover:bg-blue-50 h-6 px-2 text-xs"
-                        onClick={() => window.open(thread.url, "_blank")}
-                      >
-                        <ExternalLink className="h-3 w-3 mr-1" />
-                        Reddit
-                      </Button>
-                    )}
                   </div>
                   <div
                     className="text-xs text-gray-800 dark:text-gray-200 mt-2 whitespace-pre-wrap"
