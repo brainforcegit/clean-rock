@@ -1009,7 +1009,7 @@ function ThreadCard({
                   />
                   <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 mt-2">
                     <Clock className="h-3 w-3 flex-shrink-0" />
-                    <span>Comment submitted and awaiting posting (usually 5-10 minutes)</span>
+                    <span>Comment submitted and awaiting posting. Can take 5 minutes to a few hours depending on account availability and spam filters.</span>
                   </div>
                 </div>
               </div>
