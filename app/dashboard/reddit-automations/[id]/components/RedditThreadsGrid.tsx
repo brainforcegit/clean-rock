@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 // Removed shadCN cards for custom divs
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -929,8 +929,11 @@ function ThreadCard({
   const updateCommentReplySubmission = useMutation(api.redditAutomations.updateCommentReplySubmission);
 
   // Load saved replies into local state when they're fetched
-  React.useEffect(() => {
+  useEffect(() => {
     if (savedCommentReplies && threadComments) {
+      console.log("Loading saved comment replies:", savedCommentReplies);
+      console.log("Thread comments:", threadComments);
+
       const repliesMap: Record<string, {
         aiReply: string;
         isEditing: boolean;
@@ -944,6 +947,7 @@ function ThreadCard({
       savedCommentReplies.forEach((reply) => {
         // Find the comment by matching parentCommentId
         const comment = threadComments.find((c: any) => c._id === reply.parentCommentId);
+        console.log("Matching reply to comment:", { replyParentId: reply.parentCommentId, foundComment: !!comment });
         if (comment) {
           repliesMap[comment._id] = {
             aiReply: reply.replyContent,
@@ -957,6 +961,7 @@ function ThreadCard({
         }
       });
 
+      console.log("Final replies map:", repliesMap);
       setCommentReplies(repliesMap);
     }
   }, [savedCommentReplies, threadComments]);
@@ -1049,9 +1054,21 @@ function ThreadCard({
 
         // Save reply to database
         try {
+          if (!project?._id) {
+            console.error("Project ID is undefined, cannot save comment reply");
+            toast.error("Failed to save reply - missing project information");
+            return;
+          }
+
+          console.log("Saving comment reply to database:", {
+            commentId: comment._id,
+            projectId: project._id,
+            dataType,
+          });
+
           await saveCommentReply({
             userId: convexUser._id,
-            projectId: project?._id as Id<"redditAutomationProjects">,
+            projectId: project._id,
             dataType: dataType,
             threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
             realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
@@ -1062,9 +1079,11 @@ function ThreadCard({
             replyContent: reply,
             wasAiGenerated: true,
           });
+
+          console.log("Comment reply saved successfully");
         } catch (error) {
           console.error("Failed to save comment reply:", error);
-          // Don't show error to user, reply is still in local state
+          toast.error("Failed to save reply to database");
         }
 
         toast.success("AI reply generated successfully!");
