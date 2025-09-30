@@ -246,6 +246,7 @@ if (!args.testMode && creditsRequired > 0) {
 - Each workspace has own `.git/` (separate clone)
 - Changes must be pushed to remote, then pulled in other locations
 - Can't checkout `main` if root is on `main` (use feature branches)
+- Merge to main: `git push origin <branch>` → `gh pr create` → `gh pr merge <num> --squash --delete-branch` → `cd ../.. && git pull origin main`
 
 **Troubleshooting**:
 - "Account Not Found": Run `npx convex run users:ensureDevUser`
