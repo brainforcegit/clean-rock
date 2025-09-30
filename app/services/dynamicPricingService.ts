@@ -128,9 +128,11 @@ class DynamicPricingService {
    */
   private shouldMarkAsPopular(productName: string, currentPlanStatus: string): boolean {
     // Simple logic: mark the next tier up as popular
-    if (currentPlanStatus === 'FREE' && productName === 'STARTER') return true;
-    if (currentPlanStatus === 'STARTER' && productName === 'MID') return true;
-    if (currentPlanStatus === 'MID' && productName === 'ENTERPRISE') return true;
+    // V2 plan names are title case: Starter, Growth, Scale, Enterprise
+    if (currentPlanStatus === 'FREE' && productName === 'Starter') return true;
+    if (currentPlanStatus === 'Starter' && productName === 'Growth') return true;
+    if (currentPlanStatus === 'Growth' && productName === 'Scale') return true;
+    if (currentPlanStatus === 'Scale' && productName === 'Enterprise') return true;
 
     return false;
   }

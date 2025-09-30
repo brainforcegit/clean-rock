@@ -101,13 +101,15 @@ export const updateUserSubscriptionTier = mutation({
     const now = Date.now();
     let creditsForTier = 0; // No default credits for free tier
     
-    // Set credits based on tier (matching Django BE V2 products)
-    if (args.subscriptionTier === "STARTER") {
-      creditsForTier = 10000; // 10,000 RankTracker credits
-    } else if (args.subscriptionTier === "MID") {
-      creditsForTier = 50000; // 50,000 ALL credits
-    } else if (args.subscriptionTier === "ENTERPRISE") {
-      creditsForTier = 200000; // 200,000 ALL credits
+    // Set credits based on tier (matching Django BE V2 products - title case)
+    if (args.subscriptionTier === "Starter") {
+      creditsForTier = 700; // 700 RankTracker credits
+    } else if (args.subscriptionTier === "Growth") {
+      creditsForTier = 5500; // 5,500 ALL credits
+    } else if (args.subscriptionTier === "Scale") {
+      creditsForTier = 30000; // 30,000 ALL credits
+    } else if (args.subscriptionTier === "Enterprise") {
+      creditsForTier = 150000; // 150,000 ALL credits
     }
 
     await ctx.db.patch(user._id, {
@@ -259,7 +261,7 @@ export const ensureDevUser = mutation({
     if (existingUser) {
       // User exists, just ensure they have credits
       await ctx.db.patch(existingUser._id, {
-        subscriptionTier: "ENTERPRISE",
+        subscriptionTier: "Enterprise",
         subscriptionInterval: "annual",
         subscriptionStatus: "active",
         currentCycleCreditsAvailable: 200000, // 200k credits
@@ -274,7 +276,7 @@ export const ensureDevUser = mutation({
     const userId = await ctx.db.insert("users", {
       djangoUserId: DEV_DJANGO_ID,
       email: DEV_EMAIL,
-      subscriptionTier: "ENTERPRISE",
+      subscriptionTier: "Enterprise",
       subscriptionInterval: "annual",
       subscriptionStatus: "active",
       currentCycleCreditsAvailable: 200000, // 200k credits
@@ -286,7 +288,7 @@ export const ensureDevUser = mutation({
     logAudit("dev_user.create", { convexUserId: userId }, {
       djangoUserId: DEV_DJANGO_ID,
       email: DEV_EMAIL,
-      tier: "ENTERPRISE",
+      tier: "Enterprise",
       credits: 200000,
     });
 
