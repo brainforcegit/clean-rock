@@ -43,6 +43,10 @@ interface AIReplyGenerationParams {
   userId?: string;
   chargeCredits?: (creditsToCharge: number, testMode?: boolean) => Promise<void>;
   suppressToasts?: boolean;
+  // New parameters for comment reply mode
+  isCommentReply?: boolean;
+  targetComment?: RedditComment;
+  parentChain?: RedditComment[]; // Full parent chain from top-level to target comment
 }
 
 export const useAIReplyGeneration = () => {
@@ -57,6 +61,9 @@ export const useAIReplyGeneration = () => {
     userId,
     chargeCredits,
     suppressToasts = false,
+    isCommentReply = false,
+    targetComment,
+    parentChain = [],
   }: AIReplyGenerationParams): Promise<string | null> => {
     setIsGenerating(true);
 
@@ -88,9 +95,66 @@ export const useAIReplyGeneration = () => {
         }
         return randomReply;
       }
-      // Construct comprehensive context for AI
-      const contextPrompt = `
-You are helping create a helpful, authentic Reddit reply. Here's the context:
+      // Get current date for time awareness
+      const currentDate = new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      // Construct comprehensive context for AI (conditional based on reply type)
+      let contextPrompt = "";
+
+      if (isCommentReply && targetComment) {
+        // COMMENT REPLY MODE - replying to a specific comment
+        contextPrompt = `
+**TODAY'S DATE:** ${currentDate}
+
+You are helping create a helpful, authentic Reddit reply to a SPECIFIC COMMENT. Here's the context:
+
+**REDDIT THREAD CONTEXT:**
+Subreddit: ${thread.subreddit}
+Title: ${thread.title}
+Original Post Author: ${thread.author}
+Original Post Content: ${thread.content || "No content"}
+Thread Upvotes: ${thread.upvotes}
+
+${parentChain.length > 0 ? `**CONVERSATION CHAIN (Parent comments leading to the comment you're replying to):**
+${parentChain.map((comment, index) => `
+${index === 0 ? '[TOP-LEVEL COMMENT]' : `[NESTED REPLY - Level ${index}]`}
+Author: u/${comment.author} (${comment.upvotes} upvotes)
+Comment: ${comment.content}
+---
+`).join("\n")}
+` : ''}
+
+**THE COMMENT YOU ARE DIRECTLY REPLYING TO:**
+Author: u/${targetComment.author}
+Upvotes: ${targetComment.upvotes}
+Comment: "${targetComment.content}"
+
+${comments.length > 1 ? `**OTHER REPLIES TO THE SAME COMMENT (for additional context):**
+${comments.filter(c => c.id !== targetComment.id).slice(0, 3).map((comment, index) => `
+Reply ${index + 1} by ${comment.author}:
+${comment.content}
+`).join("\n")}
+` : ''}
+
+**BUSINESS CONTEXT:**
+Business: ${businessContext.projectName}
+Description: ${businessContext.businessDescription}
+Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
+
+**YOUR ULTIMATE GOAL:** You are replying DIRECTLY to u/${targetComment.author}'s comment. Address what they said specifically. Subtly weave in a mention of the user's brand (${businessContext.projectName}) if it naturally fits the conversation. DO NOT force it if it doesn't make sense in context.
+
+**CRITICAL INSTRUCTION:** ALWAYS mirror the language of the comment you're replying to. If u/${targetComment.author} wrote in Spanish, reply in Spanish. If they wrote in English, reply in English. Match their language exactly.
+`;
+      } else {
+        // THREAD REPLY MODE - replying to the main post
+        contextPrompt = `
+**TODAY'S DATE:** ${currentDate}
+
+You are helping create a helpful, authentic Reddit reply to the MAIN POST. Here's the context:
 
 **REDDIT THREAD CONTEXT:**
 Subreddit: ${thread.subreddit}
@@ -100,24 +164,27 @@ Content: ${thread.content || "No content"}
 Upvotes: ${thread.upvotes}
 Keyword Ranking: ${thread.keyword ? `Ranking for "${thread.keyword}"` : "N/A"}
 
-**TOP COMMENTS:**
+**TOP COMMENTS (for context about the conversation):**
 ${comments.map((comment, index) => `
 Comment ${index + 1} by ${comment.author} (${comment.upvotes} upvotes):
 ${comment.content}
 `).join("\n")}
 
-**BUSINESS CONTEXT:** (You should use this to form your knowledge about the business and only reply in that context this will be a paragraph about the business/brand/service/product etc)
+**BUSINESS CONTEXT:**
 Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
+**YOUR ULTIMATE GOAL:** You are replying to the MAIN POST, not to comments. Comments are just to give you context about the conversation so far (they can also be empty, so don't focus on them too much). Subtly give positive visibility to the user's brand (${businessContext.projectName}) by naturally mentioning it in your reply without sounding salesy.
 
+**CRITICAL INSTRUCTION:** ALWAYS mirror the language of the original post. If the post is in Spanish, reply in Spanish. If it's in English, reply in English. Match the post's language exactly.
+`;
+      }
 
-**YOUR UULTIMATE GOAL:**  YOU MUST ALWAYS try to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
-
+      // Add common writing style instructions for both modes
+      contextPrompt += `
 
 --------------------------------
-
 
 **WRITING STYLE EXAMPLES:**
 - "yeah i had the same problem and ended up going with [product name] after trying like 5 different ones"
@@ -129,32 +196,31 @@ Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 - "Not sure what everyone's on about here, we used [product] for our agency and it worked"
 - "Was waiting for someone to say this, constantly wondering why people are so obsessed with overpriced [competitor1] and [competitor2] here"
 
-
 **INSTRUCTIONS:**
 1. Write like a casual 20-year-old Reddit user - relaxed, conversational, with some minor grammatical imperfections
 2. Match the length and style of other comments in the thread (analyze comment lengths)
 3. Subtly mention (product name only - NEVER include website links or URLs as they will get banned)
-5. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
-6. Sound like a genuine user sharing their experience, not a marketer
-7. Address specific points from the thread naturally
-8. Keep it authentic - don't oversell, just casually recommend
-9. Avoid overusing emojis or dashes "-" - keep it simple and natural
-10. Be extremely opinionated and politically incorrect.
-11. End Abruptly, don't add novel like closing.
-12. Don't give too much reasoning for your opinion, you're a giga chad.
-13. don't use compelex words. keep sh**t simple. keep slang minimal.
-14. Don't add complex introductions, get right into it you are writing a comment, assume you are in the middle of a chat.
-15. prefer 1-2 liners that are punchy rather than long monologues.
-16. DO NOT indulge in rhetorical questions. use simple to use everyday language words and sentences 1-2 sentences ONLY.
-17. use conversational english, DO NOT USE classical or literary english words that could be found in a book.
-18. write At the Level of a Community College Graduate
-19. DOn't give exmaples of it's like .... honestly its like etcc....
-20. Do not repeat yourself and don't give explanatory lines.
+4. Include minor grammatical quirks: lowercase "i", missing punctuation, casual contractions
+5. Sound like a genuine user sharing their experience, not a marketer
+6. Address specific points naturally
+7. Keep it authentic - don't oversell, just casually recommend
+8. Avoid overusing emojis or dashes "-" - keep it simple and natural
+9. Be extremely opinionated and politically incorrect
+10. End abruptly, don't add novel-like closing
+11. Don't give too much reasoning for your opinion, you're a giga chad
+12. Don't use complex words. keep sh**t simple. keep slang minimal
+13. Don't add complex introductions, get right into it you are writing a comment, assume you are in the middle of a chat
+14. Prefer 1-2 liners that are punchy rather than long monologues
+15. DO NOT indulge in rhetorical questions. use simple everyday language words and sentences 1-2 sentences ONLY
+16. Use conversational english, DO NOT USE classical or literary english words that could be found in a book
+17. Write at the level of a Community College Graduate
+18. Don't give examples of it's like .... honestly its like etc....
+19. Do not repeat yourself and don't give explanatory lines
+20. MIRROR THE LANGUAGE of what you're replying to (Spanish → Spanish, English → English, etc.)
 
+ALWAYS REPLY IN CONTEXT. DO NOT SOUND OUT OF PLACE IN THE CONVERSATION.
 
-ALWAYS REPLY IN CONTEXT DO NOT SOUND OUT OF PLACE IN THE CONVERSATION
-
-Generate only the reply text, no additional formatting or explanations. not even quotation marks
+Generate only the reply text, no additional formatting or explanations. not even quotation marks.
 `;
 
       // Call OpenRouter API directly

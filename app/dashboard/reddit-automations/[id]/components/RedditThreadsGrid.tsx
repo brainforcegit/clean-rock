@@ -1023,13 +1023,55 @@ function ThreadCard({
     }));
 
     try {
-      // Generate AI reply for this specific comment
-      // Use the comment as context by including it in the thread content
+      // Build parent chain for nested comments
+      const parentChain: any[] = [];
+      if (comment.depth > 0 && threadComments) {
+        let currentComment = comment;
+        while (currentComment.depth > 0 && currentComment.parentId) {
+          const cleanParentId = currentComment.parentId.replace(/^t1_/, '');
+          const parentComment = threadComments.find((c: any) => c.redditId === cleanParentId);
+          if (parentComment) {
+            parentChain.unshift({
+              id: parentComment._id,
+              author: parentComment.author,
+              content: parentComment.body,
+              upvotes: parentComment.score,
+              timeAgo: "",
+              redditId: parentComment.redditId,
+            });
+            currentComment = parentComment;
+          } else {
+            break;
+          }
+        }
+      }
+
+      // Get sibling comments (other replies to the same parent)
+      const siblingComments = threadComments
+        ? threadComments
+            .filter((c: any) => {
+              if (c._id === comment._id) return false; // Exclude target comment
+              const cleanParentId = c.parentId?.replace(/^t1_/, '');
+              const targetParentId = comment.parentId?.replace(/^t1_/, '');
+              return cleanParentId === targetParentId;
+            })
+            .slice(0, 3) // Limit to 3 siblings for context
+            .map((c: any) => ({
+              id: c._id,
+              author: c.author,
+              content: c.body,
+              upvotes: c.score,
+              timeAgo: "",
+              redditId: c.redditId,
+            }))
+        : [];
+
+      // Generate AI reply with full context
       const reply = await generateAIReply({
         thread: {
           id: thread.id,
           title: thread.title,
-          content: `${thread.content || ""}\n\n---\nReplying to comment by u/${comment.author}:\n"${comment.body}"`,
+          content: thread.content || "",
           subreddit: thread.subreddit,
           author: thread.author,
           url: thread.url || "",
@@ -1037,17 +1079,21 @@ function ThreadCard({
           upvotes: thread.upvotes,
           comments: thread.comments,
         },
-        comments: [{
+        comments: siblingComments,
+        businessContext,
+        testMode: testMode || false,
+        userId: convexUser._id,
+        chargeCredits: handleChargeCredits,
+        isCommentReply: true,
+        targetComment: {
           id: comment._id,
           author: comment.author,
           content: comment.body,
           upvotes: comment.score,
           timeAgo: "",
-        }],
-        businessContext,
-        testMode: testMode || false,
-        userId: convexUser._id,
-        chargeCredits: handleChargeCredits,
+          redditId: comment.redditId,
+        },
+        parentChain: parentChain,
       });
 
       if (reply) {
