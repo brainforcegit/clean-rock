@@ -199,8 +199,9 @@ export const submitCommentToCrowdReply = action({
       }
 
       // Extract task ID from response
-      console.log("Extracting task ID from response. _id:", responseData._id, "id:", responseData.id);
-      const taskId = responseData._id || responseData.id;
+      // CrowdReply returns the task inside a "newTask" object
+      console.log("Extracting task ID from response. Full response:", JSON.stringify(responseData, null, 2));
+      const taskId = responseData.newTask?._id || responseData.newTask?.id || responseData._id || responseData.id;
       console.log("Extracted taskId:", taskId);
 
       // Validate that we got a task ID back
