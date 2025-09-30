@@ -1335,7 +1335,7 @@ export const fetchAllCommentsUnified = action({
     realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime
     diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY
   },
-  handler: async (ctx, args): Promise<{ success: boolean; cached: boolean; commentCount: number }> => {
+  handler: async (ctx, args): Promise<{ success: boolean; commentCount: number }> => {
     // Validate user exists
     const user = await ctx.runQuery(internal.redditAutomations.getUserById, { userId: args.userId });
     if (!user) {
@@ -1389,27 +1389,7 @@ export const fetchAllCommentsUnified = action({
       throw new Error("Unable to determine project ID");
     }
 
-    // Check cache first
-    const cache: any = await ctx.runQuery(internal.redditAutomations.getCommentCache, {
-      userId: args.userId,
-      dataType: args.dataType,
-      redditThreadId: redditId,
-      threadId: args.threadId,
-      realtimePostId: args.realtimePostId,
-      diyThreadId: args.diyThreadId,
-    });
-
-    const now = Date.now();
-    if (cache && cache.expiresAt > now) {
-      // Cache is still valid, comments already loaded
-      return {
-        success: true,
-        cached: true,
-        commentCount: cache.commentCount,
-      };
-    }
-
-    // Fetch all comments from Reddit API
+    // Fetch all comments from Reddit API (no cache - always fresh)
     const token = await getRedditAccessToken();
     const allComments = await fetchAllRedditComments(redditId, token);
 
@@ -1427,7 +1407,6 @@ export const fetchAllCommentsUnified = action({
 
     return {
       success: true,
-      cached: false,
       commentCount: allComments.length,
     };
   },
@@ -1459,36 +1438,6 @@ export const getDiyThread = internalQuery({
   args: { diyThreadId: v.id("diyRedditThreads") },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.diyThreadId);
-  },
-});
-
-export const getCommentCache = internalQuery({
-  args: {
-    userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
-    redditThreadId: v.string(),
-    threadId: v.optional(v.id("redditThreads")),
-    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
-    diyThreadId: v.optional(v.id("diyRedditThreads")),
-  },
-  handler: async (ctx, args) => {
-    if (args.dataType === "serp" && args.threadId) {
-      return await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
-        .first();
-    } else if (args.dataType === "realtime" && args.realtimePostId) {
-      return await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
-        .first();
-    } else if (args.dataType === "diy" && args.diyThreadId) {
-      return await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
-        .first();
-    }
-    return null;
   },
 });
 
@@ -1558,47 +1507,6 @@ export const storeCommentsUnified = internalMutation({
         createdAt: Date.now(),
       });
     }
-
-    // Update or create cache entry
-    const now = Date.now();
-    const expiresAt = now + (5 * 60 * 60 * 1000); // 5 hours
-
-    // Delete old cache entry if exists
-    let existingCache: any = null;
-    if (args.dataType === "serp" && args.threadId) {
-      existingCache = await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
-        .first();
-    } else if (args.dataType === "realtime" && args.realtimePostId) {
-      existingCache = await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
-        .first();
-    } else if (args.dataType === "diy" && args.diyThreadId) {
-      existingCache = await ctx.db
-        .query("commentHydrationCache")
-        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
-        .first();
-    }
-
-    if (existingCache) {
-      await ctx.db.delete(existingCache._id);
-    }
-
-    // Create new cache entry
-    await ctx.db.insert("commentHydrationCache", {
-      userId: args.userId,
-      dataType: args.dataType,
-      threadId: args.dataType === "serp" ? args.threadId : undefined,
-      realtimePostId: args.dataType === "realtime" ? args.realtimePostId : undefined,
-      diyThreadId: args.dataType === "diy" ? args.diyThreadId : undefined,
-      redditThreadId: args.redditThreadId,
-      commentCount: args.comments.length,
-      lastFetchedAt: now,
-      expiresAt: expiresAt,
-      createdAt: now,
-    });
 
     return { success: true, commentCount: args.comments.length };
   },

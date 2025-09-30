@@ -844,6 +844,7 @@ function ThreadCard({
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isFetchingComments, setIsFetchingComments] = useState(false);
+  const [showMyCommentsOnly, setShowMyCommentsOnly] = useState(false);
   const convexUser = useCurrentConvexUser();
 
   // Check if user has access to view all comments
@@ -885,11 +886,7 @@ function ThreadCard({
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
         });
 
-        if (result.cached) {
-          toast.success(`Loaded ${result.commentCount} comments from cache`);
-        } else {
-          toast.success(`Fetched ${result.commentCount} fresh comments from Reddit`);
-        }
+        toast.success(`Loaded ${result.commentCount} comments from Reddit`);
       } catch (error) {
         console.error("Failed to fetch all comments:", error);
         toast.error("Failed to load comments from Reddit");
@@ -1381,6 +1378,30 @@ function ThreadCard({
 
                 {/* Comments Section - Reddit Style - UNIFIED FOR ALL TABS */}
                 <div className="bg-card">
+                  {/* Toggle for My Comments Only */}
+                  {!isFetchingComments && threadComments && threadComments.length > 0 && thread.orderId && (
+                    <div className="border-b border-gray-200 dark:border-gray-700 px-6 py-3">
+                      <Button
+                        variant={showMyCommentsOnly ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setShowMyCommentsOnly(!showMyCommentsOnly)}
+                        className="h-8 text-xs"
+                      >
+                        {showMyCommentsOnly ? (
+                          <>
+                            <Eye className="h-3.5 w-3.5 mr-1.5" />
+                            Show All Comments
+                          </>
+                        ) : (
+                          <>
+                            <Trophy className="h-3.5 w-3.5 mr-1.5" />
+                            Show My Comments Only
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+
                   {isFetchingComments ? (
                     <div className="flex items-center justify-center py-12">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -1396,16 +1417,38 @@ function ThreadCard({
                       No comments yet. Be the first to comment!
                     </div>
                   ) : (
-                    <div>
-                      {threadComments.map((comment: any, index: number) => {
+                    <div className="pb-8">
+                      {(() => {
+                        // Calculate rank for user's comment (position among top-level comments only)
+                        const topLevelComments = threadComments.filter((c: any) => c.depth === 0);
+                        const userCommentIndex = topLevelComments.findIndex((c: any) =>
+                          thread.aiReply && c.body.trim().toLowerCase() === thread.aiReply.trim().toLowerCase()
+                        );
+                        const calculatedRank = userCommentIndex !== -1 ? userCommentIndex + 1 : null;
+
+                        // Filter comments if toggle is on
+                        const filteredComments = showMyCommentsOnly
+                          ? threadComments.filter((comment: any) => {
+                              const aiReply = thread.aiReply;
+                              if (!aiReply) return false;
+                              return comment.body.trim().toLowerCase() === aiReply.trim().toLowerCase();
+                            })
+                          : threadComments;
+
+                        return filteredComments.map((comment: any, index: number) => {
                         // Check if next comment is top-level to add stronger separator
-                        const nextComment = threadComments[index + 1];
+                        const nextComment = filteredComments[index + 1];
                         const isBeforeTopLevel = nextComment && nextComment.depth === 0;
+
+                        // Check if this is user's published comment by matching AI reply text
+                        const isUserComment = thread.aiReply &&
+                          comment.body.trim().toLowerCase() === thread.aiReply.trim().toLowerCase();
+                        const userCommentRank = calculatedRank;
 
                         return (
                         <div
                           key={comment._id}
-                          className={`relative px-6 py-3 ${comment.depth === 0 ? 'border-t border-gray-300 dark:border-gray-700' : ''}`}
+                          className={`relative px-6 py-3 ${comment.depth === 0 ? 'border-t border-gray-300 dark:border-gray-700' : ''} ${isUserComment ? 'bg-blue-50 dark:bg-blue-950/20 border-l-4 border-l-blue-500' : ''}`}
                           style={{ marginLeft: `${comment.depth * 40}px` }}
                         >
                           {/* Vertical thread line for nested comments */}
@@ -1416,7 +1459,7 @@ function ThreadCard({
                           {/* Comment Content */}
                           <div>
                             {/* Comment Header */}
-                            <div className="flex items-center gap-1.5 text-xs mb-2">
+                            <div className="flex items-center gap-1.5 text-xs mb-2 flex-wrap">
                               <span className="font-semibold text-foreground hover:underline cursor-pointer">u/{comment.author}</span>
                               <span className="text-muted-foreground/60">•</span>
                               <span className="text-muted-foreground/80">
@@ -1434,6 +1477,18 @@ function ThreadCard({
                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
                                   OP
                                 </span>
+                              )}
+                              {isUserComment && (
+                                <>
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
+                                    YOUR COMMENT
+                                  </span>
+                                  {userCommentRank && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30">
+                                      RANK #{userCommentRank}
+                                    </span>
+                                  )}
+                                </>
                               )}
                             </div>
 
@@ -1463,7 +1518,8 @@ function ThreadCard({
                           </div>
                         </div>
                         );
-                      })}
+                      });
+                      })()}
                     </div>
                   )}
                 </div>

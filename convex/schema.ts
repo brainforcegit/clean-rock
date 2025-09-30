@@ -591,21 +591,6 @@ export const diyRedditThreadsTableFields = {
   ),
 };
 
-// Comment Hydration Cache — Cache table for Reddit comment fetching (5-hour TTL)
-export const commentHydrationCacheTableFields = {
-  userId: v.id("users"), // Cache owner
-  // UNIFIED: Support all 3 data sources
-  threadId: v.optional(v.id("redditThreads")), // SERP thread (if dataType=serp)
-  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if dataType=realtime)
-  diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if dataType=diy)
-  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
-  redditThreadId: v.string(), // Reddit thread ID (e.g., "1e3psy4") for API calls
-  commentCount: v.number(), // Number of comments cached
-  lastFetchedAt: v.number(), // When comments were last fetched from Reddit
-  expiresAt: v.number(), // Cache expiration timestamp (lastFetchedAt + 15 minutes)
-  createdAt: v.number(), // Cache creation timestamp
-};
-
 // Comment Replies — Tracks submitted replies to specific comments via CrowdReply
 export const commentRepliesTableFields = {
   userId: v.id("users"), // Reply owner
@@ -786,16 +771,6 @@ export default defineSchema({
     .index("by_archived", ["isArchivedByUser"])
     .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
     .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
-  // Comment Hydration Cache
-  commentHydrationCache: defineTable(commentHydrationCacheTableFields)
-    .index("by_user", ["userId"])
-    .index("by_thread", ["threadId"]) // SERP threads
-    .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
-    .index("by_diy_thread", ["diyThreadId"]) // DIY threads
-    .index("by_data_type", ["dataType"])
-    .index("by_reddit_thread_id", ["redditThreadId"]) // For quick lookup by Reddit ID
-    .index("by_expires_at", ["expiresAt"]) // For cache cleanup/expiration queries
-    .index("by_user_data_type", ["userId", "dataType"]), // For user-specific cache queries
   // Comment Replies
   commentReplies: defineTable(commentRepliesTableFields)
     .index("by_user", ["userId"])
