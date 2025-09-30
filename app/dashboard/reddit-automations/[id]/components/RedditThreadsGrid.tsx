@@ -1980,14 +1980,24 @@ function ThreadCard({
                                         </span>
                                       )}
                                     </div>
-                                    <Button
-                                      variant="default"
-                                      size="sm"
-                                      className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-                                    >
-                                      <Zap className="h-4 w-4 mr-1.5" />
-                                      Boost Upvotes to Top
-                                    </Button>
+                                    <TooltipProvider>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            variant="default"
+                                            size="sm"
+                                            disabled
+                                            className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                                          >
+                                            <Zap className="h-4 w-4 mr-1.5" />
+                                            Boost Upvotes to Top
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          <p>Coming Soon</p>
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    </TooltipProvider>
                                   </div>
                                 </div>
                               );
@@ -2150,25 +2160,15 @@ function ThreadCard({
                                             <Button
                                               variant="ghost"
                                               size="sm"
-                                              onClick={() => handleSubmitCommentReply(comment)}
-                                              disabled={commentReplies[comment._id].isSubmitting}
+                                              disabled
                                               className="h-7 text-xs dark:text-black bg-gradient-to-b dark:from-indigo-50 from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
                                             >
-                                              {commentReplies[comment._id].isSubmitting ? (
-                                                <>
-                                                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                                                  Submitting...
-                                                </>
-                                              ) : (
-                                                <>
-                                                  <Crown className="h-3 w-3 mr-1" />
-                                                  {testMode ? "Submit via Premium Network" : "Submit via Premium Network (1500 Credits)"}
-                                                </>
-                                              )}
+                                              <Crown className="h-3 w-3 mr-1" />
+                                              {testMode ? "Submit via Premium Network" : "Submit via Premium Network (1500 Credits)"}
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                            <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                                            <p>Coming Soon</p>
                                           </TooltipContent>
                                         </Tooltip>
                                       </TooltipProvider>
