@@ -1962,10 +1962,10 @@ function ThreadCard({
                               const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
 
                               return (
-                                <div className="mb-3 p-3 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 dark:from-blue-950/10 dark:to-indigo-950/10 rounded-lg border border-blue-200/50 dark:border-blue-800/30">
+                                <div className="mb-3 p-3 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20 dark:border-primary/30">
                                   <div className="flex items-center justify-between gap-3 flex-wrap">
                                     <div className="flex items-center gap-2">
-                                      <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                      <TrendingUp className="h-4 w-4 text-primary" />
                                       <div>
                                         <div className="text-xs font-semibold text-foreground">
                                           Boost to #1 Position
@@ -1975,7 +1975,7 @@ function ThreadCard({
                                         </div>
                                       </div>
                                       {isEasyTakeOver && (
-                                        <span className="text-[10px] font-bold px-2 py-1 rounded bg-green-500/10 text-green-700 dark:text-green-400 border border-green-500/30 animate-pulse">
+                                        <span className="text-[10px] font-bold px-2 py-1 rounded bg-success/10 text-success border border-success/30 animate-pulse">
                                           🎯 Easy Take-Over
                                         </span>
                                       )}
@@ -1983,7 +1983,7 @@ function ThreadCard({
                                     <Button
                                       variant="default"
                                       size="sm"
-                                      className="h-8 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 dark:from-blue-500 dark:to-indigo-500 dark:hover:from-blue-600 dark:hover:to-indigo-600 text-white shadow-sm"
+                                      className="h-8 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                                     >
                                       <Zap className="h-3.5 w-3.5 mr-1.5" />
                                       Boost Upvotes to Top
