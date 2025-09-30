@@ -56,6 +56,7 @@ import {
   ArrowDown,
   ArrowBigUp,
   ArrowBigDown,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -1953,6 +1954,44 @@ function ThreadCard({
                             <div className="text-sm text-foreground/95 leading-relaxed whitespace-pre-wrap break-words mb-2">
                               {comment.body}
                             </div>
+
+                            {/* Boost Upvotes Button for User's Comment */}
+                            {isUserComment && comment.depth === 0 && (() => {
+                              const topComment = topLevelComments[0];
+                              const upvoteGap = topComment ? topComment.score - comment.score : 0;
+                              const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
+
+                              return (
+                                <div className="mb-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                                    <div className="flex items-center gap-2">
+                                      <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                                      <div>
+                                        <div className="text-xs font-semibold text-amber-900 dark:text-amber-100">
+                                          Boost to #1 Position
+                                        </div>
+                                        <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                                          {upvoteGap > 0 ? `Need ${upvoteGap} upvotes to reach top` : 'Already at top!'}
+                                        </div>
+                                      </div>
+                                      {isEasyTakeOver && (
+                                        <span className="text-[10px] font-bold px-2 py-1 rounded bg-green-500/20 text-green-700 dark:text-green-300 border border-green-500/50 animate-pulse">
+                                          🎯 Easy Take-Over
+                                        </span>
+                                      )}
+                                    </div>
+                                    <Button
+                                      variant="default"
+                                      size="sm"
+                                      className="h-8 text-xs font-semibold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-md"
+                                    >
+                                      <Zap className="h-3.5 w-3.5 mr-1.5" />
+                                      Boost Upvotes to Top
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
                             {/* Action Bar */}
                             <div className="flex items-center gap-3 text-xs font-bold mb-2">
