@@ -1762,11 +1762,37 @@ function ThreadCard({
                             }
                           });
 
-                          // Sort by depth and creation time to maintain thread structure
-                          filteredComments.sort((a: any, b: any) => {
-                            if (a.depth !== b.depth) return a.depth - b.depth;
-                            return a.createdUtc - b.createdUtc;
-                          });
+                          // Sort to maintain proper Reddit thread order (parent before children)
+                          // Build a map of comment relationships
+                          const commentMap = new Map();
+                          filteredComments.forEach((c: any) => commentMap.set(c.redditId, c));
+
+                          // Recursive function to build proper order
+                          const orderedComments: any[] = [];
+                          const addedIds = new Set();
+
+                          const addCommentAndChildren = (comment: any) => {
+                            if (addedIds.has(comment._id)) return;
+                            addedIds.add(comment._id);
+                            orderedComments.push(comment);
+
+                            // Find and add all direct children
+                            filteredComments
+                              .filter((c: any) => {
+                                const cleanParentId = c.parentId?.replace(/^t1_/, '');
+                                return cleanParentId === comment.redditId;
+                              })
+                              .sort((a: any, b: any) => a.createdUtc - b.createdUtc)
+                              .forEach(child => addCommentAndChildren(child));
+                          };
+
+                          // Start with top-level comments
+                          filteredComments
+                            .filter((c: any) => c.depth === 0)
+                            .sort((a: any, b: any) => a.createdUtc - b.createdUtc)
+                            .forEach(topLevel => addCommentAndChildren(topLevel));
+
+                          filteredComments = orderedComments;
                         }
 
                         return filteredComments.map((comment: any, index: number) => {
