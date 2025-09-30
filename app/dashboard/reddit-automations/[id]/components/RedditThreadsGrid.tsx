@@ -1962,20 +1962,20 @@ function ThreadCard({
                               const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
 
                               return (
-                                <div className="mb-3 p-3 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20 dark:border-primary/30">
+                                <div className="mb-3 p-4 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20 dark:border-primary/30">
                                   <div className="flex items-center justify-between gap-3 flex-wrap">
-                                    <div className="flex items-center gap-2">
-                                      <TrendingUp className="h-4 w-4 text-primary" />
+                                    <div className="flex items-center gap-3">
+                                      <TrendingUp className="h-5 w-5 text-primary" />
                                       <div>
-                                        <div className="text-xs font-semibold text-foreground">
+                                        <div className="text-sm font-semibold text-foreground">
                                           Boost to #1 Position
                                         </div>
-                                        <div className="text-[10px] text-muted-foreground">
+                                        <div className="text-xs text-muted-foreground">
                                           {upvoteGap > 0 ? `Need ${upvoteGap} upvotes to reach top` : 'Already at top!'}
                                         </div>
                                       </div>
                                       {isEasyTakeOver && (
-                                        <span className="text-[10px] font-bold px-2 py-1 rounded bg-success/10 text-success border border-success/30 animate-pulse">
+                                        <span className="text-xs font-bold px-2.5 py-1.5 rounded bg-success/10 text-success border border-success/30 animate-pulse">
                                           🎯 Easy Take-Over
                                         </span>
                                       )}
@@ -1983,9 +1983,9 @@ function ThreadCard({
                                     <Button
                                       variant="default"
                                       size="sm"
-                                      className="h-8 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                                      className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                                     >
-                                      <Zap className="h-3.5 w-3.5 mr-1.5" />
+                                      <Zap className="h-4 w-4 mr-1.5" />
                                       Boost Upvotes to Top
                                     </Button>
                                   </div>
