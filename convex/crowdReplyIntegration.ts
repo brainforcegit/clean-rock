@@ -198,6 +198,17 @@ export const submitCommentToCrowdReply = action({
         throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
       }
 
+      // Extract task ID from response
+      console.log("Extracting task ID from response. _id:", responseData._id, "id:", responseData.id);
+      const taskId = responseData._id || responseData.id;
+      console.log("Extracted taskId:", taskId);
+
+      // Validate that we got a task ID back
+      if (!taskId) {
+        console.error("CrowdReply API response missing task ID. Full response:", JSON.stringify(responseData, null, 2));
+        throw new Error(`CrowdReply API did not return a task ID. Response keys: ${Object.keys(responseData).join(", ")}`);
+      }
+
       // Deduct credits after successful submission
       await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
         userId: args.userId,
@@ -205,7 +216,6 @@ export const submitCommentToCrowdReply = action({
       });
 
       // Mark as replied and store task ID + service type based on data type
-      const taskId = responseData._id || responseData.id;
       if (args.dataType === "serp" && args.threadId) {
         await ctx.runMutation(internal.crowdReplyIntegration.markSerpThreadAsReplied, {
           threadId: args.threadId,
@@ -229,7 +239,7 @@ export const submitCommentToCrowdReply = action({
       return {
         success: true,
         message: "Comment task submitted successfully to premium network",
-        taskId: responseData._id || responseData.id,
+        taskId: taskId,
         creditsCharged: CREDITS_PER_COMMENT,
       };
     } catch (error: any) {
