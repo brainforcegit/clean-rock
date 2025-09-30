@@ -371,3 +371,59 @@ export const getCommentDetails = internalQuery({
     return null;
   },
 });
+// Temporary function to hydrate a specific thread with CrowdReply data
+export const hydrateThreadWithCrowdReplyData = internalMutation({
+  args: {
+    orderId: v.string(),
+    crowdReplyData: v.any(),
+  },
+  handler: async (ctx, args) => {
+    // Find thread by orderId in all three tables (no index, filter manually)
+    const threads = await ctx.db.query("redditThreads").collect();
+    const thread = threads.find(t => t.orderId === args.orderId);
+
+    if (thread) {
+      await ctx.db.patch(thread._id, {
+        commentStatus: "published",
+        isReplied: true,
+        repliedAt: Date.now(),
+        commentPublishedAt: Date.now(),
+        crowdReplyTaskData: args.crowdReplyData,
+        updatedAt: Date.now(),
+      });
+      return { success: true, table: "redditThreads", id: thread._id };
+    }
+
+    const posts = await ctx.db.query("realtimeRedditPosts").collect();
+    const post = posts.find(p => p.orderId === args.orderId);
+
+    if (post) {
+      await ctx.db.patch(post._id, {
+        commentStatus: "published",
+        isReplied: true,
+        repliedAt: Date.now(),
+        commentPublishedAt: Date.now(),
+        crowdReplyTaskData: args.crowdReplyData,
+        updatedAt: Date.now(),
+      });
+      return { success: true, table: "realtimeRedditPosts", id: post._id };
+    }
+
+    const diyThreads = await ctx.db.query("diyRedditThreads").collect();
+    const diyThread = diyThreads.find(d => d.orderId === args.orderId);
+
+    if (diyThread) {
+      await ctx.db.patch(diyThread._id, {
+        commentStatus: "published",
+        isReplied: true,
+        repliedAt: Date.now(),
+        commentPublishedAt: Date.now(),
+        crowdReplyTaskData: args.crowdReplyData,
+        updatedAt: Date.now(),
+      });
+      return { success: true, table: "diyRedditThreads", id: diyThread._id };
+    }
+
+    return { success: false, error: "Thread not found with orderId: " + args.orderId };
+  },
+});

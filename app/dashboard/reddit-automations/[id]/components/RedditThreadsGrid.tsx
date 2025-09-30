@@ -12,6 +12,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuCheckboxItem,
@@ -40,6 +47,8 @@ import {
   Crown,
   Edit,
   Save,
+  Hash,
+  Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -825,6 +834,7 @@ function ThreadCard({
   toggleArchiveHook: any;
 }) {
   const [isArchiving, setIsArchiving] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const convexUser = useCurrentConvexUser();
 
   const handleToggleArchive = async () => {
@@ -1017,7 +1027,11 @@ function ThreadCard({
             </div>
           ) : thread.isReplied ? (
             // Published state - comment is live on Reddit
-            <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
+            <div className={`bg-gray-50 dark:bg-gray-800 rounded-md p-3 space-y-2 ${
+              thread.commentService === "crowdreply"
+                ? "border-2 border-dashed border-yellow-500/60 dark:border-yellow-400/60"
+                : "border border-gray-200 dark:border-gray-700"
+            }`}>
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -1066,33 +1080,72 @@ function ThreadCard({
                     }}
                   />
 
-                  {/* CrowdReply metrics - rank and upvotes */}
-                  {thread.crowdReplyTaskData?.latestCommentDetails && (
-                    <div className="flex items-center gap-3 text-xs mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                      {thread.crowdReplyTaskData.latestCommentDetails.rank && (
-                        <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
-                          <span className="font-semibold">Rank:</span>
-                          <span>#{thread.crowdReplyTaskData.latestCommentDetails.rank}</span>
-                        </div>
-                      )}
-                      {thread.crowdReplyTaskData.latestCommentDetails.score !== undefined && (
-                        <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
-                          <span className="font-semibold">Upvotes:</span>
-                          <span>{thread.crowdReplyTaskData.latestCommentDetails.score}</span>
-                        </div>
-                      )}
-                      {thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes !== undefined && (
-                        <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400">
-                          <span className="font-semibold">Thread Upvotes:</span>
-                          <span>{thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes}</span>
-                        </div>
-                      )}
+                  {/* Bottom row with time and CrowdReply metrics/button */}
+                  <div className="flex items-center justify-between gap-2 text-xs mt-2">
+                    <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                      <Clock className="h-3 w-3 flex-shrink-0" />
+                      <span>Responded recently</span>
                     </div>
-                  )}
 
-                  <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-2">
-                    <Clock className="h-3 w-3 flex-shrink-0" />
-                    <span>Responded recently</span>
+                    {/* CrowdReply metrics or upgrade button */}
+                    {thread.crowdReplyTaskData?.latestCommentDetails && (() => {
+                      const hasAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
+
+                      if (hasAccess) {
+                        return (
+                          <div className="flex items-center gap-2">
+                            {thread.crowdReplyTaskData.latestCommentDetails.rank && (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge
+                                      variant="outline"
+                                      className="flex items-center gap-1.5 rounded-sm bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50 cursor-default"
+                                    >
+                                      <Hash className="h-3 w-3" />
+                                      <span className="font-medium">{thread.crowdReplyTaskData.latestCommentDetails.rank}</span>
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Comment Rank</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes !== undefined && (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge
+                                      variant="outline"
+                                      className="flex items-center gap-1.5 rounded-sm bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 cursor-default"
+                                    >
+                                      <Trophy className="h-3 w-3" />
+                                      <span className="font-medium">{thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes}</span>
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Top Comment Upvotes</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <Button
+                          onClick={() => setShowUpgradeModal(true)}
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs border-dashed border-primary/60 dark:border-primary/80 bg-primary/5 dark:bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/20 hover:border-primary dark:hover:border-primary font-medium"
+                        >
+                          <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
+                          See Comment Rank & Boost Upvotes
+                        </Button>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -1139,6 +1192,52 @@ function ThreadCard({
           )}
         </div>
       </div>
+
+      {/* Upgrade Modal */}
+      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-yellow-500" />
+              Unlock Premium Analytics
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="space-y-3 pt-4">
+                <p>
+                  Upgrade to <strong>Scale</strong> or <strong>Enterprise</strong> to unlock advanced comment performance features:
+                </p>
+                <ul className="list-disc list-inside space-y-2 text-sm">
+                  <li><strong>Comment Rank Tracking</strong> - See where your comment ranks in the thread</li>
+                  <li><strong>Boost Upvotes</strong> - Add upvotes to your comment and push it to the top</li>
+                  <li><strong>Reply to Comments</strong> - Shape the conversation and engage with other users</li>
+                </ul>
+                <p className="text-sm text-muted-foreground pt-2">
+                  Get detailed insights to optimize your Reddit engagement strategy.
+                </p>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 pt-4">
+            <Button
+              onClick={() => {
+                window.location.href = "/dashboard/billing";
+                setShowUpgradeModal(false);
+              }}
+              className="w-full"
+            >
+              <Crown className="h-4 w-4 mr-2" />
+              View Pricing Plans
+            </Button>
+            <Button
+              onClick={() => setShowUpgradeModal(false)}
+              variant="outline"
+              className="w-full"
+            >
+              Maybe Later
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
