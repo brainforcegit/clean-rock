@@ -69,6 +69,7 @@ import BusinessDescriptionModal from "../../components/BusinessDescriptionModal"
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
 import BulkGenerateModal from "./BulkGenerateModal";
+import CheckStatusButton from "./CheckStatusButton";
 
 interface Thread {
   id: string;
@@ -88,6 +89,9 @@ interface Thread {
   estimatedTraffic?: number;
   redditCreatedUtc?: number; // Original Reddit timestamp for accurate sorting
   sampleComments?: { author: string; body: string; score: number }[];
+  commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+  orderId?: string;
+  commentService?: "buyupvotes" | "crowdreply";
 }
 
 interface RedditThreadsGridProps {
@@ -954,13 +958,30 @@ function ThreadCard({
             <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
-                  <div className="flex items-center justify-between">
-                    <Badge
-                      variant="outline"
-                      className="text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 text-xs"
-                    >
-                      Published Response
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 text-xs"
+                      >
+                        Published Response
+                      </Badge>
+                      <CheckStatusButton
+                        table={
+                          dataType === "serp"
+                            ? "redditThreads"
+                            : dataType === "realtime"
+                            ? "realtimeRedditPosts"
+                            : "diyRedditThreads"
+                        }
+                        id={thread.id as any}
+                        commentStatus={thread.commentStatus}
+                        orderId={thread.orderId}
+                        commentService={thread.commentService}
+                        size="sm"
+                        showLabel={false}
+                      />
+                    </div>
                     {thread.url && (
                       <Button
                         variant="outline"

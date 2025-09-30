@@ -49,6 +49,7 @@ import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Card } from "@/components/ui/card";
+import CheckStatusButton from "./CheckStatusButton";
 
 const getLogIcon = (step: string | undefined) => {
   switch (step) {
@@ -242,7 +243,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
   const isEnabled = projectData.autopilot;
 
   const publishedActivity =
-    autopilotActivity?.filter((item) => item.autopilotStatus === "published") || [];
+    autopilotActivity?.filter((item) => item.commentStatus === "published") || [];
 
   return (
     <TabsContent value="autopilot" className="mt-5">
@@ -404,7 +405,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                   <div key={`${item.type}-${item._id}`} className="transition-colors hover:bg-muted/30 px-4 py-3">
                     <div className="flex items-center justify-between">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <Badge variant="secondary" className="px-2 py-0.5 text-xs rounded-md">
                             {item.type === "serp" ? item.subredditPrefixed : `r/${item.subreddit}`}
                           </Badge>
@@ -413,6 +414,19 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
                             Published
                             <span className="ml-2 text-[11px] text-muted-foreground">(May take 1–5 minutes to appear)</span>
                           </div>
+                          <CheckStatusButton
+                            table={
+                              item.type === "serp"
+                                ? "redditThreads"
+                                : "realtimeRedditPosts"
+                            }
+                            id={item._id}
+                            commentStatus={item.commentStatus}
+                            orderId={item.orderId}
+                            commentService={item.commentService}
+                            size="sm"
+                            showLabel={false}
+                          />
                         </div>
 
                         <h4 className="truncate text-xs font-medium text-card-foreground mb-1">{item.title}</h4>

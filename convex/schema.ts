@@ -327,9 +327,23 @@ export const redditThreadsTableFields = {
   repliedAt: v.optional(v.number()), // When user marked as replied
   isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this thread
   archivedByUserAt: v.optional(v.number()), // When user archived this thread
-  // Autopilot support
-  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
-  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
+  // Comment submission tracking (unified for both manual and autopilot)
+  orderId: v.optional(v.string()), // BuyUpvotes or CrowdReply order/task ID for tracking
+  commentService: v.optional(v.union(v.literal("buyupvotes"), v.literal("crowdreply"))), // Which service was used to post the comment
+  commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Unified comment status
+  // Status Mapping: CrowdReply → Our System
+  //   pending: assigned, assignment-pending, submitted, awaiting-approval, views-screenshot-pending
+  //   published: published
+  //   removed: user-deleted, automoderation-removed, mod-removed, main-comment-removed-deleted
+  //   failed: thread-archived-locked (technical failure)
+  //   cancelled: cancelled
+  // Status Mapping: BuyUpvotes → Our System
+  //   pending: In progress
+  //   published: Completed
+  autopilotStatus: v.optional(v.string()), // Legacy field for backward compatibility with old data
+  commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
+  commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   // Retry metadata for autopilot error retries
   autopilotRetryAttempt: v.optional(v.number()),
   autopilotNextRetryAt: v.optional(v.number()),
@@ -442,9 +456,23 @@ export const realtimeRedditPostsTableFields = {
   repliedAt: v.optional(v.number()), // When user marked as replied
   isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this post
   archivedByUserAt: v.optional(v.number()), // When user archived this post
-  // Autopilot support
-  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
-  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
+  // Comment submission tracking (unified for both manual and autopilot)
+  orderId: v.optional(v.string()), // BuyUpvotes or CrowdReply order/task ID for tracking
+  commentService: v.optional(v.union(v.literal("buyupvotes"), v.literal("crowdreply"))), // Which service was used to post the comment
+  commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Unified comment status
+  // Status Mapping: CrowdReply → Our System
+  //   pending: assigned, assignment-pending, submitted, awaiting-approval, views-screenshot-pending
+  //   published: published
+  //   removed: user-deleted, automoderation-removed, mod-removed, main-comment-removed-deleted
+  //   failed: thread-archived-locked (technical failure)
+  //   cancelled: cancelled
+  // Status Mapping: BuyUpvotes → Our System
+  //   pending: In progress
+  //   published: Completed
+  autopilotStatus: v.optional(v.string()), // Legacy field for backward compatibility with old data
+  commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
+  commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   // Timestamps
   redditCreatedUtc: v.number(), // Reddit post creation timestamp
   discoveredAt: v.number(), // When we discovered this post
@@ -474,7 +502,8 @@ export const autopilotLogsTableFields = {
   message: v.string(), // Log message
   // Autopilot context
   orderId: v.optional(v.string()), // BuyUpvotes order ID if applicable
-  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Status being processed
+  commentStatus: v.optional(v.union(v.literal("none"), v.literal("pending"), v.literal("published"), v.literal("failed"), v.literal("cancelled"))), // Comment status being processed
+  autopilotStatus: v.optional(v.string()), // Legacy field for backward compatibility with old logs
   emulationMode: v.optional(v.boolean()), // Whether operation was in emulation mode
   // Context data
   data: v.optional(v.string()), // JSON string payload (API responses, errors, etc.)
@@ -523,9 +552,23 @@ export const diyRedditThreadsTableFields = {
   repliedAt: v.optional(v.number()), // When user marked as replied
   isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this thread
   archivedByUserAt: v.optional(v.number()), // When user archived this thread
-  // Autopilot support
-  autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))), // Autopilot processing status
-  orderId: v.optional(v.string()), // BuyUpvotes order ID for tracking
+  // Comment submission tracking (unified for both manual and autopilot)
+  orderId: v.optional(v.string()), // BuyUpvotes or CrowdReply order/task ID for tracking
+  commentService: v.optional(v.union(v.literal("buyupvotes"), v.literal("crowdreply"))), // Which service was used to post the comment
+  commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Unified comment status
+  // Status Mapping: CrowdReply → Our System
+  //   pending: assigned, assignment-pending, submitted, awaiting-approval, views-screenshot-pending
+  //   published: published
+  //   removed: user-deleted, automoderation-removed, mod-removed, main-comment-removed-deleted
+  //   failed: thread-archived-locked (technical failure)
+  //   cancelled: cancelled
+  // Status Mapping: BuyUpvotes → Our System
+  //   pending: In progress
+  //   published: Completed
+  autopilotStatus: v.optional(v.string()), // Legacy field for backward compatibility with old data
+  commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
+  commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   // Timestamps
   createdAt: v.number(), // When user added this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
@@ -600,8 +643,9 @@ export default defineSchema({
     .index("by_user_ai_replies", ["userId", "aiReply"]) // For finding user's AI replies
     .index("by_user_replied", ["userId", "isReplied"]) // For finding user's replied threads
     .index("by_project_archived", ["projectId", "isArchivedByUser"]) // For filtering archived/unarchived threads
-    .index("by_autopilot_status", ["autopilotStatus"]) // For autopilot processing queries
-    .index("by_project_autopilot_status", ["projectId", "autopilotStatus"]), // For project-specific autopilot queries
+    .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
+    .index("by_project_comment_status", ["projectId", "commentStatus"]) // For project-specific comment status queries
+    .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
   redditComments: defineTable(redditCommentsTableFields)
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])
@@ -644,8 +688,9 @@ export default defineSchema({
     .index("by_subreddit", ["subreddit"])
     .index("by_keywords", ["matchedKeywords"]) // For keyword-based queries
     .index("by_archive_status", ["isArchivedByUser", "discoveredAt"]) // For filtering archived posts
-    .index("by_autopilot_status", ["autopilotStatus"]) // For autopilot processing queries
-    .index("by_project_autopilot_status", ["projectId", "autopilotStatus"]), // For project-specific autopilot queries
+    .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
+    .index("by_project_comment_status", ["projectId", "commentStatus"]) // For project-specific comment status queries
+    .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
   // Autopilot Logs
   autopilotLogs: defineTable(autopilotLogsTableFields)
     .index("by_user", ["userId"])
@@ -670,5 +715,6 @@ export default defineSchema({
     .index("by_hydration_status", ["isHydrated"])
     .index("by_ai_status", ["aiReply", "isReplied"])
     .index("by_archived", ["isArchivedByUser"])
-    .index("by_autopilot_status", ["autopilotStatus"]),
+    .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
+    .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
 });

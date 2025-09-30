@@ -137,21 +137,24 @@ export const submitCommentToBuyUpvotes = action({
         creditsToDeduct: CREDITS_PER_COMMENT,
       });
 
-      // Mark as replied based on data type
+      // Mark as replied and store order ID + service type based on data type
       if (args.dataType === "serp" && args.threadId) {
         await ctx.runMutation(internal.buyUpvotesIntegration.markSerpThreadAsReplied, {
           threadId: args.threadId,
           userId: args.userId,
+          orderId: responseData.order_number,
         });
       } else if (args.dataType === "realtime" && args.postId) {
         await ctx.runMutation(internal.buyUpvotesIntegration.markRealtimePostAsReplied, {
           postId: args.postId,
           userId: args.userId,
+          orderId: responseData.order_number,
         });
       } else if (args.dataType === "diy" && args.diyThreadId) {
         await ctx.runMutation(internal.buyUpvotesIntegration.markDiyThreadAsReplied, {
           diyThreadId: args.diyThreadId,
           userId: args.userId,
+          orderId: responseData.order_number,
         });
       }
 
@@ -216,6 +219,7 @@ export const markSerpThreadAsReplied = internalMutation({
   args: {
     threadId: v.id("redditThreads"),
     userId: v.id("users"),
+    orderId: v.string(),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -235,11 +239,15 @@ export const markSerpThreadAsReplied = internalMutation({
       throw new Error("Not authorized to update this thread");
     }
 
-    // Mark as replied
+    // Mark as replied and store service info with new unified status
     await ctx.db.patch(args.threadId, {
       isReplied: true,
       repliedAt: Date.now(),
       updatedAt: Date.now(),
+      orderId: args.orderId,
+      commentService: "buyupvotes",
+      commentStatus: "pending",
+      commentSubmittedAt: Date.now(),
     });
 
     return { success: true };
@@ -250,6 +258,7 @@ export const markRealtimePostAsReplied = internalMutation({
   args: {
     postId: v.id("realtimeRedditPosts"),
     userId: v.id("users"),
+    orderId: v.string(),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -269,11 +278,15 @@ export const markRealtimePostAsReplied = internalMutation({
       throw new Error("Not authorized to update this post");
     }
 
-    // Mark as replied
+    // Mark as replied and store service info with new unified status
     await ctx.db.patch(args.postId, {
       isReplied: true,
       repliedAt: Date.now(),
       updatedAt: Date.now(),
+      orderId: args.orderId,
+      commentService: "buyupvotes",
+      commentStatus: "pending",
+      commentSubmittedAt: Date.now(),
     });
 
     return { success: true };
@@ -325,6 +338,7 @@ export const markDiyThreadAsReplied = internalMutation({
   args: {
     diyThreadId: v.id("diyRedditThreads"),
     userId: v.id("users"),
+    orderId: v.string(),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -344,11 +358,15 @@ export const markDiyThreadAsReplied = internalMutation({
       throw new Error("Not authorized to update this DIY thread");
     }
 
-    // Mark as replied
+    // Mark as replied and store service info with new unified status
     await ctx.db.patch(args.diyThreadId, {
       isReplied: true,
       repliedAt: Date.now(),
       updatedAt: Date.now(),
+      orderId: args.orderId,
+      commentService: "buyupvotes",
+      commentStatus: "pending",
+      commentSubmittedAt: Date.now(),
     });
 
     return { success: true };

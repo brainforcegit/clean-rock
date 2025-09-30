@@ -33,6 +33,13 @@ crons.cron(
   internal.crons.processAutopilotAction
 );
 
+// Comment status polling - runs every 5 minutes
+crons.cron(
+  "pollCommentStatus",
+  "*/5 * * * *", // Every 5 minutes
+  internal.commentStatus.pollPendingComments
+);
+
 export default crons;
 
 // Internal action to process recurring scans

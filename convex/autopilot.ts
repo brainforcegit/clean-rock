@@ -22,28 +22,22 @@ export const getPostsForAutopilotInternal = internalQuery({
     projectId: v.id("redditAutomationProjects"),
   },
   handler: async (ctx, args) => {
-    // Get from redditThreads (SERP monitor data) - ONLY posts that are ready for processing (exclude error, sent, published)
+    // Get from redditThreads (SERP monitor data) - ONLY posts that are ready for processing (no orderId = not submitted yet)
     const serpThreads = await ctx.db
       .query("redditThreads")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .filter((q) =>
-        q.or(
-          q.eq(q.field("autopilotStatus"), undefined),
-          q.eq(q.field("autopilotStatus"), "none")
-        )
+        q.eq(q.field("orderId"), undefined) // Only threads that haven't been submitted yet
       )
       .order("desc")
       .take(5);
 
-    // Get from realtimeRedditPosts (Reddit signals data) - ONLY posts that are ready for processing (exclude error, sent, published)
+    // Get from realtimeRedditPosts (Reddit signals data) - ONLY posts that are ready for processing (no orderId = not submitted yet)
     const realtimePosts = await ctx.db
       .query("realtimeRedditPosts")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .filter((q) =>
-        q.or(
-          q.eq(q.field("autopilotStatus"), undefined),
-          q.eq(q.field("autopilotStatus"), "none")
-        )
+        q.eq(q.field("orderId"), undefined) // Only posts that haven't been submitted yet
       )
       .order("desc")
       .take(5);
@@ -176,7 +170,7 @@ export const retryErroredPostsInternal = internalAction({
             // Update thread status and clear retry metadata
             await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
               threadId: item.id,
-              status: "sent",
+              status: "pending",
               orderId: orderResult.orderNumber,
             });
 
@@ -219,7 +213,7 @@ export const retryErroredPostsInternal = internalAction({
             // Update post status and clear retry metadata
             await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
               postId: item.id,
-              status: "sent",
+              status: "pending",
               orderId: orderResult.orderNumber,
             });
 
@@ -317,18 +311,18 @@ export const getErroredPostsInternal = internalQuery({
     const limit = args.limit || 50;
     const now = args.now ?? Date.now();
 
-    // Query only by error status here; eligibility (nextRetryAt) will be checked after fetching full records
+    // Query only by failed status here; eligibility (nextRetryAt) will be checked after fetching full records
     const serpThreads = await ctx.db
       .query("redditThreads")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .filter((q) => q.eq(q.field("autopilotStatus"), "error"))
+      .filter((q) => q.eq(q.field("commentStatus"), "failed"))
       .order("desc")
       .take(limit);
 
     const realtimePosts = await ctx.db
       .query("realtimeRedditPosts")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .filter((q) => q.eq(q.field("autopilotStatus"), "error"))
+      .filter((q) => q.eq(q.field("commentStatus"), "failed"))
       .order("desc")
       .take(limit);
 
@@ -372,7 +366,7 @@ export const updatePostRetryMetadataInternal = internalMutation({
   },
 });
 
-// Get posts with "sent" status for status checking
+// Get posts with "pending" status for status checking
 export const getSentPostsInternal = internalQuery({
   args: {
     projectId: v.id("redditAutomationProjects"),
@@ -383,16 +377,16 @@ export const getSentPostsInternal = internalQuery({
 
     const serpThreads = await ctx.db
       .query("redditThreads")
-      .withIndex("by_project_autopilot_status", (q) =>
-        q.eq("projectId", args.projectId).eq("autopilotStatus", "sent")
+      .withIndex("by_project_comment_status", (q) =>
+        q.eq("projectId", args.projectId).eq("commentStatus", "pending")
       )
       .order("desc")
       .take(limit);
 
     const realtimePosts = await ctx.db
       .query("realtimeRedditPosts")
-      .withIndex("by_project_autopilot_status", (q) =>
-        q.eq("projectId", args.projectId).eq("autopilotStatus", "sent")
+      .withIndex("by_project_comment_status", (q) =>
+        q.eq("projectId", args.projectId).eq("commentStatus", "pending")
       )
       .order("desc")
       .take(limit);
@@ -655,24 +649,6 @@ export const processSerpThreadInternal = internalAction({
     });
 
     try {
-      // Mark as processing by setting autopilotStatus to "none" if undefined
-      if (!thread.autopilotStatus) {
-        await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
-          threadId: args.threadId,
-          status: "none",
-        });
-
-        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-          userId: args.userId,
-          projectId: thread.projectId,
-          threadId: args.threadId,
-          step: "thread_status_initialized",
-          level: "info",
-          message: "Initialized thread autopilot status",
-          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
-        });
-      }
-
       // Generate AI reply if not exists
       let aiReply = thread.aiReply;
       if (!aiReply) {
@@ -740,7 +716,7 @@ export const processSerpThreadInternal = internalAction({
       // Update thread status
       await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
         threadId: args.threadId,
-        status: "sent",
+        status: "pending",
         orderId: orderResult.orderNumber,
       });
 
@@ -761,7 +737,7 @@ export const processSerpThreadInternal = internalAction({
       // Update thread status to error
       await ctx.runMutation(internal.autopilot.updateThreadAutopilotStatusInternal, {
         threadId: args.threadId,
-        status: "error",
+        status: "failed",
       });
 
       // Log error
@@ -772,7 +748,7 @@ export const processSerpThreadInternal = internalAction({
         step: "processing_error",
         level: "error",
         message: `Error processing thread: ${errorMessage}`,
-        autopilotStatus: "error",
+        commentStatus: "failed",
       });
 
       // Don't throw error - let processing continue for other threads
@@ -805,24 +781,6 @@ export const processRealtimePostInternal = internalAction({
     });
 
     try {
-      // Mark as processing by setting autopilotStatus to "none" if undefined
-      if (!post.autopilotStatus) {
-        await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
-          postId: args.postId,
-          status: "none",
-        });
-
-        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-          userId: args.userId,
-          projectId: post.projectId,
-          realtimePostId: args.postId,
-          step: "post_status_initialized",
-          level: "info",
-          message: "Initialized post autopilot status",
-          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
-        });
-      }
-
       // Generate AI reply if not exists
       let aiReply = post.aiReply;
       if (!aiReply) {
@@ -890,7 +848,7 @@ export const processRealtimePostInternal = internalAction({
       // Update post status
       await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
         postId: args.postId,
-        status: "sent",
+        status: "pending",
         orderId: orderResult.orderNumber,
       });
 
@@ -911,7 +869,7 @@ export const processRealtimePostInternal = internalAction({
       // Update post status to error
       await ctx.runMutation(internal.autopilot.updatePostAutopilotStatusInternal, {
         postId: args.postId,
-        status: "error",
+        status: "failed",
       });
 
       // Log error
@@ -922,7 +880,7 @@ export const processRealtimePostInternal = internalAction({
         step: "processing_error",
         level: "error",
         message: `Error processing post: ${errorMessage}`,
-        autopilotStatus: "error",
+        commentStatus: "failed",
       });
 
       // Don't throw error - let processing continue for other posts
@@ -1052,42 +1010,58 @@ export const checkProjectStatusUpdatesInternal = internalAction({
   },
 });
 
-// Update thread autopilot status
+// Update thread autopilot status (now uses unified commentStatus)
 export const updateThreadAutopilotStatusInternal = internalMutation({
   args: {
     threadId: v.id("redditThreads"),
-    status: v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error")),
+    status: v.union(v.literal("none"), v.literal("pending"), v.literal("published"), v.literal("failed")),
     orderId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const updateData: any = {
-      autopilotStatus: args.status,
       updatedAt: Date.now(),
     };
 
     if (args.orderId) {
       updateData.orderId = args.orderId;
+      updateData.commentService = "buyupvotes"; // Autopilot always uses BuyUpvotes
+      updateData.commentStatus = args.status;
+      updateData.commentSubmittedAt = Date.now();
+    } else {
+      // Just update status for existing submissions
+      updateData.commentStatus = args.status;
+      if (args.status === "published") {
+        updateData.commentPublishedAt = Date.now();
+      }
     }
 
     await ctx.db.patch(args.threadId, updateData);
   },
 });
 
-// Update post autopilot status
+// Update post autopilot status (now uses unified commentStatus)
 export const updatePostAutopilotStatusInternal = internalMutation({
   args: {
     postId: v.id("realtimeRedditPosts"),
-    status: v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error")),
+    status: v.union(v.literal("none"), v.literal("pending"), v.literal("published"), v.literal("failed")),
     orderId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const updateData: any = {
-      autopilotStatus: args.status,
       updatedAt: Date.now(),
     };
 
     if (args.orderId) {
       updateData.orderId = args.orderId;
+      updateData.commentService = "buyupvotes"; // Autopilot always uses BuyUpvotes
+      updateData.commentStatus = args.status;
+      updateData.commentSubmittedAt = Date.now();
+    } else {
+      // Just update status for existing submissions
+      updateData.commentStatus = args.status;
+      if (args.status === "published") {
+        updateData.commentPublishedAt = Date.now();
+      }
     }
 
     await ctx.db.patch(args.postId, updateData);
@@ -1105,7 +1079,7 @@ export const createAutopilotLogInternal = internalMutation({
     level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")),
     message: v.string(),
     orderId: v.optional(v.string()),
-    autopilotStatus: v.optional(v.union(v.literal("none"), v.literal("sent"), v.literal("published"), v.literal("error"))),
+    commentStatus: v.optional(v.union(v.literal("none"), v.literal("pending"), v.literal("published"), v.literal("failed"), v.literal("cancelled"))),
     emulationMode: v.optional(v.boolean()),
     data: v.optional(v.string()),
     cost: v.optional(v.number()),
@@ -1722,7 +1696,7 @@ export const checkThreadStatusInternal = internalAction({
           message: `Thread status updated to published`,
           orderId: args.orderId,
           emulationMode: isEmulationMode,
-          autopilotStatus: "published",
+          commentStatus: "published",
         });
 
         // Charge credits (20 credits as per plan)
@@ -1772,7 +1746,7 @@ export const checkThreadStatusInternal = internalAction({
           message: `Thread still in progress (${result.status})`,
           orderId: args.orderId,
           emulationMode: isEmulationMode,
-          autopilotStatus: "sent",
+          commentStatus: "pending",
         });
       }
 
@@ -1889,7 +1863,7 @@ export const checkPostStatusInternal = internalAction({
           message: `Post status updated to published`,
           orderId: args.orderId,
           emulationMode: isEmulationMode,
-          autopilotStatus: "published",
+          commentStatus: "published",
         });
 
         // Charge credits (20 credits as per plan)
@@ -1939,7 +1913,7 @@ export const checkPostStatusInternal = internalAction({
           message: `Post still in progress (${result.status})`,
           orderId: args.orderId,
           emulationMode: isEmulationMode,
-          autopilotStatus: "sent",
+          commentStatus: "pending",
         });
       }
 
@@ -2054,14 +2028,14 @@ export const getAutopilotActivity = query({
         type: "serp" as const,
         createdTime: thread.createdAt,
         displayTimestamp: thread.createdUtc ? thread.createdUtc * 1000 : thread.createdAt,
-        autopilotStatus: thread.autopilotStatus || "none", // Default to "none" if undefined
+        commentStatus: thread.commentStatus || (thread.orderId ? "pending" : "none"), // Default based on submission status
       })),
       ...realtimePosts.map((post) => ({
         ...post,
         type: "realtime" as const,
         createdTime: post.discoveredAt,
         displayTimestamp: post.redditCreatedUtc ? post.redditCreatedUtc * 1000 : post.discoveredAt,
-        autopilotStatus: post.autopilotStatus || "none", // Default to "none" if undefined
+        commentStatus: post.commentStatus || (post.orderId ? "pending" : "none"), // Default based on submission status
       })),
     ];
 
@@ -2093,13 +2067,22 @@ export const getProjectAutopilotStatus = query({
         .then((threads) => {
           const counts = {
             none: 0,
-            sent: 0,
+            pending: 0,
             published: 0,
-            error: 0,
+            failed: 0,
+            removed: 0,
+            cancelled: 0,
+            sent: 0, // Legacy field for backward compatibility
+            error: 0, // Legacy field for backward compatibility
           };
           threads.forEach((thread) => {
-            const status = thread.autopilotStatus || "none";
-            counts[status]++;
+            const status = thread.commentStatus || (thread.orderId ? "pending" : "none");
+            if (status in counts) {
+              counts[status as keyof typeof counts]++;
+            }
+            // Map to legacy fields for backward compatibility
+            if (status === "pending") counts.sent++;
+            if (status === "failed") counts.error++;
           });
           return counts;
         }),
@@ -2110,13 +2093,22 @@ export const getProjectAutopilotStatus = query({
         .then((posts) => {
           const counts = {
             none: 0,
-            sent: 0,
+            pending: 0,
             published: 0,
-            error: 0,
+            failed: 0,
+            removed: 0,
+            cancelled: 0,
+            sent: 0, // Legacy field for backward compatibility
+            error: 0, // Legacy field for backward compatibility
           };
           posts.forEach((post) => {
-            const status = post.autopilotStatus || "none";
-            counts[status]++;
+            const status = post.commentStatus || (post.orderId ? "pending" : "none");
+            if (status in counts) {
+              counts[status as keyof typeof counts]++;
+            }
+            // Map to legacy fields for backward compatibility
+            if (status === "pending") counts.sent++;
+            if (status === "failed") counts.error++;
           });
           return counts;
         }),
