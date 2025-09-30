@@ -879,7 +879,15 @@ function ThreadCard({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isFetchingComments, setIsFetchingComments] = useState(false);
   const [showMyCommentsOnly, setShowMyCommentsOnly] = useState(false);
-  const [commentReplies, setCommentReplies] = useState<Record<string, { aiReply: string; isEditing: boolean; isGenerating: boolean; isSubmitting: boolean }>>({});
+  const [commentReplies, setCommentReplies] = useState<Record<string, {
+    aiReply: string;
+    isEditing: boolean;
+    isGenerating: boolean;
+    isSubmitting: boolean;
+    commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+    orderId?: string;
+    commentService?: "crowdreply";
+  }>>({});
   const convexUser = useCurrentConvexUser();
   const { generateAIReply } = useAIReplyGeneration();
   const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
@@ -923,7 +931,15 @@ function ThreadCard({
   // Load saved replies into local state when they're fetched
   React.useEffect(() => {
     if (savedCommentReplies && threadComments) {
-      const repliesMap: Record<string, { aiReply: string; isEditing: boolean; isGenerating: boolean; isSubmitting: boolean }> = {};
+      const repliesMap: Record<string, {
+        aiReply: string;
+        isEditing: boolean;
+        isGenerating: boolean;
+        isSubmitting: boolean;
+        commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
+        orderId?: string;
+        commentService?: "crowdreply";
+      }> = {};
 
       savedCommentReplies.forEach((reply) => {
         // Find the comment by matching parentCommentId
@@ -934,6 +950,9 @@ function ThreadCard({
             isEditing: false,
             isGenerating: false,
             isSubmitting: reply.commentStatus === "pending",
+            commentStatus: reply.commentStatus,
+            orderId: reply.orderId,
+            commentService: reply.commentService,
           };
         }
       });
@@ -1096,6 +1115,18 @@ function ThreadCard({
             commentService: "crowdreply",
             commentStatus: "pending",
           });
+
+          // Update local state to show pending status
+          setCommentReplies(prev => ({
+            ...prev,
+            [comment._id]: {
+              ...prev[comment._id],
+              isSubmitting: false,
+              commentStatus: "pending",
+              orderId: result.taskId || "",
+              commentService: "crowdreply",
+            }
+          }));
         } catch (error) {
           console.error("Failed to update comment reply submission:", error);
         }
@@ -1103,12 +1134,6 @@ function ThreadCard({
         toast.success("Premium Comment Reply Submitted!", {
           description: `Your reply has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
           duration: 8000,
-        });
-        // Clear the reply state (it's now pending in database)
-        setCommentReplies(prev => {
-          const newState = { ...prev };
-          delete newState[comment._id];
-          return newState;
         });
       } else {
         toast.error("Submission Failed", {
@@ -1796,7 +1821,57 @@ function ThreadCard({
                                       </Button>
                                     </div>
                                   </div>
+                                ) : commentReplies[comment._id].commentStatus === "pending" ? (
+                                  // Pending state - reply submitted but not yet published
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Badge
+                                        variant="outline"
+                                        className="border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-[10px]"
+                                      >
+                                        <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin" />
+                                        Reply Submitted - Pending
+                                      </Badge>
+                                      <Badge
+                                        variant="outline"
+                                        className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+                                      >
+                                        <Crown className="h-2.5 w-2.5" />
+                                        Premium
+                                      </Badge>
+                                    </div>
+                                    <div className="text-xs text-foreground/90 whitespace-pre-wrap">
+                                      {commentReplies[comment._id].aiReply}
+                                    </div>
+                                    <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 mt-2">
+                                      <Clock className="h-3 w-3 flex-shrink-0" />
+                                      <span>Reply submitted and awaiting posting. Can take a few hours to 24-48 hours.</span>
+                                    </div>
+                                  </div>
+                                ) : commentReplies[comment._id].commentStatus === "published" ? (
+                                  // Published state - reply is live on Reddit
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 text-[10px]"
+                                      >
+                                        Published Reply
+                                      </Badge>
+                                      <Badge
+                                        variant="outline"
+                                        className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+                                      >
+                                        <Crown className="h-2.5 w-2.5" />
+                                        Premium
+                                      </Badge>
+                                    </div>
+                                    <div className="text-xs text-foreground/90 whitespace-pre-wrap">
+                                      {commentReplies[comment._id].aiReply}
+                                    </div>
+                                  </div>
                                 ) : (
+                                  // Draft state - not yet submitted
                                   <div className="space-y-2">
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
