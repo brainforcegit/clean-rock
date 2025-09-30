@@ -364,6 +364,7 @@ function DraftEditor({
   dataType,
   saveAIReplyHook,
   markAsRepliedHook,
+  isModalContext,
 }: {
   thread: Thread;
   businessContext?: {
@@ -379,6 +380,7 @@ function DraftEditor({
   dataType?: "serp" | "realtime" | "diy";
   saveAIReplyHook: any;
   markAsRepliedHook: any;
+  isModalContext?: boolean;
 }) {
   const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [draftText, setDraftText] = useState(thread.aiReply || "");
@@ -640,7 +642,7 @@ function DraftEditor({
             <Clock className="h-3 w-3 flex-shrink-0" />
             <span>Draft created recently</span>
           </div>
-          <div className="flex space-x-2">
+          <div className="flex space-x-2 flex-wrap">
             <Button
               variant="outline"
               className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
@@ -672,61 +674,93 @@ function DraftEditor({
               <Edit className="h-3 w-3 mr-1" />
               Edit Draft
             </Button>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="default"
-                    className="flex items-center gap-1 rounded px-3 py-2 text-xs font-medium transition h-8"
-                    onClick={handlePostFromOurNetwork}
-                    disabled={isSubmittingToBuyUpvotes || !thread.url || !thread.aiReply}
-                  >
-                    {isSubmittingToBuyUpvotes ? (
-                      <>
-                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                        Posting...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3 w-3 mr-1" />
-                        Post to Reddit Via Our Network
-                      </>
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent className="text-center">
-                  <p>Stick Rate Varies ( 20 credits / Comment )</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            {/* Premium Network Button - Temporarily Commented Out */}
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
-                    onClick={handlePostFromPremiumNetwork}
-                    disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
-                  >
-                    {isSubmittingToCrowdReply ? (
-                      <>
-                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                        Posting...
-                      </>
-                    ) : (
-                      <>
-                        <Crown className="h-3 w-3 mr-1" />
-                        Post From Our Premium Network
-                      </>
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            {/* Only show Premium Network button in modal context */}
+            {isModalContext ? (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
+                      onClick={handlePostFromPremiumNetwork}
+                      disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
+                    >
+                      {isSubmittingToCrowdReply ? (
+                        <>
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          Posting...
+                        </>
+                      ) : (
+                        <>
+                          <Crown className="h-3 w-3 mr-1" />
+                          Post From Our Premium Network
+                        </>
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              <>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="default"
+                        className="flex items-center gap-1 rounded px-3 py-2 text-xs font-medium transition h-8"
+                        onClick={handlePostFromOurNetwork}
+                        disabled={isSubmittingToBuyUpvotes || !thread.url || !thread.aiReply}
+                      >
+                        {isSubmittingToBuyUpvotes ? (
+                          <>
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            Posting...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-3 w-3 mr-1" />
+                            Post to Reddit Via Our Network
+                          </>
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent className="text-center">
+                      <p>Stick Rate Varies ( 20 credits / Comment )</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
+                        onClick={handlePostFromPremiumNetwork}
+                        disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
+                      >
+                        {isSubmittingToCrowdReply ? (
+                          <>
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            Posting...
+                          </>
+                        ) : (
+                          <>
+                            <Crown className="h-3 w-3 mr-1" />
+                            Post From Our Premium Network
+                          </>
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </>
+            )}
           </div>
         </div>
       </>
@@ -845,7 +879,10 @@ function ThreadCard({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isFetchingComments, setIsFetchingComments] = useState(false);
   const [showMyCommentsOnly, setShowMyCommentsOnly] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const convexUser = useCurrentConvexUser();
+  const { generateAIReply } = useAIReplyGeneration();
+  const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   // Check if user has access to view all comments
   const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
@@ -893,6 +930,103 @@ function ThreadCard({
       } finally {
         setIsFetchingComments(false);
       }
+    }
+  };
+
+  // Fetch comments for AI reply generation context
+  const serpComments = useRedditComments(
+    dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+    convexUser?._id,
+  );
+
+  const handleChargeCredits = async (amount: number) => {
+    if (!convexUser || testMode) return;
+
+    try {
+      await chargeAIReplyCredits({
+        userId: convexUser._id,
+        creditsToCharge: amount,
+      });
+    } catch (error) {
+      console.error("Failed to charge credits:", error);
+      throw error;
+    }
+  };
+
+  const handleGenerateReply = async () => {
+    if (!convexUser || !businessContext) return;
+
+    setIsGenerating(true);
+    try {
+      const reply = await generateAIReply({
+        thread: {
+          id: thread.id,
+          title: thread.title,
+          content: thread.content || "",
+          subreddit: thread.subreddit,
+          author: thread.author,
+          url: thread.url || "",
+          timeAgo: thread.timeAgo,
+          upvotes: thread.upvotes,
+          comments: thread.comments,
+        },
+        comments:
+          dataType === "realtime" || dataType === "diy"
+            ? (thread.sampleComments || []).map((c, i) => ({
+                id: `${thread.id}-sample-${i}`,
+                author: c.author,
+                content: c.body,
+                upvotes: c.score,
+                timeAgo: "",
+              }))
+            : (serpComments || []).map((c, i) => ({
+                id: c._id,
+                author: c.author,
+                content: c.body,
+                upvotes: c.score,
+                timeAgo: "",
+              })),
+        businessContext,
+        testMode: testMode || false,
+        userId: convexUser._id,
+        chargeCredits: handleChargeCredits,
+      });
+
+      if (reply) {
+        // Save the AI reply to the database
+        try {
+          if (dataType === "realtime") {
+            await saveAIReplyHook({
+              postId: thread.id as Id<"realtimeRedditPosts">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          } else if (dataType === "diy") {
+            await saveAIReplyHook({
+              threadId: thread.id as Id<"diyRedditThreads">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          } else {
+            await saveAIReplyHook({
+              threadId: thread.id as Id<"redditThreads">,
+              userId: convexUser._id,
+              aiReply: reply,
+            });
+          }
+          // Update local state
+          thread.aiReply = reply;
+          toast.success("AI reply generated successfully!");
+        } catch (error) {
+          console.error("Failed to save AI reply:", error);
+          toast.error("Generated reply but failed to save. Please try again.");
+        }
+      }
+    } catch (error) {
+      console.error("Failed to generate AI reply:", error);
+      toast.error("Failed to generate AI reply. Please try again.");
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -1376,6 +1510,49 @@ function ThreadCard({
                   </div>
                 </div>
 
+                {/* AI Reply Generation Section */}
+                {!thread.isReplied && (
+                  <div className="bg-card border-b border-border p-6">
+                    {!thread.aiReply ? (
+                      <div className="flex flex-col items-center gap-3">
+                        <p className="text-sm text-muted-foreground">Generate an AI reply to post on this thread</p>
+                        <Button
+                          onClick={handleGenerateReply}
+                          disabled={isGenerating || !businessContext}
+                          size="sm"
+                        >
+                          {isGenerating ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                              Generating...
+                            </>
+                          ) : testMode ? (
+                            <>
+                              <Sparkles className="h-3.5 w-3.5 mr-2" />
+                              Generate Reply
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-3.5 w-3.5 mr-2" />
+                              Generate Reply (5 Credits)
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    ) : (
+                      <DraftEditor
+                        thread={thread}
+                        testMode={testMode}
+                        businessContext={businessContext}
+                        dataType={dataType}
+                        saveAIReplyHook={saveAIReplyHook}
+                        markAsRepliedHook={markAsRepliedHook}
+                        isModalContext={true}
+                      />
+                    )}
+                  </div>
+                )}
+
                 {/* Comments Section - Reddit Style - UNIFIED FOR ALL TABS */}
                 <div className="bg-card">
                   {/* Toggle for My Comments Only */}
@@ -1503,17 +1680,6 @@ function ThreadCard({
                                 <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
                                 <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
                               </button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-foreground"
-                                onClick={() => {
-                                  toast.info("Reply with premium network coming soon!");
-                                }}
-                              >
-                                <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
-                                Reply With Our Premium Network
-                              </Button>
                             </div>
                           </div>
                         </div>
