@@ -945,9 +945,13 @@ function ThreadCard({
       }> = {};
 
       savedCommentReplies.forEach((reply) => {
-        // Find the comment by matching parentCommentId
-        const comment = threadComments.find((c: any) => c._id === reply.parentCommentId);
-        console.log("Matching reply to comment:", { replyParentId: reply.parentCommentId, foundComment: !!comment });
+        // Find the comment by matching Reddit ID (not Convex _id, since comments get recreated on fetch)
+        const comment = threadComments.find((c: any) => c.redditId === reply.parentCommentRedditId);
+        console.log("Matching reply to comment:", {
+          replyRedditId: reply.parentCommentRedditId,
+          foundComment: !!comment,
+          commentId: comment?._id
+        });
         if (comment) {
           repliesMap[comment._id] = {
             aiReply: reply.replyContent,
