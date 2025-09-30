@@ -133,7 +133,7 @@ export default function ProjectDetailsView({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs whitespace-normal break-words">
-                  <p>Build your own custom workflows and automation tools</p>
+                  <p>Scan Reddit threads by entering URLs</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

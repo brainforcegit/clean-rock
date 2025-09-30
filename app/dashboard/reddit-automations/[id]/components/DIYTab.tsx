@@ -75,9 +75,11 @@ export default function DIYTab({ project }: DIYTabProps) {
   const handleAddThread = async () => {
     if (!convexUser || !newThreadUrl.trim()) return;
 
-    // Basic Reddit URL validation
-    if (!newThreadUrl.includes('reddit.com/r/') || !newThreadUrl.includes('/comments/')) {
-      toast.error("Please enter a valid Reddit thread URL");
+    // Strict Reddit URL validation
+    const redditUrlPattern = /^https?:\/\/(www\.)?reddit\.com\/r\/[^\/]+\/comments\/[a-z0-9]+\/.+/i;
+
+    if (!redditUrlPattern.test(newThreadUrl.trim())) {
+      toast.error("Invalid Reddit URL format. Expected: https://www.reddit.com/r/subreddit/comments/abc123/thread-title/");
       return;
     }
 
