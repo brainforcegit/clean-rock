@@ -1549,3 +1549,129 @@ export const getCommentsUnified = query({
     return [];
   },
 });
+
+// ==================== COMMENT REPLY MANAGEMENT ====================
+
+// Save AI-generated comment reply
+export const saveCommentReply = mutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+    parentCommentId: v.id("redditComments"),
+    parentCommentRedditId: v.string(),
+    parentCommentUrl: v.string(),
+    replyContent: v.string(),
+    wasAiGenerated: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+
+    // Check if reply already exists for this comment
+    const existing = await ctx.db
+      .query("commentReplies")
+      .withIndex("by_parent_comment", (q) => q.eq("parentCommentId", args.parentCommentId))
+      .filter((q) => q.eq(q.field("userId"), args.userId))
+      .first();
+
+    if (existing) {
+      // Update existing reply
+      await ctx.db.patch(existing._id, {
+        replyContent: args.replyContent,
+        wasAiGenerated: args.wasAiGenerated,
+        aiGeneratedAt: args.wasAiGenerated ? now : existing.aiGeneratedAt,
+        updatedAt: now,
+      });
+      return existing._id;
+    } else {
+      // Create new reply
+      return await ctx.db.insert("commentReplies", {
+        userId: args.userId,
+        projectId: args.projectId,
+        dataType: args.dataType,
+        threadId: args.threadId,
+        realtimePostId: args.realtimePostId,
+        diyThreadId: args.diyThreadId,
+        parentCommentId: args.parentCommentId,
+        parentCommentRedditId: args.parentCommentRedditId,
+        parentCommentUrl: args.parentCommentUrl,
+        replyContent: args.replyContent,
+        wasAiGenerated: args.wasAiGenerated,
+        aiGeneratedAt: args.wasAiGenerated ? now : undefined,
+        commentService: undefined,
+        commentStatus: undefined,
+        orderId: undefined,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  },
+});
+
+// Get comment replies for a thread
+export const getCommentReplies = query({
+  args: {
+    userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+  },
+  handler: async (ctx, args) => {
+    if (args.dataType === "serp" && args.threadId) {
+      return await ctx.db
+        .query("commentReplies")
+        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      return await ctx.db
+        .query("commentReplies")
+        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      return await ctx.db
+        .query("commentReplies")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    }
+
+    return [];
+  },
+});
+
+// Update comment reply with submission details
+export const updateCommentReplySubmission = mutation({
+  args: {
+    parentCommentId: v.id("redditComments"),
+    userId: v.id("users"),
+    orderId: v.string(),
+    commentService: v.literal("crowdreply"),
+    commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
+  },
+  handler: async (ctx, args) => {
+    const reply = await ctx.db
+      .query("commentReplies")
+      .withIndex("by_parent_comment", (q) => q.eq("parentCommentId", args.parentCommentId))
+      .filter((q) => q.eq(q.field("userId"), args.userId))
+      .first();
+
+    if (!reply) {
+      throw new Error("Comment reply not found");
+    }
+
+    await ctx.db.patch(reply._id, {
+      orderId: args.orderId,
+      commentService: args.commentService,
+      commentStatus: args.commentStatus,
+      updatedAt: Date.now(),
+    });
+
+    return reply._id;
+  },
+});

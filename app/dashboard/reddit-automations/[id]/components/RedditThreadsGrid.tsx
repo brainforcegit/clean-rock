@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import {
   Tooltip,
@@ -902,7 +902,45 @@ function ThreadCard({
       : "skip"
   );
 
+  // Fetch existing comment replies
+  const savedCommentReplies = useQuery(
+    api.redditAutomations.getCommentReplies,
+    showDetailsModal && convexUser
+      ? {
+          userId: convexUser._id,
+          dataType: dataType,
+          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        }
+      : "skip"
+  );
+
   const fetchAllCommentsUnified = useAction(api.redditAutomations.fetchAllCommentsUnified);
+  const saveCommentReply = useMutation(api.redditAutomations.saveCommentReply);
+  const updateCommentReplySubmission = useMutation(api.redditAutomations.updateCommentReplySubmission);
+
+  // Load saved replies into local state when they're fetched
+  React.useEffect(() => {
+    if (savedCommentReplies && threadComments) {
+      const repliesMap: Record<string, { aiReply: string; isEditing: boolean; isGenerating: boolean; isSubmitting: boolean }> = {};
+
+      savedCommentReplies.forEach((reply) => {
+        // Find the comment by matching parentCommentId
+        const comment = threadComments.find((c: any) => c._id === reply.parentCommentId);
+        if (comment) {
+          repliesMap[comment._id] = {
+            aiReply: reply.replyContent,
+            isEditing: false,
+            isGenerating: false,
+            isSubmitting: reply.commentStatus === "pending",
+          };
+        }
+      });
+
+      setCommentReplies(repliesMap);
+    }
+  }, [savedCommentReplies, threadComments]);
 
   const handleSeeAllComments = async () => {
     if (!hasCommentsAccess) {
@@ -989,6 +1027,27 @@ function ThreadCard({
           ...prev,
           [comment._id]: { aiReply: reply, isEditing: false, isGenerating: false, isSubmitting: false }
         }));
+
+        // Save reply to database
+        try {
+          await saveCommentReply({
+            userId: convexUser._id,
+            projectId: project?._id as Id<"redditAutomationProjects">,
+            dataType: dataType,
+            threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+            realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+            diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+            parentCommentId: comment._id,
+            parentCommentRedditId: comment.redditId,
+            parentCommentUrl: `${thread.url}${comment.redditId}`,
+            replyContent: reply,
+            wasAiGenerated: true,
+          });
+        } catch (error) {
+          console.error("Failed to save comment reply:", error);
+          // Don't show error to user, reply is still in local state
+        }
+
         toast.success("AI reply generated successfully!");
       }
     } catch (error) {
@@ -1028,11 +1087,24 @@ function ThreadCard({
       });
 
       if (result.success) {
+        // Update database with submission details
+        try {
+          await updateCommentReplySubmission({
+            parentCommentId: comment._id,
+            userId: convexUser._id,
+            orderId: result.taskId || "",
+            commentService: "crowdreply",
+            commentStatus: "pending",
+          });
+        } catch (error) {
+          console.error("Failed to update comment reply submission:", error);
+        }
+
         toast.success("Premium Comment Reply Submitted!", {
           description: `Your reply has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
           duration: 8000,
         });
-        // Clear the reply state
+        // Clear the reply state (it's now pending in database)
         setCommentReplies(prev => {
           const newState = { ...prev };
           delete newState[comment._id];
@@ -1757,10 +1829,11 @@ function ThreadCard({
                                         <Tooltip>
                                           <TooltipTrigger asChild>
                                             <Button
+                                              variant="ghost"
                                               size="sm"
                                               onClick={() => handleSubmitCommentReply(comment)}
                                               disabled={commentReplies[comment._id].isSubmitting}
-                                              className="h-7 text-xs bg-gradient-to-b from-indigo-50/50 to-indigo-100 dark:from-indigo-50 dark:to-indigo-100 dark:text-black border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
+                                              className="h-7 text-xs dark:text-black bg-gradient-to-b dark:from-indigo-50 from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
                                             >
                                               {commentReplies[comment._id].isSubmitting ? (
                                                 <>
@@ -1776,7 +1849,7 @@ function ThreadCard({
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                            <p>High stick rates, high karma accounts</p>
+                                            <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
                                           </TooltipContent>
                                         </Tooltip>
                                       </TooltipProvider>
