@@ -26,12 +26,6 @@ export const backfillRedditThreadsCommentStatus = internalMutation({
         continue;
       }
 
-      // Only migrate if has orderId (meaning it was submitted to a service)
-      if (!thread.orderId) {
-        skippedCount++;
-        continue;
-      }
-
       // Determine commentStatus based on legacy fields
       let commentStatus: "pending" | "published" | "failed" | "cancelled" | undefined;
 
@@ -45,13 +39,18 @@ export const backfillRedditThreadsCommentStatus = internalMutation({
         commentStatus = "failed";
       }
 
-      // If no autopilotStatus, check isReplied (manual submissions)
+      // If no autopilotStatus, check isReplied (manual submissions before status tracking)
       if (!commentStatus && thread.isReplied) {
-        // If manually marked as replied and has orderId, assume published
         commentStatus = "published";
       }
 
-      // If we determined a status, update the thread
+      // Skip if no status to set (not replied, no autopilot status)
+      if (!commentStatus) {
+        skippedCount++;
+        continue;
+      }
+
+      // Update the thread with the determined status
       if (commentStatus) {
         await ctx.db.patch(thread._id, {
           commentStatus,
@@ -85,12 +84,6 @@ export const backfillRealtimePostsCommentStatus = internalMutation({
         continue;
       }
 
-      // Only migrate if has orderId (meaning it was submitted to a service)
-      if (!post.orderId) {
-        skippedCount++;
-        continue;
-      }
-
       // Determine commentStatus based on legacy fields
       let commentStatus: "pending" | "published" | "failed" | "cancelled" | undefined;
 
@@ -104,13 +97,18 @@ export const backfillRealtimePostsCommentStatus = internalMutation({
         commentStatus = "failed";
       }
 
-      // If no autopilotStatus, check isReplied (manual submissions)
+      // If no autopilotStatus, check isReplied (manual submissions before status tracking)
       if (!commentStatus && post.isReplied) {
-        // If manually marked as replied and has orderId, assume published
         commentStatus = "published";
       }
 
-      // If we determined a status, update the post
+      // Skip if no status to set (not replied, no autopilot status)
+      if (!commentStatus) {
+        skippedCount++;
+        continue;
+      }
+
+      // Update the post with the determined status
       if (commentStatus) {
         await ctx.db.patch(post._id, {
           commentStatus,
@@ -144,12 +142,6 @@ export const backfillDiyThreadsCommentStatus = internalMutation({
         continue;
       }
 
-      // Only migrate if has orderId (meaning it was submitted to a service)
-      if (!thread.orderId) {
-        skippedCount++;
-        continue;
-      }
-
       // Determine commentStatus based on legacy fields
       let commentStatus: "pending" | "published" | "failed" | "cancelled" | undefined;
 
@@ -163,13 +155,18 @@ export const backfillDiyThreadsCommentStatus = internalMutation({
         commentStatus = "failed";
       }
 
-      // If no autopilotStatus, check isReplied (manual submissions)
+      // If no autopilotStatus, check isReplied (manual submissions before status tracking)
       if (!commentStatus && thread.isReplied) {
-        // If manually marked as replied and has orderId, assume published
         commentStatus = "published";
       }
 
-      // If we determined a status, update the thread
+      // Skip if no status to set (not replied, no autopilot status)
+      if (!commentStatus) {
+        skippedCount++;
+        continue;
+      }
+
+      // Update the thread with the determined status
       if (commentStatus) {
         await ctx.db.patch(thread._id, {
           commentStatus,
