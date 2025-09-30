@@ -5,6 +5,8 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { useAction, useQuery } from "convex/react";
+import { api } from "../../../../../convex/_generated/api";
 import {
   Tooltip,
   TooltipContent,
@@ -49,6 +51,11 @@ import {
   Save,
   Hash,
   Trophy,
+  Eye,
+  ArrowUp,
+  ArrowDown,
+  ArrowBigUp,
+  ArrowBigDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -835,7 +842,62 @@ function ThreadCard({
 }) {
   const [isArchiving, setIsArchiving] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [isFetchingComments, setIsFetchingComments] = useState(false);
   const convexUser = useCurrentConvexUser();
+
+  // Check if user has access to view all comments
+  const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
+
+  // UNIFIED: Fetch comments from database when modal is opened (works for all 3 tabs)
+  const threadComments = useQuery(
+    api.redditAutomations.getCommentsUnified,
+    showDetailsModal && hasCommentsAccess && convexUser
+      ? {
+          userId: convexUser._id,
+          dataType: dataType,
+          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        }
+      : "skip"
+  );
+
+  const fetchAllCommentsUnified = useAction(api.redditAutomations.fetchAllCommentsUnified);
+
+  const handleSeeAllComments = async () => {
+    if (!hasCommentsAccess) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
+    setShowDetailsModal(true);
+
+    // UNIFIED: Fetch all comments from Reddit API for ALL 3 tabs
+    if (convexUser) {
+      setIsFetchingComments(true);
+      try {
+        const result = await fetchAllCommentsUnified({
+          userId: convexUser._id,
+          dataType: dataType,
+          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        });
+
+        if (result.cached) {
+          toast.success(`Loaded ${result.commentCount} comments from cache`);
+        } else {
+          toast.success(`Fetched ${result.commentCount} fresh comments from Reddit`);
+        }
+      } catch (error) {
+        console.error("Failed to fetch all comments:", error);
+        toast.error("Failed to load comments from Reddit");
+      } finally {
+        setIsFetchingComments(false);
+      }
+    }
+  };
 
   const handleToggleArchive = async () => {
     if (!convexUser || isArchiving) return;
@@ -946,6 +1008,23 @@ function ThreadCard({
               <span>{thread.comments}</span>
             </div>
             <span>{thread.timeAgo}</span>
+            <span>•</span>
+            {/* See All Comments Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              className={`h-6 px-3 text-xs text-gray-900 dark:text-gray-100 border-gray-300 dark:border-gray-600 hover:bg-primary hover:text-primary-foreground hover:border-primary opacity-100 ${
+                !hasCommentsAccess ? "border-dashed border-primary/60 dark:border-primary/80 bg-primary/5 dark:bg-primary/10" : ""
+              }`}
+              onClick={handleSeeAllComments}
+            >
+              {hasCommentsAccess ? (
+                <MessageSquare className="h-3 w-3 mr-1.5" />
+              ) : (
+                <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
+              )}
+              See All Comments
+            </Button>
           </div>
         </div>
       </div>
@@ -1191,9 +1270,10 @@ function ThreadCard({
             <DialogDescription asChild>
               <div className="space-y-3 pt-4">
                 <p>
-                  Upgrade to <strong>Scale</strong> or <strong>Enterprise</strong> to unlock advanced comment performance features:
+                  Upgrade to <strong>Scale</strong> or <strong>Enterprise</strong> to unlock advanced features:
                 </p>
                 <ul className="list-disc list-inside space-y-2 text-sm">
+                  <li><strong>View All Comments</strong> - See complete comment threads with full context</li>
                   <li><strong>Comment Rank Tracking</strong> - See where your comment ranks in the thread</li>
                   <li><strong>Boost Upvotes</strong> - Add upvotes to your comment and push it to the top</li>
                   <li><strong>Reply to Comments</strong> - Shape the conversation and engage with other users</li>
@@ -1222,6 +1302,173 @@ function ThreadCard({
             >
               Maybe Later
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Thread Details Modal - Reddit Style */}
+      <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
+        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col p-0 [&>button]:hidden">
+          <div className="flex-1 overflow-y-auto">
+            {showDetailsModal && (
+              <div className="bg-background">
+                {/* Thread Post - Reddit Style */}
+                <div className="bg-card border-b-2 border-border">
+                  <div className="flex gap-2 p-4">
+                    {/* Vote Column */}
+                    <div className="flex flex-col items-center gap-0 w-10 flex-shrink-0">
+                      <button className="text-muted-foreground hover:text-orange-500 hover:bg-muted/50 rounded p-1 transition-colors">
+                        <ArrowBigUp className="h-6 w-6" fill="currentColor" strokeWidth={0} />
+                      </button>
+                      <div className="text-xs font-bold text-foreground py-0.5">
+                        {thread.upvotes >= 1000 ? `${(thread.upvotes / 1000).toFixed(1)}k` : thread.upvotes}
+                      </div>
+                      <button className="text-muted-foreground hover:text-blue-500 hover:bg-muted/50 rounded p-1 transition-colors">
+                        <ArrowBigDown className="h-6 w-6" fill="currentColor" strokeWidth={0} />
+                      </button>
+                    </div>
+
+                    {/* Content - Full Width */}
+                    <div className="flex-1 space-y-2">
+                      {/* Header with button on same line */}
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
+                          <span className="font-bold text-foreground hover:underline cursor-pointer">r/{thread.subreddit}</span>
+                          <span>•</span>
+                          <span className="hover:underline cursor-pointer">u/{thread.author}</span>
+                          <span>•</span>
+                          <span>{thread.timeAgo}</span>
+                          {thread.ranking && (
+                            <>
+                              <span>•</span>
+                              <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-semibold border-orange-500/50 text-orange-600 dark:text-orange-400">
+                                SERP #{thread.ranking}
+                              </Badge>
+                            </>
+                          )}
+                        </div>
+                        {thread.url && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => window.open(thread.url, "_blank")}
+                            className="flex-shrink-0 h-7 text-xs"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                            Open on Reddit
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Title and Content - Full Width */}
+                      <h1 className="text-xl font-bold leading-tight">{thread.title}</h1>
+                      {thread.content && (
+                        <div className="text-sm text-foreground/90 leading-relaxed max-h-[400px] overflow-y-auto">
+                          <p className="whitespace-pre-wrap">{thread.content}</p>
+                        </div>
+                      )}
+
+                      {/* Post Actions Bar */}
+                      <div className="flex items-center gap-3 pt-1 pb-2">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium px-2 py-1.5 rounded hover:bg-muted/50 cursor-pointer">
+                          <MessageSquare className="h-4 w-4" />
+                          <span>{thread.comments} Comments</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Comments Section - Reddit Style - UNIFIED FOR ALL TABS */}
+                <div className="bg-card">
+                  {isFetchingComments ? (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Fetching comments from Reddit...</span>
+                    </div>
+                  ) : threadComments === undefined ? (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Loading comments...</span>
+                    </div>
+                  ) : threadComments.length === 0 ? (
+                    <div className="text-center py-12 text-sm text-muted-foreground">
+                      No comments yet. Be the first to comment!
+                    </div>
+                  ) : (
+                    <div>
+                      {threadComments.map((comment: any, index: number) => {
+                        // Check if next comment is top-level to add stronger separator
+                        const nextComment = threadComments[index + 1];
+                        const isBeforeTopLevel = nextComment && nextComment.depth === 0;
+
+                        return (
+                        <div
+                          key={comment._id}
+                          className={`relative px-6 py-3 ${comment.depth === 0 ? 'border-t border-gray-300 dark:border-gray-700' : ''}`}
+                          style={{ marginLeft: `${comment.depth * 40}px` }}
+                        >
+                          {/* Vertical thread line for nested comments */}
+                          {comment.depth > 0 && (
+                            <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gray-300 dark:bg-gray-600"></div>
+                          )}
+
+                          {/* Comment Content */}
+                          <div>
+                            {/* Comment Header */}
+                            <div className="flex items-center gap-1.5 text-xs mb-2">
+                              <span className="font-semibold text-foreground hover:underline cursor-pointer">u/{comment.author}</span>
+                              <span className="text-muted-foreground/60">•</span>
+                              <span className="text-muted-foreground/80">
+                                {comment.createdUtc ? (() => {
+                                  const now = Date.now();
+                                  const diff = now - comment.createdUtc;
+                                  const hours = Math.floor(diff / (1000 * 60 * 60));
+                                  const days = Math.floor(hours / 24);
+                                  if (days > 0) return `${days}d ago`;
+                                  if (hours > 0) return `${hours}h ago`;
+                                  return 'just now';
+                                })() : "Unknown date"}
+                              </span>
+                              {comment.isSubmitter && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+                                  OP
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Comment Body */}
+                            <div className="text-sm text-foreground/95 leading-relaxed whitespace-pre-wrap break-words mb-2">
+                              {comment.body}
+                            </div>
+
+                            {/* Action Bar */}
+                            <div className="flex items-center gap-3 text-xs font-bold">
+                              <button className="flex items-center gap-1 hover:bg-muted rounded px-1.5 py-1 transition-colors text-muted-foreground hover:text-orange-600">
+                                <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
+                                <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
+                              </button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-foreground"
+                                onClick={() => {
+                                  toast.info("Reply with premium network coming soon!");
+                                }}
+                              >
+                                <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
+                                Reply With Our Premium Network
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

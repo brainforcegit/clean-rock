@@ -352,11 +352,15 @@ export const redditThreadsTableFields = {
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };
 
-// Reddit Comments — Top-level comments and replies from discovered threads
+// Reddit Comments — Top-level comments and replies from discovered threads (unified across all 3 tabs)
 export const redditCommentsTableFields = {
   userId: v.id("users"), // Comment owner
   projectId: v.id("redditAutomationProjects"), // Parent project
-  threadId: v.id("redditThreads"), // Parent thread
+  // UNIFIED: Support comments from all 3 data sources
+  threadId: v.optional(v.id("redditThreads")), // Parent SERP thread (if dataType=serp)
+  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Parent realtime post (if dataType=realtime)
+  diyThreadId: v.optional(v.id("diyRedditThreads")), // Parent DIY thread (if dataType=diy)
+  dataType: v.optional(v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"))), // Source type for this comment (optional for backward compatibility)
   // Reddit comment metadata
   redditId: v.string(), // Reddit comment ID (e.g., "n97qqmc")
   parentId: v.optional(v.string()), // Parent comment ID (null for top-level)
@@ -587,6 +591,61 @@ export const diyRedditThreadsTableFields = {
   ),
 };
 
+// Comment Hydration Cache — Cache table for Reddit comment fetching (5-hour TTL)
+export const commentHydrationCacheTableFields = {
+  userId: v.id("users"), // Cache owner
+  // UNIFIED: Support all 3 data sources
+  threadId: v.optional(v.id("redditThreads")), // SERP thread (if dataType=serp)
+  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if dataType=realtime)
+  diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if dataType=diy)
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
+  redditThreadId: v.string(), // Reddit thread ID (e.g., "1e3psy4") for API calls
+  commentCount: v.number(), // Number of comments cached
+  lastFetchedAt: v.number(), // When comments were last fetched from Reddit
+  expiresAt: v.number(), // Cache expiration timestamp (lastFetchedAt + 15 minutes)
+  createdAt: v.number(), // Cache creation timestamp
+};
+
+// Comment Replies — Tracks submitted replies to specific comments via CrowdReply
+export const commentRepliesTableFields = {
+  userId: v.id("users"), // Reply owner
+  projectId: v.id("redditAutomationProjects"), // Parent project
+  // UNIFIED: Support all 3 data sources
+  threadId: v.optional(v.id("redditThreads")), // SERP thread (if dataType=serp)
+  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if dataType=realtime)
+  diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if dataType=diy)
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
+  // Parent comment reference
+  parentCommentId: v.id("redditComments"), // Comment being replied to
+  parentCommentRedditId: v.string(), // Reddit ID of parent comment (e.g., "n97qqmc")
+  parentCommentUrl: v.string(), // Full Reddit URL to parent comment
+  // Reply content
+  replyContent: v.string(), // Reply text submitted to CrowdReply
+  wasAiGenerated: v.optional(v.boolean()), // Whether reply was AI-generated
+  aiGeneratedAt: v.optional(v.number()), // When AI generated the reply
+  // CrowdReply tracking
+  orderId: v.optional(v.string()), // CrowdReply task ID
+  commentService: v.optional(v.literal("crowdreply")), // Always crowdreply for nested replies
+  commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Reply status
+  // Status Mapping: CrowdReply → Our System
+  //   pending: assigned, assignment-pending, submitted, awaiting-approval, views-screenshot-pending
+  //   published: published
+  //   removed: user-deleted, automoderation-removed, mod-removed, main-comment-removed-deleted
+  //   failed: thread-archived-locked (technical failure)
+  //   cancelled: cancelled
+  commentSubmittedAt: v.optional(v.number()), // When reply was submitted to CrowdReply
+  commentPublishedAt: v.optional(v.number()), // When reply was published on Reddit
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  // Published reply data
+  publishedUrl: v.optional(v.string()), // URL to published reply on Reddit
+  rank: v.optional(v.number()), // Reply position in comment tree
+  upvotes: v.optional(v.number()), // Upvotes on published reply
+  crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published replies
+  // Timestamps
+  createdAt: v.number(), // When user created this reply
+  updatedAt: v.optional(v.number()), // Last update timestamp
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -652,16 +711,23 @@ export default defineSchema({
   redditComments: defineTable(redditCommentsTableFields)
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])
-    .index("by_thread", ["threadId"])
+    .index("by_thread", ["threadId"]) // SERP threads
+    .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
+    .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_data_type", ["dataType"]) // Filter by source type
     .index("by_reddit_id", ["redditId"])
     .index("by_author", ["author"])
     .index("by_depth", ["depth"])
     .index("by_score", ["score"])
-    // Optimized indexes for comment analysis
-    .index("by_thread_score", ["threadId", "score"]) // For finding top comments by score
-    .index("by_thread_created", ["threadId", "createdUtc"]) // For chronological comment ordering
+    // Optimized indexes for comment analysis (UNIFIED - support all 3 data sources)
+    .index("by_thread_score", ["threadId", "score"]) // For finding top SERP comments by score
+    .index("by_thread_created", ["threadId", "createdUtc"]) // For chronological SERP comment ordering
+    .index("by_realtime_score", ["realtimePostId", "score"]) // For finding top realtime comments by score
+    .index("by_realtime_created", ["realtimePostId", "createdUtc"]) // For chronological realtime comment ordering
+    .index("by_diy_score", ["diyThreadId", "score"]) // For finding top DIY comments by score
+    .index("by_diy_created", ["diyThreadId", "createdUtc"]) // For chronological DIY comment ordering
     .index("by_project_created", ["projectId", "createdUtc"]) // For project-wide comment timeline
-    .index("by_user_thread_depth", ["userId", "threadId", "depth"]), // For user's comments in thread by depth
+    .index("by_user_thread_depth", ["userId", "threadId", "depth"]), // For user's SERP comments in thread by depth
   redditAutomationLogs: defineTable(redditAutomationLogsTableFields)
     .index("by_project", ["projectId"])
     .index("by_project_created", ["projectId", "createdAt"])
@@ -720,4 +786,28 @@ export default defineSchema({
     .index("by_archived", ["isArchivedByUser"])
     .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
     .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
+  // Comment Hydration Cache
+  commentHydrationCache: defineTable(commentHydrationCacheTableFields)
+    .index("by_user", ["userId"])
+    .index("by_thread", ["threadId"]) // SERP threads
+    .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
+    .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_data_type", ["dataType"])
+    .index("by_reddit_thread_id", ["redditThreadId"]) // For quick lookup by Reddit ID
+    .index("by_expires_at", ["expiresAt"]) // For cache cleanup/expiration queries
+    .index("by_user_data_type", ["userId", "dataType"]), // For user-specific cache queries
+  // Comment Replies
+  commentReplies: defineTable(commentRepliesTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_thread", ["threadId"]) // SERP threads
+    .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
+    .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_data_type", ["dataType"])
+    .index("by_parent_comment", ["parentCommentId"]) // For finding replies to specific comments
+    .index("by_comment_status", ["commentStatus"]) // For status polling queries
+    .index("by_service_status", ["commentService", "commentStatus"]) // For service-specific status queries
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_created", ["createdAt"])
+    .index("by_user_created", ["userId", "createdAt"]), // For user's recent replies
 });

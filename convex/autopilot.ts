@@ -1116,7 +1116,7 @@ export const generateAIReplyInternal = internalAction({
 
     const formattedComments = comments.length
       ? comments
-          .map((comment, index) => {
+          .map((comment: any, index: number) => {
             const body = comment.body.length > 600 ? `${comment.body.slice(0, 600)}...` : comment.body;
             return `Comment ${index + 1} by ${comment.author} (${comment.score || 0} upvotes):\n${body}`;
           })

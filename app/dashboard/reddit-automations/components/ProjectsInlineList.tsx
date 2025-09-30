@@ -210,7 +210,7 @@ export default function ProjectsInlineList() {
   // If a project is expanded, show only the project details view
   if (expandedProjectId && expandedProject) {
     return (
-      <div className="mt-6 w-full max-w-7xl mx-auto">
+      <div className="w-full max-w-7xl mx-auto">
         {/* Back to Projects Button */}
         <div className="mb-0">
           <Button
@@ -230,7 +230,7 @@ export default function ProjectsInlineList() {
   }
 
   return (
-    <div className="mt-2 w-full max-w-6xl mx-auto">
+    <div className="w-full max-w-6xl mx-auto">
       {/* Section Header, Search Bar and Button in one row */}
       <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex-1">

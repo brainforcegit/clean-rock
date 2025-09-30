@@ -418,7 +418,7 @@ export const getThreadComments = query({
       throw new Error("Unauthorized access to thread");
     }
 
-    // Get all comments for this thread
+    // Get all comments for this thread from database
     return await ctx.db
       .query("redditComments")
       .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
@@ -426,6 +426,249 @@ export const getThreadComments = query({
       .collect();
   },
 });
+
+// Fetch ALL comments from Reddit API for a specific thread
+export const fetchAllThreadComments = action({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args): Promise<void> => {
+    // Verify user access via internal query
+    const hasAccess = await ctx.runQuery(internal.redditAutomations.verifyThreadAccess, {
+      threadId: args.threadId,
+      userId: args.userId,
+    });
+
+    if (!hasAccess) {
+      throw new Error("Unauthorized access to thread");
+    }
+
+    // Get thread details
+    const thread: any = await ctx.runQuery(internal.redditAutomations.getThreadForFetch, {
+      threadId: args.threadId,
+    });
+
+    if (!thread || !thread.redditId) {
+      throw new Error("Thread not found or missing Reddit ID");
+    }
+
+    // Fetch all comments from Reddit API
+    const token = await getRedditAccessToken();
+    const allComments: any[] = await fetchAllRedditComments(thread.redditId, token);
+
+    // Store comments in database
+    await ctx.runMutation(internal.redditAutomations.storeThreadComments, {
+      threadId: args.threadId,
+      comments: allComments,
+    });
+  },
+});
+
+// Internal query to verify thread access
+export const verifyThreadAccess = internalQuery({
+  args: {
+    threadId: v.id("redditThreads"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return false;
+
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) return false;
+
+    return thread.userId === args.userId;
+  },
+});
+
+// Internal query to get thread for fetching
+export const getThreadForFetch = internalQuery({
+  args: {
+    threadId: v.id("redditThreads"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.threadId);
+  },
+});
+
+// Internal mutation to store fetched comments
+export const storeThreadComments = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    comments: v.array(v.object({
+      redditId: v.string(),
+      parentId: v.union(v.string(), v.null()),
+      linkId: v.string(),
+      body: v.string(),
+      bodyHtml: v.string(),
+      author: v.string(),
+      authorFullname: v.string(),
+      score: v.number(),
+      ups: v.number(),
+      downs: v.number(),
+      controversiality: v.number(),
+      depth: v.number(),
+      isSubmitter: v.boolean(),
+      isEdited: v.boolean(),
+      created: v.number(),
+    })),
+  },
+  handler: async (ctx, args) => {
+    // Get thread to get userId and projectId
+    const thread = await ctx.db.get(args.threadId);
+    if (!thread) {
+      throw new Error("Thread not found");
+    }
+
+    // Delete existing comments for this thread
+    const existingComments = await ctx.db
+      .query("redditComments")
+      .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+      .collect();
+
+    for (const comment of existingComments) {
+      await ctx.db.delete(comment._id);
+    }
+
+    // Insert new comments
+    for (const comment of args.comments) {
+      await ctx.db.insert("redditComments", {
+        userId: thread.userId,
+        projectId: thread.projectId,
+        dataType: "serp" as const,
+        threadId: args.threadId,
+        realtimePostId: undefined,
+        diyThreadId: undefined,
+        redditId: comment.redditId,
+        parentId: comment.parentId || undefined,
+        linkId: comment.linkId,
+        body: comment.body,
+        bodyHtml: comment.bodyHtml,
+        author: comment.author,
+        authorFullname: comment.authorFullname,
+        score: comment.score,
+        ups: comment.ups,
+        downs: comment.downs,
+        controversiality: comment.controversiality,
+        depth: comment.depth,
+        isSubmitter: comment.isSubmitter,
+        isEdited: comment.isEdited,
+        createdUtc: comment.created, // Old function returns 'created', not 'createdUtc'
+        createdAt: Date.now(),
+      });
+    }
+  },
+});
+
+// Helper function to get Reddit access token
+async function getRedditAccessToken(): Promise<string> {
+  const clientId = process.env.REDDIT_CLIENT_ID;
+  const clientSecret = process.env.REDDIT_CLIENT_SECRET;
+  const userAgent = process.env.REDDIT_USER_AGENT || 'TrackingsAI/1.0';
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Reddit API credentials not configured');
+  }
+
+  const credentials = btoa(`${clientId}:${clientSecret}`);
+
+  const response = await fetch('https://www.reddit.com/api/v1/access_token', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Basic ${credentials}`,
+      'User-Agent': userAgent,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Reddit token request failed: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  return data.access_token;
+}
+
+// Helper function to fetch ALL comments from Reddit API
+async function fetchAllRedditComments(redditThreadId: string, token: string): Promise<any[]> {
+  const userAgent = process.env.REDDIT_USER_AGENT || 'TrackingsAI/1.0';
+
+  // Fetch with depth and limit parameters to get more comments
+  // Reddit API: ?depth=10 gets nested comments, ?limit=500 gets more top-level
+  const response = await fetch(
+    `https://oauth.reddit.com/comments/${redditThreadId}.json?depth=10&limit=500&showmore=true&sort=top`,
+    {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'User-Agent': userAgent,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Reddit API request failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!Array.isArray(data) || data.length < 2) {
+    return [];
+  }
+
+  const commentsListing = data[1];
+  const allComments: any[] = [];
+
+  // Recursively parse all comments
+  function parseCommentTree(commentItem: any, depth: number) {
+    if (!commentItem || commentItem.kind !== 't1' || !commentItem.data) {
+      return;
+    }
+
+    const commentData = commentItem.data;
+
+    // Skip deleted/removed comments
+    if (commentData.body === '[deleted]' || commentData.body === '[removed]') {
+      return;
+    }
+
+    allComments.push({
+      redditId: commentData.id,
+      parentId: commentData.parent_id || null,
+      linkId: commentData.link_id || '',
+      body: commentData.body || '',
+      bodyHtml: commentData.body_html || '',
+      author: commentData.author || '',
+      authorFullname: commentData.author_fullname || '',
+      score: commentData.score || 0,
+      ups: commentData.ups || 0,
+      downs: commentData.downs || 0,
+      controversiality: commentData.controversiality || 0,
+      depth: depth,
+      isSubmitter: commentData.is_submitter || false,
+      isEdited: !!commentData.edited,
+      isRemoved: commentData.body === '[removed]',
+      isStickied: commentData.stickied || false,
+      createdUtc: (commentData.created_utc || 0) * 1000,
+      editedUtc: commentData.edited && typeof commentData.edited === 'number' ? commentData.edited * 1000 : undefined,
+    });
+
+    // Recursively parse replies
+    const replies = commentData.replies?.data?.children || [];
+    replies.forEach((reply: any) => {
+      parseCommentTree(reply, depth + 1);
+    });
+  }
+
+  // Parse all top-level comments and their trees
+  const commentChildren = commentsListing?.data?.children || [];
+  commentChildren.forEach((commentItem: any) => {
+    parseCommentTree(commentItem, 0);
+  });
+
+  return allComments;
+}
 
 // Trigger a rescan for a project
 export const rescanProject = mutation({
@@ -949,7 +1192,10 @@ export const createRedditComment = internalMutation({
     return await ctx.db.insert("redditComments", {
       userId: project.userId,
       projectId: projectId,
+      dataType: "serp" as const,
       threadId: threadId,
+      realtimePostId: undefined,
+      diyThreadId: undefined,
       redditId: commentData.redditId,
       parentId: commentData.parentId || undefined,
       linkId: commentData.linkId,
@@ -964,7 +1210,7 @@ export const createRedditComment = internalMutation({
       depth: commentData.depth,
       isSubmitter: commentData.isSubmitter,
       isEdited: commentData.isEdited,
-      createdUtc: commentData.created,
+      createdUtc: commentData.created, // Note: This is legacy, expects 'created' from old hydrator
       createdAt: Date.now(),
     });
   },
@@ -1073,5 +1319,325 @@ export const markAsReplied = mutation({
     await ctx.db.patch(args.threadId, updateData);
 
     return { success: true };
+  },
+});
+
+// ========================================
+// UNIFIED COMMENT SYSTEM - Works across all 3 tabs (SERP, Realtime, DIY)
+// ========================================
+
+// Unified action to fetch ALL comments for any thread type
+export const fetchAllCommentsUnified = action({
+  args: {
+    userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")), // SERP
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime
+    diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY
+  },
+  handler: async (ctx, args): Promise<{ success: boolean; cached: boolean; commentCount: number }> => {
+    // Validate user exists
+    const user = await ctx.runQuery(internal.redditAutomations.getUserById, { userId: args.userId });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get thread data based on type
+    let redditId: string | undefined;
+    let projectId: Id<"redditAutomationProjects"> | undefined;
+    let threadUrl: string | undefined;
+
+    if (args.dataType === "serp" && args.threadId) {
+      const thread: any = await ctx.runQuery(internal.redditAutomations.getSerpThread, { threadId: args.threadId });
+      if (!thread || thread.userId !== args.userId) {
+        throw new Error("Thread not found or unauthorized");
+      }
+      redditId = thread.redditId;
+      projectId = thread.projectId;
+      threadUrl = thread.url;
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      const post: any = await ctx.runQuery(internal.redditAutomations.getRealtimePost, { postId: args.realtimePostId });
+      if (!post || post.userId !== args.userId) {
+        throw new Error("Post not found or unauthorized");
+      }
+      redditId = post.redditId;
+      projectId = post.projectId;
+      threadUrl = post.url;
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      const diyThread: any = await ctx.runQuery(internal.redditAutomations.getDiyThread, { diyThreadId: args.diyThreadId });
+      if (!diyThread || diyThread.userId !== args.userId) {
+        throw new Error("DIY thread not found or unauthorized");
+      }
+      redditId = diyThread.redditId;
+      projectId = diyThread.projectId;
+      threadUrl = diyThread.url;
+
+      // If DIY thread doesn't have redditId yet, extract from URL
+      if (!redditId && threadUrl) {
+        const match = threadUrl.match(/\/comments\/([a-z0-9]+)\/?/i);
+        redditId = match ? match[1] : undefined;
+      }
+    } else {
+      throw new Error("Invalid dataType or missing ID parameter");
+    }
+
+    if (!redditId) {
+      throw new Error("Unable to determine Reddit thread ID");
+    }
+
+    if (!projectId) {
+      throw new Error("Unable to determine project ID");
+    }
+
+    // Check cache first
+    const cache: any = await ctx.runQuery(internal.redditAutomations.getCommentCache, {
+      userId: args.userId,
+      dataType: args.dataType,
+      redditThreadId: redditId,
+      threadId: args.threadId,
+      realtimePostId: args.realtimePostId,
+      diyThreadId: args.diyThreadId,
+    });
+
+    const now = Date.now();
+    if (cache && cache.expiresAt > now) {
+      // Cache is still valid, comments already loaded
+      return {
+        success: true,
+        cached: true,
+        commentCount: cache.commentCount,
+      };
+    }
+
+    // Fetch all comments from Reddit API
+    const token = await getRedditAccessToken();
+    const allComments = await fetchAllRedditComments(redditId, token);
+
+    // Store comments in database
+    await ctx.runMutation(internal.redditAutomations.storeCommentsUnified, {
+      userId: args.userId,
+      projectId: projectId,
+      dataType: args.dataType,
+      threadId: args.threadId,
+      realtimePostId: args.realtimePostId,
+      diyThreadId: args.diyThreadId,
+      redditThreadId: redditId,
+      comments: allComments,
+    });
+
+    return {
+      success: true,
+      cached: false,
+      commentCount: allComments.length,
+    };
+  },
+});
+
+// Internal query helpers
+export const getUserById = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.userId);
+  },
+});
+
+export const getSerpThread = internalQuery({
+  args: { threadId: v.id("redditThreads") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.threadId);
+  },
+});
+
+export const getRealtimePost = internalQuery({
+  args: { postId: v.id("realtimeRedditPosts") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.postId);
+  },
+});
+
+export const getDiyThread = internalQuery({
+  args: { diyThreadId: v.id("diyRedditThreads") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.diyThreadId);
+  },
+});
+
+export const getCommentCache = internalQuery({
+  args: {
+    userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    redditThreadId: v.string(),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+  },
+  handler: async (ctx, args) => {
+    if (args.dataType === "serp" && args.threadId) {
+      return await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+        .first();
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      return await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
+        .first();
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      return await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .first();
+    }
+    return null;
+  },
+});
+
+// Store comments with unified approach
+export const storeCommentsUnified = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+    redditThreadId: v.string(),
+    comments: v.array(v.any()),
+  },
+  handler: async (ctx, args) => {
+    // Delete existing comments
+    let existingComments: any[] = [];
+    if (args.dataType === "serp" && args.threadId) {
+      existingComments = await ctx.db
+        .query("redditComments")
+        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+        .collect();
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      existingComments = await ctx.db
+        .query("redditComments")
+        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
+        .collect();
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      existingComments = await ctx.db
+        .query("redditComments")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .collect();
+    }
+
+    for (const comment of existingComments) {
+      await ctx.db.delete(comment._id);
+    }
+
+    // Insert new comments
+    for (const comment of args.comments) {
+      await ctx.db.insert("redditComments", {
+        userId: args.userId,
+        projectId: args.projectId,
+        dataType: args.dataType,
+        threadId: args.dataType === "serp" ? args.threadId : undefined,
+        realtimePostId: args.dataType === "realtime" ? args.realtimePostId : undefined,
+        diyThreadId: args.dataType === "diy" ? args.diyThreadId : undefined,
+        redditId: comment.redditId,
+        parentId: comment.parentId || undefined,
+        linkId: comment.linkId,
+        body: comment.body,
+        bodyHtml: comment.bodyHtml,
+        author: comment.author,
+        authorFullname: comment.authorFullname,
+        score: comment.score,
+        ups: comment.ups,
+        downs: comment.downs,
+        controversiality: comment.controversiality,
+        depth: comment.depth,
+        isSubmitter: comment.isSubmitter,
+        isEdited: comment.isEdited,
+        isRemoved: comment.isRemoved,
+        isStickied: comment.isStickied,
+        createdUtc: comment.createdUtc,
+        editedUtc: comment.editedUtc,
+        createdAt: Date.now(),
+      });
+    }
+
+    // Update or create cache entry
+    const now = Date.now();
+    const expiresAt = now + (5 * 60 * 60 * 1000); // 5 hours
+
+    // Delete old cache entry if exists
+    let existingCache: any = null;
+    if (args.dataType === "serp" && args.threadId) {
+      existingCache = await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+        .first();
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      existingCache = await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
+        .first();
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      existingCache = await ctx.db
+        .query("commentHydrationCache")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .first();
+    }
+
+    if (existingCache) {
+      await ctx.db.delete(existingCache._id);
+    }
+
+    // Create new cache entry
+    await ctx.db.insert("commentHydrationCache", {
+      userId: args.userId,
+      dataType: args.dataType,
+      threadId: args.dataType === "serp" ? args.threadId : undefined,
+      realtimePostId: args.dataType === "realtime" ? args.realtimePostId : undefined,
+      diyThreadId: args.dataType === "diy" ? args.diyThreadId : undefined,
+      redditThreadId: args.redditThreadId,
+      commentCount: args.comments.length,
+      lastFetchedAt: now,
+      expiresAt: expiresAt,
+      createdAt: now,
+    });
+
+    return { success: true, commentCount: args.comments.length };
+  },
+});
+
+// Query to get comments for any thread type
+export const getCommentsUnified = query({
+  args: {
+    userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+  },
+  handler: async (ctx, args) => {
+    // Validate user
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Query comments based on type
+    if (args.dataType === "serp" && args.threadId) {
+      return await ctx.db
+        .query("redditComments")
+        .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+        .collect();
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      return await ctx.db
+        .query("redditComments")
+        .withIndex("by_realtime_post", (q) => q.eq("realtimePostId", args.realtimePostId))
+        .collect();
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      return await ctx.db
+        .query("redditComments")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .collect();
+    }
+
+    return [];
   },
 });

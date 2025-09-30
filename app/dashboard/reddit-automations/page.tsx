@@ -56,7 +56,7 @@ export default function RedditAutomationsPage() {
   const hasProjects = projects && projects.length > 0;
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 md:px-6 py-2">
+    <div className="container mx-auto max-w-6xl px-4 md:px-6 py-6">
       {/* Projects List - Always show to handle empty state */}
       <ProjectsInlineList />
 
