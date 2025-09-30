@@ -81,10 +81,10 @@ export default function CheckStatusButton({
             </TooltipTrigger>
             <TooltipContent className="max-w-xs">
               <p className="text-sm">
-                <strong>Note:</strong> BuyUpvotes only reports basic completion status.
+                <strong>Note:</strong> Our Standard Network only reports basic completion status.
                 Comments can be removed by moderators, automod, or community rules without notification.
                 <br /><br />
-                <strong>For advanced removal detection,</strong> use CrowdReply (Premium Network) which provides real-time status updates including removals.
+                <strong>For advanced removal detection,</strong> use our Premium Network which provides real-time status updates including removals.
               </p>
             </TooltipContent>
           </Tooltip>
