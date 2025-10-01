@@ -17,6 +17,7 @@ import {
   Search,
   MessageSquare,
   Sparkles,
+  Receipt,
   Settings,
   FileText,
 } from "lucide-react";
@@ -69,7 +70,6 @@ const sidebarItems: SidebarItem[] = [
 ];
 
 const bottomItems: SidebarItem[] = [];
-
 interface SidebarItemComponentProps {
   item: SidebarItem;
   pathname: string;

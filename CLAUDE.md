@@ -131,6 +131,14 @@ export const useUserData = (userId: Id<"users"> | undefined) => {
 
 ---
 
+## Development Practices
+1. When installing an npm package user sudo npm install <package-name> --force
+2. Don't call npm run build unecessarily, you can use type checking commands to figure out any typescript errors.
+3. You should never run npm run dev yourself, to test functionality etc, i will test that for you, You should also never open the browser to test it, i will test it manually myself.
+4. Readme.MD documentation approach: Basically we will extensively use Readme.MD files across my project to keep track of everything that happens or changes so anyone can come back later and know exactly whats going on in each feature. Bascically there will be a global readme.md file at project root which should contain what the project does on a high level and whenever user starts a task or gives you some instruction read that first and see what the app is about, Then inside every route in my next js app, we will have another Readme.md file which will be specific to that route, for example, app/route/readme.md etc which will have documentation of whats happening inside that feature / route with explanation of its hooks / data flow / functionality etc. When a user asks you to work on a feature you should read that feature's readme.md first and then after you've made a big change or a breakng cahnge in functionality/data flow you should modify that feature's readme.md to document what you did.
+
+---
+
 ## 🎯 Conductor Workspace Setup
 
 **What**: Mac app for parallel workspaces. Each workspace = separate git clone at `.conductor/<workspace-name>/`
