@@ -308,9 +308,20 @@ export default function KeywordResearchPage() {
                   className="underline text-primary"
                   onClick={() => {
                     if (typeof window !== "undefined") {
-                      const widgetButton = document.querySelector('charla-widget .widget') as HTMLElement;
-                      if (widgetButton) {
-                        widgetButton.click();
+                      const selectors = [
+                        'charla-widget .widget',
+                        'charla-icon',
+                        'charla-widget',
+                        '.charla-launcher',
+                        '[class*="widget"]'
+                      ];
+
+                      for (const selector of selectors) {
+                        const element = document.querySelector(selector) as HTMLElement;
+                        if (element) {
+                          element.click();
+                          return;
+                        }
                       }
                     }
                   }}

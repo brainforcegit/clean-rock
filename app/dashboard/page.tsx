@@ -722,10 +722,24 @@ export default function DashboardPage() {
                   className="inline-flex items-center gap-1.5"
                   onClick={() => {
                     if (typeof window !== "undefined") {
-                      const widgetButton = document.querySelector('charla-widget .widget') as HTMLElement;
-                      if (widgetButton) {
-                        widgetButton.click();
+                      // Try multiple selectors for Charla widget
+                      const selectors = [
+                        'charla-widget .widget',
+                        'charla-icon',
+                        'charla-widget',
+                        '.charla-launcher',
+                        '[class*="widget"]'
+                      ];
+
+                      for (const selector of selectors) {
+                        const element = document.querySelector(selector) as HTMLElement;
+                        if (element) {
+                          console.log(`Found element with selector: ${selector}`, element);
+                          element.click();
+                          return;
+                        }
                       }
+                      console.log('No Charla widget element found');
                     }
                   }}
                 >
