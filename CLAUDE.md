@@ -128,3 +128,47 @@ export const useUserData = (userId: Id<"users"> | undefined) => {
 **Naming**: `useDescriptiveName`, `sendServiceNameMessage` (not generic)
 **Dev**: Never run `npm run dev` or open browser. Use type checking, not builds.
 **Docs**: Read route's `readme.md` before changes. Update after breaking changes.
+
+---
+
+## 🎯 Conductor Workspace Setup
+
+**What**: Mac app for parallel workspaces. Each workspace = separate git clone at `.conductor/<workspace-name>/`
+
+**Architecture**:
+- Root `/Users/hamza/Desktop/llm-tracker/` has main `.env.local` (source of truth)
+- Workspaces copy environment + add `NEXT_PUBLIC_DEV_AUTH_BYPASS=true`
+- All workspaces share ONE Convex deployment (same database)
+
+**Core Files**:
+1. `conductor.json`: Lifecycle scripts
+   - `setup`: `./conductor-setup.sh && npx convex dev --once && npx convex run users:ensureDevUser`
+   - `run`: `npm run dev`
+
+2. `conductor-setup.sh`: Copies `../../.env.local`, installs deps, creates `convex/.env.local`
+
+3. `ensureDevUser`: Creates dev user with `djangoUserId: "dev-user-bypass"`, Enterprise tier, 200k credits
+
+**Dev Auth Bypass Flow**:
+- `NEXT_PUBLIC_DEV_AUTH_BYPASS=true` → AuthContext sets `djangoUserId: "dev-user-bypass"`
+- No Django backend needed, skips JWT validation
+- Convex queries for dev user, finds Enterprise user with 200k credits
+
+**Workflows**:
+- Setup: Conductor runs setup script automatically
+- Start work: `npx convex dev` (manual, to see logs), then `npm run dev`
+- Switch workspace: Stop convex in A, start in B
+
+**Git from Workspace**:
+- Root repo path: `../..` or `/Users/hamza/Desktop/llm-tracker`
+- Each workspace has own `.git/` (separate clone)
+- Changes must be pushed to remote, then pulled in other locations
+- Can't checkout `main` if root is on `main` (use feature branches)
+- Merge to main: `git push origin <branch>` → `gh pr create` → `gh pr merge <num> --squash --delete-branch` → `cd ../.. && git pull origin main`
+
+**Troubleshooting**:
+- "Account Not Found": Run `npx convex run users:ensureDevUser`
+- Convex prompts for project: Re-run `./conductor-setup.sh`
+- TypeScript errors: Run `npx convex dev` to generate types
+
+**Why Title Case Tiers**: V2 backend uses "Enterprise" not "ENTERPRISE". Django sends title case, Convex stores title case, frontend compares title case.

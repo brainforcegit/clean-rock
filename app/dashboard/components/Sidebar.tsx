@@ -17,6 +17,8 @@ import {
   Search,
   MessageSquare,
   Sparkles,
+  Settings,
+  FileText,
 } from "lucide-react";
 import { FaRedditAlien } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
@@ -198,6 +200,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     "/dashboard/projects",
   ]); // Auto-expand Projects section
   const [searchQuery, setSearchQuery] = useState("");
+  const [settingsExpanded, setSettingsExpanded] = useState(false);
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser(); // Real-time user data from Convex
   const ADMIN_EMAILS = [
@@ -356,25 +359,57 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
           <CreditCardComponent />
         </div>
 
-        {/* Bottom Section: Settings, Help, and User Profile */}
+        {/* Bottom Section: Settings and User Profile */}
         <div className="px-3 py-1 border-t space-y-1">
-          {/* Settings and Help items */}
-          {bottomItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={handleLinkClick}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
-                pathname === item.href
-                  ? "sidebar-item-selected"
-                  : "text-muted-foreground sidebar-item-hover",
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.title}
-            </Link>
-          ))}
+          {/* Settings with dropdown */}
+          <div>
+            <div className="flex items-center gap-1">
+              <Link
+                href="/dashboard/settings"
+                onClick={handleLinkClick}
+                className={cn(
+                  "flex-1 flex items-center gap-3 px-3 py-2.5 text-sm transition-all duration-200",
+                  pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/") || pathname.startsWith("/dashboard/billing")
+                    ? "sidebar-item-selected"
+                    : "text-muted-foreground sidebar-item-hover"
+                )}
+              >
+                <Settings className="h-4 w-4" />
+                Settings
+              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSettingsExpanded(!settingsExpanded)}
+                className="h-8 w-8 p-0"
+              >
+                {settingsExpanded ? (
+                  <ChevronDown className="h-3 w-3" />
+                ) : (
+                  <ChevronRight className="h-3 w-3" />
+                )}
+              </Button>
+            </div>
+
+            {/* Settings submenu */}
+            {settingsExpanded && (
+              <div className="mt-1 ml-4 space-y-1">
+                <Link
+                  href="/dashboard/billing/invoices"
+                  onClick={handleLinkClick}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2 text-xs transition-all duration-200",
+                    pathname === "/dashboard/billing/invoices"
+                      ? "sidebar-item-selected"
+                      : "text-foreground/60 hover:text-foreground sidebar-item-hover"
+                  )}
+                >
+                  <FileText className="h-3 w-3" />
+                  Invoices
+                </Link>
+              </div>
+            )}
+          </div>
 
           {/* User Dropdown */}
           <div className="mt-1">
