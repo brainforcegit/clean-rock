@@ -43,6 +43,7 @@ import {
   Sparkles,
   Clock,
   AlertCircle,
+  HelpCircle,
   TrendingUp,
   MessageSquare,
   Archive,
@@ -2206,6 +2207,34 @@ function ThreadCard({
                             .forEach(topLevel => addCommentAndChildren(topLevel));
 
                           filteredComments = orderedComments;
+                        }
+
+                        // Show empty state when no comments match the filter
+                        if (showMyCommentsOnly && filteredComments.length === 0) {
+                          return (
+                            <div className="flex flex-col items-center justify-center py-12 px-6">
+                              <div className="bg-card border border-border rounded-lg shadow-sm p-6 max-w-md">
+                                <div className="flex flex-col items-center text-center space-y-4">
+                                  <div className="flex items-center justify-center h-12 w-12 rounded-full bg-muted">
+                                    <HelpCircle className="h-6 w-6 text-muted-foreground" />
+                                  </div>
+                                  <div className="space-y-2">
+                                    <h3 className="text-sm font-semibold text-foreground">
+                                      No Comments Found
+                                    </h3>
+                                    <p className="text-sm text-muted-foreground">
+                                      Your comments may not have been published yet or might have been deleted
+                                    </p>
+                                  </div>
+                                  <div className="bg-muted/50 rounded-md p-3 w-full">
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                      💡 <span className="font-medium">Tip:</span> Comments get flagged and removed for various reasons. For better status tracking, use our premium network.
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
                         }
 
                         return filteredComments.map((comment: any, index: number) => {
