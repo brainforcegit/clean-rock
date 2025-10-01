@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import { isCommentMatchingReply } from "../utils/smartReplyDetection";
+import { UpvoteBoostDialog, type UpvoteBoostConfig } from "./UpvoteBoostDialog";
+import { useUpvoteBoost } from "../hooks/useUpvoteBoost";
 import {
   Tooltip,
   TooltipContent,
@@ -896,6 +898,17 @@ function ThreadCard({
     orderId?: string;
     commentService?: "crowdreply" | "buyupvotes";
   }>>({});
+
+  // Upvote Boost Dialog State
+  const [showUpvoteBoostDialog, setShowUpvoteBoostDialog] = useState(false);
+  const [boostTargetComment, setBoostTargetComment] = useState<{
+    redditId: string;
+    url: string;
+    currentUpvotes: number;
+    upvotesNeeded: number;
+    isEasyTakeOver: boolean;
+  } | null>(null);
+
   const convexUser = useCurrentConvexUser();
   const { generateAIReply } = useAIReplyGeneration();
   const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
@@ -903,6 +916,13 @@ function ThreadCard({
   const { submitReply: submitCommentReplyToBuyUpvotes } = useSubmitCommentReplyToBuyUpvotes();
   const { manualCheck: manualCheckCommentReplyStatus } = useManualCheckCommentReplyStatus();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
+
+  // Upvote Boost Hook
+  const { isSubmitting: isSubmittingBoost, handleSubmitBoost, handleCheckStatus: handleCheckUpvoteStatus } = useUpvoteBoost({
+    userId: convexUser?._id,
+    projectId: (thread as any)?.projectId || project?._id,
+    testMode,
+  });
 
   // Check if user has access to view all comments
   const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
@@ -934,6 +954,49 @@ function ThreadCard({
         }
       : "skip"
   );
+
+  // Fetch upvote orders for thread-level comment
+  const threadRedditId = (thread as any)?.redditId;
+  const threadUpvoteOrders = useQuery(
+    api.upvoteOrders.getUpvoteOrdersForComment,
+    convexUser && threadRedditId
+      ? {
+          userId: convexUser._id,
+          redditCommentId: threadRedditId,
+        }
+      : "skip"
+  );
+
+  // Fetch ALL upvote orders for comments in this thread (for View All Comments modal)
+  // Extract all comment Reddit IDs from threadComments
+  const commentRedditIds = React.useMemo(() => {
+    if (!threadComments) return [];
+    return threadComments.map((c: any) => c.redditId).filter(Boolean);
+  }, [threadComments]);
+
+  const allThreadUpvoteOrders = useQuery(
+    api.upvoteOrders.getUpvoteOrdersForComments,
+    showDetailsModal && convexUser && commentRedditIds.length > 0
+      ? {
+          userId: convexUser._id,
+          redditCommentIds: commentRedditIds,
+        }
+      : "skip"
+  );
+
+  // Create a map of comment Reddit IDs to their upvote orders for easy lookup
+  const commentUpvoteOrdersMap = React.useMemo(() => {
+    if (!allThreadUpvoteOrders) return {};
+
+    const map: Record<string, typeof allThreadUpvoteOrders> = {};
+    allThreadUpvoteOrders.forEach((order) => {
+      if (!map[order.redditCommentId]) {
+        map[order.redditCommentId] = [];
+      }
+      map[order.redditCommentId].push(order);
+    });
+    return map;
+  }, [allThreadUpvoteOrders]);
 
   const fetchAllCommentsUnified = useAction(api.redditAutomations.fetchAllCommentsUnified);
   const saveCommentReply = useMutation(api.redditAutomations.saveCommentReply);
@@ -1038,6 +1101,39 @@ function ThreadCard({
     const [, subreddit, threadId] = match;
     // Build comment URL: https://www.reddit.com/r/SUBREDDIT/comments/THREAD_ID/comment/COMMENT_ID/
     return `https://www.reddit.com/r/${subreddit}/comments/${threadId}/comment/${commentId}/`;
+  };
+
+  const handleOpenBoostDialog = (comment: any, upvoteGap: number, isEasyTakeOver: boolean) => {
+    setBoostTargetComment({
+      redditId: comment.redditId,
+      url: buildCommentUrl(thread.url, comment.redditId),
+      currentUpvotes: comment.score || 0,
+      upvotesNeeded: upvoteGap,
+      isEasyTakeOver,
+    });
+    setShowUpvoteBoostDialog(true);
+  };
+
+  const handleSubmitUpvoteBoost = async (config: UpvoteBoostConfig) => {
+    if (!boostTargetComment || !thread) return;
+
+    const result = await handleSubmitBoost({
+      targetType: "thread_comment",
+      dataType: dataType || "serp",
+      // Thread IDs kept for backwards compatibility but not used for querying
+      threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+      realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+      diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+      // redditCommentId is the single source of truth for querying
+      redditCommentUrl: boostTargetComment.url,
+      redditCommentId: boostTargetComment.redditId,
+      config,
+    });
+
+    if (result) {
+      setShowUpvoteBoostDialog(false);
+      setBoostTargetComment(null);
+    }
   };
 
   const handleGenerateCommentReply = async (comment: any) => {
@@ -1565,6 +1661,35 @@ function ThreadCard({
                           Premium
                         </Badge>
                       )}
+                      {threadUpvoteOrders && threadUpvoteOrders.length > 0 && (() => {
+                        const hasPending = threadUpvoteOrders.some(o => o.status === "pending");
+                        const totalDelivered = threadUpvoteOrders.reduce((sum, o) => sum + (o.votesDelivered || 0), 0);
+                        const totalOrdered = threadUpvoteOrders.reduce((sum, o) => sum + o.quantity, 0);
+
+                        return (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Badge
+                                  variant="outline"
+                                  className="flex items-center gap-1 bg-purple-50 dark:bg-purple-950/30 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 text-xs cursor-default"
+                                >
+                                  <Zap className="h-3 w-3" />
+                                  {hasPending ? "Boosting" : "Boosted"}
+                                </Badge>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">
+                                  {hasPending
+                                    ? `${totalDelivered} / ${totalOrdered} upvotes delivered`
+                                    : `${totalDelivered} upvotes delivered`
+                                  }
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        );
+                      })()}
                       <CheckStatusButton
                         table={
                           dataType === "serp"
@@ -1591,6 +1716,80 @@ function ThreadCard({
                         .replace(/\n/g, "<br>"),
                     }}
                   />
+
+                  {/* Upvote Boost Orders Status */}
+                  {threadUpvoteOrders && threadUpvoteOrders.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      {threadUpvoteOrders.map((order) => (
+                        <div
+                          key={order._id}
+                          className={`p-2 rounded-md border text-xs ${
+                            order.status === "pending"
+                              ? "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-700"
+                              : order.status === "completed"
+                              ? "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-700"
+                              : order.status === "cancelled"
+                              ? "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700"
+                              : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-700"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] ${
+                                  order.status === "pending"
+                                    ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                                    : order.status === "completed"
+                                    ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                                    : order.status === "cancelled"
+                                    ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
+                                    : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                                }`}
+                              >
+                                {order.status === "pending" && (
+                                  <>
+                                    <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin inline" />
+                                    In Progress
+                                  </>
+                                )}
+                                {order.status === "completed" && (
+                                  <>
+                                    <CheckCircle className="h-2.5 w-2.5 mr-1 inline" />
+                                    Completed
+                                  </>
+                                )}
+                                {order.status === "cancelled" && "Cancelled"}
+                                {order.status === "failed" && "Failed"}
+                              </Badge>
+                              <span className="text-gray-700 dark:text-gray-300">
+                                <span className="font-semibold">{order.votesDelivered || 0}</span> / {order.quantity} upvotes delivered
+                              </span>
+                            </div>
+                            {order.status === "pending" && (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 px-2 text-xs"
+                                      onClick={() => handleCheckUpvoteStatus(order._id)}
+                                    >
+                                      <RefreshCw className="h-3 w-3" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Check Status</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Bottom row with time and CrowdReply metrics/button */}
                   <div className="flex items-center justify-between gap-2 text-xs mt-2">
@@ -2088,6 +2287,34 @@ function ThreadCard({
                                   OP
                                 </span>
                               )}
+                              {commentUpvoteOrdersMap[comment.redditId] && commentUpvoteOrdersMap[comment.redditId].length > 0 && (() => {
+                                const orders = commentUpvoteOrdersMap[comment.redditId];
+                                const hasPending = orders.some(o => o.status === "pending");
+                                const hasCompleted = orders.some(o => o.status === "completed");
+                                const totalDelivered = orders.reduce((sum, o) => sum + (o.votesDelivered || 0), 0);
+                                const totalOrdered = orders.reduce((sum, o) => sum + o.quantity, 0);
+
+                                return (
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30 flex items-center gap-1 cursor-default">
+                                          <Zap className="h-2.5 w-2.5" />
+                                          {hasPending ? "BOOSTING" : "BOOSTED"}
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p className="text-xs">
+                                          {hasPending
+                                            ? `${totalDelivered} / ${totalOrdered} upvotes delivered`
+                                            : `${totalDelivered} upvotes delivered`
+                                          }
+                                        </p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                );
+                              })()}
                               {(isUserComment || isDetectedUserReply) && (
                                 <>
                                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
@@ -2122,8 +2349,82 @@ function ThreadCard({
                               {comment.body}
                             </div>
 
+                            {/* Upvote Boost Orders Status */}
+                            {commentUpvoteOrdersMap[comment.redditId] && commentUpvoteOrdersMap[comment.redditId].length > 0 && (
+                              <div className="mb-3 space-y-2">
+                                {commentUpvoteOrdersMap[comment.redditId].map((order) => (
+                                  <div
+                                    key={order._id}
+                                    className={`p-2 rounded-md border text-xs ${
+                                      order.status === "pending"
+                                        ? "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-700"
+                                        : order.status === "completed"
+                                        ? "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-700"
+                                        : order.status === "cancelled"
+                                        ? "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700"
+                                        : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-700"
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-2">
+                                        <Badge
+                                          variant="outline"
+                                          className={`text-[10px] ${
+                                            order.status === "pending"
+                                              ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                                              : order.status === "completed"
+                                              ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                                              : order.status === "cancelled"
+                                              ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
+                                              : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                                          }`}
+                                        >
+                                          {order.status === "pending" && (
+                                            <>
+                                              <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin inline" />
+                                              In Progress
+                                            </>
+                                          )}
+                                          {order.status === "completed" && (
+                                            <>
+                                              <CheckCircle className="h-2.5 w-2.5 mr-1 inline" />
+                                              Completed
+                                            </>
+                                          )}
+                                          {order.status === "cancelled" && "Cancelled"}
+                                          {order.status === "failed" && "Failed"}
+                                        </Badge>
+                                        <span className="text-gray-700 dark:text-gray-300">
+                                          <span className="font-semibold">{order.votesDelivered || 0}</span> / {order.quantity} upvotes delivered
+                                        </span>
+                                      </div>
+                                      {order.status === "pending" && (
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-6 px-2 text-xs"
+                                                onClick={() => handleCheckUpvoteStatus(order._id)}
+                                              >
+                                                <RefreshCw className="h-3 w-3" />
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p>Check Status</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
                             {/* Boost Upvotes Button for User's Comment */}
-                            {isUserComment && comment.depth === 0 && (() => {
+                            {isUserComment && comment.depth === 0 && !commentUpvoteOrdersMap[comment.redditId] && (() => {
                               const topComment = topLevelComments[0];
                               const upvoteGap = topComment ? topComment.score - comment.score : 0;
                               const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
@@ -2147,24 +2448,15 @@ function ThreadCard({
                                         </span>
                                       )}
                                     </div>
-                                    <TooltipProvider>
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <Button
-                                            variant="default"
-                                            size="sm"
-                                            disabled
-                                            className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-                                          >
-                                            <Zap className="h-4 w-4 mr-1.5" />
-                                            Boost Upvotes to Top
-                                          </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          <p>Coming Soon</p>
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    </TooltipProvider>
+                                    <Button
+                                      variant="default"
+                                      size="sm"
+                                      onClick={() => handleOpenBoostDialog(comment, upvoteGap, isEasyTakeOver)}
+                                      className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                                    >
+                                      <Zap className="h-4 w-4 mr-1.5" />
+                                      Boost Upvotes to Top
+                                    </Button>
                                   </div>
                                 </div>
                               );
@@ -2463,6 +2755,24 @@ function ThreadCard({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Upvote Boost Dialog */}
+      {boostTargetComment && (
+        <UpvoteBoostDialog
+          open={showUpvoteBoostDialog}
+          onClose={() => {
+            setShowUpvoteBoostDialog(false);
+            setBoostTargetComment(null);
+          }}
+          onSubmit={handleSubmitUpvoteBoost}
+          isSubmitting={isSubmittingBoost}
+          commentUrl={boostTargetComment.url}
+          currentUpvotes={boostTargetComment.currentUpvotes}
+          upvotesNeeded={boostTargetComment.upvotesNeeded}
+          isEasyTakeOver={boostTargetComment.isEasyTakeOver}
+          testMode={testMode || false}
+        />
+      )}
     </div>
   );
 }

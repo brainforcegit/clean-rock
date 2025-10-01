@@ -13,6 +13,7 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as aiAnalytics from "../aiAnalytics.js";
 import type * as apiDocs from "../apiDocs.js";
 import type * as autopilot from "../autopilot.js";
 import type * as brandSentiment from "../brandSentiment.js";
@@ -45,6 +46,8 @@ import type * as redditAutomations from "../redditAutomations.js";
 import type * as resetSpecificUser from "../resetSpecificUser.js";
 import type * as resetUser from "../resetUser.js";
 import type * as serverTime from "../serverTime.js";
+import type * as upvoteOrders from "../upvoteOrders.js";
+import type * as upvoteStatus from "../upvoteStatus.js";
 import type * as userApi from "../userApi.js";
 import type * as users from "../users.js";
 import type * as utils_dfs from "../utils/dfs.js";
@@ -61,6 +64,7 @@ import type * as utils_openrouter from "../utils/openrouter.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  aiAnalytics: typeof aiAnalytics;
   apiDocs: typeof apiDocs;
   autopilot: typeof autopilot;
   brandSentiment: typeof brandSentiment;
@@ -93,6 +97,8 @@ declare const fullApi: ApiFromModules<{
   resetSpecificUser: typeof resetSpecificUser;
   resetUser: typeof resetUser;
   serverTime: typeof serverTime;
+  upvoteOrders: typeof upvoteOrders;
+  upvoteStatus: typeof upvoteStatus;
   userApi: typeof userApi;
   users: typeof users;
   "utils/dfs": typeof utils_dfs;

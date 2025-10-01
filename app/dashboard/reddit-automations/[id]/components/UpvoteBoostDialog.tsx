@@ -49,7 +49,7 @@ const SPEED_OPTIONS = [
   { value: 300, label: "Fastest (5 votes/min)", votesPerHour: 300 },
 ];
 
-const CREDITS_PER_UPVOTE = 1; // BuyUpvotes pricing
+const CREDITS_PER_UPVOTE = 2; // Our pricing (2 credits per upvote)
 
 export function UpvoteBoostDialog({
   open,

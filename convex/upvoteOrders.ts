@@ -6,7 +6,7 @@ import { upvoteOrdersTableFields } from "./schema";
 
 const BUYUPVOTES_API_KEY = process.env.BUYUPVOTES_API_KEY!;
 const BUYUPVOTES_API_URL = "https://api.buyupvotes.io";
-const CREDITS_PER_UPVOTE = 1;
+const CREDITS_PER_UPVOTE = 2;
 
 /**
  * Submit upvote order to BuyUpvotes API
@@ -164,6 +164,31 @@ export const getUpvoteOrdersForComment = query({
       .collect();
 
     return orders;
+  },
+});
+
+/**
+ * Query: Get upvote orders for multiple comments (for View All Comments modal)
+ * More efficient than the thread-based query - just pass all comment IDs from the thread
+ */
+export const getUpvoteOrdersForComments = query({
+  args: {
+    userId: v.id("users"),
+    redditCommentIds: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    // Fetch orders for all comment IDs in parallel
+    const ordersPromises = args.redditCommentIds.map(async (commentId) => {
+      return await ctx.db
+        .query("upvoteOrders")
+        .withIndex("by_reddit_comment", (q) => q.eq("redditCommentId", commentId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    });
+
+    const ordersArrays = await Promise.all(ordersPromises);
+    // Flatten the array of arrays
+    return ordersArrays.flat();
   },
 });
 
