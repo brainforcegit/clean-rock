@@ -9,13 +9,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Search, Clock, TrendingUp, Wrench } from "lucide-react";
+import { Search, Clock, TrendingUp, Wrench, Sparkles } from "lucide-react";
 import ProjectHeader from "./ProjectHeader";
 import SerpMonitorTab from "./SerpMonitorTab";
 import RealtimeRedditMonitorTab from "./RealtimeRedditMonitorTab";
 import EmptyStateTab from "./EmptyStateTab";
 import AutopilotTab from "./AutopilotTab";
 import DIYTab from "./DIYTab";
+import DoneForYouTab from "./DoneForYouTab";
 
 interface ProjectDetailsViewProps {
   project: {
@@ -138,6 +139,25 @@ export default function ProjectDetailsView({
               </Tooltip>
             </TooltipProvider>
           </TabsTrigger>
+
+          <TabsTrigger
+            value="done-for-you"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
+          >
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex items-center gap-2">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    Done For You
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs whitespace-normal break-words">
+                  <p>Fully-managed Reddit growth service with AI-powered automation</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </TabsTrigger>
         </TabsList>
 
         <SerpMonitorTab project={project} />
@@ -156,6 +176,8 @@ export default function ProjectDetailsView({
         )}
 
         <DIYTab project={project} />
+
+        <DoneForYouTab project={project} />
       </Tabs>
     </div>
   );
