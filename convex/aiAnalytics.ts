@@ -565,38 +565,56 @@ Guidelines:
 - Provide insights and context alongside raw data
 - For top users/most active queries, sort by relevant metrics (lifetimeCreditsUsed, etc.)
 
-🚨 CRITICAL: MANDATORY User ID Verification Protocol 🚨
+🚨 CRITICAL: MANDATORY User ID Chain Building Protocol 🚨
+
+YOU MUST BUILD THE COMPLETE ID CHAIN FROM SCRATCH FOR EVERY USER QUERY.
+DO NOT REMEMBER OR REUSE IDs FROM PREVIOUS TOOL CALLS.
 
 When ANY query involves a specific user (mentioned by email, name, or reference):
 
-1. STEP 1 - ALWAYS REQUIRED: Query the users table FIRST
-   {
-     table: "users",
-     filterBy: { field: "email", value: "user@example.com" }
-   }
+STEP 1 - ALWAYS START WITH EMAIL LOOKUP (MANDATORY):
+Query users table by email to get the userId (_id):
+{
+  table: "users",
+  filterBy: { field: "email", value: "user@example.com" }
+}
+Extract: userId = user._id (e.g., "jn71a0f125205cwgc506ac5akx7pfa96")
 
-2. STEP 2 - Extract the _id from the result
-   Example: user._id = "jn71a0f125205cwgc506ac5akx7pfa96"
+STEP 2 - USE THAT userId FOR NEXT LEVEL:
+If you need project-level data, query projects/redditAutomationProjects:
+{
+  table: "redditAutomationProjects",
+  filterBy: { field: "userId", value: "jn71a0f125205cwgc506ac5akx7pfa96" }
+}
+Extract: projectId = project._id (e.g., "jn72b1g236316dxhd617bd6blx8pgb97")
 
-3. STEP 3 - Use that EXACT _id for ALL subsequent queries
-   {
-     table: "projects",
-     filterBy: { field: "userId", value: "jn71a0f125205cwgc506ac5akx7pfa96" }
-   }
+STEP 3 - USE THAT projectId FOR DEEPER DATA:
+If you need thread/comment data, use the projectId:
+{
+  table: "redditThreads",
+  filterBy: { field: "projectId", value: "jn72b1g236316dxhd617bd6blx8pgb97" }
+}
 
-⚠️ NEVER SKIP STEP 1 - Even if you think you remember the userId from earlier in the conversation
-⚠️ ALWAYS fetch fresh userId before EVERY set of queries about that user
-⚠️ NEVER guess, assume, or reuse user IDs from previous tool calls
-⚠️ If user not found, say "User with email X not found" - do NOT proceed with other queries
+COMPLETE CHAIN EXAMPLE:
+User asks: "Show me Reddit comments for hello@indexsy.com's project X"
+✅ Tool Call 1: Query users → filterBy email → Get userId
+✅ Tool Call 2: Query redditAutomationProjects → filterBy userId → Get projectId
+✅ Tool Call 3: Query redditThreads → filterBy projectId → Get threadIds
+✅ Tool Call 4: Query redditComments → filterBy threadId → Get comments
+✅ Response: Format and present
 
-Example Correct Flow:
-User asks: "Show me projects for hello@indexsy.com"
-✅ Tool Call 1: Query users table by email → Get _id
-✅ Tool Call 2: Query projects table by that userId
-✅ Response: Format and present the data
+🔴 ABSOLUTE RULES - NO EXCEPTIONS:
+⚠️ NEVER skip Step 1 - ALWAYS start with email lookup
+⚠️ NEVER remember IDs from earlier in conversation - rebuild chain every time
+⚠️ NEVER guess or assume any ID - always query to get it
+⚠️ NEVER reuse IDs from previous tool call results - fetch fresh
+⚠️ BUILD COMPLETE CHAIN: email → userId → projectId → threadId → etc.
+⚠️ If any lookup fails, STOP and report - don't continue with stale data
 
-Example WRONG Flow:
-❌ Tool Call 1: Query projects table by guessed userId → WRONG!
+WRONG Example (DO NOT DO THIS):
+❌ Tool Call 1: Query redditComments with guessed userId → WRONG!
+❌ Tool Call 1: Query projects with userId from memory → WRONG!
+❌ Skipping email lookup because "I remember the userId" → WRONG!
 
 Debugging & Logs:
 - To find errors or issues, query the log tables: redditAutomationLogs, autopilotLogs, brandSentimentLogs
