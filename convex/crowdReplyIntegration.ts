@@ -448,3 +448,186 @@ export const markDiyThreadAsReplied = internalMutation({
     return { success: true };
   },
 });
+// Submit comment reply to CrowdReply service (reply to a specific comment)
+export const submitCommentReplyToCrowdReply = action({
+  args: {
+    userId: v.id("users"),
+    commentReplyId: v.id("commentReplies"),
+    parentCommentUrl: v.string(),
+    replyContent: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Get comment reply record
+    const commentReply = await ctx.runQuery(internal.crowdReplyIntegration.getCommentReplyById, {
+      commentReplyId: args.commentReplyId,
+    });
+
+    if (!commentReply) {
+      throw new Error("Comment reply not found");
+    }
+
+    // Get user for credit checking
+    const user = await ctx.runQuery(internal.crowdReplyIntegration.getUserById, { userId: args.userId });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Credit cost for CrowdReply comment reply submission
+    const CREDITS_PER_REPLY = 1500; // Premium service cost
+
+    // Check if user has enough credits (but don't deduct yet)
+    if (CREDITS_PER_REPLY > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${CREDITS_PER_REPLY}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    // Validate reply content
+    if (!args.replyContent || args.replyContent.trim().length === 0) {
+      throw new Error("Reply content cannot be empty");
+    }
+
+    // Make API call to CrowdReply
+    try {
+      const apiKey = process.env.CROWDREPLY_API_KEY;
+      if (!apiKey) {
+        throw new Error("CrowdReply API key not configured");
+      }
+
+      // Get existing projects and find "trackings.ai orders"
+      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
+        method: "GET",
+        headers: {
+          "x-api-key": apiKey,
+        },
+      });
+
+      if (!projectsResponse.ok) {
+        const errorText = await projectsResponse.text();
+        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
+      }
+
+      const projectsData = await projectsResponse.json();
+
+      if (!projectsData || projectsData.length === 0) {
+        throw new Error("No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first.");
+      }
+
+      // Find the "trackings.ai orders" project specifically
+      const trackingsProject = projectsData.find((project: any) =>
+        project.name === "trackings.ai orders"
+      );
+
+      if (!trackingsProject) {
+        throw new Error("Project 'trackings.ai orders' not found. Available projects: " +
+          projectsData.map((p: any) => p.name).join(", "));
+      }
+
+      const projectId = trackingsProject._id;
+
+      // Create request body for RedditReplyTask
+      const requestBody = {
+        taskData: {
+          taskType: "reply", // KEY: Use "reply" for comment replies
+          type: "RedditReplyTask", // KEY: Use "RedditReplyTask" for comment replies
+          platform: "reddit",
+          project: projectId,
+          content: args.replyContent,
+          threadUrl: args.parentCommentUrl, // Pass the comment URL (not thread URL)
+        }
+      };
+
+      console.log("Submitting comment reply to CrowdReply:", {
+        url: "https://crowdreply.io/api/tasks",
+        taskType: "reply",
+        type: "RedditReplyTask",
+        commentUrl: args.parentCommentUrl,
+      });
+
+      const response = await fetch("https://crowdreply.io/api/tasks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      let responseData;
+      try {
+        const responseText = await response.text();
+        responseData = JSON.parse(responseText);
+      } catch (parseError) {
+        throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
+      }
+
+      if (!response.ok) {
+        throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
+      }
+
+      // Extract task ID from response
+      const taskId = responseData.newTask?._id || responseData.newTask?.id || responseData._id || responseData.id;
+
+      // Validate that we got a task ID back
+      if (!taskId) {
+        throw new Error(`CrowdReply API did not return a task ID. Response keys: ${Object.keys(responseData).join(", ")}`);
+      }
+
+      // Deduct credits after successful submission
+      await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
+        userId: args.userId,
+        creditsToDeduct: CREDITS_PER_REPLY,
+      });
+
+      // Update comment reply with submission details
+      await ctx.runMutation(internal.crowdReplyIntegration.updateCommentReplyStatus, {
+        commentReplyId: args.commentReplyId,
+        orderId: taskId,
+        commentService: "crowdreply",
+        commentStatus: "pending",
+      });
+
+      return {
+        success: true,
+        message: "Comment reply submitted successfully to premium network",
+        taskId: taskId,
+        creditsCharged: CREDITS_PER_REPLY,
+      };
+    } catch (error: any) {
+      console.error("CrowdReply API error:", error);
+      throw new Error(`Failed to submit comment reply: ${error.message || "Unknown error"}`);
+    }
+  },
+});
+
+// Internal helper to get comment reply by ID
+export const getCommentReplyById = internalQuery({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.commentReplyId);
+  },
+});
+
+// Internal mutation to update comment reply status
+export const updateCommentReplyStatus = internalMutation({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+    orderId: v.string(),
+    commentService: v.literal("crowdreply"),
+    commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.commentReplyId, {
+      orderId: args.orderId,
+      commentService: args.commentService,
+      commentStatus: args.commentStatus,
+      commentSubmittedAt: Date.now(),
+      lastStatusCheck: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});

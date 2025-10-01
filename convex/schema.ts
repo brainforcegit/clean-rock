@@ -608,9 +608,9 @@ export const commentRepliesTableFields = {
   replyContent: v.string(), // Reply text submitted to CrowdReply
   wasAiGenerated: v.optional(v.boolean()), // Whether reply was AI-generated
   aiGeneratedAt: v.optional(v.number()), // When AI generated the reply
-  // CrowdReply tracking
-  orderId: v.optional(v.string()), // CrowdReply task ID
-  commentService: v.optional(v.literal("crowdreply")), // Always crowdreply for nested replies
+  // Comment submission tracking (unified for both BuyUpvotes and CrowdReply)
+  orderId: v.optional(v.string()), // BuyUpvotes order number or CrowdReply task ID
+  commentService: v.optional(v.union(v.literal("crowdreply"), v.literal("buyupvotes"))), // Which service was used to post the reply
   commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Reply status
   // Status Mapping: CrowdReply → Our System
   //   pending: assigned, assignment-pending, submitted, awaiting-approval, views-screenshot-pending
@@ -618,7 +618,10 @@ export const commentRepliesTableFields = {
   //   removed: user-deleted, automoderation-removed, mod-removed, main-comment-removed-deleted
   //   failed: thread-archived-locked (technical failure)
   //   cancelled: cancelled
-  commentSubmittedAt: v.optional(v.number()), // When reply was submitted to CrowdReply
+  // Status Mapping: BuyUpvotes → Our System
+  //   pending: In progress
+  //   published: Completed
+  commentSubmittedAt: v.optional(v.number()), // When reply was submitted to service
   commentPublishedAt: v.optional(v.number()), // When reply was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   // Published reply data

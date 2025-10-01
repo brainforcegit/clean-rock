@@ -1648,30 +1648,27 @@ export const getCommentReplies = query({
 // Update comment reply with submission details
 export const updateCommentReplySubmission = mutation({
   args: {
-    parentCommentId: v.id("redditComments"),
-    userId: v.id("users"),
+    commentReplyId: v.id("commentReplies"),
     orderId: v.string(),
-    commentService: v.literal("crowdreply"),
+    commentService: v.union(v.literal("crowdreply"), v.literal("buyupvotes")),
     commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
   },
   handler: async (ctx, args) => {
-    const reply = await ctx.db
-      .query("commentReplies")
-      .withIndex("by_parent_comment", (q) => q.eq("parentCommentId", args.parentCommentId))
-      .filter((q) => q.eq(q.field("userId"), args.userId))
-      .first();
+    const reply = await ctx.db.get(args.commentReplyId);
 
     if (!reply) {
       throw new Error("Comment reply not found");
     }
 
-    await ctx.db.patch(reply._id, {
+    await ctx.db.patch(args.commentReplyId, {
       orderId: args.orderId,
       commentService: args.commentService,
       commentStatus: args.commentStatus,
+      commentSubmittedAt: Date.now(),
+      lastStatusCheck: Date.now(),
       updatedAt: Date.now(),
     });
 
-    return reply._id;
+    return args.commentReplyId;
   },
 });

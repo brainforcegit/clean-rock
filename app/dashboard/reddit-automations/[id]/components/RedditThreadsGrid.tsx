@@ -62,6 +62,11 @@ import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useBuyUpvotesIntegration } from "../../hooks/useBuyUpvotesIntegration";
 import { useCrowdReplyIntegration } from "../../hooks/useCrowdReplyIntegration";
+import {
+  useSubmitCommentReplyToCrowdReply,
+  useSubmitCommentReplyToBuyUpvotes,
+  useManualCheckCommentReplyStatus,
+} from "../../hooks/useCommentReplyIntegration";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
   useSaveAIReply,
@@ -885,13 +890,17 @@ function ThreadCard({
     isEditing: boolean;
     isGenerating: boolean;
     isSubmitting: boolean;
+    isCheckingStatus?: boolean;
     commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
     orderId?: string;
-    commentService?: "crowdreply";
+    commentService?: "crowdreply" | "buyupvotes";
   }>>({});
   const convexUser = useCurrentConvexUser();
   const { generateAIReply } = useAIReplyGeneration();
   const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
+  const { submitReply: submitCommentReplyToCrowdReply } = useSubmitCommentReplyToCrowdReply();
+  const { submitReply: submitCommentReplyToBuyUpvotes } = useSubmitCommentReplyToBuyUpvotes();
+  const { manualCheck: manualCheckCommentReplyStatus } = useManualCheckCommentReplyStatus();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
 
   // Check if user has access to view all comments
@@ -940,9 +949,10 @@ function ThreadCard({
         isEditing: boolean;
         isGenerating: boolean;
         isSubmitting: boolean;
+        isCheckingStatus?: boolean;
         commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
         orderId?: string;
-        commentService?: "crowdreply";
+        commentService?: "crowdreply" | "buyupvotes";
       }> = {};
 
       savedCommentReplies.forEach((reply) => {
@@ -1013,6 +1023,20 @@ function ThreadCard({
       console.error("Failed to charge credits:", error);
       throw error;
     }
+  };
+
+  // Helper function to build Reddit comment URL
+  const buildCommentUrl = (threadUrl: string | undefined, commentId: string): string => {
+    if (!threadUrl) return '';
+
+    // Extract subreddit and thread ID from thread URL
+    // Format: https://www.reddit.com/r/SUBREDDIT/comments/THREAD_ID/title_slug/
+    const match = threadUrl.match(/\/r\/([^\/]+)\/comments\/([^\/]+)/);
+    if (!match) return threadUrl; // Fallback to original URL
+
+    const [, subreddit, threadId] = match;
+    // Build comment URL: https://www.reddit.com/r/SUBREDDIT/comments/THREAD_ID/comment/COMMENT_ID/
+    return `https://www.reddit.com/r/${subreddit}/comments/${threadId}/comment/${commentId}/`;
   };
 
   const handleGenerateCommentReply = async (comment: any) => {
@@ -1126,7 +1150,7 @@ function ThreadCard({
             diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
             parentCommentId: comment._id,
             parentCommentRedditId: comment.redditId,
-            parentCommentUrl: `${thread.url}${comment.redditId}`,
+            parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
             replyContent: reply,
             wasAiGenerated: true,
           });
@@ -1149,11 +1173,21 @@ function ThreadCard({
     }
   };
 
-  const handleSubmitCommentReply = async (comment: any) => {
+  const handleSubmitCommentReply = async (comment: any, network: "standard" | "premium") => {
     if (!convexUser || !commentReplies[comment._id]?.aiReply) {
       toast.error("Missing Required Data", {
         description: "Please ensure you have an AI reply generated before posting",
       });
+      return;
+    }
+
+    // Find the saved comment reply record by Reddit ID (not Convex ID, since comments get recreated on fetch)
+    const savedReply = savedCommentReplies?.find(
+      (r: any) => r.parentCommentRedditId === comment.redditId
+    );
+
+    if (!savedReply) {
+      toast.error("Reply record not found");
       return;
     }
 
@@ -1163,66 +1197,150 @@ function ThreadCard({
     }));
 
     try {
-      // Submit reply to CrowdReply
-      // TODO: Add support for parentCommentId to reply to specific comments
-      const result = await submitCommentToCrowdReply({
-        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-        postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-        userId: convexUser._id,
-        redditUrl: thread.url || "",
-        commentContent: `Replying to u/${comment.author}:\n\n${commentReplies[comment._id].aiReply}`,
-        dataType: dataType || "serp",
-      });
+      // Build comment URL using helper function
+      const commentUrl = buildCommentUrl(thread.url, comment.redditId);
 
-      if (result.success) {
-        // Update database with submission details
-        try {
-          await updateCommentReplySubmission({
-            parentCommentId: comment._id,
-            userId: convexUser._id,
-            orderId: result.taskId || "",
-            commentService: "crowdreply",
-            commentStatus: "pending",
-          });
+      if (network === "premium") {
+        // CrowdReply - 1500 credits
+        const result = await submitCommentReplyToCrowdReply({
+          userId: convexUser._id,
+          commentReplyId: savedReply._id,
+          parentCommentUrl: commentUrl,
+          replyContent: commentReplies[comment._id].aiReply,
+        });
 
-          // Update local state to show pending status
+        if (result.success) {
           setCommentReplies(prev => ({
             ...prev,
             [comment._id]: {
               ...prev[comment._id],
               isSubmitting: false,
               commentStatus: "pending",
-              orderId: result.taskId || "",
+              orderId: result.taskId,
               commentService: "crowdreply",
             }
           }));
-        } catch (error) {
-          console.error("Failed to update comment reply submission:", error);
-        }
 
-        toast.success("Premium Comment Reply Submitted!", {
-          description: `Your reply has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
-          duration: 8000,
-        });
+          toast.success("Premium Reply Submitted!", {
+            description: "High-karma accounts will post within 24-48 hours. (1500 credits)",
+            duration: 8000,
+          });
+        }
       } else {
-        toast.error("Submission Failed", {
-          description: "Failed to submit reply to our premium posting service",
+        // BuyUpvotes - 20 credits
+        const result = await submitCommentReplyToBuyUpvotes({
+          userId: convexUser._id,
+          commentReplyId: savedReply._id,
+          parentCommentUrl: commentUrl,
+          replyContent: commentReplies[comment._id].aiReply,
         });
-        setCommentReplies(prev => ({
-          ...prev,
-          [comment._id]: { ...prev[comment._id], isSubmitting: false }
-        }));
+
+        if (result.success) {
+          setCommentReplies(prev => ({
+            ...prev,
+            [comment._id]: {
+              ...prev[comment._id],
+              isSubmitting: false,
+              commentStatus: "pending",
+              orderId: result.orderNumber,
+              commentService: "buyupvotes",
+            }
+          }));
+
+          toast.success("Standard Reply Submitted!", {
+            description: "Reply posted within hours. Limited tracking. (20 credits)",
+            duration: 8000,
+          });
+        }
       }
     } catch (error: any) {
-      console.error("Failed to submit premium reply:", error);
-      toast.error("Submission Failed", {
-        description: error.message || "Unknown error occurred while submitting premium reply",
-      });
+      toast.error("Submission Failed", { description: error.message });
       setCommentReplies(prev => ({
         ...prev,
         [comment._id]: { ...prev[comment._id], isSubmitting: false }
       }));
+    }
+  };
+
+  const handleCheckCommentReplyStatus = async (comment: any) => {
+    if (!convexUser) return;
+
+    // Find by Reddit ID (not Convex ID, since comments get recreated on fetch)
+    const savedReply = savedCommentReplies?.find(
+      (r: any) => r.parentCommentRedditId === comment.redditId
+    );
+
+    if (!savedReply) {
+      toast.error("Reply not found");
+      return;
+    }
+
+    // Set checking status to show spinner
+    setCommentReplies(prev => ({
+      ...prev,
+      [comment._id]: { ...prev[comment._id], isCheckingStatus: true }
+    }));
+
+    try {
+      await manualCheckCommentReplyStatus({
+        commentReplyId: savedReply._id,
+        userId: convexUser._id,
+      });
+
+      toast.success("Status check initiated", {
+        description: "Refreshing status...",
+      });
+    } catch (error: any) {
+      toast.error("Status check failed", {
+        description: error.message,
+      });
+    } finally {
+      // Clear checking status
+      setCommentReplies(prev => ({
+        ...prev,
+        [comment._id]: { ...prev[comment._id], isCheckingStatus: false }
+      }));
+    }
+  };
+
+  const handleSaveEditedCommentReply = async (comment: any) => {
+    if (!convexUser || !project?._id) {
+      toast.error("Missing required data");
+      return;
+    }
+
+    const editedContent = commentReplies[comment._id]?.aiReply;
+    if (!editedContent) {
+      toast.error("No content to save");
+      return;
+    }
+
+    try {
+      await saveCommentReply({
+        userId: convexUser._id,
+        projectId: project._id as Id<"redditAutomationProjects">,
+        dataType: dataType,
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        parentCommentId: comment._id,
+        parentCommentRedditId: comment.redditId,
+        parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
+        replyContent: editedContent,
+        wasAiGenerated: true,
+      });
+
+      setCommentReplies(prev => ({
+        ...prev,
+        [comment._id]: { ...prev[comment._id], isEditing: false }
+      }));
+
+      toast.success("Reply saved successfully!");
+    } catch (error: any) {
+      console.error("Failed to save edited reply:", error);
+      toast.error("Failed to save reply", {
+        description: error.message,
+      });
     }
   };
 
@@ -2004,23 +2122,36 @@ function ThreadCard({
                             })()}
 
                             {/* Action Bar */}
-                            <div className="flex items-center gap-3 text-xs font-bold mb-2">
-                              <button className="flex items-center gap-1 hover:bg-muted rounded px-1.5 py-1 transition-colors text-muted-foreground hover:text-orange-600">
-                                <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
-                                <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
-                              </button>
-                              {!commentReplies[comment._id] && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-foreground"
-                                  onClick={() => handleGenerateCommentReply(comment)}
-                                  disabled={!businessContext}
-                                >
-                                  <Sparkles className="h-3 w-3 mr-1.5" />
-                                  {testMode ? "Generate Reply" : "Generate Reply (5 Credits)"}
-                                </Button>
-                              )}
+                            <div className="flex items-center justify-between gap-3 text-xs font-bold mb-2">
+                              <div className="flex items-center gap-3">
+                                <button className="flex items-center gap-1 hover:bg-muted rounded px-1.5 py-1 transition-colors text-muted-foreground hover:text-orange-600">
+                                  <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
+                                  <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
+                                </button>
+                                {!commentReplies[comment._id] && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-foreground"
+                                    onClick={() => handleGenerateCommentReply(comment)}
+                                    disabled={!businessContext}
+                                  >
+                                    <Sparkles className="h-3 w-3 mr-1.5" />
+                                    {testMode ? "Generate Reply" : "Generate Reply (5 Credits)"}
+                                  </Button>
+                                )}
+                              </div>
+
+                              {/* External link to comment on Reddit */}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => window.open(buildCommentUrl(thread.url, comment.redditId), "_blank")}
+                                className="h-6 w-6 p-0"
+                                title="View comment on Reddit"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
                             </div>
 
                             {/* AI Reply Section for this comment */}
@@ -2056,10 +2187,7 @@ function ThreadCard({
                                       </Button>
                                       <Button
                                         size="sm"
-                                        onClick={() => setCommentReplies(prev => ({
-                                          ...prev,
-                                          [comment._id]: { ...prev[comment._id], isEditing: false }
-                                        }))}
+                                        onClick={() => handleSaveEditedCommentReply(comment)}
                                         className="h-7 text-xs"
                                       >
                                         <Save className="h-3 w-3 mr-1" />
@@ -2070,7 +2198,7 @@ function ThreadCard({
                                 ) : commentReplies[comment._id].commentStatus === "pending" ? (
                                   // Pending state - reply submitted but not yet published
                                   <div className="space-y-2">
-                                    <div className="flex items-center gap-2 mb-2">
+                                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                                       <Badge
                                         variant="outline"
                                         className="border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-[10px]"
@@ -2078,39 +2206,98 @@ function ThreadCard({
                                         <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin" />
                                         Reply Submitted - Pending
                                       </Badge>
-                                      <Badge
-                                        variant="outline"
-                                        className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+
+                                      {commentReplies[comment._id].commentService === "crowdreply" ? (
+                                        <Badge
+                                          variant="outline"
+                                          className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+                                        >
+                                          <Crown className="h-2.5 w-2.5" />
+                                          Premium
+                                        </Badge>
+                                      ) : (
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <Badge
+                                                variant="outline"
+                                                className="flex items-center gap-1 bg-gray-50 dark:bg-gray-950/30 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-[10px]"
+                                              >
+                                                <Zap className="h-2.5 w-2.5" />
+                                                Standard
+                                              </Badge>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p>Limited tracking available</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      )}
+
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleCheckCommentReplyStatus(comment)}
+                                        disabled={commentReplies[comment._id].isCheckingStatus}
+                                        className="h-5 px-2 text-[10px]"
                                       >
-                                        <Crown className="h-2.5 w-2.5" />
-                                        Premium
-                                      </Badge>
+                                        <RefreshCw className={`h-2.5 w-2.5 mr-1 ${commentReplies[comment._id].isCheckingStatus ? "animate-spin" : ""}`} />
+                                        {commentReplies[comment._id].isCheckingStatus ? "Checking..." : "Check Status"}
+                                      </Button>
+
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => window.open(buildCommentUrl(thread.url, comment.redditId), "_blank")}
+                                        className="h-5 w-5 p-0"
+                                        title="View comment on Reddit"
+                                      >
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </Button>
                                     </div>
+
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
                                     </div>
+
                                     <div className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 mt-2">
                                       <Clock className="h-3 w-3 flex-shrink-0" />
-                                      <span>Reply submitted and awaiting posting. Can take a few hours to 24-48 hours.</span>
+                                      <span>
+                                        {commentReplies[comment._id].commentService === "crowdreply"
+                                          ? "Reply submitted and awaiting posting. Can take 24-48 hours."
+                                          : "Reply submitted. Expected within hours. Limited tracking."}
+                                      </span>
                                     </div>
                                   </div>
                                 ) : commentReplies[comment._id].commentStatus === "published" ? (
                                   // Published state - reply is live on Reddit
                                   <div className="space-y-2">
-                                    <div className="flex items-center gap-2 mb-2">
+                                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                                       <Badge
                                         variant="outline"
                                         className="text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 text-[10px]"
                                       >
                                         Published Reply
                                       </Badge>
-                                      <Badge
-                                        variant="outline"
-                                        className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+                                      {commentReplies[comment._id].commentService === "crowdreply" && (
+                                        <Badge
+                                          variant="outline"
+                                          className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
+                                        >
+                                          <Crown className="h-2.5 w-2.5" />
+                                          Premium
+                                        </Badge>
+                                      )}
+
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => window.open(buildCommentUrl(thread.url, comment.redditId), "_blank")}
+                                        className="h-5 w-5 p-0"
+                                        title="View comment on Reddit"
                                       >
-                                        <Crown className="h-2.5 w-2.5" />
-                                        Premium
-                                      </Badge>
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </Button>
                                     </div>
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
@@ -2119,13 +2306,23 @@ function ThreadCard({
                                 ) : (
                                   // Draft state - not yet submitted
                                   <div className="space-y-2">
-                                    <div className="flex items-center gap-2 mb-2">
+                                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                                       <Badge
                                         variant="outline"
                                         className="border-purple-400 dark:border-purple-500 bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 text-[10px]"
                                       >
                                         Draft Reply
                                       </Badge>
+
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => window.open(buildCommentUrl(thread.url, comment.redditId), "_blank")}
+                                        className="h-5 w-5 p-0"
+                                        title="View comment on Reddit"
+                                      >
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </Button>
                                     </div>
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
@@ -2141,6 +2338,7 @@ function ThreadCard({
                                         <RefreshCw className="h-3 w-3 mr-1" />
                                         {testMode ? "Regenerate" : "Regenerate (5 Credits)"}
                                       </Button>
+
                                       <Button
                                         variant="outline"
                                         size="sm"
@@ -2154,21 +2352,43 @@ function ThreadCard({
                                         <Edit className="h-3 w-3 mr-1" />
                                         Edit
                                       </Button>
+
+                                      <TooltipProvider>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <Button
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => handleSubmitCommentReply(comment, "standard")}
+                                              disabled={commentReplies[comment._id].isSubmitting}
+                                              className="h-7 text-xs"
+                                            >
+                                              <Send className="h-3 w-3 mr-1" />
+                                              {testMode ? "Post via Standard Network" : "Post via Standard Network (20 Credits)"}
+                                            </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent className="text-center">
+                                            <p>Stick Rate Varies ( 20 credits / Comment )</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </TooltipProvider>
+
                                       <TooltipProvider>
                                         <Tooltip>
                                           <TooltipTrigger asChild>
                                             <Button
                                               variant="ghost"
                                               size="sm"
-                                              disabled
+                                              onClick={() => handleSubmitCommentReply(comment, "premium")}
+                                              disabled={commentReplies[comment._id].isSubmitting}
                                               className="h-7 text-xs dark:text-black bg-gradient-to-b dark:from-indigo-50 from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
                                             >
                                               <Crown className="h-3 w-3 mr-1" />
-                                              {testMode ? "Submit via Premium Network" : "Submit via Premium Network (1500 Credits)"}
+                                              {testMode ? "Post via Premium Network" : "Post via Premium Network (1500 Credits)"}
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                            <p>Coming Soon</p>
+                                            <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
                                           </TooltipContent>
                                         </Tooltip>
                                       </TooltipProvider>

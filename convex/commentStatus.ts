@@ -427,3 +427,228 @@ export const hydrateThreadWithCrowdReplyData = internalMutation({
     return { success: false, error: "Thread not found with orderId: " + args.orderId };
   },
 });
+
+// ==================== COMMENT REPLY STATUS POLLING ====================
+
+// Get pending comment replies that need status checking
+export const getPendingCommentReplies = internalQuery({
+  handler: async (ctx) => {
+    const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+
+    return await ctx.db
+      .query("commentReplies")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "pending"))
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("lastStatusCheck"), undefined),
+          q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+        )
+      )
+      .collect();
+  },
+});
+
+// Poll pending comment replies for status updates
+export const pollPendingCommentReplies = internalAction({
+  handler: async (ctx) => {
+    console.log("[Comment Reply Polling] Starting status check for pending comment replies...");
+
+    try {
+      const pendingReplies = await ctx.runQuery(internal.commentStatus.getPendingCommentReplies);
+
+      console.log(`[Comment Reply Polling] Found ${pendingReplies.length} pending comment replies to check`);
+
+      for (const reply of pendingReplies) {
+        try {
+          if (reply.commentService === "crowdreply") {
+            await checkCrowdReplyCommentStatus(ctx, reply);
+          } else if (reply.commentService === "buyupvotes") {
+            await checkBuyUpvotesCommentStatus(ctx, reply);
+          }
+        } catch (error) {
+          console.error(`[Comment Reply Polling] Error checking status for reply ${reply._id}:`, error);
+        }
+      }
+
+      console.log("[Comment Reply Polling] Completed status check");
+    } catch (error) {
+      console.error("[Comment Reply Polling] Fatal error during polling:", error);
+    }
+  },
+});
+
+// Check CrowdReply comment reply status
+async function checkCrowdReplyCommentStatus(ctx: any, reply: any) {
+  try {
+    const apiKey = process.env.CROWDREPLY_API_KEY;
+    if (!apiKey) {
+      console.error("[CrowdReply Comment Reply] API key not configured");
+      return;
+    }
+
+    const response = await fetch(`https://crowdreply.io/api/tasks/${reply.orderId}`, {
+      method: "GET",
+      headers: {
+        "x-api-key": apiKey,
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`[CrowdReply Comment Reply] API error for reply ${reply._id}: ${response.status}`);
+      return;
+    }
+
+    const taskData = await response.json();
+    const crowdReplyStatus = taskData.status;
+    const mappedStatus = mapCrowdReplyStatus(crowdReplyStatus);
+
+    if (mappedStatus !== reply.commentStatus) {
+      await ctx.runMutation(internal.commentStatus.updateCommentReplyStatus, {
+        commentReplyId: reply._id,
+        commentStatus: mappedStatus,
+        crowdReplyData: taskData,
+      });
+
+      console.log(`[CrowdReply Comment Reply] Updated reply ${reply._id}: ${reply.commentStatus} → ${mappedStatus}`);
+    } else {
+      await ctx.runMutation(internal.commentStatus.updateCommentReplyLastCheck, {
+        commentReplyId: reply._id,
+      });
+    }
+  } catch (error) {
+    console.error(`[CrowdReply Comment Reply] Error checking reply ${reply._id}:`, error);
+  }
+}
+
+// Check BuyUpvotes comment reply status
+async function checkBuyUpvotesCommentStatus(ctx: any, reply: any) {
+  try {
+    const apiKey = process.env.BUYUPVOTES_API_KEY;
+    if (!apiKey) {
+      console.error("[BuyUpvotes Comment Reply] API key not configured");
+      return;
+    }
+
+    const response = await fetch("https://api.buyupvotes.io/comment_order/status/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+      },
+      body: JSON.stringify({
+        order_number: reply.orderId,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`[BuyUpvotes Comment Reply] API error for reply ${reply._id}: ${response.status}`);
+      return;
+    }
+
+    const orderData = await response.json();
+    const buyUpvotesStatus = orderData.status;
+    const mappedStatus = mapBuyUpvotesStatus(buyUpvotesStatus);
+
+    if (mappedStatus !== reply.commentStatus) {
+      await ctx.runMutation(internal.commentStatus.updateCommentReplyStatus, {
+        commentReplyId: reply._id,
+        commentStatus: mappedStatus,
+        crowdReplyData: undefined,
+      });
+
+      console.log(`[BuyUpvotes Comment Reply] Updated reply ${reply._id}: ${reply.commentStatus} → ${mappedStatus}`);
+    } else {
+      await ctx.runMutation(internal.commentStatus.updateCommentReplyLastCheck, {
+        commentReplyId: reply._id,
+      });
+    }
+  } catch (error) {
+    console.error(`[BuyUpvotes Comment Reply] Error checking reply ${reply._id}:`, error);
+  }
+}
+
+// Update comment reply status
+export const updateCommentReplyStatus = internalMutation({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+    commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
+    crowdReplyData: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    const reply = await ctx.db.get(args.commentReplyId);
+    if (!reply) {
+      console.error(`[Comment Reply Status] Reply ${args.commentReplyId} not found`);
+      return { success: false };
+    }
+
+    await ctx.db.patch(args.commentReplyId, {
+      commentStatus: args.commentStatus,
+      commentPublishedAt: args.commentStatus === "published" ? Date.now() : reply.commentPublishedAt,
+      lastStatusCheck: Date.now(),
+      crowdReplyTaskData: args.crowdReplyData,
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Update comment reply last check time
+export const updateCommentReplyLastCheck = internalMutation({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.commentReplyId, {
+      lastStatusCheck: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Manual check comment reply status
+export const manualCheckCommentReplyStatus = action({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const reply = await ctx.runQuery(internal.commentStatus.getCommentReplyById, {
+      commentReplyId: args.commentReplyId,
+      userId: args.userId,
+    });
+
+    if (!reply) {
+      throw new Error("Comment reply not found or not authorized");
+    }
+
+    if (!reply.orderId || !reply.commentService) {
+      throw new Error("Comment reply has not been submitted yet");
+    }
+
+    if (reply.commentService === "crowdreply") {
+      await checkCrowdReplyCommentStatus(ctx, reply);
+    } else if (reply.commentService === "buyupvotes") {
+      await checkBuyUpvotesCommentStatus(ctx, reply);
+    }
+
+    return { success: true, message: "Status check initiated" };
+  },
+});
+
+// Get comment reply by ID with user validation
+export const getCommentReplyById = internalQuery({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const reply = await ctx.db.get(args.commentReplyId);
+    if (!reply || reply.userId !== args.userId) {
+      return null;
+    }
+    return reply;
+  },
+});

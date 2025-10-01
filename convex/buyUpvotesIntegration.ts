@@ -369,3 +369,139 @@ export const markDiyThreadAsReplied = internalMutation({
     return { success: true };
   },
 });
+// Submit comment reply to BuyUpvotes service (reply to a specific comment)
+export const submitCommentReplyToBuyUpvotes = action({
+  args: {
+    userId: v.id("users"),
+    commentReplyId: v.id("commentReplies"),
+    parentCommentUrl: v.string(),
+    replyContent: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Get comment reply record
+    const commentReply = await ctx.runQuery(internal.buyUpvotesIntegration.getCommentReplyById, {
+      commentReplyId: args.commentReplyId,
+    });
+
+    if (!commentReply) {
+      throw new Error("Comment reply not found");
+    }
+
+    // Get user for credit checking
+    const user = await ctx.runQuery(internal.buyUpvotesIntegration.getUserById, { userId: args.userId });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Credit cost for BuyUpvotes comment reply submission
+    const CREDITS_PER_REPLY = 20; // Standard service cost
+
+    // Check if user has enough credits (but don't deduct yet)
+    if (CREDITS_PER_REPLY > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${CREDITS_PER_REPLY}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    // Validate reply content
+    if (!args.replyContent || args.replyContent.trim().length === 0) {
+      throw new Error("Reply content cannot be empty");
+    }
+
+    // Make API call to BuyUpvotes
+    try {
+      const apiKey = process.env.BUYUPVOTES_API_KEY;
+      if (!apiKey) {
+        throw new Error("BuyUpvotes API key not configured");
+      }
+
+      console.log("Submitting comment reply to BuyUpvotes:", {
+        url: "https://api.buyupvotes.io/comment_order/submit/",
+        commentUrl: args.parentCommentUrl,
+      });
+
+      const requestBody = {
+        link: args.parentCommentUrl, // Pass comment URL (same endpoint for both thread and comment replies)
+        content: args.replyContent,
+      };
+
+      const response = await fetch("https://api.buyupvotes.io/comment_order/submit/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": apiKey,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      let responseData;
+      try {
+        const responseText = await response.text();
+        responseData = JSON.parse(responseText);
+      } catch (parseError) {
+        throw new Error(`BuyUpvotes API returned invalid JSON (status: ${response.status})`);
+      }
+
+      if (!response.ok) {
+        const errorMessage = responseData.message || responseData.error || response.statusText || "Unknown error";
+        throw new Error(`BuyUpvotes API error (${response.status}): ${errorMessage}`);
+      }
+
+      // Deduct credits after successful submission
+      await ctx.runMutation(internal.buyUpvotesIntegration.deductCredits, {
+        userId: args.userId,
+        creditsToDeduct: CREDITS_PER_REPLY,
+      });
+
+      // Update comment reply with submission details
+      await ctx.runMutation(internal.buyUpvotesIntegration.updateCommentReplyStatus, {
+        commentReplyId: args.commentReplyId,
+        orderId: responseData.order_number,
+        commentService: "buyupvotes",
+        commentStatus: "pending",
+      });
+
+      return {
+        success: true,
+        message: "Comment reply submitted successfully to standard network",
+        orderNumber: responseData.order_number,
+        creditsCharged: CREDITS_PER_REPLY,
+      };
+    } catch (error: any) {
+      console.error("BuyUpvotes API error:", error);
+      throw new Error(`Failed to submit comment reply: ${error.message || "Unknown error"}`);
+    }
+  },
+});
+
+// Internal helper to get comment reply by ID
+export const getCommentReplyById = internalQuery({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.commentReplyId);
+  },
+});
+
+// Internal mutation to update comment reply status
+export const updateCommentReplyStatus = internalMutation({
+  args: {
+    commentReplyId: v.id("commentReplies"),
+    orderId: v.string(),
+    commentService: v.literal("buyupvotes"),
+    commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.commentReplyId, {
+      orderId: args.orderId,
+      commentService: args.commentService,
+      commentStatus: args.commentStatus,
+      commentSubmittedAt: Date.now(),
+      lastStatusCheck: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
