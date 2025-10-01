@@ -2156,7 +2156,11 @@ function ThreadCard({
 
                             {/* AI Reply Section for this comment */}
                             {commentReplies[comment._id] && (
-                              <div className="mt-3 p-3 bg-muted/30 rounded-lg border border-border">
+                              <div className={`mt-3 p-3 bg-muted/30 rounded-lg ${
+                                commentReplies[comment._id].commentService === "crowdreply"
+                                  ? "border-2 border-dashed border-yellow-500/60 dark:border-yellow-400/60"
+                                  : "border border-border"
+                              }`}>
                                 {commentReplies[comment._id].isGenerating ? (
                                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <Loader2 className="h-4 w-4 animate-spin" />
