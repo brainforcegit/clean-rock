@@ -699,7 +699,7 @@ IMPORTANT: You MUST always provide a text response after executing queries.
       { role: "user", content: args.message },
     ];
 
-    const MAX_ITERATIONS = 5;
+    const MAX_ITERATIONS = 20;
     let iteration = 0;
     const executionLog: Array<{
       iteration: number;
