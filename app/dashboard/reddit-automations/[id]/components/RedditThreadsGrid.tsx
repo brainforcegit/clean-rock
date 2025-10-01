@@ -1954,6 +1954,7 @@ function ThreadCard({
       {/* Thread Details Modal - Reddit Style */}
       <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
         <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col p-0 [&>button]:hidden">
+          <DialogTitle className="sr-only">View All Comments</DialogTitle>
           <div className="flex-1 overflow-y-auto">
             {showDetailsModal && (
               <div className="bg-background">
