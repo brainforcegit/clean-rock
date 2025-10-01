@@ -47,6 +47,13 @@ crons.cron(
   internal.commentStatus.pollPendingCommentReplies
 );
 
+// Upvote order status polling - runs every 5 minutes
+crons.cron(
+  "pollUpvoteOrderStatus",
+  "*/5 * * * *", // Every 5 minutes
+  internal.upvoteStatus.pollPendingUpvoteOrders
+);
+
 export default crons;
 
 // Internal action to process recurring scans

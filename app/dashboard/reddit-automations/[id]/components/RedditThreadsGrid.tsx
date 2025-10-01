@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { isCommentMatchingReply } from "../utils/smartReplyDetection";
 import {
   Tooltip,
   TooltipContent,
@@ -2021,10 +2022,43 @@ function ThreadCard({
                         const hasUserReply = commentReplies[comment._id];
                         const replyStatus = hasUserReply?.commentStatus;
 
+                        // Smart Detection: Check if this comment matches any pending reply
+                        let isDetectedUserReply = false;
+                        let detectedForParentId: string | null = null;
+
+                        // Loop through all comment replies to find if this comment matches a pending reply
+                        for (const [parentCommentId, replyData] of Object.entries(commentReplies)) {
+                          // Only check for pending/draft replies (not already published)
+                          if (replyData.commentStatus && replyData.commentStatus !== "pending") continue;
+
+                          // Get the parent comment to check if this is a direct child
+                          const parentComment = threadComments?.find((c: any) => c._id === parentCommentId);
+                          if (!parentComment) continue;
+
+                          // Check if this comment matches the expected reply
+                          if (isCommentMatchingReply(comment, replyData.aiReply, parentComment.redditId)) {
+                            isDetectedUserReply = true;
+                            detectedForParentId = parentCommentId;
+                            break;
+                          }
+                        }
+
+                        // Check if this parent comment has a reply that was detected elsewhere in the tree
+                        let hasDetectedReply = false;
+                        if (commentReplies[comment._id]) {
+                          // Check if any child comment in the tree matches this parent's pending reply
+                          const replyData = commentReplies[comment._id];
+                          if (replyData.commentStatus === "pending" || !replyData.commentStatus) {
+                            hasDetectedReply = filteredComments.some((c: any) =>
+                              isCommentMatchingReply(c, replyData.aiReply, comment.redditId)
+                            );
+                          }
+                        }
+
                         return (
                         <div
                           key={comment._id}
-                          className={`relative px-6 py-3 ${comment.depth === 0 ? 'border-t border-gray-300 dark:border-gray-700' : ''} ${isUserComment ? 'bg-blue-50 dark:bg-blue-950/20 border-l-4 border-l-blue-500' : ''}`}
+                          className={`relative px-6 py-3 ${comment.depth === 0 ? 'border-t border-gray-300 dark:border-gray-700' : ''} ${isUserComment || isDetectedUserReply ? 'bg-blue-50 dark:bg-blue-950/20 border-l-4 border-l-blue-500' : ''}`}
                           style={{ marginLeft: `${comment.depth * 40}px` }}
                         >
                           {/* Vertical thread line for nested comments */}
@@ -2054,12 +2088,27 @@ function ThreadCard({
                                   OP
                                 </span>
                               )}
-                              {isUserComment && (
+                              {(isUserComment || isDetectedUserReply) && (
                                 <>
                                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30">
-                                    YOUR COMMENT
+                                    {isDetectedUserReply ? 'YOUR REPLY' : 'YOUR COMMENT'}
                                   </span>
-                                  {userCommentRank && (
+                                  {isDetectedUserReply && detectedForParentId && commentReplies[detectedForParentId] && (
+                                    <>
+                                      {commentReplies[detectedForParentId].commentService === "crowdreply" && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                                          <Crown className="h-2.5 w-2.5" />
+                                          PREMIUM
+                                        </span>
+                                      )}
+                                      {commentReplies[detectedForParentId].commentService === "buyupvotes" && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-600 dark:text-gray-400 border border-gray-500/30">
+                                          LIMITED TRACKING
+                                        </span>
+                                      )}
+                                    </>
+                                  )}
+                                  {isUserComment && userCommentRank && (
                                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/30">
                                       RANK #{userCommentRank}
                                     </span>
@@ -2154,8 +2203,8 @@ function ThreadCard({
                               </Button>
                             </div>
 
-                            {/* AI Reply Section for this comment */}
-                            {commentReplies[comment._id] && (
+                            {/* AI Reply Section for this comment - Hide if detected in thread */}
+                            {commentReplies[comment._id] && !hasDetectedReply && (
                               <div className={`mt-3 p-3 bg-muted/30 rounded-lg ${
                                 commentReplies[comment._id].commentService === "crowdreply"
                                   ? "border-2 border-dashed border-yellow-500/60 dark:border-yellow-400/60"
@@ -2268,8 +2317,8 @@ function ThreadCard({
                                       <Clock className="h-3 w-3 flex-shrink-0" />
                                       <span>
                                         {commentReplies[comment._id].commentService === "crowdreply"
-                                          ? "Reply submitted and awaiting posting. Can take 24-48 hours."
-                                          : "Reply submitted. Expected within hours. Limited tracking."}
+                                          ? "Reply submitted and awaiting posting. Can take 24-48 hours depending on account availability and spam filters."
+                                          : "Reply submitted and awaiting posting. Can take 5 minutes to a few hours depending on account availability and spam filters."}
                                       </span>
                                     </div>
                                   </div>

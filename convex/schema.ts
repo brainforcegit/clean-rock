@@ -634,6 +634,45 @@ export const commentRepliesTableFields = {
   updatedAt: v.optional(v.number()), // Last update timestamp
 };
 
+// Upvote Orders — Tracks BuyUpvotes upvote orders for published comments/replies
+export const upvoteOrdersTableFields = {
+  userId: v.id("users"), // Order owner
+  projectId: v.id("redditAutomationProjects"), // Parent project
+  // Target reference (what we're boosting upvotes for)
+  targetType: v.union(
+    v.literal("thread_comment"), // Thread-level comment (user's published comment on a thread)
+    v.literal("comment_reply") // Comment reply (user's published reply to another comment)
+  ), // Type of content being boosted
+  // UNIFIED: Support all 3 data sources
+  threadId: v.optional(v.id("redditThreads")), // SERP thread (if applicable)
+  realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if applicable)
+  diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if applicable)
+  commentReplyId: v.optional(v.id("commentReplies")), // Comment reply being boosted (if targetType=comment_reply)
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
+  // Reddit target info
+  redditCommentUrl: v.string(), // Full Reddit URL to the comment/reply being boosted
+  redditCommentId: v.string(), // Reddit ID of the comment/reply (e.g., "n97qqmc")
+  // Order configuration
+  orderId: v.string(), // BuyUpvotes order number from API response
+  quantity: v.number(), // Number of upvotes ordered (1-500)
+  speed: v.number(), // Delivery speed (12, 30, 60, 120, 180, 240, 300 votes/hour)
+  creditsCharged: v.number(), // Credits charged for this order (quantity * 1)
+  // Order status tracking
+  status: v.union(
+    v.literal("pending"), // Order submitted but not completed
+    v.literal("completed"), // All upvotes delivered
+    v.literal("cancelled"), // Order cancelled by user
+    v.literal("failed") // Order failed
+  ), // Order status
+  votesDelivered: v.optional(v.number()), // Number of upvotes delivered so far (from status API)
+  lastStatusCheck: v.optional(v.number()), // Last time we polled BuyUpvotes API
+  buyUpvotesResponse: v.optional(v.any()), // Latest BuyUpvotes API response data
+  // Timestamps
+  createdAt: v.number(), // When order was created
+  completedAt: v.optional(v.number()), // When order was completed/cancelled
+  updatedAt: v.optional(v.number()), // Last update timestamp
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -788,4 +827,19 @@ export default defineSchema({
     .index("by_user_project", ["userId", "projectId"])
     .index("by_created", ["createdAt"])
     .index("by_user_created", ["userId", "createdAt"]), // For user's recent replies
+  // Upvote Orders
+  upvoteOrders: defineTable(upvoteOrdersTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_thread", ["threadId"]) // SERP threads
+    .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
+    .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_comment_reply", ["commentReplyId"]) // Comment replies
+    .index("by_data_type", ["dataType"])
+    .index("by_target_type", ["targetType"]) // Filter by what's being boosted
+    .index("by_status", ["status"]) // For status polling queries
+    .index("by_order_id", ["orderId"]) // For BuyUpvotes order lookup
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_created", ["createdAt"])
+    .index("by_reddit_comment", ["redditCommentId"]), // For finding orders by Reddit comment ID
 });
