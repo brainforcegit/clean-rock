@@ -2226,10 +2226,10 @@ function ThreadCard({
                         let isDetectedUserReply = false;
                         let detectedForParentId: string | null = null;
 
-                        // Loop through all comment replies to find if this comment matches a pending reply
+                        // Loop through all comment replies to find if this comment matches a pending/published reply
                         for (const [parentCommentId, replyData] of Object.entries(commentReplies)) {
-                          // Only check for pending/draft replies (not already published)
-                          if (replyData.commentStatus && replyData.commentStatus !== "pending") continue;
+                          // Check for pending/draft/published replies
+                          if (replyData.commentStatus && !["pending", "published"].includes(replyData.commentStatus)) continue;
 
                           // Get the parent comment to check if this is a direct child
                           const parentComment = threadComments?.find((c: any) => c._id === parentCommentId);
@@ -2246,9 +2246,9 @@ function ThreadCard({
                         // Check if this parent comment has a reply that was detected elsewhere in the tree
                         let hasDetectedReply = false;
                         if (commentReplies[comment._id]) {
-                          // Check if any child comment in the tree matches this parent's pending reply
+                          // Check if any child comment in the tree matches this parent's pending/published reply
                           const replyData = commentReplies[comment._id];
-                          if (replyData.commentStatus === "pending" || !replyData.commentStatus) {
+                          if (replyData.commentStatus === "pending" || replyData.commentStatus === "published" || !replyData.commentStatus) {
                             hasDetectedReply = filteredComments.some((c: any) =>
                               isCommentMatchingReply(c, replyData.aiReply, comment.redditId)
                             );
