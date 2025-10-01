@@ -76,16 +76,16 @@ export function BillingOverview() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground">Account created</p>
-              <p className="font-medium">
+              <p className="font-medium text-sm sm:text-base">
                 {convexUser?._creationTime ? formatAccountCreationDate(convexUser._creationTime) : 'Unknown'}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Email</p>
-              <p className="font-medium">{convexUser?.email || 'Not available'}</p>
+              <p className="font-medium text-sm sm:text-base break-all">{convexUser?.email || 'Not available'}</p>
             </div>
           </div>
         </CardContent>
@@ -104,23 +104,23 @@ export function BillingOverview() {
             <p className="text-muted-foreground">No active subscription</p>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-4 gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-medium">trackings.ai</h4>
-                    <Badge variant="secondary">{subscription.current_plan}</Badge>
+                    <h4 className="font-medium text-sm sm:text-base">trackings.ai</h4>
+                    <Badge variant="secondary" className="text-xs">{subscription.current_plan}</Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     {subscription.interval}
                   </p>
                   {subscription.cancel_at_period_end && (
-                    <p className="text-sm text-destructive">
+                    <p className="text-xs sm:text-sm text-destructive">
                       Cancels on {new Date(subscription.current_period_end * 1000).toLocaleDateString()}
                     </p>
                   )}
                 </div>
-                <div className="text-right">
-                  <p className="text-sm text-muted-foreground">
+                <div className="text-left sm:text-right">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Next billing: {new Date(subscription.current_period_end * 1000).toLocaleDateString()}
                   </p>
                 </div>

@@ -163,7 +163,7 @@ export default function BillingPage() {
         <div className="mb-4 text-center flex flex-col justify-center items-center max-w-4xl mx-auto relative">
           <h1 className="text-2xl md:text-3xl font-bold mb-3 md:mt-0 mt-10 text-foreground">Choose Your Plan</h1>
 
-          <p className="text-muted-foreground text-sm mb-6 md:mb-8 text-center w-3/4">
+          <p className="text-muted-foreground text-xs sm:text-sm mb-6 md:mb-8 text-center w-full sm:w-3/4 px-4">
             <span className="text-foreground font-normal"><span className="font-medium underline">Included in all plans:</span> Unlimited projects, LLM Rank Tracking, Competitor tracking, Signals (Reddit monitoring), Discover (Reddit research), AI Reddit comment generation</span>
           </p>
 
@@ -201,7 +201,7 @@ export default function BillingPage() {
 
         {/* Pricing Plans */}
         <div
-          className="flex gap-4 flex-nowrap w-full max-w-6xl mx-auto mt-16 items-stretch"
+          className="flex flex-col sm:flex-row gap-4 sm:gap-4 w-full max-w-6xl mx-auto mt-8 sm:mt-16 items-stretch"
           id="pricing-section"
           data-pricing
         >
@@ -264,24 +264,24 @@ export default function BillingPage() {
                     : shouldBePopular
                       ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
                       : "border border-border/60 shadow-lg bg-gradient-to-br from-card/80 to-muted/20 hover:border-border hover:shadow-xl"
-                  } rounded-xl sm:min-h-[450px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out ${!isCurrentPlan ? 'hover:scale-[1.015] hover:-translate-y-1' : ''}`}
+                  } rounded-xl sm:min-h-[450px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out ${!isCurrentPlan ? 'sm:hover:scale-[1.015] sm:hover:-translate-y-1' : ''}`}
               >
 
                 {isCurrentPlan && (
-                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 left-1/2 -translate-x-1/2 absolute bg-primary text-primary-foreground border border-primary border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1">
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-36 sm:w-48 left-1/2 -translate-x-1/2 absolute bg-primary text-primary-foreground border border-primary border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1 px-2">
                     Current Plan
                   </div>
                 )}
 
                 {shouldBePopular && !isCurrentPlan && (
-                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-48 left-1/2 -translate-x-1/2 absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1 z-10">
+                  <div className="rounded-t-md rounded-bl-0 -mt-6 w-36 sm:w-48 left-1/2 -translate-x-1/2 absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1 px-2 z-10">
                     Most Popular
                   </div>
                 )}
 
-                <div className="flex flex-col justify-start items-start gap-y-2 w-full p-6 flex-1">
+                <div className="flex flex-col justify-start items-start gap-y-2 w-full p-4 sm:p-6 flex-1">
 
-                  <div className="w-full space-y-2 min-h-36">
+                  <div className="w-full space-y-2 sm:min-h-36">
                     <p className="font-semibold text-base sm:text-lg leading-tight text-foreground">{plan.displayName}</p>
 
                     <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
@@ -351,43 +351,43 @@ export default function BillingPage() {
           <div className="max-w-3xl mx-auto text-center">
             <div className="flex items-center justify-center mb-4">
               <div className="bg-primary/10 p-2 rounded-full">
-                <span role="img" aria-label="heart" className="text-3xl">❤️</span>
+                <span role="img" aria-label="heart" className="text-2xl sm:text-3xl">❤️</span>
               </div>
             </div>
-            <h2 className="text-2xl font-bold text-foreground mb-2">Support the mission</h2>
-            <p className="text-lg text-foreground mb-4">We're a small team focused on AI search ranking optimization.</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">Support the mission</h2>
+            <p className="text-base sm:text-lg text-foreground mb-4">We're a small team focused on AI search ranking optimization.</p>
 
-            <h3 className="text-xl font-semibold text-foreground mb-4">Help fund future features:</h3>
+            <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">Help fund future features:</h3>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-left">
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">Advanced Analytics</h4>
-                <p className="text-sm text-muted-foreground">Deep AI ranking insights and trends</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 text-left">
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">Advanced Analytics</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Deep AI ranking insights and trends</p>
               </div>
 
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">More AI Platforms</h4>
-                <p className="text-sm text-muted-foreground">Track emerging AI search engines</p>
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">More AI Platforms</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Track emerging AI search engines</p>
               </div>
 
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">White-label Reports</h4>
-                <p className="text-sm text-muted-foreground">Custom branded client reporting</p>
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">White-label Reports</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Custom branded client reporting</p>
               </div>
 
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">API Access</h4>
-                <p className="text-sm text-muted-foreground">Integrate with your existing tools</p>
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">API Access</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Integrate with your existing tools</p>
               </div>
 
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">Competitor Analysis</h4>
-                <p className="text-sm text-muted-foreground">Track competitor AI rankings</p>
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">Competitor Analysis</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Track competitor AI rankings</p>
               </div>
 
-              <div className="bg-card/50 p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
-                <h4 className="text-base font-medium text-foreground">Alerts & Monitoring</h4>
-                <p className="text-sm text-muted-foreground">Real-time ranking change notifications</p>
+              <div className="bg-card/50 p-3 sm:p-4 rounded-lg shadow-sm border border-border backdrop-blur-sm">
+                <h4 className="text-sm sm:text-base font-medium text-foreground">Alerts & Monitoring</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground">Real-time ranking change notifications</p>
               </div>
             </div>
 

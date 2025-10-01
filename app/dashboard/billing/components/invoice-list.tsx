@@ -142,10 +142,10 @@ export function InvoiceList() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <CardTitle>Invoice History</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-lg sm:text-xl">Invoice History</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">
               View and download your past invoices
             </CardDescription>
           </div>
@@ -155,6 +155,7 @@ export function InvoiceList() {
               disabled={downloadingAll}
               variant="outline"
               size="sm"
+              className="w-full sm:w-auto"
             >
               {downloadingAll ? (
                 <>
@@ -172,15 +173,15 @@ export function InvoiceList() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div className="rounded-md border overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Invoice</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="min-w-[150px]">Invoice</TableHead>
+                <TableHead className="min-w-[100px]">Date</TableHead>
+                <TableHead className="min-w-[100px]">Amount</TableHead>
+                <TableHead className="min-w-[80px]">Status</TableHead>
+                <TableHead className="text-right min-w-[80px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -193,14 +194,14 @@ export function InvoiceList() {
               ) : (
                 invoices.map((invoice) => (
                   <TableRow key={invoice.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="font-medium text-xs sm:text-sm">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                        {invoice.number || invoice.id}
+                        <FileText className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
+                        <span className="truncate">{invoice.number || invoice.id}</span>
                       </div>
                     </TableCell>
-                    <TableCell>{new Date(invoice.date * 1000).toLocaleDateString()}</TableCell>
-                    <TableCell>{formatAmount(invoice.amount_paid || invoice.amount_due, invoice.currency)}</TableCell>
+                    <TableCell className="text-xs sm:text-sm">{new Date(invoice.date * 1000).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-xs sm:text-sm whitespace-nowrap">{formatAmount(invoice.amount_paid || invoice.amount_due, invoice.currency)}</TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -208,11 +209,12 @@ export function InvoiceList() {
                         size="sm"
                         onClick={() => downloadInvoice(invoice)}
                         disabled={downloadingInvoice === invoice.id}
+                        className="h-8 w-8 p-0"
                       >
                         {downloadingInvoice === invoice.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
                         ) : (
-                          <Download className="h-4 w-4" />
+                          <Download className="h-3 w-3 sm:h-4 sm:w-4" />
                         )}
                       </Button>
                     </TableCell>
