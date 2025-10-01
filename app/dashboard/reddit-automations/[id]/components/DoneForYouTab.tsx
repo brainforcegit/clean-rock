@@ -185,7 +185,7 @@ export default function DoneForYouTab({ project }: DoneForYouTabProps) {
 
       {/* Pricing Tiers */}
       <div id="pricing-section" className="space-y-6 scroll-mt-6">
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-2 mb-12">
           <h2 className="text-3xl font-bold">Choose Your Growth Plan</h2>
           <p className="text-muted-foreground">All plans include AI-powered automation and dedicated support</p>
         </div>
