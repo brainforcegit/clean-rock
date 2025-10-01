@@ -651,7 +651,7 @@ function DraftEditor({
             <Clock className="h-3 w-3 flex-shrink-0" />
             <span>Draft created recently</span>
           </div>
-          <div className="flex space-x-2 flex-wrap">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition h-8"
