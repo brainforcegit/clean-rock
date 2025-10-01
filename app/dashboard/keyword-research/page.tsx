@@ -307,11 +307,12 @@ export default function KeywordResearchPage() {
                   type="button"
                   className="underline text-primary"
                   onClick={() => {
-                    try {
-                      // Open Crisp chat if available
-                      // @ts-ignore crisp global
-                      window.$crisp?.push(["do", "chat:open"]);
-                    } catch {}
+                    if (typeof window !== "undefined") {
+                      const widgetButton = document.querySelector('charla-widget .widget') as HTMLElement;
+                      if (widgetButton) {
+                        widgetButton.click();
+                      }
+                    }
                   }}
                 >
                   Need help? Contact support

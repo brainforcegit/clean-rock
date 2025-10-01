@@ -2,12 +2,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
 
-// Crisp global type declaration
-declare global {
-  interface Window {
-    $crisp: any[];
-  }
-}
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -727,8 +721,11 @@ export default function DashboardPage() {
                   size="sm"
                   className="inline-flex items-center gap-1.5"
                   onClick={() => {
-                    if (typeof window !== "undefined" && window.$crisp) {
-                      window.$crisp.push(["do", "chat:open"]);
+                    if (typeof window !== "undefined") {
+                      const widgetButton = document.querySelector('charla-widget .widget') as HTMLElement;
+                      if (widgetButton) {
+                        widgetButton.click();
+                      }
                     }
                   }}
                 >

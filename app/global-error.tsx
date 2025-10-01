@@ -53,9 +53,11 @@ export default function GlobalError({
               <Button
                 variant="secondary"
                 onClick={() => {
-                  // Open Crisp chat for support
-                  if (typeof window !== "undefined" && (window as any).$crisp) {
-                    (window as any).$crisp.push(["do", "chat:open"]);
+                  if (typeof window !== "undefined") {
+                    const widgetButton = document.querySelector('charla-widget .widget') as HTMLElement;
+                    if (widgetButton) {
+                      widgetButton.click();
+                    }
                   }
                 }}
               >
