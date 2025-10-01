@@ -1,0 +1,39 @@
+# AI Analytics Admin Email List
+
+The Analytics tab in the sidebar is feature-gated for admin users only.
+
+## Admin Emails (defined in Sidebar.tsx lines 203-207):
+
+1. hassanhamza930@gmail.com
+2. hello@indexsy.com
+3. alertspeteralerts@gmail.com
+
+## How it works:
+
+- Admin check happens in Sidebar.tsx (lines 208-210)
+- Only admin users see the "Analytics" tab in sidebar
+- Analytics tab appears ABOVE the Projects tab
+- No access control inside /dashboard/analytics route itself
+- Users who access the route directly (without being in the admin list) won't see it in sidebar, but can still access if they know the URL
+
+## To add more admins:
+
+Edit the ADMIN_EMAILS array in:
+`app/dashboard/components/Sidebar.tsx` (line 203)
+
+## Sidebar Order:
+
+For Admin Users:
+1. Dashboard
+2. Keyword Research  
+3. Sentiment Analysis
+4. Analytics ⭐ (admin-only)
+5. Reddit Boost
+6. Projects
+
+For Regular Users:
+1. Dashboard
+2. Keyword Research
+3. Sentiment Analysis
+4. Reddit Boost
+5. Projects

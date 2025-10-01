@@ -16,12 +16,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-const ADMIN_EMAILS = [
-  "hassanhamza930@gmail.com",
-  "hello@indexsy.com",
-  "alertspeteralerts@gmail.com",
-];
-
 const STORAGE_KEY = "analytics-chat-history";
 
 interface ExecutionLog {
@@ -44,9 +38,6 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const analyzeData = useAction(api.aiAnalytics.analyzeData);
-
-  // Check admin access
-  const isAdmin = convexUser?.email && ADMIN_EMAILS.includes(convexUser.email);
 
   // Load chat history from localStorage on mount
   useEffect(() => {
@@ -139,27 +130,6 @@ export default function AnalyticsPage() {
     setMessages([]);
     localStorage.removeItem(STORAGE_KEY);
   };
-
-  // Show access denied for non-admin users
-  if (!isAdmin) {
-    return (
-      <div className="flex items-center justify-center min-h-[80vh] px-4">
-        <Card className="max-w-md w-full">
-          <CardContent className="pt-6 text-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto">
-              <Sparkles className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <div>
-              <h2 className="text-xl font-semibold mb-2">Access Restricted</h2>
-              <p className="text-sm text-muted-foreground">
-                This analytics dashboard is only available to admin users.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col px-4 sm:px-6 lg:px-8 py-6">

@@ -204,6 +204,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     "hassanhamza930@gmail.com",
     "hello@indexsy.com",
     "alertspeteralerts@gmail.com",
+    "admin@trackings.ai",
   ];
   const isAdmin =
     (convexUser?.email || "").toLowerCase() &&
@@ -248,19 +249,23 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   // Compose items
   const sidebarItemsFinal = useMemo(() => {
     const items: SidebarItem[] = [...sidebarItems];
-    items.splice(3, 0, {
-      title: "Reddit Boost",
-      href: "/dashboard/reddit-automations",
-      icon: FaRedditAlien as unknown as React.ComponentType<any>,
-    });
-    // Add Analytics for admin users only
+
+    // Add Analytics above Projects (for admin users only)
     if (isAdmin) {
-      items.push({
+      items.splice(3, 0, {
         title: "Analytics",
         href: "/dashboard/analytics",
         icon: Sparkles,
       });
     }
+
+    // Add Reddit Boost
+    items.splice(isAdmin ? 4 : 3, 0, {
+      title: "Reddit Boost",
+      href: "/dashboard/reddit-automations",
+      icon: FaRedditAlien as unknown as React.ComponentType<any>,
+    });
+
     return items;
   }, [isAdmin]);
 
