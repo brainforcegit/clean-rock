@@ -19,6 +19,7 @@ import type * as autopilot from "../autopilot.js";
 import type * as brandSentiment from "../brandSentiment.js";
 import type * as buyUpvotesIntegration from "../buyUpvotesIntegration.js";
 import type * as cleanup from "../cleanup.js";
+import type * as commentMonitoring from "../commentMonitoring.js";
 import type * as commentStatus from "../commentStatus.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
@@ -70,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   brandSentiment: typeof brandSentiment;
   buyUpvotesIntegration: typeof buyUpvotesIntegration;
   cleanup: typeof cleanup;
+  commentMonitoring: typeof commentMonitoring;
   commentStatus: typeof commentStatus;
   const: typeof const_;
   crons: typeof crons;

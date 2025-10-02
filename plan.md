@@ -1,66 +1,15 @@
-# Reddit Autopilot Implementation Plan
+Problems:
+There are currently a few flaws in our reddit-boost tab and system:
+1. for commnets, we don't get visbility of rank changing for the comment, lets say after we've boosted via upvotes
+2. for commnets, both thread level and commnet replies, we don't hahve visbility into its status after the initial ok "published", reply back from crowdreply, for example lets say it gets deleted after a day we don't know about it
 
-## Backend Implementation
+-----
 
-### 1. Cron Job (Every 5 minutes)
-- Check redditAutomationProjects table for projects with autopilot:true
-- Add new convex field "autopilot: v.optional(v.boolean())" to redditAutomationProjectsTableFields schema
+Here's a proposed solution, tell me suggestions to improve it:
 
-### 2. Schema Updates
-- Add to both redditThreadsTableFields & realtimeRedditPostsTableFields:
-  - autopilotStatus: v.optional(v.union("none","sent","published","error"))
-  - orderId: v.optional(v.string()) for BuyUpvotes tracking
-
-### 3. Processing Logic
-- Check Reddit Posts from both redditThreads table (SERP monitor) + realtimeRedditPosts (Reddit signals)
-- Find first post with AutoPilotResponse="none" and mark as queued
-- If AI generated reply exists, use it; otherwise generate AI reply using exact same prompt + data + model
-- Use same comments data + posts data exactly as discover or reddit signals tabs for AI reply generation
-- Store AI reply in thread's convex table in same field as the regular useAIREplygeneration hook would store.
-- Pass comment and reddit URL to BuyUpvotes service check @buyupvotedocs.md file for API reference to BuyUpvotes service.
-- Mark status as "sent"
-
-### 4. Status Checking
-- Check threads in both tables with AutoPilotResponse status="sent"
-- Use existing orderId to query BuyUpvotes API for posting status
-- If posted, mark status as "published"
-
-### 5. Credit Charging
-- After comment marked as "published", charge 20 credits from user
-
-### 6. Logging
-- Create autopilotLogs table in schema
-- Log all major steps and errors
-
-### 7. Environment Variables
-- Use existing BUYUPVOTES_API_KEY from convex/.env.local (already deployed)
-- Use existing OPENROUTER_API_KEY for AI generation
-
-### 8. Emulation Layer for Testing
-- Create separate HTTP action `convex/emulator/buyUpvotesEmulator.ts`
-- Returns same output structure as real BuyUpvotes API
-- Two endpoints:
-  - `/emulator/send-comment` - Returns mock order ID
-  - `/emulator/check-status` - Returns status based on order age
-- Enable via environment flag `AUTOPILOT_EMULATION_MODE=true`
-- Conditional logic in autopilot functions to use emulator vs real API
-- No credit charging in emulation mode
-- Special logging for emulated actions
-
-CONVEX HTTP ACTIONS URL IS https://brave-chinchilla-40.convex.site so use this for making the mock call when emulation mode is turned on via env otherwise swap it out for the real API.
-
-
-## UI Implementation
-
-### 1. Toggle Interface
-- Users see toggle in Autopilot tab
-- Detailed explanation of feature functionality
-
-
-### 2. Realtime progress indicator
-- Shows progrees logs in similarl UI style to the sentiment analysis page.
-
-### 3. Activity Table
-- Display combined data from redditThreads + realtimeRedditPosts tables
-- Show: title, clipped body snippet, subreddit, AI generated reply, reddit URL (with external link icon), status
-- Combine both table data sources as expected
+1. We make premium/standard network request to post commnet.
+2. WE wait untill the networks give us the OK signal to verify that the comment was posted successfully.
+3. We Build a cron function that runs every 15 minutes, and independantly verifies if the comment was posted successfully or not using the reddit API for all reddit posts that networks have marked as publsihed, if not found in the reddit thread data (w/All commnets) we mark as "Removed"
+4. Once a commnet reply (thread reply level or comment reply level) gets marked as removed in RedditThreadGrid Ui list we show Removed badge in red for all of these commnets and also in view all commnets modal aswell, and we also give users a button next to it which says submit another comment (this basicalyl resets the flow to the draft ready state by generating another ai reply and storingthat so user can publish again)
+5. When our verifier runs and shows that the comment is published, we also store its rank in the commnets list and store it in relevant convex tables so we can show it to the user independantly of Netwokr Service,i.e Buyupvotes and CrowdReply and make sure our UI never relies on the data from crowdreply service for the rank.
+6. This allows us to enable realtime-data status tracking and also offer rank tracking for the BuyUpvotes service aswell so we should probably remove the limited tracking badge.

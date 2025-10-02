@@ -1024,6 +1024,7 @@ function ThreadCard({
   const fetchAllCommentsUnified = useAction(api.redditAutomations.fetchAllCommentsUnified);
   const saveCommentReply = useMutation(api.redditAutomations.saveCommentReply);
   const updateCommentReplySubmission = useMutation(api.redditAutomations.updateCommentReplySubmission);
+  const resetCommentState = useMutation(api.redditAutomations.resetCommentState);
 
   // Load saved replies into local state when they're fetched
   useEffect(() => {
@@ -1660,29 +1661,26 @@ function ThreadCard({
             </div>
           ) : thread.commentStatus === "removed" ? (
             // Removed state - comment was detected as removed by Reddit
-            <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-700 rounded-md p-3 space-y-3">
+            <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-3">
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="border-red-400 dark:border-red-500 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs"
-                      >
-                        <AlertCircle className="h-3 w-3 mr-1" />
-                        Comment Removed
-                      </Badge>
-                      {thread.currentRank && (
-                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                          Was Rank #{thread.currentRank}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Badge
+                          variant="outline"
+                          className="border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs cursor-help"
+                        >
+                          <AlertCircle className="h-3 w-3 mr-1" />
+                          Comment Removed
                         </Badge>
-                      )}
-                      {thread.currentScore !== undefined && (
-                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                          {thread.currentScore} upvotes
-                        </Badge>
-                      )}
-                    </div>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <p className="text-xs">
+                          Comments can be removed by AutoMod for spam/community rules filters or account age restrictions. For higher stick rate, use the premium network or try again.
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                     <Button
                       size="sm"
                       variant="outline"
@@ -1718,6 +1716,15 @@ function ThreadCard({
                               aiReply: newReply,
                             });
 
+                            // Reset comment tracking state to draft
+                            await resetCommentState({
+                              userId: convexUser._id,
+                              dataType: dataType,
+                              threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+                              realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+                              diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+                            });
+
                             toast.success("New AI reply generated - ready to submit!");
                           }
                         } catch (error) {
@@ -1729,13 +1736,15 @@ function ThreadCard({
                       <RotateCcw className="h-3 w-3 mr-1" />
                       Submit Another Comment
                     </Button>
-                  </div>
-                  <div className="text-xs text-red-600 dark:text-red-400 mt-2 bg-red-100 dark:bg-red-900/20 p-2 rounded">
-                    <p className="font-medium">Comment was removed by moderators or deleted by the network.</p>
-                    {thread.removalHistory && thread.removalHistory.length > 0 && (
-                      <p className="mt-1 text-red-500 dark:text-red-400">
-                        Removed {new Date(thread.removalHistory[thread.removalHistory.length - 1].removedAt).toLocaleString()}
-                      </p>
+                    {thread.currentRank && (
+                      <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                        Was Rank #{thread.currentRank}
+                      </Badge>
+                    )}
+                    {thread.currentScore !== undefined && (
+                      <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                        {thread.currentScore} upvotes
+                      </Badge>
                     )}
                   </div>
                   <div className="text-xs text-gray-800 dark:text-gray-200 mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded">

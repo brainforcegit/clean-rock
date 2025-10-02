@@ -1245,8 +1245,11 @@ export const createRedditLog = internalMutation({
 // Save AI-generated reply to a Reddit thread
 export const saveAIReply = mutation({
   args: {
-    threadId: v.id("redditThreads"),
     userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
     aiReply: v.string(),
   },
   handler: async (ctx, args) => {
@@ -1256,21 +1259,102 @@ export const saveAIReply = mutation({
       throw new Error("User not found");
     }
 
-    // Get and validate thread
-    const thread = await ctx.db.get(args.threadId);
-    if (!thread) {
-      throw new Error("Thread not found");
+    // Determine which table to update based on dataType
+    let recordId: any;
+    let record: any;
+
+    if (args.dataType === "serp" && args.threadId) {
+      recordId = args.threadId;
+      record = await ctx.db.get(args.threadId);
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      recordId = args.realtimePostId;
+      record = await ctx.db.get(args.realtimePostId);
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      recordId = args.diyThreadId;
+      record = await ctx.db.get(args.diyThreadId);
+    } else {
+      throw new Error("Invalid dataType or missing ID");
+    }
+
+    if (!record) {
+      throw new Error("Record not found");
     }
 
     // Verify ownership
-    if (thread.userId !== args.userId) {
-      throw new Error("Not authorized to update this thread");
+    if (record.userId !== args.userId) {
+      throw new Error("Not authorized to update this record");
     }
 
     // Save AI reply
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch(recordId, {
       aiReply: args.aiReply,
       aiReplyGeneratedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  },
+});
+
+// Reset comment tracking state (for "Submit Another Comment" feature)
+// Clears all tracking data while preserving removal history
+export const resetCommentState = mutation({
+  args: {
+    userId: v.id("users"),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Determine which table to update based on dataType
+    let recordId: any;
+    let record: any;
+
+    if (args.dataType === "serp" && args.threadId) {
+      recordId = args.threadId;
+      record = await ctx.db.get(args.threadId);
+    } else if (args.dataType === "realtime" && args.realtimePostId) {
+      recordId = args.realtimePostId;
+      record = await ctx.db.get(args.realtimePostId);
+    } else if (args.dataType === "diy" && args.diyThreadId) {
+      recordId = args.diyThreadId;
+      record = await ctx.db.get(args.diyThreadId);
+    } else {
+      throw new Error("Invalid dataType or missing ID");
+    }
+
+    if (!record) {
+      throw new Error("Record not found");
+    }
+
+    // Verify ownership
+    if (record.userId !== args.userId) {
+      throw new Error("Not authorized to update this record");
+    }
+
+    // Reset comment tracking state (keep removalHistory for analytics)
+    await ctx.db.patch(recordId, {
+      commentStatus: undefined,
+      orderId: undefined,
+      commentService: undefined,
+      commentSubmittedAt: undefined,
+      commentPublishedAt: undefined,
+      lastStatusCheck: undefined,
+      crowdReplyTaskData: undefined,
+      currentRank: undefined,
+      currentScore: undefined,
+      rankHistory: undefined,
+      submittedCommentText: undefined,
+      redditCommentId: undefined,
+      isReplied: false,
+      repliedAt: undefined,
       updatedAt: Date.now(),
     });
 

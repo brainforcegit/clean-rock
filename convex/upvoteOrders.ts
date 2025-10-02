@@ -55,23 +55,36 @@ export const submitUpvoteOrder = action({
       };
     } else {
       // Production: Call BuyUpvotes API
+      const requestBody = {
+        link: args.redditCommentUrl,
+        quantity: args.quantity,
+        service: 3, // Comment upvotes
+        speed: args.speed,
+      };
+
+      console.log('[BuyUpvotes Submit] Request:', JSON.stringify(requestBody, null, 2));
+
       const response = await fetch(`${BUYUPVOTES_API_URL}/upvote_order/submit/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-API-Key": BUYUPVOTES_API_KEY,
         },
-        body: JSON.stringify({
-          link: args.redditCommentUrl,
-          quantity: args.quantity,
-          service: 3, // Comment upvotes
-          speed: args.speed,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: "Unknown error" }));
-        throw new Error(`BuyUpvotes API error: ${errorData.message || response.statusText}`);
+        const errorText = await response.text();
+        console.error(`[BuyUpvotes Submit Error] Status: ${response.status}, Body: ${errorText}`);
+
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch {
+          errorData = { message: errorText || response.statusText };
+        }
+
+        throw new Error(`BuyUpvotes API error (${response.status}): ${errorData.message || errorText || response.statusText}`);
       }
 
       buyUpvotesResponse = await response.json();
