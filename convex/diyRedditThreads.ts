@@ -96,8 +96,10 @@ export const getDiyThreads = query({
 // Save AI reply for DIY thread
 export const saveDiyAIReply = mutation({
   args: {
-    threadId: v.id("diyRedditThreads"),
     userId: v.id("users"),
+    dataType: v.optional(v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"))),
+    threadId: v.optional(v.id("diyRedditThreads")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
     aiReply: v.string(),
   },
   handler: async (ctx, args) => {
@@ -107,14 +109,20 @@ export const saveDiyAIReply = mutation({
       throw new Error("User not found");
     }
 
+    // Support both old and new parameter names
+    const threadId = args.diyThreadId || args.threadId;
+    if (!threadId) {
+      throw new Error("Thread ID is required");
+    }
+
     // Get thread and validate ownership
-    const thread = await ctx.db.get(args.threadId);
+    const thread = await ctx.db.get(threadId);
     if (!thread || thread.userId !== args.userId) {
       throw new Error("Thread not found or unauthorized");
     }
 
     // Update thread with AI reply
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch(threadId, {
       aiReply: args.aiReply,
       aiReplyGeneratedAt: Date.now(),
       updatedAt: Date.now(),

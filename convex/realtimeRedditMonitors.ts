@@ -223,17 +223,25 @@ export const deleteMonitor = mutation({
 // Update post AI reply and reply status (reuse same pattern as SERP threads)
 export const saveAIReply = mutation({
   args: {
-    postId: v.id("realtimeRedditPosts"),
     userId: v.id("users"),
+    dataType: v.optional(v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"))),
+    postId: v.optional(v.id("realtimeRedditPosts")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     aiReply: v.string(),
   },
   handler: async (ctx, args) => {
-    const post = await ctx.db.get(args.postId);
+    // Support both old and new parameter names
+    const postId = args.realtimePostId || args.postId;
+    if (!postId) {
+      throw new Error("Post ID is required");
+    }
+
+    const post = await ctx.db.get(postId);
     if (!post || post.userId !== args.userId) {
       throw new Error("Post not found or not owned by user");
     }
 
-    await ctx.db.patch(args.postId, {
+    await ctx.db.patch(postId, {
       aiReply: args.aiReply,
       aiReplyGeneratedAt: Date.now(),
     });
