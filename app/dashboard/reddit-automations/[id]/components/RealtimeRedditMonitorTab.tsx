@@ -455,21 +455,31 @@ export default function RealtimeRedditMonitorTab({
                   {/* Keywords row */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm text-muted-foreground">Keywords:</span>
-                    {monitor.keywords.map((keyword: string, index: number) => (
+                    {monitor.keywords.slice(0, 5).map((keyword: string, index: number) => (
                       <Badge key={index} variant="outline" className="text-xs">
                         {keyword}
                       </Badge>
                     ))}
+                    {monitor.keywords.length > 5 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{monitor.keywords.length - 5} more
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Subreddits row */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm text-muted-foreground">Subreddits:</span>
-                    {monitor.subreddits.map((subreddit: string, index: number) => (
+                    {monitor.subreddits.slice(0, 5).map((subreddit: string, index: number) => (
                       <Badge key={index} variant="secondary" className="text-xs">
                         r/{subreddit}
                       </Badge>
                     ))}
+                    {monitor.subreddits.length > 5 && (
+                      <Badge variant="secondary" className="text-xs">
+                        +{monitor.subreddits.length - 5} more
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Stats row */}
