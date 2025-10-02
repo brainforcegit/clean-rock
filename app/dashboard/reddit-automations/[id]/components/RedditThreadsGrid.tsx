@@ -757,7 +757,7 @@ function DraftEditor({
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent className="text-center">
-                      <p>Stick Rate Varies ( 20 credits / Comment )</p>
+                      <p>20-30% Stick Rate, Average Karma Accounts ( 20 credits / Comment )</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
