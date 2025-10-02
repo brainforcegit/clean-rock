@@ -281,20 +281,23 @@ function ReplyToggleUI({
         try {
           if (dataType === "realtime") {
             await saveAIReplyHook({
-              postId: thread.id as Id<"realtimeRedditPosts">,
               userId: convexUser._id,
+              dataType: "realtime",
+              realtimePostId: thread.id as Id<"realtimeRedditPosts">,
               aiReply: reply,
             });
           } else if (dataType === "diy") {
             await saveAIReplyHook({
-              threadId: thread.id as Id<"diyRedditThreads">,
               userId: convexUser._id,
+              dataType: "diy",
+              diyThreadId: thread.id as Id<"diyRedditThreads">,
               aiReply: reply,
             });
           } else {
             await saveAIReplyHook({
-              threadId: thread.id as Id<"redditThreads">,
               userId: convexUser._id,
+              dataType: "serp",
+              threadId: thread.id as Id<"redditThreads">,
               aiReply: reply,
             });
           }
@@ -498,20 +501,23 @@ function DraftEditor({
         try {
           if (dataType === "realtime") {
             await saveAIReplyHook({
-              postId: thread.id as Id<"realtimeRedditPosts">,
               userId: convexUser._id,
+              dataType: "realtime",
+              realtimePostId: thread.id as Id<"realtimeRedditPosts">,
               aiReply: reply,
             });
           } else if (dataType === "diy") {
             await saveAIReplyHook({
-              threadId: thread.id as Id<"diyRedditThreads">,
               userId: convexUser._id,
+              dataType: "diy",
+              diyThreadId: thread.id as Id<"diyRedditThreads">,
               aiReply: reply,
             });
           } else {
             await saveAIReplyHook({
-              threadId: thread.id as Id<"redditThreads">,
               userId: convexUser._id,
+              dataType: "serp",
+              threadId: thread.id as Id<"redditThreads">,
               aiReply: reply,
             });
           }
@@ -819,14 +825,23 @@ function DraftEditor({
               // Save the edited draft back to the AI reply field
               if (dataType === "realtime") {
                 await saveAIReplyHook({
-                  postId: thread.id as Id<"realtimeRedditPosts">,
                   userId: convexUser._id,
+                  dataType: "realtime",
+                  realtimePostId: thread.id as Id<"realtimeRedditPosts">,
+                  aiReply: draftText,
+                });
+              } else if (dataType === "diy") {
+                await saveAIReplyHook({
+                  userId: convexUser._id,
+                  dataType: "diy",
+                  diyThreadId: thread.id as Id<"diyRedditThreads">,
                   aiReply: draftText,
                 });
               } else {
                 await saveAIReplyHook({
-                  threadId: thread.id as Id<"redditThreads">,
                   userId: convexUser._id,
+                  dataType: "serp",
+                  threadId: thread.id as Id<"redditThreads">,
                   aiReply: draftText,
                 });
               }
@@ -3117,24 +3132,24 @@ export default function RedditThreadsGrid({
               if (reply) {
                 // Save the AI reply based on data type
                 if (dataType === "realtime") {
-                  const realtimeSaveHook = saveAIReplyHook as any;
-                  await realtimeSaveHook({
-                    postId: thread.id as Id<"realtimeRedditPosts">,
+                  await saveAIReplyHook({
                     userId: convexUser._id,
+                    dataType: "realtime",
+                    realtimePostId: thread.id as Id<"realtimeRedditPosts">,
                     aiReply: reply,
                   });
                 } else if (dataType === "diy") {
-                  const diySaveHook = saveAIReplyHook as any;
-                  await diySaveHook({
-                    threadId: thread.id as Id<"diyRedditThreads">,
+                  await saveAIReplyHook({
                     userId: convexUser._id,
+                    dataType: "diy",
+                    diyThreadId: thread.id as Id<"diyRedditThreads">,
                     aiReply: reply,
                   });
                 } else {
-                  const serpSaveHook = saveAIReplyHook as any;
-                  await serpSaveHook({
-                    threadId: thread.id as Id<"redditThreads">,
+                  await saveAIReplyHook({
                     userId: convexUser._id,
+                    dataType: "serp",
+                    threadId: thread.id as Id<"redditThreads">,
                     aiReply: reply,
                   });
                 }
