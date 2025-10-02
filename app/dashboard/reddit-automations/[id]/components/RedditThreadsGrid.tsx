@@ -2678,7 +2678,7 @@ function ThreadCard({
                                   <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
                                   <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
                                 </button>
-                                {!commentReplies[comment._id] && comment.depth === 0 && (
+                                {!commentReplies[comment._id] && (
                                   <Button
                                     variant="ghost"
                                     size="sm"
