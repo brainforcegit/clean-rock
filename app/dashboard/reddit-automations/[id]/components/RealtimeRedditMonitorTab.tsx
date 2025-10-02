@@ -314,6 +314,7 @@ export default function RealtimeRedditMonitorTab({
       redditCommentId: post.redditCommentId,
       currentRank: post.currentRank,
       currentScore: post.currentScore,
+      topCommentScore: post.topCommentScore,
       removalHistory: post.removalHistory,
     }));
   }, [realtimePosts, serverNow]); // Use server time to drive live updates

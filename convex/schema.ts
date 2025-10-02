@@ -353,9 +353,11 @@ export const redditThreadsTableFields = {
   redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
   currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
   currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  topCommentScore: v.optional(v.number()), // Top comment's score (for competitive analysis)
   rankHistory: v.optional(v.array(v.object({
     rank: v.number(), // Rank position at this timestamp
     score: v.number(), // Upvote score at this timestamp
+    topCommentScore: v.optional(v.number()), // Top comment's score at this timestamp
     timestamp: v.number(), // When this was recorded
   }))), // Historical rank tracking
   removalHistory: v.optional(v.array(v.object({
@@ -500,9 +502,11 @@ export const realtimeRedditPostsTableFields = {
   redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
   currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
   currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  topCommentScore: v.optional(v.number()), // Top comment's score (for competitive analysis)
   rankHistory: v.optional(v.array(v.object({
     rank: v.number(), // Rank position at this timestamp
     score: v.number(), // Upvote score at this timestamp
+    topCommentScore: v.optional(v.number()), // Top comment's score at this timestamp
     timestamp: v.number(), // When this was recorded
   }))), // Historical rank tracking
   removalHistory: v.optional(v.array(v.object({
@@ -613,9 +617,11 @@ export const diyRedditThreadsTableFields = {
   redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
   currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
   currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  topCommentScore: v.optional(v.number()), // Top comment's score (for competitive analysis)
   rankHistory: v.optional(v.array(v.object({
     rank: v.number(), // Rank position at this timestamp
     score: v.number(), // Upvote score at this timestamp
+    topCommentScore: v.optional(v.number()), // Top comment's score at this timestamp
     timestamp: v.number(), // When this was recorded
   }))), // Historical rank tracking
   removalHistory: v.optional(v.array(v.object({

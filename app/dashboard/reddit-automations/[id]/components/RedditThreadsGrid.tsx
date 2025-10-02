@@ -125,6 +125,7 @@ interface Thread {
   redditCommentId?: string;
   currentRank?: number;
   currentScore?: number;
+  topCommentScore?: number;
   removalHistory?: Array<{
     removedAt: number;
     commentText: string;
@@ -1961,14 +1962,32 @@ function ThreadCard({
                                   <TooltipTrigger asChild>
                                     <Badge
                                       variant="outline"
-                                      className="flex items-center gap-1.5 rounded-sm bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 cursor-default"
+                                      className="flex items-center gap-1.5 rounded-sm bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-950/50 cursor-default"
                                     >
-                                      <Trophy className="h-3 w-3" />
+                                      <ArrowUp className="h-3 w-3" />
                                       <span className="font-medium">{thread.currentScore}</span>
                                     </Badge>
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    <p>Comment Score (upvotes)</p>
+                                    <p>Your Comment Score</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {thread.topCommentScore !== undefined && (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge
+                                      variant="outline"
+                                      className="flex items-center gap-1.5 rounded-sm bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 cursor-default"
+                                    >
+                                      <Trophy className="h-3 w-3" />
+                                      <span className="font-medium">{thread.topCommentScore}</span>
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Top Comment Score</p>
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>

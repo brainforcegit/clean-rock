@@ -157,6 +157,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
       redditCommentId: thread.redditCommentId,
       currentRank: thread.currentRank,
       currentScore: thread.currentScore,
+      topCommentScore: thread.topCommentScore,
       removalHistory: thread.removalHistory,
     }));
   }, [redditThreads]);

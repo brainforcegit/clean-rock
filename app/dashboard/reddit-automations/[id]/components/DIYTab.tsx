@@ -132,6 +132,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       redditCommentId: thread.redditCommentId,
       currentRank: thread.currentRank,
       currentScore: thread.currentScore,
+      topCommentScore: thread.topCommentScore,
       removalHistory: thread.removalHistory,
     }));
   }, [diyThreads]);

@@ -195,6 +195,20 @@ function calculateRank(ourComment: any, allComments: any[]): number {
   return index === -1 ? 0 : index + 1;
 }
 
+/**
+ * Get the top comment's score from all comments
+ */
+function getTopCommentScore(allComments: any[]): number {
+  // Only consider top-level comments (depth 0)
+  const topLevelComments = allComments.filter(c => c.depth === 0);
+
+  if (topLevelComments.length === 0) return 0;
+
+  // Find highest score
+  const maxScore = Math.max(...topLevelComments.map(c => c.score));
+  return maxScore;
+}
+
 // ==================== MONITORING ACTIONS ====================
 
 /**
@@ -245,19 +259,21 @@ export const monitorPublishedComment = internalAction({
         return { status: "removed", rank: null, score: ourComment.score };
       }
 
-      // 5. Calculate rank (only for top-level comments)
+      // 5. Calculate rank and top comment score (only for top-level comments)
       const rank = ourComment.depth === 0 ? calculateRank(ourComment, allComments) : null;
+      const topCommentScore = ourComment.depth === 0 ? getTopCommentScore(allComments) : undefined;
 
-      // 6. Update database with rank and score
+      // 6. Update database with rank, score, and top comment score
       await ctx.runMutation(internal.commentMonitoring.updateCommentRankAndScore, {
         table: args.table,
         recordId: args.recordId,
         rank: rank || undefined,
         score: ourComment.score,
+        topCommentScore: topCommentScore,
         redditCommentId: ourComment.redditId, // Store Reddit ID for future checks
       });
 
-      console.log(`[Comment Monitoring] Updated ${args.table} ${args.recordId}: rank=${rank}, score=${ourComment.score}`);
+      console.log(`[Comment Monitoring] Updated ${args.table} ${args.recordId}: rank=${rank}, score=${ourComment.score}, topCommentScore=${topCommentScore}`);
 
       return { status: "published", rank, score: ourComment.score };
     } catch (error) {
@@ -388,6 +404,7 @@ export const updateCommentRankAndScore = internalMutation({
     recordId: v.string(),
     rank: v.optional(v.number()),
     score: v.number(),
+    topCommentScore: v.optional(v.number()),
     redditCommentId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -410,6 +427,7 @@ export const updateCommentRankAndScore = internalMutation({
       rankHistory.push({
         rank: args.rank,
         score: args.score,
+        topCommentScore: args.topCommentScore,
         timestamp: now,
       });
     }
@@ -417,6 +435,7 @@ export const updateCommentRankAndScore = internalMutation({
     const updateData: any = {
       currentRank: args.rank,
       currentScore: args.score,
+      topCommentScore: args.topCommentScore,
       rankHistory,
       lastStatusCheck: now,
       updatedAt: now,
