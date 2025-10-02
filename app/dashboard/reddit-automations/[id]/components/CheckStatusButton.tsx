@@ -41,11 +41,8 @@ export default function CheckStatusButton({
   const isBuyUpvotes = commentService === "buyupvotes";
   const showButton = commentStatus === "pending" && orderId && convexUser;
 
-  // Show badge for ALL BuyUpvotes comments with orderId (regardless of status)
-  const showBadge = isBuyUpvotes && orderId;
-
   // If nothing to show, return null
-  if (!showButton && !showBadge) {
+  if (!showButton) {
     return null;
   }
 
@@ -56,40 +53,15 @@ export default function CheckStatusButton({
   };
 
   return (
-    <TooltipProvider>
-      <div className="flex items-center gap-2">
-        {showButton && (
-          <Button
-            variant={variant}
-            size={size}
-            onClick={handleClick}
-            disabled={isChecking}
-            className="gap-1"
-          >
-            <RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`} />
-            {showLabel && <span>{isChecking ? "Checking..." : "Check Status"}</span>}
-          </Button>
-        )}
-
-        {showBadge && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Badge variant="outline" className="gap-1 cursor-help">
-                <AlertCircle className="h-3 w-3" />
-                <span className="text-xs">Limited Tracking</span>
-              </Badge>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">
-              <p className="text-sm">
-                <strong>Note:</strong> Our Standard Network only reports basic completion status.
-                Comments can be removed by moderators, automod, or community rules without notification.
-                <br /><br />
-                <strong>For advanced removal detection,</strong> use our Premium Network which provides real-time status updates including removals.
-              </p>
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-    </TooltipProvider>
+    <Button
+      variant={variant}
+      size={size}
+      onClick={handleClick}
+      disabled={isChecking}
+      className="gap-1"
+    >
+      <RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`} />
+      {showLabel && <span>{isChecking ? "Checking..." : "Check Status"}</span>}
+    </Button>
   );
 }

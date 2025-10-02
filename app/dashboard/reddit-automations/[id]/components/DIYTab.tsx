@@ -127,6 +127,12 @@ export default function DIYTab({ project }: DIYTabProps) {
       orderId: thread.orderId,
       commentService: thread.commentService,
       crowdReplyTaskData: thread.crowdReplyTaskData,
+      // Reddit monitoring fields
+      submittedCommentText: thread.submittedCommentText,
+      redditCommentId: thread.redditCommentId,
+      currentRank: thread.currentRank,
+      currentScore: thread.currentScore,
+      removalHistory: thread.removalHistory,
     }));
   }, [diyThreads]);
 

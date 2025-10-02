@@ -309,6 +309,12 @@ export default function RealtimeRedditMonitorTab({
       orderId: post.orderId,
       commentService: post.commentService,
       crowdReplyTaskData: post.crowdReplyTaskData,
+      // Reddit monitoring fields
+      submittedCommentText: post.submittedCommentText,
+      redditCommentId: post.redditCommentId,
+      currentRank: post.currentRank,
+      currentScore: post.currentScore,
+      removalHistory: post.removalHistory,
     }));
   }, [realtimePosts, serverNow]); // Use server time to drive live updates
 
