@@ -1822,3 +1822,119 @@ export const updateCommentReplySubmission = mutation({
     return args.commentReplyId;
   },
 });
+
+// Export project data to CSV - gathers all threads from Discover, Reddit Signals, and DIY tabs
+export const exportProjectDataToCSV = query({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    // Verify ownership
+    if (project.userId !== args.userId) {
+      throw new Error("Not authorized to access this project");
+    }
+
+    const csvRows = [];
+
+    // 1. Get Discover threads (SERP-based)
+    const discoverThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+     for (const thread of discoverThreads) {
+       csvRows.push({
+         source: "Discover",
+         threadUrl: thread.url || "",
+         threadTitle: thread.title || "",
+         subreddit: thread.subredditPrefixed || (thread.subreddit ? `r/${thread.subreddit}` : ""),
+         author: thread.author || "",
+         score: thread.score || 0,
+         numComments: thread.numComments || 0,
+         keyword: thread.keyword || "",
+         serpPosition: thread.serpPosition || "",
+         estimatedTraffic: thread.estimatedTraffic || 0,
+         aiReply: thread.aiReply || "",
+         isReplied: thread.isReplied,
+         commentStatus: thread.commentStatus || "",
+         orderId: thread.orderId || "",
+         redditCommentId: thread.redditCommentId || "",
+         currentRank: thread.currentRank || "",
+         currentScore: thread.currentScore || "",
+         createdAt: thread.createdUtc ? new Date(thread.createdUtc).toISOString() : "",
+       });
+     }
+
+    // 2. Get Reddit Signals threads (realtime monitoring)
+    const realtimeThreads = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+     for (const thread of realtimeThreads) {
+       csvRows.push({
+         source: "Reddit Signals",
+         threadUrl: thread.url || "",
+         threadTitle: thread.title || "",
+         subreddit: thread.subredditPrefixed || (thread.subreddit ? `r/${thread.subreddit}` : ""),
+         author: thread.author || "",
+         score: thread.score || 0,
+         numComments: thread.numComments || 0,
+         keyword: thread.matchedKeywords?.join(", ") || "",
+         serpPosition: "",
+         estimatedTraffic: 0,
+         aiReply: thread.aiReply || "",
+         isReplied: thread.isReplied,
+         commentStatus: thread.commentStatus || "",
+         orderId: thread.orderId || "",
+         redditCommentId: thread.redditCommentId || "",
+         currentRank: thread.currentRank || "",
+         currentScore: thread.currentScore || "",
+         createdAt: thread.discoveredAt ? new Date(thread.discoveredAt).toISOString() : "",
+       });
+     }
+
+    // 3. Get DIY threads (manually added)
+    const diyThreads = await ctx.db
+      .query("diyRedditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+     for (const thread of diyThreads) {
+       csvRows.push({
+         source: "DIY",
+         threadUrl: thread.url || "",
+         threadTitle: thread.title || "",
+         subreddit: thread.subredditPrefixed || (thread.subreddit ? `r/${thread.subreddit}` : ""),
+         author: thread.author || "",
+         score: thread.score || 0,
+         numComments: thread.numComments || 0,
+         keyword: "",
+         serpPosition: "",
+         estimatedTraffic: 0,
+         aiReply: thread.aiReply || "",
+         isReplied: thread.isReplied,
+         commentStatus: thread.commentStatus || "",
+         orderId: thread.orderId || "",
+         redditCommentId: thread.redditCommentId || "",
+         currentRank: thread.currentRank || "",
+         currentScore: thread.currentScore || "",
+         createdAt: thread.createdAt ? new Date(thread.createdAt).toISOString() : "",
+       });
+     }
+
+    return csvRows;
+  },
+});
