@@ -97,6 +97,25 @@ export default function ProjectDetailsView({
             </TooltipProvider>
           </TabsTrigger>
 
+          <TabsTrigger
+            value="diy"
+            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
+          >
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
+                    DIY
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs whitespace-normal break-words">
+                  <p>Add Reddit Threads Manually</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </TabsTrigger>
+
           {canAccessAutopilot ? (
             <TabsTrigger
               value="autopilot"
@@ -122,25 +141,6 @@ export default function ProjectDetailsView({
           )}
 
           <TabsTrigger
-            value="diy"
-            className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
-          >
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
-                    DIY
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs whitespace-normal break-words">
-                  <p>Scan Reddit threads by entering URLs</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </TabsTrigger>
-
-          <TabsTrigger
             value="done-for-you"
             className="group rounded-none border-b-2 border-transparent data-[state=active]:border-primary dark:data-[state=active]:border-foreground data-[state=active]:bg-primary/5 dark:data-[state=active]:bg-primary/10 bg-transparent px-4 py-3 text-sm font-medium transition-colors hover:bg-accent/20 data-[state=active]:text-foreground dark:data-[state=active]:text-foreground text-muted-foreground flex items-center gap-2 cursor-pointer"
           >
@@ -164,6 +164,8 @@ export default function ProjectDetailsView({
 
         <RealtimeRedditMonitorTab project={project} />
 
+        <DIYTab project={project} />
+
 {canAccessAutopilot ? (
           <AutopilotTab project={project} />
         ) : (
@@ -174,8 +176,6 @@ export default function ProjectDetailsView({
             description="This feature will be available soon"
           />
         )}
-
-        <DIYTab project={project} />
 
         <DoneForYouTab project={project} />
       </Tabs>
