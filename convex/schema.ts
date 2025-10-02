@@ -348,6 +348,9 @@ export const redditThreadsTableFields = {
   // Retry metadata for autopilot error retries
   autopilotRetryAttempt: v.optional(v.number()),
   autopilotNextRetryAt: v.optional(v.number()),
+  // Retry metadata for comment removal retries (separate from failure retries)
+  removalRetryAttempt: v.optional(v.number()), // Number of times we've retried after removal (max 3)
+  removalRetryNextAt: v.optional(v.number()), // Next retry timestamp for removed comments
   // Reddit comment monitoring (independent tracking via Reddit API)
   submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
   redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
@@ -497,6 +500,12 @@ export const realtimeRedditPostsTableFields = {
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
+  // Retry metadata for autopilot error retries
+  autopilotRetryAttempt: v.optional(v.number()),
+  autopilotNextRetryAt: v.optional(v.number()),
+  // Retry metadata for comment removal retries (separate from failure retries)
+  removalRetryAttempt: v.optional(v.number()), // Number of times we've retried after removal (max 3)
+  removalRetryNextAt: v.optional(v.number()), // Next retry timestamp for removed comments
   // Reddit comment monitoring (independent tracking via Reddit API)
   submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
   redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")

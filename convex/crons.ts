@@ -183,13 +183,18 @@ export const processAutopilotAction = internalAction({
             projectId: project._id,
           });
 
-          // Process pending posts for this project
+          // Second: retry removed comments (up to 3 attempts with fresh AI replies)
+          await ctx.runAction(internal.autopilot.retryRemovedCommentsInternal, {
+            projectId: project._id,
+          });
+
+          // Third: process pending posts for this project
           await ctx.runAction(internal.autopilot.processProjectPostsInternal, {
             projectId: project._id,
             userId: project.userId,
           });
 
-          // Check status of sent posts for this project
+          // Fourth: check status of sent posts for this project
           await ctx.runAction(internal.autopilot.checkProjectStatusUpdatesInternal, {
             projectId: project._id,
             userId: project.userId,

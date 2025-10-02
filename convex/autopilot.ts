@@ -80,6 +80,10 @@ export const getPostsForAutopilotInternal = internalQuery({
 export const MAX_AUTOPILOT_RETRY_ATTEMPTS = 10;
 export const BASE_AUTOPILOT_RETRY_BACKOFF_MS = 60 * 1000; // 1 minute
 
+// Constants for removal retry behaviour (separate from failure retries)
+export const MAX_REMOVAL_RETRY_ATTEMPTS = 3; // Try 3 times max after removal
+export const BASE_REMOVAL_RETRY_BACKOFF_MS = 5 * 60 * 1000; // 5 minutes (faster than failure retries)
+
 
 // Retry errored threads/posts for a project (invoked from cron)
 export const retryErroredPostsInternal = internalAction({
@@ -330,6 +334,52 @@ export const getErroredPostsInternal = internalQuery({
   },
 });
 
+// Internal query to fetch removed comments eligible for retry (max 3 attempts)
+export const getRemovedCommentsForRetry = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const limit = args.limit || 50;
+    const now = Date.now();
+
+    // Query removed comments that haven't exceeded max retry attempts
+    const serpThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("commentStatus"), "removed"),
+          // Only retry if attempts < MAX (3), or if removalRetryAttempt is undefined (first removal)
+          q.or(
+            q.eq(q.field("removalRetryAttempt"), undefined),
+            q.lt(q.field("removalRetryAttempt"), MAX_REMOVAL_RETRY_ATTEMPTS)
+          )
+        )
+      )
+      .order("desc")
+      .take(limit);
+
+    const realtimePosts = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("commentStatus"), "removed"),
+          q.or(
+            q.eq(q.field("removalRetryAttempt"), undefined),
+            q.lt(q.field("removalRetryAttempt"), MAX_REMOVAL_RETRY_ATTEMPTS)
+          )
+        )
+      )
+      .order("desc")
+      .take(limit);
+
+    return { serpThreads, realtimePosts };
+  },
+});
+
 // Update retry metadata for a thread
 export const updateThreadRetryMetadataInternal = internalMutation({
   args: {
@@ -363,6 +413,210 @@ export const updatePostRetryMetadataInternal = internalMutation({
     };
 
     await (ctx.db as any).patch(args.postId, patch);
+  },
+});
+
+// Update removal retry metadata for a thread
+export const updateThreadRemovalRetryMetadataInternal = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+    attempts: v.number(),
+    nextRetryAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.threadId, {
+      removalRetryAttempt: args.attempts,
+      removalRetryNextAt: args.nextRetryAt,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// Update removal retry metadata for a realtime post
+export const updatePostRemovalRetryMetadataInternal = internalMutation({
+  args: {
+    postId: v.id("realtimeRedditPosts"),
+    attempts: v.number(),
+    nextRetryAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.postId, {
+      removalRetryAttempt: args.attempts,
+      removalRetryNextAt: args.nextRetryAt,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// Retry removed comments for a project (invoked from cron)
+export const retryRemovedCommentsInternal = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+
+    // Fetch removed items eligible for retry
+    const items = await ctx.runQuery(internal.autopilot.getRemovedCommentsForRetry, {
+      projectId: args.projectId,
+      limit: 50,
+    });
+
+    const allItems = [
+      ...items.serpThreads.map((t: any) => ({ type: "serp" as const, id: t._id })),
+      ...items.realtimePosts.map((p: any) => ({ type: "realtime" as const, id: p._id })),
+    ];
+
+    if (allItems.length === 0) {
+      await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+        userId: undefined as any,
+        projectId: args.projectId,
+        step: "removal_retry_no_items",
+        level: "info",
+        message: "No removed comments eligible for retry",
+        emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+      });
+      return;
+    }
+
+    // Fetch project to determine userId
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
+    const projectUserId = project?.userId;
+
+    for (const item of allItems) {
+      try {
+        // Fetch full record
+        const full = item.type === "serp"
+          ? await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
+          : await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null);
+
+        if (!full) {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: undefined as any,
+            projectId: args.projectId,
+            step: "removal_retry_skip_missing",
+            level: "warn",
+            message: `Skipping removal retry for ${item.type} ${item.id} - record missing`,
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+          continue;
+        }
+
+        // Check if it's time to retry
+        const nextRetryAt = (full as any).removalRetryNextAt as number | undefined;
+        if (nextRetryAt && nextRetryAt > now) {
+          continue; // Not yet eligible
+        }
+
+        const currentAttempts = (full as any).removalRetryAttempt || 0;
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: projectUserId as any,
+          projectId: args.projectId,
+          threadId: item.type === "serp" ? item.id : undefined,
+          realtimePostId: item.type === "realtime" ? item.id : undefined,
+          step: "removal_retry_start",
+          level: "info",
+          message: `Retrying removed comment (attempt ${currentAttempts + 1}/${MAX_REMOVAL_RETRY_ATTEMPTS})`,
+          data: JSON.stringify({ item, currentAttempts }),
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+        // FULL PIPELINE: Regenerate AI reply + resubmit (don't reuse removed comment text!)
+        if (item.type === "serp") {
+          await ctx.runAction(internal.autopilot.processSerpThreadInternal, {
+            threadId: item.id,
+            userId: projectUserId,
+          });
+
+          // Update removal retry metadata
+          await ctx.runMutation(internal.autopilot.updateThreadRemovalRetryMetadataInternal, {
+            threadId: item.id,
+            attempts: currentAttempts + 1,
+            nextRetryAt: 0, // Reset - will be set again if it fails
+          });
+        } else {
+          await ctx.runAction(internal.autopilot.processRealtimePostInternal, {
+            postId: item.id,
+            userId: projectUserId,
+          });
+
+          // Update removal retry metadata
+          await ctx.runMutation(internal.autopilot.updatePostRemovalRetryMetadataInternal, {
+            postId: item.id,
+            attempts: currentAttempts + 1,
+            nextRetryAt: 0,
+          });
+        }
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: projectUserId as any,
+          projectId: args.projectId,
+          threadId: item.type === "serp" ? item.id : undefined,
+          realtimePostId: item.type === "realtime" ? item.id : undefined,
+          step: "removal_retry_success",
+          level: "info",
+          message: `Successfully resubmitted comment after removal (attempt ${currentAttempts + 1})`,
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+
+        const currentRecord = await (item.type === "serp"
+          ? ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
+          : ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null)
+        );
+
+        const attempts = ((currentRecord as any)?.removalRetryAttempt || 0) + 1;
+        const backoff = Math.min(
+          BASE_REMOVAL_RETRY_BACKOFF_MS * Math.pow(2, attempts - 1),
+          60 * 60 * 1000 // cap at 1 hour
+        );
+        const nextRetryAt = Date.now() + backoff;
+
+        // Update retry metadata
+        if (item.type === "serp") {
+          await ctx.runMutation(internal.autopilot.updateThreadRemovalRetryMetadataInternal, {
+            threadId: item.id,
+            attempts,
+            nextRetryAt,
+          });
+        } else {
+          await ctx.runMutation(internal.autopilot.updatePostRemovalRetryMetadataInternal, {
+            postId: item.id,
+            attempts,
+            nextRetryAt,
+          });
+        }
+
+        await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+          userId: projectUserId as any,
+          projectId: args.projectId,
+          threadId: item.type === "serp" ? item.id : undefined,
+          realtimePostId: item.type === "realtime" ? item.id : undefined,
+          step: "removal_retry_failed",
+          level: "error",
+          message: `Removal retry failed: ${errorMessage}`,
+          data: JSON.stringify({ item, attempts, nextRetryAt }),
+          emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+        });
+
+        if (attempts >= MAX_REMOVAL_RETRY_ATTEMPTS) {
+          await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
+            userId: projectUserId as any,
+            projectId: args.projectId,
+            threadId: item.type === "serp" ? item.id : undefined,
+            realtimePostId: item.type === "realtime" ? item.id : undefined,
+            step: "removal_retry_giveup",
+            level: "warn",
+            message: `Giving up removal retries after ${attempts} attempts`,
+            data: JSON.stringify({ item, attempts }),
+            emulationMode: process.env.AUTOPILOT_EMULATION_MODE === "true",
+          });
+        }
+      }
+    }
   },
 });
 
