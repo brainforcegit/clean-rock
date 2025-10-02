@@ -2,7 +2,19 @@
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Settings, Share2, Check } from "lucide-react";
+import { Settings, Share2, Check, Download, Link2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useUpdateProjectSettings } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -22,6 +34,7 @@ interface ProjectHeaderProps {
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareDropdownOpen, setShareDropdownOpen] = useState(false);
   const convexUser = useCurrentConvexUser();
   const updateProjectSettings = useUpdateProjectSettings();
 
@@ -59,7 +72,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     }
   };
 
-  const handleShare = async () => {
+  // Check if user has Scale or Enterprise tier
+  const tier = convexUser?.subscriptionTier?.toLowerCase() || "free";
+  const canShare = tier === "scale" || tier === "enterprise";
+
+  const handleCopyShareLink = async () => {
     const shareUrl = `${window.location.origin}/share/reddit/${project._id}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -69,6 +86,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     } catch (err) {
       toast.error("Failed to copy link");
     }
+  };
+
+  const handleExportCSV = () => {
+    toast.info("CSV export coming soon!");
+    // TODO: Implement CSV export
   };
 
   return (
@@ -103,23 +125,61 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleShare}
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-2" />
-                  Copied!
-                </>
-              ) : (
-                <>
-                  <Share2 className="h-4 w-4 mr-2" />
-                  Share
-                </>
-              )}
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <DropdownMenu open={canShare ? shareDropdownOpen : false} onOpenChange={setShareDropdownOpen}>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!canShare}
+                          onMouseEnter={() => canShare && setShareDropdownOpen(true)}
+                          onMouseLeave={() => canShare && setShareDropdownOpen(false)}
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Share2 className="h-4 w-4 mr-2" />
+                              Share
+                            </>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      {canShare && (
+                        <DropdownMenuContent
+                          align="end"
+                          className="w-56"
+                          onMouseEnter={() => setShareDropdownOpen(true)}
+                          onMouseLeave={() => setShareDropdownOpen(false)}
+                        >
+                          <DropdownMenuItem onClick={handleCopyShareLink} className="cursor-pointer">
+                            <Link2 className="h-4 w-4 mr-2" />
+                            Copy Share Link
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={handleExportCSV} className="cursor-pointer">
+                            <Download className="h-4 w-4 mr-2" />
+                            Export Data to CSV
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      )}
+                    </DropdownMenu>
+                  </div>
+                </TooltipTrigger>
+                {!canShare && (
+                  <TooltipContent>
+                    <p className="text-xs">
+                      Upgrade to Scale or Enterprise to share reports and unlock CSV data export
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
             <Button
               variant="outline"
               size="sm"
