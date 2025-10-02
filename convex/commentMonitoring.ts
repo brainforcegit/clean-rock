@@ -385,6 +385,12 @@ export const markCommentAsRemoved = internalMutation({
       removalHistory,
     };
 
+    // For autopilot-enabled threads (redditThreads and realtimeRedditPosts), set removalRetryNextAt
+    // This prevents race condition with autopilot retry cron (gives 5 min buffer)
+    if (args.table === "redditThreads" || args.table === "realtimeRedditPosts") {
+      updateData.removalRetryNextAt = now + (5 * 60 * 1000); // Wait 5 minutes before retry
+    }
+
     if (args.table === "redditThreads") {
       await ctx.db.patch(args.recordId as Id<"redditThreads">, updateData);
     } else if (args.table === "realtimeRedditPosts") {
