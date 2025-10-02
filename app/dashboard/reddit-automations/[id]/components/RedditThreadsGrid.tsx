@@ -62,6 +62,7 @@ import {
   ArrowBigDown,
   Zap,
   RotateCcw,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -932,6 +933,9 @@ function ThreadCard({
     isEasyTakeOver: boolean;
   } | null>(null);
 
+  // Submit Another Comment Loading State
+  const [isRegeneratingComment, setIsRegeneratingComment] = useState(false);
+
   const convexUser = useCurrentConvexUser();
   const { generateAIReply } = useAIReplyGeneration();
   const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
@@ -1685,12 +1689,15 @@ function ThreadCard({
                       size="sm"
                       variant="outline"
                       className="h-7 text-xs border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                      disabled={isRegeneratingComment}
                       onClick={async () => {
                         // Reset to draft state by regenerating AI reply
                         if (!convexUser || !businessContext) {
                           toast.error("Missing required data");
                           return;
                         }
+
+                        setIsRegeneratingComment(true);
 
                         try {
                           const newReply = await generateAIReply({
@@ -1730,10 +1737,16 @@ function ThreadCard({
                         } catch (error) {
                           console.error("Failed to generate new reply:", error);
                           toast.error("Failed to generate new reply");
+                        } finally {
+                          setIsRegeneratingComment(false);
                         }
                       }}
                     >
-                      <RotateCcw className="h-3 w-3 mr-1" />
+                      {isRegeneratingComment ? (
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      ) : (
+                        <RotateCcw className="h-3 w-3 mr-1" />
+                      )}
                       Submit Another Comment
                     </Button>
                     {thread.currentRank && (
@@ -2486,11 +2499,6 @@ function ThreadCard({
                                           PREMIUM
                                         </span>
                                       )}
-                                      {commentReplies[detectedForParentId].commentService === "buyupvotes" && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-600 dark:text-gray-400 border border-gray-500/30">
-                                          LIMITED TRACKING
-                                        </span>
-                                      )}
                                     </>
                                   )}
                                   {isUserComment && userCommentRank && (
@@ -2710,7 +2718,7 @@ function ThreadCard({
                                         Reply Submitted - Pending
                                       </Badge>
 
-                                      {commentReplies[comment._id].commentService === "crowdreply" ? (
+                                      {commentReplies[comment._id].commentService === "crowdreply" && (
                                         <Badge
                                           variant="outline"
                                           className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
@@ -2718,23 +2726,6 @@ function ThreadCard({
                                           <Crown className="h-2.5 w-2.5" />
                                           Premium
                                         </Badge>
-                                      ) : (
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Badge
-                                                variant="outline"
-                                                className="flex items-center gap-1 bg-gray-50 dark:bg-gray-950/30 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-[10px]"
-                                              >
-                                                <Zap className="h-2.5 w-2.5" />
-                                                Standard
-                                              </Badge>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Limited tracking available</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
                                       )}
 
                                       <Button
