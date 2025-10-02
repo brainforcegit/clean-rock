@@ -1331,9 +1331,15 @@ function ThreadCard({
       return;
     }
 
+    // Update local state immediately to show pending status
     setCommentReplies(prev => ({
       ...prev,
-      [comment._id]: { ...prev[comment._id], isSubmitting: true }
+      [comment._id]: { 
+        ...prev[comment._id], 
+        isSubmitting: true,
+        commentStatus: "pending", // Set status immediately
+        commentService: network === "premium" ? "crowdreply" : "buyupvotes"
+      }
     }));
 
     try {
@@ -1397,7 +1403,11 @@ function ThreadCard({
       toast.error("Submission Failed", { description: error.message });
       setCommentReplies(prev => ({
         ...prev,
-        [comment._id]: { ...prev[comment._id], isSubmitting: false }
+        [comment._id]: { 
+          ...prev[comment._id], 
+          isSubmitting: false,
+          commentStatus: undefined // Clear status on error
+        }
       }));
     }
   };
@@ -2445,13 +2455,17 @@ function ThreadCard({
                         // Check if this parent comment has a reply that was detected elsewhere in the tree
                         let hasDetectedReply = false;
                         if (commentReplies[comment._id]) {
-                          // Check if any child comment in the tree matches this parent's pending/published reply
                           const replyData = commentReplies[comment._id];
-                          if (replyData.commentStatus === "pending" || replyData.commentStatus === "published" || !replyData.commentStatus) {
+                          
+                          // Only consider it "detected" if the reply is actually published
+                          // For pending replies, we should still show the AI reply section
+                          if (replyData.commentStatus === "published") {
                             hasDetectedReply = filteredComments.some((c: any) =>
                               isCommentMatchingReply(c, replyData.aiReply, comment.redditId)
                             );
                           }
+                          // For pending replies, don't hide the AI reply section
+                          // This ensures the status badge is always visible for pending submissions
                         }
 
                         return (
@@ -2664,7 +2678,7 @@ function ThreadCard({
                                   <ArrowBigUp className="h-4 w-4" strokeWidth={0} fill="currentColor" />
                                   <span className="text-foreground/80">{comment.score >= 1000 ? `${(comment.score / 1000).toFixed(1)}k` : comment.score || 0}</span>
                                 </button>
-                                {!commentReplies[comment._id] && (
+                                {!commentReplies[comment._id] && comment.depth === 0 && (
                                   <Button
                                     variant="ghost"
                                     size="sm"
