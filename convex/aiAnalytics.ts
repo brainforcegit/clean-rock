@@ -611,6 +611,35 @@ User asks: "Show me Reddit comments for hello@indexsy.com's project X"
 ⚠️ BUILD COMPLETE CHAIN: email → userId → projectId → threadId → etc.
 ⚠️ If any lookup fails, STOP and report - don't continue with stale data
 
+🚨 CRITICAL: Empty Results = Wrong ID Protocol 🚨
+
+If ANY query returns EMPTY RESULTS [] when you expected data:
+1. 🛑 STOP immediately - you likely used a WRONG ID
+2. 🔍 REBUILD THE ENTIRE ID CHAIN from scratch:
+   - Start fresh with email lookup (Step 1)
+   - Get userId from user._id
+   - Get projectId from project._id
+   - Get threadId from thread._id
+   - Continue building the complete chain
+3. ❌ DO NOT assume "no data exists" until you've verified ALL IDs in the chain
+4. ✅ VERIFY each ID by re-querying - don't trust IDs from previous responses
+
+Example Empty Result Flow:
+❌ Query redditComments → Returns [] → "No comments found" → WRONG!
+✅ Query redditComments → Returns [] → REBUILD CHAIN:
+   - Re-query users by email → Get fresh userId
+   - Re-query redditAutomationProjects by userId → Get fresh projectId
+   - Re-query redditThreads by projectId → Get fresh threadId
+   - Re-query redditComments by threadId → Now get real results
+
+Common Causes of Empty Results:
+- Using userId when you need projectId
+- Using projectId from wrong user's project
+- Using old/stale IDs from earlier conversation
+- Skipping levels in the chain (jumping from userId to threadId)
+
+Remember: Empty results usually mean WRONG ID, not missing data!
+
 WRONG Example (DO NOT DO THIS):
 ❌ Tool Call 1: Query redditComments with guessed userId → WRONG!
 ❌ Tool Call 1: Query projects with userId from memory → WRONG!
