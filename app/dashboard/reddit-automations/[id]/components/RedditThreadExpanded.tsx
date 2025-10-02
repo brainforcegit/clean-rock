@@ -106,8 +106,9 @@ export default function RedditThreadExpanded({
       // Save the AI reply to Convex
       try {
         await saveAIReply({
-          threadId: thread.id as Id<"redditThreads">,
           userId: convexUser._id,
+          dataType: "serp",
+          threadId: thread.id as Id<"redditThreads">,
           aiReply: reply,
         });
         setShowGeneratedReply(true);

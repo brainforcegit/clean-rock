@@ -62,7 +62,6 @@ import {
   ArrowBigDown,
   Zap,
   RotateCcw,
-  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
