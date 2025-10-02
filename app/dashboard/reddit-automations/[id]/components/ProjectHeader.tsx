@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Settings } from "lucide-react";
+import { Settings, Share2, Check } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useUpdateProjectSettings } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import ProjectSettingsModal from "../../components/ProjectSettingsModal";
+import { toast } from "sonner";
 
 interface ProjectHeaderProps {
   project: {
@@ -20,6 +21,7 @@ interface ProjectHeaderProps {
 
 export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [copied, setCopied] = useState(false);
   const convexUser = useCurrentConvexUser();
   const updateProjectSettings = useUpdateProjectSettings();
 
@@ -57,6 +59,18 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     }
   };
 
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/share/reddit/${project._id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast.success("Share link copied to clipboard!");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      toast.error("Failed to copy link");
+    }
+  };
+
   return (
     <>
       <div className="mb-6">
@@ -89,6 +103,23 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleShare}
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-4 w-4 mr-2" />
+                  Share
+                </>
+              )}
+            </Button>
             <Button
               variant="outline"
               size="sm"

@@ -202,6 +202,72 @@ export const getProject = query({
   },
 });
 
+// Public query for share page - no auth required
+export const getPublicRedditProject = query({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      return null;
+    }
+
+    // Get all threads for this project to calculate stats
+    const threads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    // Calculate median SERP ranking
+    let medianSerpRank = null;
+    if (threads.length > 0) {
+      const rankings = threads
+        .map(thread => thread.serpPosition)
+        .filter(pos => pos > 0)
+        .sort((a, b) => a - b);
+
+      if (rankings.length > 0) {
+        const mid = Math.floor(rankings.length / 2);
+        if (rankings.length % 2 === 0) {
+          medianSerpRank = parseFloat(((rankings[mid - 1] + rankings[mid]) / 2).toFixed(1));
+        } else {
+          medianSerpRank = parseFloat(rankings[mid].toFixed(1));
+        }
+      }
+    }
+
+    // Calculate average SERP ranking
+    let averageSerpRank = null;
+    if (threads.length > 0) {
+      const rankings = threads
+        .map(thread => thread.serpPosition)
+        .filter(pos => pos > 0);
+
+      if (rankings.length > 0) {
+        averageSerpRank = parseFloat((rankings.reduce((sum, rank) => sum + rank, 0) / rankings.length).toFixed(1));
+      }
+    }
+
+    // Count threads with replies
+    const threadsReplied = threads.filter(thread => thread.isReplied).length;
+
+    // Calculate total estimated traffic if not already set
+    let totalEstimatedTraffic = project.estimatedMonthlyTraffic || 0;
+    if (!totalEstimatedTraffic && threads.length > 0) {
+      totalEstimatedTraffic = threads.reduce((sum, thread) => sum + (thread.estimatedTraffic || 0), 0);
+    }
+
+    return {
+      ...project,
+      medianSerpRank,
+      averageSerpRank,
+      threadsReplied,
+      estimatedMonthlyTraffic: totalEstimatedTraffic,
+    };
+  },
+});
+
 // Internal update project progress for use by orchestrator
 export const updateProjectProgressInternal = internalMutation({
   args: {
