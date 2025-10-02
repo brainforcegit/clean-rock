@@ -3146,21 +3146,21 @@ export default function RedditThreadsGrid({
               if (reply) {
                 // Save the AI reply based on data type
                 if (dataType === "realtime") {
-                  await saveAIReplyHook({
+                  await (saveAIReplyHook as any)({
                     userId: convexUser._id,
                     dataType: "realtime",
                     realtimePostId: thread.id as Id<"realtimeRedditPosts">,
                     aiReply: reply,
                   });
                 } else if (dataType === "diy") {
-                  await saveAIReplyHook({
+                  await (saveAIReplyHook as any)({
                     userId: convexUser._id,
                     dataType: "diy",
                     diyThreadId: thread.id as Id<"diyRedditThreads">,
                     aiReply: reply,
                   });
                 } else {
-                  await saveAIReplyHook({
+                  await (saveAIReplyHook as any)({
                     userId: convexUser._id,
                     dataType: "serp",
                     threadId: thread.id as Id<"redditThreads">,
