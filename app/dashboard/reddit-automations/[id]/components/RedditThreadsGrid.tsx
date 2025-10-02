@@ -1783,16 +1783,6 @@ function ThreadCard({
                       >
                         Published Response
                       </Badge>
-                      {thread.currentRank && (
-                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                          Rank #{thread.currentRank}
-                        </Badge>
-                      )}
-                      {thread.currentScore !== undefined && (
-                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-                          {thread.currentScore} upvotes
-                        </Badge>
-                      )}
                       {thread.commentService === "crowdreply" && (
                         <Badge
                           variant="outline"
@@ -1932,21 +1922,22 @@ function ThreadCard({
                     </div>
                   )}
 
-                  {/* Bottom row with time and CrowdReply metrics/button */}
+                  {/* Bottom row with time and verification metrics */}
                   <div className="flex items-center justify-between gap-2 text-xs mt-2">
                     <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
                       <Clock className="h-3 w-3 flex-shrink-0" />
                       <span>Responded recently</span>
                     </div>
 
-                    {/* CrowdReply metrics or upgrade button */}
-                    {thread.crowdReplyTaskData?.latestCommentDetails && (() => {
+                    {/* Independent verification metrics (works for both BuyUpvotes and CrowdReply) */}
+                    {(() => {
                       const hasAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
+                      const hasRankData = thread.currentRank !== undefined || thread.currentScore !== undefined;
 
-                      if (hasAccess) {
+                      if (hasAccess && hasRankData) {
                         return (
                           <div className="flex items-center gap-2">
-                            {thread.crowdReplyTaskData.latestCommentDetails.rank && (
+                            {thread.currentRank && (
                               <TooltipProvider>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -1955,7 +1946,7 @@ function ThreadCard({
                                       className="flex items-center gap-1.5 rounded-sm bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50 cursor-default"
                                     >
                                       <Hash className="h-3 w-3" />
-                                      <span className="font-medium">{thread.crowdReplyTaskData.latestCommentDetails.rank}</span>
+                                      <span className="font-medium">{thread.currentRank}</span>
                                     </Badge>
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -1964,7 +1955,7 @@ function ThreadCard({
                                 </Tooltip>
                               </TooltipProvider>
                             )}
-                            {thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes !== undefined && (
+                            {thread.currentScore !== undefined && (
                               <TooltipProvider>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -1973,11 +1964,11 @@ function ThreadCard({
                                       className="flex items-center gap-1.5 rounded-sm bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/50 cursor-default"
                                     >
                                       <Trophy className="h-3 w-3" />
-                                      <span className="font-medium">{thread.crowdReplyTaskData.latestCommentDetails.topLevelCommentUpvotes}</span>
+                                      <span className="font-medium">{thread.currentScore}</span>
                                     </Badge>
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    <p>Top Comment Upvotes</p>
+                                    <p>Comment Score (upvotes)</p>
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
@@ -1986,17 +1977,22 @@ function ThreadCard({
                         );
                       }
 
-                      return (
-                        <Button
-                          onClick={() => setShowUpgradeModal(true)}
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-xs border-dashed border-primary/60 dark:border-primary/80 bg-primary/5 dark:bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/20 hover:border-primary dark:hover:border-primary font-medium"
-                        >
-                          <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
-                          See Comment Rank & Boost Upvotes
-                        </Button>
-                      );
+                      // Show upgrade button if no access
+                      if (!hasAccess) {
+                        return (
+                          <Button
+                            onClick={() => setShowUpgradeModal(true)}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs border-dashed border-primary/60 dark:border-primary/80 bg-primary/5 dark:bg-primary/10 hover:bg-primary/10 dark:hover:bg-primary/20 hover:border-primary dark:hover:border-primary font-medium"
+                          >
+                            <Crown className="h-3 w-3 mr-1.5 text-yellow-500 dark:text-yellow-400" />
+                            See Comment Rank & Boost Upvotes
+                          </Button>
+                        );
+                      }
+
+                      return null;
                     })()}
                   </div>
                 </div>
