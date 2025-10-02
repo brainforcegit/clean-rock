@@ -247,6 +247,7 @@ export const markSerpThreadAsReplied = internalMutation({
       commentService: "buyupvotes",
       commentStatus: "pending",
       commentSubmittedAt: Date.now(),
+      submittedCommentText: thread.aiReply, // Store exact submitted text for matching
     });
 
     return { success: true };
@@ -285,6 +286,7 @@ export const markRealtimePostAsReplied = internalMutation({
       commentService: "buyupvotes",
       commentStatus: "pending",
       commentSubmittedAt: Date.now(),
+      submittedCommentText: post.aiReply, // Store exact submitted text for matching
     });
 
     return { success: true };
@@ -364,6 +366,7 @@ export const markDiyThreadAsReplied = internalMutation({
       commentService: "buyupvotes",
       commentStatus: "pending",
       commentSubmittedAt: Date.now(),
+      submittedCommentText: diyThread.aiReply, // Store exact submitted text for matching
     });
 
     return { success: true };
@@ -493,6 +496,7 @@ export const updateCommentReplyStatus = internalMutation({
     commentStatus: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
   },
   handler: async (ctx, args) => {
+    const commentReply = await ctx.db.get(args.commentReplyId);
     await ctx.db.patch(args.commentReplyId, {
       orderId: args.orderId,
       commentService: args.commentService,
@@ -500,6 +504,7 @@ export const updateCommentReplyStatus = internalMutation({
       commentSubmittedAt: Date.now(),
       lastStatusCheck: Date.now(),
       updatedAt: Date.now(),
+      submittedCommentText: commentReply?.replyContent, // Store exact submitted text for matching
     });
 
     return { success: true };

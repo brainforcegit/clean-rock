@@ -348,6 +348,22 @@ export const redditThreadsTableFields = {
   // Retry metadata for autopilot error retries
   autopilotRetryAttempt: v.optional(v.number()),
   autopilotNextRetryAt: v.optional(v.number()),
+  // Reddit comment monitoring (independent tracking via Reddit API)
+  submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
+  redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
+  currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
+  currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  rankHistory: v.optional(v.array(v.object({
+    rank: v.number(), // Rank position at this timestamp
+    score: v.number(), // Upvote score at this timestamp
+    timestamp: v.number(), // When this was recorded
+  }))), // Historical rank tracking
+  removalHistory: v.optional(v.array(v.object({
+    removedAt: v.number(), // When comment was detected as removed
+    commentText: v.string(), // Text of removed comment
+    orderId: v.optional(v.string()), // Order ID of removed comment
+    commentService: v.optional(v.string()), // Service used (buyupvotes/crowdreply)
+  }))), // Track previous removal attempts for analytics
   createdAt: v.number(), // When we discovered this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };
@@ -479,6 +495,22 @@ export const realtimeRedditPostsTableFields = {
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
+  // Reddit comment monitoring (independent tracking via Reddit API)
+  submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
+  redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
+  currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
+  currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  rankHistory: v.optional(v.array(v.object({
+    rank: v.number(), // Rank position at this timestamp
+    score: v.number(), // Upvote score at this timestamp
+    timestamp: v.number(), // When this was recorded
+  }))), // Historical rank tracking
+  removalHistory: v.optional(v.array(v.object({
+    removedAt: v.number(), // When comment was detected as removed
+    commentText: v.string(), // Text of removed comment
+    orderId: v.optional(v.string()), // Order ID of removed comment
+    commentService: v.optional(v.string()), // Service used (buyupvotes/crowdreply)
+  }))), // Track previous removal attempts for analytics
   // Timestamps
   redditCreatedUtc: v.number(), // Reddit post creation timestamp
   discoveredAt: v.number(), // When we discovered this post
@@ -576,6 +608,22 @@ export const diyRedditThreadsTableFields = {
   commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments (includes rank, score, etc.)
+  // Reddit comment monitoring (independent tracking via Reddit API)
+  submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
+  redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
+  currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
+  currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  rankHistory: v.optional(v.array(v.object({
+    rank: v.number(), // Rank position at this timestamp
+    score: v.number(), // Upvote score at this timestamp
+    timestamp: v.number(), // When this was recorded
+  }))), // Historical rank tracking
+  removalHistory: v.optional(v.array(v.object({
+    removedAt: v.number(), // When comment was detected as removed
+    commentText: v.string(), // Text of removed comment
+    orderId: v.optional(v.string()), // Order ID of removed comment
+    commentService: v.optional(v.string()), // Service used (buyupvotes/crowdreply)
+  }))), // Track previous removal attempts for analytics
   // Timestamps
   createdAt: v.number(), // When user added this thread
   updatedAt: v.optional(v.number()), // Last time we updated this record
@@ -626,9 +674,25 @@ export const commentRepliesTableFields = {
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   // Published reply data
   publishedUrl: v.optional(v.string()), // URL to published reply on Reddit
-  rank: v.optional(v.number()), // Reply position in comment tree
-  upvotes: v.optional(v.number()), // Upvotes on published reply
+  rank: v.optional(v.number()), // Reply position in comment tree (deprecated - use currentRank)
+  upvotes: v.optional(v.number()), // Upvotes on published reply (deprecated - use currentScore)
   crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published replies
+  // Reddit comment monitoring (independent tracking via Reddit API)
+  submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
+  redditCommentId: v.optional(v.string()), // Reddit ID of our posted reply (e.g., "def456")
+  currentRank: v.optional(v.number()), // Current rank position relative to sibling replies
+  currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  rankHistory: v.optional(v.array(v.object({
+    rank: v.number(), // Rank position at this timestamp
+    score: v.number(), // Upvote score at this timestamp
+    timestamp: v.number(), // When this was recorded
+  }))), // Historical rank tracking
+  removalHistory: v.optional(v.array(v.object({
+    removedAt: v.number(), // When reply was detected as removed
+    commentText: v.string(), // Text of removed reply
+    orderId: v.optional(v.string()), // Order ID of removed reply
+    commentService: v.optional(v.string()), // Service used (buyupvotes/crowdreply)
+  }))), // Track previous removal attempts for analytics
   // Timestamps
   createdAt: v.number(), // When user created this reply
   updatedAt: v.optional(v.number()), // Last update timestamp

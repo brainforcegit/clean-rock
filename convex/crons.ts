@@ -54,6 +54,13 @@ crons.cron(
   internal.upvoteStatus.pollPendingUpvoteOrders
 );
 
+// Reddit comment monitoring - runs every 5 minutes to verify published comments
+crons.cron(
+  "monitorPublishedComments",
+  "*/5 * * * *", // Every 5 minutes
+  internal.commentMonitoring.pollPublishedComments
+);
+
 export default crons;
 
 // Internal action to process recurring scans

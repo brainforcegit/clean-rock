@@ -194,6 +194,11 @@ export const updateCommentStatus = internalMutation({
       // Store full CrowdReply response for rank/score data (only if provided)
       if (args.crowdReplyTaskData) {
         updateData.crowdReplyTaskData = args.crowdReplyTaskData;
+
+        // Extract Reddit comment ID from CrowdReply response (if available)
+        if (args.crowdReplyTaskData.comment?.id) {
+          updateData.redditCommentId = args.crowdReplyTaskData.comment.id;
+        }
       }
     }
 
@@ -581,13 +586,20 @@ export const updateCommentReplyStatus = internalMutation({
       return { success: false };
     }
 
-    await ctx.db.patch(args.commentReplyId, {
+    const updateData: any = {
       commentStatus: args.commentStatus,
       commentPublishedAt: args.commentStatus === "published" ? Date.now() : reply.commentPublishedAt,
       lastStatusCheck: Date.now(),
       crowdReplyTaskData: args.crowdReplyData,
       updatedAt: Date.now(),
-    });
+    };
+
+    // Extract Reddit comment ID from CrowdReply response (if available)
+    if (args.crowdReplyData?.comment?.id) {
+      updateData.redditCommentId = args.crowdReplyData.comment.id;
+    }
+
+    await ctx.db.patch(args.commentReplyId, updateData);
 
     return { success: true };
   },

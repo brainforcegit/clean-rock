@@ -61,6 +61,7 @@ import {
   ArrowBigUp,
   ArrowBigDown,
   Zap,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -119,6 +120,17 @@ interface Thread {
   orderId?: string;
   commentService?: "buyupvotes" | "crowdreply";
   crowdReplyTaskData?: any; // Full CrowdReply API response with rank/score data
+  // Reddit monitoring fields
+  submittedCommentText?: string;
+  redditCommentId?: string;
+  currentRank?: number;
+  currentScore?: number;
+  removalHistory?: Array<{
+    removedAt: number;
+    commentText: string;
+    orderId?: string;
+    commentService?: string;
+  }>;
 }
 
 interface RedditThreadsGridProps {
@@ -898,6 +910,16 @@ function ThreadCard({
     commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
     orderId?: string;
     commentService?: "crowdreply" | "buyupvotes";
+    // Reddit monitoring fields
+    submittedCommentText?: string;
+    redditCommentId?: string;
+    currentScore?: number;
+    removalHistory?: Array<{
+      removedAt: number;
+      commentText: string;
+      orderId?: string;
+      commentService?: string;
+    }>;
   }>>({});
 
   // Upvote Boost Dialog State
@@ -1636,6 +1658,93 @@ function ThreadCard({
                 </div>
               </div>
             </div>
+          ) : thread.commentStatus === "removed" ? (
+            // Removed state - comment was detected as removed by Reddit
+            <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-700 rounded-md p-3 space-y-3">
+              <div className="flex justify-between items-start w-full">
+                <div className="w-full">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className="border-red-400 dark:border-red-500 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs"
+                      >
+                        <AlertCircle className="h-3 w-3 mr-1" />
+                        Comment Removed
+                      </Badge>
+                      {thread.currentRank && (
+                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                          Was Rank #{thread.currentRank}
+                        </Badge>
+                      )}
+                      {thread.currentScore !== undefined && (
+                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                          {thread.currentScore} upvotes
+                        </Badge>
+                      )}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                      onClick={async () => {
+                        // Reset to draft state by regenerating AI reply
+                        if (!convexUser || !businessContext) {
+                          toast.error("Missing required data");
+                          return;
+                        }
+
+                        try {
+                          const newReply = await generateAIReply({
+                            thread,
+                            comments: (thread.sampleComments || []).map((c: any, i: number) => ({
+                              id: `${thread.id}-sample-${i}`,
+                              author: c.author,
+                              content: c.body,
+                              upvotes: c.score,
+                              timeAgo: "",
+                            })),
+                            businessContext,
+                          });
+
+                          if (newReply) {
+                            // Save new AI reply
+                            await saveAIReplyHook({
+                              userId: convexUser._id,
+                              dataType: dataType,
+                              threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+                              realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+                              diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+                              aiReply: newReply,
+                            });
+
+                            toast.success("New AI reply generated - ready to submit!");
+                          }
+                        } catch (error) {
+                          console.error("Failed to generate new reply:", error);
+                          toast.error("Failed to generate new reply");
+                        }
+                      }}
+                    >
+                      <RotateCcw className="h-3 w-3 mr-1" />
+                      Submit Another Comment
+                    </Button>
+                  </div>
+                  <div className="text-xs text-red-600 dark:text-red-400 mt-2 bg-red-100 dark:bg-red-900/20 p-2 rounded">
+                    <p className="font-medium">Comment was removed by moderators or deleted by the network.</p>
+                    {thread.removalHistory && thread.removalHistory.length > 0 && (
+                      <p className="mt-1 text-red-500 dark:text-red-400">
+                        Removed {new Date(thread.removalHistory[thread.removalHistory.length - 1].removedAt).toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-800 dark:text-gray-200 mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded">
+                    <p className="font-medium text-gray-600 dark:text-gray-400 mb-1">Removed comment:</p>
+                    {thread.aiReply || thread.submittedCommentText}
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : thread.isReplied ? (
             // Published state - comment is live on Reddit
             <div className={`bg-gray-50 dark:bg-gray-800 rounded-md p-3 space-y-2 ${
@@ -1653,6 +1762,16 @@ function ThreadCard({
                       >
                         Published Response
                       </Badge>
+                      {thread.currentRank && (
+                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                          Rank #{thread.currentRank}
+                        </Badge>
+                      )}
+                      {thread.currentScore !== undefined && (
+                        <Badge variant="secondary" className="h-5 px-2 text-[10px]">
+                          {thread.currentScore} upvotes
+                        </Badge>
+                      )}
                       {thread.commentService === "crowdreply" && (
                         <Badge
                           variant="outline"
@@ -2644,6 +2763,46 @@ function ThreadCard({
                                       </span>
                                     </div>
                                   </div>
+                                ) : commentReplies[comment._id].commentStatus === "removed" ? (
+                                  // Removed state - reply was detected as removed by Reddit
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                      <Badge
+                                        variant="outline"
+                                        className="border-red-400 dark:border-red-500 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-[10px]"
+                                      >
+                                        <AlertCircle className="h-2.5 w-2.5 mr-1" />
+                                        Reply Removed
+                                      </Badge>
+                                      {commentReplies[comment._id].currentScore !== undefined && (
+                                        <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                                          {commentReplies[comment._id].currentScore} upvotes
+                                        </Badge>
+                                      )}
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-5 text-[10px] px-2 border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                                        onClick={() => handleGenerateCommentReply(comment)}
+                                        disabled={commentReplies[comment._id].isSubmitting}
+                                      >
+                                        <RotateCcw className="h-2.5 w-2.5 mr-1" />
+                                        Submit Another Reply
+                                      </Button>
+                                    </div>
+                                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/20 p-2 rounded">
+                                      <p className="font-medium">Reply was removed by moderators or deleted by the network.</p>
+                                      {commentReplies[comment._id].removalHistory && commentReplies[comment._id].removalHistory!.length > 0 && (
+                                        <p className="mt-1 text-red-500 dark:text-red-400">
+                                          Removed {new Date(commentReplies[comment._id].removalHistory![commentReplies[comment._id].removalHistory!.length - 1].removedAt).toLocaleString()}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-gray-800 dark:text-gray-200 mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded">
+                                      <p className="font-medium text-gray-600 dark:text-gray-400 mb-1">Removed reply:</p>
+                                      {commentReplies[comment._id].aiReply || commentReplies[comment._id].submittedCommentText}
+                                    </div>
+                                  </div>
                                 ) : commentReplies[comment._id].commentStatus === "published" ? (
                                   // Published state - reply is live on Reddit
                                   <div className="space-y-2">
@@ -2654,6 +2813,11 @@ function ThreadCard({
                                       >
                                         Published Reply
                                       </Badge>
+                                      {commentReplies[comment._id].currentScore !== undefined && (
+                                        <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                                          {commentReplies[comment._id].currentScore} upvotes
+                                        </Badge>
+                                      )}
                                       {commentReplies[comment._id].commentService === "crowdreply" && (
                                         <Badge
                                           variant="outline"

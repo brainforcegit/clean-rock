@@ -220,3 +220,79 @@ export const backfillAllCommentStatus = internalMutation({
     };
   },
 });
+
+// Reset incorrectly removed comments back to published
+// This fixes comments that were marked as removed before the fallback logic was added
+export const resetIncorrectlyRemovedComments = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let resetCount = 0;
+
+    // Reset redditThreads - any comment with "removed" status but has commentPublishedAt
+    const removedThreads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "removed"))
+      .collect();
+
+    for (const thread of removedThreads) {
+      if (thread.commentPublishedAt) {
+        await ctx.db.patch(thread._id, {
+          commentStatus: "published",
+          lastStatusCheck: undefined, // Force re-check
+        });
+        resetCount++;
+      }
+    }
+
+    // Reset realtimeRedditPosts
+    const removedPosts = await ctx.db
+      .query("realtimeRedditPosts")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "removed"))
+      .collect();
+
+    for (const post of removedPosts) {
+      if (post.commentPublishedAt) {
+        await ctx.db.patch(post._id, {
+          commentStatus: "published",
+          lastStatusCheck: undefined,
+        });
+        resetCount++;
+      }
+    }
+
+    // Reset diyRedditThreads
+    const removedDiy = await ctx.db
+      .query("diyRedditThreads")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "removed"))
+      .collect();
+
+    for (const diy of removedDiy) {
+      if (diy.commentPublishedAt) {
+        await ctx.db.patch(diy._id, {
+          commentStatus: "published",
+          lastStatusCheck: undefined,
+        });
+        resetCount++;
+      }
+    }
+
+    // Reset commentReplies
+    const removedReplies = await ctx.db
+      .query("commentReplies")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "removed"))
+      .collect();
+
+    for (const reply of removedReplies) {
+      if (reply.commentPublishedAt) {
+        await ctx.db.patch(reply._id, {
+          commentStatus: "published",
+          lastStatusCheck: undefined,
+        });
+        resetCount++;
+      }
+    }
+
+    console.log(`[Migration] Reset ${resetCount} incorrectly removed comments back to published`);
+    return { resetCount };
+  },
+});
