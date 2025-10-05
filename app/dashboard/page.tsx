@@ -518,15 +518,8 @@ export default function DashboardPage() {
               </div>
             </Link>
 
-            {/* Top Data Sources with verification badge above */}
-            <div className="flex flex-col items-center">
-              {/* Verification badge above the card */}
-              <div className="mb-3">
-                <VerifiedPill />
-              </div>
-
-              {/* Top Data Sources */}
-              <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
+            {/* Top Data Sources */}
+            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
               <div
                 className="flex items-center justify-center relative"
                 onTouchStart={handleTouchStart}
@@ -535,13 +528,18 @@ export default function DashboardPage() {
               >
                 {/* Header with touch/swipe support */}
                 <div className="text-center w-full flex flex-col justify-center items-center bg-transparent">
+                  {/* Verification badge above engine logo */}
+                  <div className="mb-2">
+                    <VerifiedPill />
+                  </div>
+
                   <div
                     style={{
                       backgroundImage: `url('${getEngineIcon(engines[currentEngineIndex])}')`,
                     }}
-                    className="bg-contain bg-no-repeat bg-center h-10 w-1/3 my-2 dark:invert flex items-center justify-center transition-all duration-500"
+                    className="bg-contain bg-no-repeat bg-center h-8 w-1/4 my-1 dark:invert flex items-center justify-center transition-all duration-500"
                   ></div>
-                  <h3 className="text-base sm:text-lg font-semibold text-foreground">
+                  <h3 className="text-base font-semibold text-foreground mb-1">
                     Top Data Sources
                   </h3>
                   <p className="text-sm text-muted-foreground flex items-center justify-center gap-3">
@@ -579,7 +577,7 @@ export default function DashboardPage() {
               </div>
 
               <div
-                className="flex flex-col mt-5"
+                className="flex flex-col mt-2"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -622,7 +620,7 @@ export default function DashboardPage() {
                   citedSourcesByEngine[engines[currentEngineIndex]]?.length >
                     0 ? (
                   <>
-                    <div className="flex-1 space-y-1 overflow-y-auto max-h-40 scrollbar-hide">
+                    <div className="flex-1 space-y-1 overflow-y-auto max-h-32 scrollbar-hide">
                       {(() => {
                         const currentEngineData =
                           citedSourcesByEngine[engines[currentEngineIndex]];
@@ -703,7 +701,6 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
-            </div>
             </div>
           </div>
         </div>
