@@ -49,6 +49,7 @@ import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
 import CustomYouTubeModal from "./components/CustomYouTubeModal";
+import { VerifiedPill } from "./sentiment/components/VerifiedPill";
 
 export default function DashboardPage() {
   const { isLoading: isAuthLoading } = useAuth();
@@ -536,6 +537,9 @@ export default function DashboardPage() {
                   <h3 className="text-base sm:text-lg font-semibold text-foreground">
                     Top Data Sources
                   </h3>
+                  <div className="mt-2">
+                    <VerifiedPill />
+                  </div>
                   <p className="text-sm text-muted-foreground flex items-center justify-center gap-3">
                     {/* Left Navigation Arrow */}
                     {citedSourcesByEngine && (
