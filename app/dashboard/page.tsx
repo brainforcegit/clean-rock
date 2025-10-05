@@ -537,9 +537,6 @@ export default function DashboardPage() {
                   <h3 className="text-base sm:text-lg font-semibold text-foreground">
                     Top Data Sources
                   </h3>
-                  <div className="my-1">
-                    <VerifiedPill />
-                  </div>
                   <p className="text-sm text-muted-foreground flex items-center justify-center gap-3">
                     {/* Left Navigation Arrow */}
                     {citedSourcesByEngine && (
@@ -699,6 +696,11 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Verification badge outside the Top Data Sources card */}
+            <div className="flex justify-center mt-1">
+              <VerifiedPill />
             </div>
           </div>
         </div>
