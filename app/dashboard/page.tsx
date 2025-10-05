@@ -518,8 +518,15 @@ export default function DashboardPage() {
               </div>
             </Link>
 
-            {/* Top Data Sources */}
-            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
+            {/* Top Data Sources with verification badge above */}
+            <div className="flex flex-col items-center">
+              {/* Verification badge above the card */}
+              <div className="mb-3">
+                <VerifiedPill />
+              </div>
+
+              {/* Top Data Sources */}
+              <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
               <div
                 className="flex items-center justify-center relative"
                 onTouchStart={handleTouchStart}
@@ -696,11 +703,6 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
-            </div>
-
-            {/* Verification badge outside the Top Data Sources card */}
-            <div className="flex justify-center mt-1">
-              <VerifiedPill />
             </div>
           </div>
         </div>
