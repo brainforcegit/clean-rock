@@ -537,7 +537,7 @@ export default function DashboardPage() {
                   <h3 className="text-base sm:text-lg font-semibold text-foreground">
                     Top Data Sources
                   </h3>
-                  <div className="mt-2">
+                  <div className="my-1">
                     <VerifiedPill />
                   </div>
                   <p className="text-sm text-muted-foreground flex items-center justify-center gap-3">
