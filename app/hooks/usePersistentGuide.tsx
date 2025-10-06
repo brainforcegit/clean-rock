@@ -10,11 +10,11 @@ export function usePersistentGuide() {
     const guideDismissed = localStorage.getItem('persistent-guide-dismissed');
     const completedSteps = localStorage.getItem('onboarding-completed-steps');
     
-    // Check if onboarding is complete (assuming 7 features total)
-    const isOnboardingComplete = completedSteps && JSON.parse(completedSteps).length >= 7;
+    // Check if onboarding is complete (6 features total)
+    const isOnboardingComplete = completedSteps && JSON.parse(completedSteps).length >= 6;
     
-    // Show guide if not dismissed OR if onboarding is not complete
-    if (!guideDismissed || !isOnboardingComplete) {
+    // Only show guide if onboarding is not complete AND not dismissed
+    if (!isOnboardingComplete && !guideDismissed) {
       const timer = setTimeout(() => {
         setIsGuideOpen(true);
       }, 2000);
@@ -39,7 +39,7 @@ export function usePersistentGuide() {
       console.log('Guide open state:', isGuideOpen);
       console.log('Available functions: resetOnboarding(), showOnboarding()');
     };
-  }, [isGuideOpen]);
+  }, []); // Removed isGuideOpen from dependency array to prevent infinite loop
 
   const openGuide = () => {
     setIsGuideOpen(true);
