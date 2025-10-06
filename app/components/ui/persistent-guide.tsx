@@ -58,7 +58,7 @@ interface PersistentGuideProps {
 export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core']));
     const [isMounted, setIsMounted] = useState(false);
-    const { addCompletedStep, dismissGuide, isOnboardingComplete } = usePersistentGuide();
+    const { addCompletedStep, dismissGuide, isOnboardingComplete, isGuideDismissed } = usePersistentGuide();
     const completedSteps = useGuideStore(state => state.completedSteps);
     const router = useRouter();
     const pathname = usePathname();
@@ -67,6 +67,12 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
     useEffect(() => {
         setIsMounted(true);
     }, []);
+
+    // Determine if guide should be visible
+    const shouldShowGuide = isMounted && (
+        isOpen || 
+        (!isGuideDismissed && !isOnboardingComplete())
+    );
 
     // Demo scan functionality
     const createDemoProject = async () => {
@@ -242,7 +248,7 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
     // Calculate progress percentage based on actual completed steps
     const progressPercentage = (completedSteps.size / features.length) * 100;
 
-    if (!isOpen || !isMounted) return null;
+    if (!shouldShowGuide) return null;
 
     return (
         <motion.div

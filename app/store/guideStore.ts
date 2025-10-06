@@ -65,7 +65,6 @@ export const useGuideStore = create<GuideState>()(
     {
       name: 'guide-store',
       partialize: (state) => ({
-        isGuideDismissed: state.isGuideDismissed,
         completedSteps: Array.from(state.completedSteps)
       }),
       onRehydrateStorage: () => (state) => {
