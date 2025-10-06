@@ -235,6 +235,7 @@ export default function BillingPage() {
         'Everything in Starter/Growth',
         'Autopilot mode + Upvote Boost',
         'Advanced analytics (comment rank tracking, removal alerts)',
+        'Report Generation & CSV Export',
       ];
 
       const redditSubFeatures = isScaleOrEnterprise
