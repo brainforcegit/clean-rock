@@ -3,6 +3,8 @@ import "./globals.css";
 import { ConvexClientProvider } from "./providers/ConvexClientProvider";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./components/theme-provider";
+import { GlobalGuide } from "./components/layout/GlobalGuide";
+import { CharlaWidget } from "./components/ui/charla-widget";
 
 export const metadata: Metadata = {
   title: "trackings.ai",
@@ -33,18 +35,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-TFPD677V');`
           }}
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.addEventListener('load', function() {
-var widgetElement = document.createElement('charla-widget');
-widgetElement.setAttribute("p", "32c43d9b-8963-4de7-83be-b3734ee7e999");
-document.body.appendChild(widgetElement);
-var widgetCode = document.createElement('script');
-widgetCode.src = 'https://app.getcharla.com/widget/widget.js';
-document.body.appendChild(widgetCode);
-});`
-          }}
-        />
       </head>
       <body className="antialiased font-mozilla bg-background text-foreground">
         <noscript>
@@ -63,7 +53,10 @@ document.body.appendChild(widgetCode);
         >
           <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
             <ConvexClientProvider>
-              {children}
+              <GlobalGuide>
+                {children}
+              </GlobalGuide>
+              <CharlaWidget />
             </ConvexClientProvider>
           </GoogleOAuthProvider>
         </ThemeProvider>

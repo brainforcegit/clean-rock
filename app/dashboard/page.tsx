@@ -9,6 +9,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
+import { usePersistentGuide } from "../hooks/usePersistentGuide";
 import {
   MapPin,
   History,
@@ -18,11 +19,11 @@ import {
   TrendingUp,
   AlertCircle,
   Search,
-  Clock,
-  ChevronRight,
   CheckCircle2,
   Circle,
+  ChevronRight,
   X,
+  Clock,
   Trophy,
   Target,
   Users,
@@ -92,10 +93,14 @@ export default function DashboardPage() {
   const [citedSourcesByEngine, setCitedSourcesByEngine] =
     useState<CitedSourcesByEngine | null>(null);
 
-  // Redirect free users to billing page
+  // Redirect free users to billing page only once
   useEffect(() => {
     if (convexUser && convexUser.subscriptionTier === "free") {
-      router.push("/dashboard/billing");
+      const hasRedirected = localStorage.getItem('dashboard-billing-redirect');
+      if (!hasRedirected) {
+        localStorage.setItem('dashboard-billing-redirect', 'true');
+        router.push("/dashboard/billing");
+      }
     }
   }, [convexUser, router]);
 
@@ -124,8 +129,22 @@ export default function DashboardPage() {
     },
   ]);
 
-  const [showChecklist, setShowChecklist] = useState(true);
   const [showVideoModal, setShowVideoModal] = useState(false);
+  
+  // Persistent guide
+  const { openGuide } = usePersistentGuide();
+  
+
+  // Calculate progress
+  const completedSteps = onboardingSteps.filter(step => step.completed).length;
+  const progress = Math.round((completedSteps / onboardingSteps.length) * 100);
+
+  // Toggle step completion
+  const toggleStep = (id: number) => {
+    setOnboardingSteps(onboardingSteps.map(step => 
+      step.id === id ? { ...step, completed: !step.completed } : step
+    ));
+  };
 
   // Async load for global top sources from API route (decoupled from Convex live query)
   useEffect(() => {
@@ -160,20 +179,6 @@ export default function DashboardPage() {
   const [currentEngineIndex, setCurrentEngineIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Calculate progress
-  const completedSteps = onboardingSteps.filter(
-    (step) => step.completed,
-  ).length;
-  const progress = Math.round((completedSteps / onboardingSteps.length) * 100);
-
-  // Toggle step completion
-  const toggleStep = (id: number) => {
-    setOnboardingSteps(
-      onboardingSteps.map((step) =>
-        step.id === id ? { ...step, completed: !step.completed } : step,
-      ),
-    );
-  };
 
   // Auto-complete steps based on data
   useEffect(() => {
@@ -390,109 +395,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Onboarding Checklist - Show when not complete */}
-      {showChecklist && progress < 100 && (
-        <div className="relative onboarding-checklist">
-          <Card className="border border-border shadow-sm bg-gradient-to-r from-muted/30 to-background overflow-hidden">
-            <Button
-              onClick={() => setShowChecklist(false)}
-              variant="ghost"
-              size="sm"
-              className="absolute top-3 right-3 h-8 w-8 p-0 rounded-full hover:bg-muted"
-            >
-              <X className="h-4 w-4 text-muted-foreground" />
-            </Button>
-
-            <CardHeader className="pb-4 sm:pb-6">
-              <CardTitle className="text-lg sm:text-xl">
-                Get started with trackings.ai
-              </CardTitle>
-              <CardDescription className="text-sm sm:text-base">
-                Complete these steps to start tracking AI search rankings
-              </CardDescription>
-
-              <div className="mt-2">
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span>
-                    {completedSteps} of {onboardingSteps.length} completed
-                  </span>
-                  <span className="font-medium">{progress}%</span>
-                </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden mt-1">
-                  <div
-                    className="h-full bg-primary transition-all duration-500"
-                    style={{ width: `${progress}%` }}
-                  ></div>
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent className="pt-0 sm:pt-6">
-              <ul className="space-y-2 sm:space-y-3">
-                {onboardingSteps.map((step) => (
-                  <li key={step.id} className="flex items-start">
-                    <button
-                      onClick={() => toggleStep(step.id)}
-                      className="mt-0.5 mr-3 shrink-0 focus:outline-none"
-                    >
-                      {step.completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-primary" />
-                      ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground" />
-                      )}
-                    </button>
-
-                    <div className="flex-1">
-                      <Link href={step.link} className="group">
-                        <p
-                          className={`text-sm sm:text-base font-medium ${step.completed ? "text-muted-foreground line-through" : "text-foreground group-hover:text-primary"}`}
-                        >
-                          {step.title}
-                        </p>
-                        <p
-                          className={`text-xs sm:text-sm ${step.completed ? "text-muted-foreground/60" : "text-muted-foreground"}`}
-                        >
-                          {step.description}
-                        </p>
-                      </Link>
-                    </div>
-
-                    <Link
-                      href={step.link}
-                      className="ml-2 shrink-0 text-primary hover:text-primary/80 transition-colors"
-                    >
-                      <ChevronRight className="h-5 w-5" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-
-            {progress === 100 && (
-              <CardFooter className="bg-muted/30 border-t border-border flex justify-between">
-                <span className="text-sm text-foreground font-medium">
-                  All steps completed!
-                </span>
-                <Button
-                  onClick={() => setShowChecklist(false)}
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary hover:text-primary/80 hover:bg-primary/10"
-                >
-                  Dismiss
-                </Button>
-              </CardFooter>
-            )}
-          </Card>
-        </div>
-      )}
 
       {/* Main Action Cards - Only show when onboarding is complete */}
       {progress === 100 && (
         <div>
           <div className="flex flex-row justify-center items-center gap-5 max-w-4xl mx-auto">
             {/* Create New Project */}
-            <Link href="/dashboard/projects/new" className="block">
+            <Link href="/dashboard/projects/new" className="block" data-tutorial="create-project">
               <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02] rounded-lg border border-border/50 p-4 flex flex-col items-center text-center">
                 <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/20 flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-primary/30 transition-colors">
                   <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
@@ -519,7 +428,7 @@ export default function DashboardPage() {
             </Link>
 
             {/* Top Data Sources */}
-            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col">
+            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col" data-tutorial="top-sources">
               <div
                 className="flex items-center justify-center relative"
                 onTouchStart={handleTouchStart}
@@ -775,6 +684,7 @@ export default function DashboardPage() {
         videoUrl="https://www.youtube.com/watch?v=Yv4_SC8h7MI&list=TLGG1ZbgmqG8l-4yODA4MjAyNQ"
         title="trackings.ai Intro Video"
       />
+
     </div>
   );
 }

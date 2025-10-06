@@ -681,7 +681,7 @@ export const seedTestModeProjectData = internalAction({
       "Semrush", "Moz", "SEMrush", "SpyFu", "Screaming Frog" // SEO competitors
     ];
 
-    const engines: ("chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview")[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
+    const engines: ("chatgpt" | "claude" | "gemini" | "perplexity" | "google_ai_overview" | "google_organic")[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
 
     console.log(`Seeding test data for project ${projectName} with ${keywords.length} keywords across ${scanDates.length} historical dates`);
 

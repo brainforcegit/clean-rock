@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,8 +36,49 @@ interface NewProjectForm {
 
 export default function NewProjectPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const user = useCurrentConvexUser();
   const createProject = useMutation(api.projects.createProject);
+  
+  // Check for demo mode from URL params
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  
+  // Check for test_mode=2 parameter
+  const testModeParam = searchParams.get('test_mode') === '2';
+  
+  // Check URL params for demo mode and test_mode=2
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('demo') === 'true') {
+      setIsDemoMode(true);
+      // Pre-fill form with demo data
+      setForm({
+        name: "Demo Company",
+        website: "https://demo-company.com",
+        logo: "https://via.placeholder.com/64x64/3b82f6/ffffff?text=DC",
+        description: "A demo company to showcase AI search ranking tracking capabilities",
+        keywords: ["AI tools", "business software", "productivity", "demo"],
+        testMode: true,
+        country: "United States",
+        city: "New York"
+      });
+    } else if (testModeParam) {
+      // Auto-fill with Ahrefs test data when test_mode=2 (same as test mode toggle)
+      setWebsiteInput("https://ahrefs.com");
+      setForm({
+        name: "Ahrefs",
+        website: "https://ahrefs.com",
+        logo: "https://ahrefs.com/favicon.ico",
+        description: "Ahrefs is a comprehensive SEO toolset that helps marketers grow their search traffic, research their competitors and dominate their niche.",
+        keywords: ["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"],
+        testMode: true,
+        country: "United States",
+        city: "New York"
+      });
+      setKeywordInput(["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"].join(", "));
+      setManuallyEdited({ name: false, description: false });
+    }
+  }, [testModeParam]);
   
   // Get country data
   const popularCountries = getPopularCountries();
@@ -63,7 +104,7 @@ export default function NewProjectPage() {
     logo: "",
     description: "",
     keywords: [],
-    testMode: false,
+    testMode: testModeParam, // Enable test mode by default if test_mode=2
     country: "United States",
     city: "New York"
   });
@@ -315,17 +356,21 @@ export default function NewProjectPage() {
       <div className="p-4 sm:p-6 md:px-10 space-y-6">
         {/* Unified Banner - No Credits / Test Mode */}
         {user && user.currentCycleCreditsAvailable === 0 && (
-          <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
+          <div className={`rounded-lg p-4 ${form.testMode ? 'test-mode-banner' : 'bg-warning/10 border border-warning/20'}`}>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 w-8 h-8 bg-warning/10 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-4 h-4 text-warning" />
+              <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${form.testMode ? 'bg-primary/10' : 'bg-warning/10'}`}>
+                {form.testMode ? (
+                  <Zap className="w-4 h-4 text-primary" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-warning" />
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="font-medium text-warning-foreground">
+                <h3 className={`font-medium ${form.testMode ? 'text-primary' : 'text-warning-foreground'}`}>
                   {form.testMode ? "Test Mode Active" : "No credits available"}
                 </h3>
-                <p className="text-xs md:text-sm text-warning-foreground/80 break-words">
+                <p className={`text-xs md:text-sm break-words ${form.testMode ? 'text-primary/80' : 'text-warning-foreground/80'}`}>
                   {form.testMode 
                     ? "Using Ahrefs sample data - no credits will be used for scans" 
                     : "Enable Test Mode or upgrade to create projects"
@@ -335,7 +380,7 @@ export default function NewProjectPage() {
             </div>
              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                {/* Test Mode Toggle */}
-               <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border border-primary/40'} min-w-0`}>
+               <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border'} min-w-0`}>
                  <Switch
                    id="testModeToggle"
                    checked={form.testMode}
@@ -551,7 +596,7 @@ export default function NewProjectPage() {
               </div>
               <div>
                 <h4 className="font-medium text-sm">AI Search Engines</h4>
-                <p className="text-sm text-gray-600">ChatGPT, Perplexity, Claude, Gemini</p>
+                <p className="text-sm text-gray-600">ChatGPT, Perplexity, Claude, Gemini, Google Organic, Google AI Overviews</p>
               </div>
 
             </div>
