@@ -126,10 +126,7 @@ export default function BillingPage() {
     async (pack: CreditPack) => {
       try {
         const checkoutUrl = await createCreditCheckoutSession({ priceId: pack.priceId });
-        const newWindow = window.open(checkoutUrl, "_blank", "noopener");
-        if (!newWindow) {
-          window.location.href = checkoutUrl;
-        }
+        window.open(checkoutUrl, "_blank", "noopener");
         toast.success(`${pack.name} checkout opened in a new tab.`);
       } catch (purchaseError) {
         const message =
