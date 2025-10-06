@@ -30,17 +30,17 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
   }
 
   const renderStep1 = () => (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400">
-        <AlertTriangle className="w-6 h-6" />
-        <h3 className="text-xl font-bold">What to expect after cancelling</h3>
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+        <AlertTriangle className="w-5 h-5" />
+        <h3 className="text-lg font-bold">What to expect after cancelling</h3>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <Card className="border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/30 shadow-lg">
-          <CardContent className="p-6">
-            <h4 className="font-bold text-red-800 dark:text-red-200 mb-4 text-lg">You will lose access to:</h4>
-            <ul className="space-y-3 text-sm text-red-700 dark:text-red-300">
+          <CardContent className="p-4">
+            <h4 className="font-bold text-red-800 dark:text-red-200 mb-3 text-base">You will lose access to:</h4>
+            <ul className="space-y-2 text-sm text-red-700 dark:text-red-300">
               <li className="flex items-start gap-3">
                 <X className="w-4 h-4 text-red-500 dark:text-red-400 mt-0.5 flex-shrink-0" />
                 <span><strong>All your LLM rank tracking data</strong> - Your complete AI search rankings history will be permanently deleted</span>
@@ -66,9 +66,9 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
         </Card>
 
         <Card className="border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/50 dark:to-blue-900/30 shadow-lg">
-          <CardContent className="p-6">
-            <h4 className="font-bold text-blue-800 dark:text-blue-200 mb-4 text-lg">Your account will be:</h4>
-            <ul className="space-y-3 text-sm text-blue-700 dark:text-blue-300">
+          <CardContent className="p-4">
+            <h4 className="font-bold text-blue-800 dark:text-blue-200 mb-3 text-base">Your account will be:</h4>
+            <ul className="space-y-2 text-sm text-blue-700 dark:text-blue-300">
               <li className="flex items-start gap-3">
                 <CheckIcon className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
                 <span><strong>Downgraded to free tier</strong> with no credits or features</span>
@@ -86,7 +86,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
         </Card>
       </div>
 
-      <div className="flex gap-3 pt-6">
+      <div className="flex gap-3 pt-4">
         <Button
           variant="outline"
           onClick={handleClose}
@@ -107,39 +107,39 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
   )
 
   const renderStep2 = () => (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h3 className="text-xl font-bold mb-2">Help us improve</h3>
-        <p className="text-muted-foreground">What's your main reason for cancelling?</p>
+        <h3 className="text-lg font-bold mb-2">Help us improve</h3>
+        <p className="text-muted-foreground text-sm">What's your main reason for cancelling?</p>
       </div>
 
       <RadioGroup value={cancellationReason} onValueChange={setCancellationReason}>
-        <div className="space-y-4">
-          <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+        <div className="space-y-3">
+          <div className="flex items-center space-x-3 p-2 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
             <RadioGroupItem value="too-expensive" id="too-expensive" />
             <label htmlFor="too-expensive" className="text-sm font-medium cursor-pointer flex-1">
               Too expensive for my budget
             </label>
           </div>
-          <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+          <div className="flex items-center space-x-3 p-2 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
             <RadioGroupItem value="not-using" id="not-using" />
             <label htmlFor="not-using" className="text-sm font-medium cursor-pointer flex-1">
               Not using it enough to justify the cost
             </label>
           </div>
-          <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+          <div className="flex items-center space-x-3 p-2 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
             <RadioGroupItem value="missing-features" id="missing-features" />
             <label htmlFor="missing-features" className="text-sm font-medium cursor-pointer flex-1">
               Missing features I need
             </label>
           </div>
-          <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+          <div className="flex items-center space-x-3 p-2 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
             <RadioGroupItem value="found-alternative" id="found-alternative" />
             <label htmlFor="found-alternative" className="text-sm font-medium cursor-pointer flex-1">
               Found a better alternative
             </label>
           </div>
-          <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+          <div className="flex items-center space-x-3 p-2 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
             <RadioGroupItem value="other" id="other" />
             <label htmlFor="other" className="text-sm font-medium cursor-pointer flex-1">
               Other reason
@@ -157,7 +157,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
         />
       )}
 
-      <div className="flex gap-3 pt-6">
+      <div className="flex gap-3 pt-4">
         <Button
           onClick={handleClose}
           variant="outline"
@@ -179,11 +179,11 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
   )
 
   const renderStep3 = () => (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card className="border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-950/50 dark:to-orange-900/30 shadow-lg">
-        <CardContent className="p-6">
-          <h4 className="font-bold text-orange-800 dark:text-orange-200 mb-4 text-lg">If you cancel now, you'll pay more later!</h4>
-          <div className="space-y-4 text-sm text-orange-700 dark:text-orange-300">
+        <CardContent className="p-4">
+          <h4 className="font-bold text-orange-800 dark:text-orange-200 mb-3 text-base">If you cancel now, you'll pay more later!</h4>
+          <div className="space-y-3 text-sm text-orange-700 dark:text-orange-300">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 text-orange-500 dark:text-orange-400 mt-0.5 flex-shrink-0" />
               <div>
@@ -206,15 +206,15 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
               </div>
             </div>
           </div>
-          <div className="mt-4 p-4 bg-orange-100 dark:bg-orange-950/50 rounded-lg border border-orange-200 dark:border-orange-800">
-            <p className="text-orange-800 dark:text-orange-200 font-medium text-center">
+          <div className="mt-3 p-3 bg-orange-100 dark:bg-orange-950/50 rounded-lg border border-orange-200 dark:border-orange-800">
+            <p className="text-orange-800 dark:text-orange-200 font-medium text-center text-sm">
               🔒 Keep your lifetime pricing forever by staying subscribed
             </p>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex gap-3 pt-6">
+      <div className="flex gap-3 pt-4">
         <Button
           onClick={handleClose}
           variant="outline"
@@ -246,21 +246,21 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
     }
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
-            <h3 className="text-2xl font-bold text-red-800 dark:text-red-200">Final Confirmation</h3>
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+            <h3 className="text-xl font-bold text-red-800 dark:text-red-200">Final Confirmation</h3>
           </div>
-          <p className="text-muted-foreground text-lg">Your subscription will be cancelled immediately</p>
+          <p className="text-muted-foreground text-sm">Your subscription will be cancelled immediately</p>
         </div>
 
         <Card className="border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/30 shadow-lg">
-          <CardContent className="p-8 text-center">
-            <h4 className="text-xl font-bold text-red-800 dark:text-red-200 mb-6">
+          <CardContent className="p-4 text-center">
+            <h4 className="text-lg font-bold text-red-800 dark:text-red-200 mb-4">
               You will permanently lose access to:
             </h4>
-            <div className="space-y-4 text-left">
+            <div className="space-y-3 text-left">
               <div className="flex items-start gap-3">
                 <X className="w-5 h-5 text-red-500 dark:text-red-400 mt-1 flex-shrink-0" />
                 <div>
@@ -290,18 +290,18 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
                 </div>
               </div>
             </div>
-            <div className="mt-6 p-4 bg-red-100 dark:bg-red-950/50 rounded-lg border border-red-200 dark:border-red-800">
-              <p className="text-red-800 dark:text-red-200 font-medium">
+            <div className="mt-4 p-3 bg-red-100 dark:bg-red-950/50 rounded-lg border border-red-200 dark:border-red-800">
+              <p className="text-red-800 dark:text-red-200 font-medium text-sm">
                 This action cannot be undone. All data will be permanently deleted.
               </p>
-              <p className="text-red-700 dark:text-red-300 font-medium mt-2">
+              <p className="text-red-700 dark:text-red-300 font-medium mt-1 text-sm">
                 Warning: Your AI visibility may drop without ongoing rank tracking and Reddit presence.
               </p>
             </div>
           </CardContent>
         </Card>
 
-        <div className="flex gap-3 pt-6">
+        <div className="flex gap-3 pt-4">
           <Button
             onClick={handleClose}
             variant="outline"
@@ -340,7 +340,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
           </DialogTitle>
         </DialogHeader>
 
-        <div className="mt-6">
+        <div className="mt-4">
           {currentStep === 1 && renderStep1()}
           {currentStep === 2 && renderStep2()}
           {currentStep === 3 && renderStep3()}
