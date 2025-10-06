@@ -11,6 +11,7 @@ import {
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { toast } from "sonner";
 import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
@@ -29,6 +30,7 @@ export default function BillingPage() {
   const [error, setError] = useState<string | null>(null);
   const [manageLoading, setManageLoading] = useState(false);
   const [subscribingPlan, setSubscribingPlan] = useState<string | null>(null);
+  const [selectedCreditPack, setSelectedCreditPack] = useState(1); // Index of selected pack (Growth Pack by default)
 
   // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
@@ -342,9 +344,262 @@ export default function BillingPage() {
           })}
         </div>
 
-        {/* Manage Subscription callout moved to Settings page */}
+        {/* One-Time Credit Packs Section */}
+        <div className="mt-12 sm:mt-16 max-w-6xl mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-4">Need Flexibility?</h2>
+            <p className="text-muted-foreground text-sm sm:text-base mb-2">One-time credit packs for when you need extra power without commitment</p>
+            <div className="bg-muted/50 rounded-lg p-3 max-w-2xl mx-auto">
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">💡 Pro tip:</span> Subscriptions are 2-5x cheaper per credit. Choose packs only if you need flexibility.
+              </p>
+            </div>
+          </div>
 
-        {/* Billing portal link moved to Settings page */}
+          {/* Credit Packs */}
+          <div className="max-w-4xl mx-auto">
+            {/* Tab Navigation */}
+            <div className="flex justify-center mb-8">
+              <div className="inline-flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                {['Mini', 'Growth', 'Agency', 'Enterprise'].map((name, index) => (
+                  <Button
+                    key={name}
+                    variant={selectedCreditPack === index ? "default" : "ghost"}
+                    size="sm"
+                    onClick={() => setSelectedCreditPack(index)}
+                    className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                      selectedCreditPack === index
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "hover:bg-muted"
+                    }`}
+                  >
+                    {name}
+                    {index === 1 && (
+                      <Badge
+                        variant={selectedCreditPack === 1 ? "default" : "secondary"}
+                        className={`ml-2 text-xs ${
+                          selectedCreditPack === 1 ? "border-white" : ""
+                        }`}
+                      >
+                        Best Value
+                      </Badge>
+                    )}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Pack Content */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Mini Pack */}
+              <div className={`transition-all duration-300 ${
+                selectedCreditPack === 0
+                  ? "opacity-100 scale-100"
+                  : "opacity-50 scale-95"
+              }`}>
+                <Card className={`h-full transition-all duration-300 ${
+                  selectedCreditPack === 0
+                    ? "ring-2 ring-primary shadow-lg"
+                    : "hover:shadow-md"
+                }`}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg font-bold">Mini Pack</CardTitle>
+                    <div className="space-y-1">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-bold">$97</span>
+                        <span className="text-sm text-muted-foreground">once</span>
+                      </div>
+                      <p className="text-muted-foreground font-medium">1,000 credits</p>
+                      <p className="text-xs text-muted-foreground">$0.097 per credit</p>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Pay once, use anytime</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Credits never expire</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">All features included</span>
+                      </div>
+                    </div>
+                    <Button
+                      className="w-full"
+                      variant={selectedCreditPack === 0 ? "default" : "outline"}
+                    >
+                      Purchase
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Growth Pack */}
+              <div className={`transition-all duration-300 ${
+                selectedCreditPack === 1
+                  ? "opacity-100 scale-100"
+                  : "opacity-50 scale-95"
+              }`}>
+                <Card className={`h-full transition-all duration-300 ${
+                  selectedCreditPack === 1
+                    ? "ring-2 ring-primary shadow-lg"
+                    : "hover:shadow-md"
+                }`}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg font-bold">Growth Pack</CardTitle>
+                    <div className="space-y-1">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-bold">$397</span>
+                        <span className="text-sm text-muted-foreground">once</span>
+                      </div>
+                      <p className="text-muted-foreground font-medium">5,000 credits</p>
+                      <p className="text-xs text-muted-foreground">$0.079 per credit</p>
+                      <Badge variant="secondary" className="text-xs w-fit">
+                        Save 18% vs Mini Pack
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Pay once, use anytime</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Credits never expire</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">All features included</span>
+                      </div>
+                    </div>
+                    <Button
+                      className="w-full"
+                      variant={selectedCreditPack === 1 ? "default" : "outline"}
+                    >
+                      Purchase
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Agency Pack */}
+              <div className={`transition-all duration-300 ${
+                selectedCreditPack === 2
+                  ? "opacity-100 scale-100"
+                  : "opacity-50 scale-95"
+              }`}>
+                <Card className={`h-full transition-all duration-300 ${
+                  selectedCreditPack === 2
+                    ? "ring-2 ring-primary shadow-lg"
+                    : "hover:shadow-md"
+                }`}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg font-bold">Agency Pack</CardTitle>
+                    <div className="space-y-1">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-bold">$997</span>
+                        <span className="text-sm text-muted-foreground">once</span>
+                      </div>
+                      <p className="text-muted-foreground font-medium">15,000 credits</p>
+                      <p className="text-xs text-muted-foreground">$0.066 per credit</p>
+                      <Badge variant="secondary" className="text-xs w-fit">
+                        Save 32% vs Mini Pack
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Pay once, use anytime</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Credits never expire</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">All features included</span>
+                      </div>
+                    </div>
+                    <Button
+                      className="w-full"
+                      variant={selectedCreditPack === 2 ? "default" : "outline"}
+                    >
+                      Purchase
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Enterprise Pack */}
+              <div className={`transition-all duration-300 ${
+                selectedCreditPack === 3
+                  ? "opacity-100 scale-100"
+                  : "opacity-50 scale-95"
+              }`}>
+                <Card className={`h-full transition-all duration-300 ${
+                  selectedCreditPack === 3
+                    ? "ring-2 ring-primary shadow-lg"
+                    : "hover:shadow-md"
+                }`}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg font-bold">Enterprise Pack</CardTitle>
+                    <div className="space-y-1">
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-bold">$3,997</span>
+                        <span className="text-sm text-muted-foreground">once</span>
+                      </div>
+                      <p className="text-muted-foreground font-medium">80,000 credits</p>
+                      <p className="text-xs text-muted-foreground">$0.049 per credit</p>
+                      <Badge variant="secondary" className="text-xs w-fit">
+                        Save 49% vs Mini Pack
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Pay once, use anytime</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Credits never expire</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">All features included</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                        <span className="text-xs">Priority support</span>
+                      </div>
+                    </div>
+                    <Button
+                      className="w-full"
+                      variant={selectedCreditPack === 3 ? "default" : "outline"}
+                    >
+                      Purchase
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center mt-8">
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              All purchases are final. Credits are added to your account immediately and never expire.
+            </p>
+          </div>
+        </div>
 
         {/* Support Section */}
         <div className="mt-8 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-muted/20 to-background py-8 rounded-lg">
