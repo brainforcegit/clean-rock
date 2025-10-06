@@ -18,7 +18,8 @@ import {
   Crown,
   Settings as SettingsIcon,
   Sun,
-  Moon
+  Moon,
+  FileText
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
@@ -94,6 +95,13 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
           <Link href="/dashboard/settings" className="flex items-center gap-2" onClick={handleMenuClick}>
             <SettingsIcon className="h-4 w-4" />
             <span>Settings</span>
+          </Link>
+        </DropdownMenuItem>
+        
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/billing/invoices" className="flex items-center gap-2" onClick={handleMenuClick}>
+            <FileText className="h-4 w-4" />
+            <span>Invoices</span>
           </Link>
         </DropdownMenuItem>
         
