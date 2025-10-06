@@ -95,17 +95,45 @@ export default function BillingPage() {
 
   // Function to render feature with potential "soon" badge
   const renderFeature = (feature: string) => {
-    // Check if feature starts with 🔜 (soon indicator) 
+    // Check if feature starts with 🔜 (soon indicator)
     if (feature.startsWith('🔜 ')) {
       const featureText = feature.replace('🔜 ', '');
       return (
         <div className="flex flex-row justify-start items-center gap-x-2 w-full">
           <CheckIcon className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
           <div className="flex-1 flex items-center gap-2">
-            <span className="text-muted-foreground">{featureText}</span>
+            <span className="text-muted-foreground text-xs sm:text-sm">{featureText}</span>
             <Badge variant="secondary" className="bg-muted text-muted-foreground text-xs px-2 py-0.5">
               Soon
             </Badge>
+          </div>
+        </div>
+      );
+    }
+
+    // Check if feature is "Reddit Boost"
+    if (feature === 'Reddit Boost') {
+      const redditSubFeatures = [
+        'Find high-ranking Reddit SERP threads for your niche & keywords',
+        'Post comments via our Premium / Standard Network',
+        'Discover relevant posts in realtime with sub-reddit monitoring',
+        'Reddit Autopilot to autocomment and boost visibility',
+        'Upvote Boost to increase visibility'
+      ];
+
+      return (
+        <div className="flex flex-col justify-start items-start gap-y-2 w-full">
+          <div className="flex flex-row justify-start items-center gap-x-2 w-full">
+            <CheckIcon className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#FF4500]" />
+            <p className="flex-1 text-[#FF4500] text-xs sm:text-sm font-medium">{feature}</p>
+          </div>
+          <div className="ml-6 flex flex-col justify-start items-start gap-y-1.5 w-full pr-2">
+            {redditSubFeatures.map((subFeature, index) => (
+              <div key={index} className="flex flex-row justify-start items-start gap-x-2 w-full">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#FF8717] mt-1.5 flex-shrink-0"></div>
+                <p className="flex-1 text-muted-foreground text-xs pr-1">{subFeature}</p>
+              </div>
+            ))}
           </div>
         </div>
       );
