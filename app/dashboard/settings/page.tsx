@@ -8,10 +8,11 @@ import { Loader2, CreditCard } from "lucide-react";
 import { dynamicPricingService } from "../../services/dynamicPricingService";
 import { toast } from "sonner";
 import Link from "next/link";
+import CancellationFlowModal from './components/CancellationFlowModal';
 
 export default function SettingsPage() {
   const convexUser = useCurrentConvexUser();
-  const [manageLoading, setManageLoading] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
 
   const isPaidActive = Boolean(
     convexUser?.subscriptionTier &&
@@ -42,60 +43,30 @@ export default function SettingsPage() {
                 <div className="flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 text-center sm:text-left">
                   <div>
                     <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
-                      Need to Change Your Plan?
+                      Need to modify your plan?
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Add more credits or change your plan anytime
+                      You can cancel or manage your plan anytime
                     </p>
                   </div>
                   <Button
-                    onClick={async () => {
-                      try {
-                        setManageLoading(true);
-                        const rawData = await dynamicPricingService.fetchRawPricingData();
-                        if (rawData.plan_change_url) {
-                          window.open(rawData.plan_change_url, '_blank');
-                        } else {
-                          toast.error('Unable to access subscription management. Please contact support.');
-                        }
-                      } catch (error) {
-                        toast.error('Failed to open subscription management. Please try again.');
-                      } finally {
-                        setManageLoading(false);
-                      }
-                    }}
-                    disabled={manageLoading}
+                    onClick={() => setCancelModalOpen(true)}
+                    variant="outline"
                     className="px-4 py-2 text-sm font-medium whitespace-nowrap w-full sm:w-auto"
                   >
-                    {manageLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading...
-                      </>
-                    ) : (
-                      'Manage Subscription'
-                    )}
+                    Cancel Subscription
                   </Button>
                 </div>
               </div>
             </div>
           </div>
         )}
-
-        {/* Always show portal link */}
-        <div className="text-center mt-8 mb-4">
-          <p className="text-sm text-muted-foreground">
-            Need to manage your subscription? <a
-              href="https://billing.stripe.com/p/login/4gM5kC32Rbjv4mP96C28800"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:text-primary/80 underline"
-            >
-              Access billing portal
-            </a>
-          </p>
-        </div>
       </div>
+
+      <CancellationFlowModal
+        open={cancelModalOpen}
+        onOpenChange={setCancelModalOpen}
+      />
     </div>
   );
 }
