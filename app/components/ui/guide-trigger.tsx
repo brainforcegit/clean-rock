@@ -7,25 +7,16 @@ import { usePersistentGuide } from '../../hooks/usePersistentGuide';
 import { motion } from 'framer-motion';
 
 export function GuideTrigger() {
-  const { isGuideOpen, openGuide } = usePersistentGuide();
-  const [shouldShowTrigger, setShouldShowTrigger] = useState(false);
+  const { isGuideOpen, openGuide, shouldShowTrigger } = usePersistentGuide();
+  const [isMounted, setIsMounted] = useState(false);
 
-  // Check if guide should be shown based on dismissal and completion status
+  // Prevent hydration mismatch by only rendering after mount
   useEffect(() => {
-    const guideDismissed = localStorage.getItem('persistent-guide-dismissed');
-    const completedSteps = localStorage.getItem('onboarding-completed-steps');
-    
-    // Check if onboarding is complete (6 features total)
-    const isOnboardingComplete = completedSteps && JSON.parse(completedSteps).length >= 6;
-    
-    // Show trigger only if:
-    // 1. Onboarding is NOT complete AND
-    // 2. Guide was dismissed (user clicked X)
-    setShouldShowTrigger(!isOnboardingComplete && !!guideDismissed);
+    setIsMounted(true);
   }, []);
 
-  // Don't show trigger if guide is already open or shouldn't show trigger
-  if (isGuideOpen || !shouldShowTrigger) return null;
+  // Don't render on server or if conditions aren't met
+  if (!isMounted || isGuideOpen || !shouldShowTrigger()) return null;
 
   return (
     <motion.div

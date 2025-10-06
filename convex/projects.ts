@@ -843,7 +843,7 @@ export const createTestModeKeywordEngineScan = internalMutation({
     projectScanId: v.id("projectScans"),
     projectScanRunId: v.id("projectScanRuns"),
     keyword: v.string(),
-    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity"), v.literal("google_ai_overview")),
+    engine: v.union(v.literal("chatgpt"), v.literal("claude"), v.literal("gemini"), v.literal("perplexity"), v.literal("google_ai_overview"), v.literal("google_organic")),
     rankings: v.array(v.string()),
     projectRank: v.optional(v.number()),
     sources: v.array(v.object({

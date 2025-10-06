@@ -36,6 +36,8 @@ import {
 } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { usePersistentGuide } from '../../hooks/usePersistentGuide';
+import { useGuideStore } from '../../store/guideStore';
 
 interface Feature {
     id: string;
@@ -55,9 +57,16 @@ interface PersistentGuideProps {
 
 export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
     const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core']));
-    const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
+    const [isMounted, setIsMounted] = useState(false);
+    const { addCompletedStep, dismissGuide, isOnboardingComplete } = usePersistentGuide();
+    const completedSteps = useGuideStore(state => state.completedSteps);
     const router = useRouter();
     const pathname = usePathname();
+
+    // Prevent hydration mismatch by only rendering after mount
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     // Demo scan functionality
     const createDemoProject = async () => {
@@ -132,29 +141,13 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
         }
     ];
 
-    // Load completed steps from localStorage
-    useEffect(() => {
-        const savedSteps = localStorage.getItem('onboarding-completed-steps');
-        if (savedSteps) {
-            try {
-                const parsedSteps = JSON.parse(savedSteps);
-                setCompletedSteps(new Set(parsedSteps));
-            } catch (error) {
-                console.error('Failed to parse completed steps:', error);
-            }
-        }
-    }, []);
-
     // Expand all categories if onboarding is not complete
     useEffect(() => {
-        const savedSteps = localStorage.getItem('onboarding-completed-steps');
-        const isOnboardingComplete = savedSteps && JSON.parse(savedSteps).length >= features.length;
-        
-        if (!isOnboardingComplete) {
+        if (!isOnboardingComplete()) {
             // Expand all categories for new users
             setExpandedCategories(new Set(['core', 'ultra', 'demo']));
         }
-    }, []);
+    }, [isOnboardingComplete]);
 
     // Track route changes and mark steps as completed
     useEffect(() => {
@@ -165,20 +158,12 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
             if (currentPath === feature.route ||
                 (feature.route === '/dashboard' && currentPath.startsWith('/dashboard')) ||
                 (feature.route === '/dashboard/projects' && currentPath.startsWith('/dashboard/projects')) ||
-                (feature.route === '/dashboard/projects/new' && currentPath.includes('/dashboard/projects/new'))) {
+                (feature.route === '/dashboard/projects/new?test_mode=2' && currentPath.includes('/dashboard/projects/new'))) {
 
-                setCompletedSteps(prev => {
-                    const newSet = new Set(prev);
-                    newSet.add(feature.id);
-
-                    // Save to localStorage
-                    localStorage.setItem('onboarding-completed-steps', JSON.stringify([...newSet]));
-
-                    return newSet;
-                });
+                addCompletedStep(feature.id);
             }
         });
-    }, [pathname]);
+    }, [pathname, addCompletedStep]);
 
     // Prefetch routes for faster navigation
     useEffect(() => {
@@ -257,7 +242,7 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
     // Calculate progress percentage based on actual completed steps
     const progressPercentage = (completedSteps.size / features.length) * 100;
 
-    if (!isOpen) return null;
+    if (!isOpen || !isMounted) return null;
 
     return (
         <motion.div
@@ -265,22 +250,28 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed bottom-4 right-4 z-50 w-96 "
+            className="fixed bottom-4 right-4 z-[999999] w-96 "
         >
             <Card className="border border-primary/20 bg-background/95 backdrop-blur-sm shadow-2xl shadow-primary">
                 <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
-                        <CardTitle className="text-base font-semibold">
-                            Take a tour
-                        </CardTitle>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-5 w-5 p-0"
-                            onClick={onClose}
-                        >
-                            <X className="h-3 w-3" />
-                        </Button>
+                        {isOnboardingComplete() ? (
+                            <Badge className="bg-primary text-primary-foreground">
+                                Completed
+                            </Badge>
+                        ) : (
+                            <CardTitle className="text-base font-semibold">
+                                Take a tour
+                            </CardTitle>
+                        )}
+            <Button
+                variant="ghost"
+                size="sm"
+                className="h-5 w-5 p-0"
+                onClick={dismissGuide}
+            >
+                <X className="h-3 w-3" />
+            </Button>
                     </div>
                     {/* Progress Bar */}
                     <div className="mt-1">
