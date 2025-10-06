@@ -95,12 +95,11 @@ const CREDIT_PACKS: CreditPack[] = [
 
 export default function BillingPage() {
   const convexUser = useCurrentConvexUser();
-  const [interval, setIntervalState] = useState<'monthly' | 'annual'>('annual');
+  const [interval, setIntervalState] = useState<'monthly' | 'annual' | 'credits'>('annual');
   const [plans, setPlans] = useState<ProcessedPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subscribingPlan, setSubscribingPlan] = useState<string | null>(null);
-  const [selectedCreditPack, setSelectedCreditPack] = useState(1); // Index of selected pack (Growth Pack by default)
 
   const { createSession: createCreditCheckoutSession, loadingPriceId } = useCreditCheckout();
 
@@ -321,7 +320,7 @@ export default function BillingPage() {
             <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF8717]" />
           </div>
 
-          {/* Monthly/Yearly Toggle */}
+          {/* Monthly/Yearly/Credits Toggle */}
           <div className="flex justify-center mb-6">
             <div className="flex gap-2 bg-muted rounded-lg">
               <Button
@@ -349,9 +348,31 @@ export default function BillingPage() {
                   2 Months Free
                 </Badge>
               </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIntervalState('credits')}
+                className={`transition-all duration-200 ${interval === 'credits'
+                    ? 'bg-primary text-primary-foreground hover:text-primary-foreground shadow-sm hover:bg-primary/90'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                  }`}
+              >
+                One-Time Credits
+              </Button>
             </div>
           </div>
         </div>
+
+        {/* Credits Tab Pro Tip */}
+        {interval === 'credits' && (
+          <div className="text-center mb-8">
+            <div className="bg-muted/50 rounded-lg p-3 max-w-2xl mx-auto">
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">💡 Pro tip:</span> Subscriptions are 2-5x cheaper per credit. Choose packs only if you need flexibility.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Pricing Plans */}
         <div
@@ -359,7 +380,89 @@ export default function BillingPage() {
           id="pricing-section"
           data-pricing
         >
-          {plans.map((plan) => {
+          {interval === 'credits' ? (
+            // Credit Packs
+            creditPacks.map((pack, index) => {
+              const isLoadingPack = loadingPriceId === pack.priceId;
+              const shouldBePopular = pack.tabBadge === "Best Value";
+
+              return (
+                <div
+                  key={pack.id}
+                  className={`relative z-0 w-full flex-1 min-w-0 flex flex-col justify-start items-center gap-y-2 ${
+                    shouldBePopular
+                      ? "neon-animated-border bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-2xl"
+                      : "border border-border/60 shadow-lg bg-gradient-to-br from-card/80 to-muted/20 hover:border-border hover:shadow-xl"
+                  } rounded-xl sm:min-h-[450px] mb-4 sm:mb-0 backdrop-blur-sm transition-all duration-200 ease-out sm:hover:scale-[1.015] sm:hover:-translate-y-1`}
+                >
+                  {shouldBePopular && (
+                    <div className="rounded-t-md rounded-bl-0 -mt-6 w-36 sm:w-48 left-1/2 -translate-x-1/2 absolute bg-primary/10 dark:bg-primary/90 text-primary dark:text-primary-foreground border border-primary/60 border-b-0 tracking-normal flex justify-center items-center text-xs font-medium py-1 px-2 z-10">
+                      {pack.tabBadge}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col justify-start items-start gap-y-2 w-full p-4 sm:p-6 flex-1">
+                    <div className="w-full space-y-2 sm:min-h-36">
+                      <p className="font-semibold text-base sm:text-lg leading-tight text-foreground">{pack.name}</p>
+
+                      <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+                        {formatUsd(pack.priceUsd)}
+                        <span className="text-muted-foreground text-xs sm:text-sm">/once</span>
+                      </h1>
+                      {pack.cardBadge && (
+                        <Badge variant="outline" className="text-xs mt-1">
+                          {pack.cardBadge}
+                        </Badge>
+                      )}
+                      <div className="mt-2">
+                        <p className="text-muted-foreground text-xs sm:text-sm">
+                          {formatCredits(pack.credits)} credits
+                        </p>
+                        <p className="text-muted-foreground text-xs mt-1">
+                          {pack.pricePerCreditDisplay}
+                        </p>
+                      </div>
+
+                      <p className="text-foreground font-medium text-xs sm:text-sm leading-snug">
+                        One-time purchase with credits that never expire
+                      </p>
+                    </div>
+
+                    <div className="mt-auto w-full">
+                      <Button
+                        onClick={() => handleCreditPackPurchase(pack)}
+                        disabled={isLoadingPack}
+                        variant="default"
+                        className="w-full mt-2 py-2 sm:py-3 shadow-md"
+                      >
+                        {isLoadingPack ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Opening checkout...
+                          </>
+                        ) : (
+                          "Purchase"
+                        )}
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-row justify-start items-start gap-x-2 mt-4 flex-1">
+                      <div className="text-foreground font-medium text-xs sm:text-sm leading-snug flex flex-col justify-start items-start gap-y-2 w-full">
+                        {pack.features.map((feature, featureIndex) => (
+                          <div key={featureIndex} className="flex items-center gap-2">
+                            <CheckIcon className="h-4 w-4 text-green-500 shrink-0" />
+                            <span className="text-sm text-muted-foreground">{feature}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            // Subscription Plans
+            plans.map((plan) => {
             const currentPlanData = interval === 'annual' ? plan.yearly : plan.monthly;
               // Check if this is the user's current plan based on tier and interval
             const isCurrentPlan = convexUser.subscriptionTier === plan.productName && 
@@ -510,126 +613,10 @@ export default function BillingPage() {
                 </div>
               </div>
             );
-          })}
+          })
+          )}
         </div>
 
-        {/* One-Time Credit Packs Section */}
-        <div className="mt-12 sm:mt-16 max-w-6xl mx-auto">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-4">Need Flexibility?</h2>
-            <p className="text-muted-foreground text-sm sm:text-base mb-2">One-time credit packs for when you need extra power without commitment</p>
-            <div className="bg-muted/50 rounded-lg p-3 max-w-2xl mx-auto">
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">💡 Pro tip:</span> Subscriptions are 2-5x cheaper per credit. Choose packs only if you need flexibility.
-              </p>
-            </div>
-          </div>
-
-          {/* Credit Packs */}
-          <div className="max-w-4xl mx-auto">
-            {/* Tab Navigation */}
-            <div className="flex justify-center mb-8">
-              <div className="inline-flex items-center gap-1 bg-muted/50 rounded-lg p-1">
-                {creditPacks.map((pack, index) => {
-                  const isActiveTab = selectedCreditPack === index;
-                  return (
-                    <Button
-                      key={pack.id}
-                      variant={isActiveTab ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => setSelectedCreditPack(index)}
-                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                        isActiveTab ? "bg-primary text-primary-foreground shadow-sm" : "hover:bg-muted"
-                      }`}
-                    >
-                      {pack.tabLabel}
-                      {pack.tabBadge ? (
-                        <Badge
-                          variant={isActiveTab ? "default" : "secondary"}
-                          className={`ml-2 text-xs ${isActiveTab ? "border-white" : ""}`}
-                        >
-                          {pack.tabBadge}
-                        </Badge>
-                      ) : null}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Pack Content */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {creditPacks.map((pack, index) => {
-                const isActive = selectedCreditPack === index;
-                const isLoadingPack = loadingPriceId === pack.priceId;
-
-                return (
-                  <div
-                    key={pack.id}
-                    className={`transition-all duration-300 ${
-                      isActive ? "opacity-100 scale-100" : "opacity-50 scale-95"
-                    }`}
-                  >
-                    <Card
-                      className={`h-full transition-all duration-300 ${
-                        isActive ? "ring-2 ring-primary shadow-lg" : "hover:shadow-md"
-                      }`}
-                    >
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-lg font-bold">{pack.name}</CardTitle>
-                        <div className="space-y-1">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl font-bold">{formatUsd(pack.priceUsd)}</span>
-                            <span className="text-sm text-muted-foreground">once</span>
-                          </div>
-                          <p className="text-muted-foreground font-medium">
-                            {formatCredits(pack.credits)} credits
-                          </p>
-                          <p className="text-xs text-muted-foreground">{pack.pricePerCreditDisplay}</p>
-                          {pack.cardBadge ? (
-                            <Badge variant="secondary" className="text-xs w-fit">
-                              {pack.cardBadge}
-                            </Badge>
-                          ) : null}
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                          {pack.features.map((feature) => (
-                            <div key={feature} className="flex items-center gap-2">
-                              <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                              <span className="text-xs">{feature}</span>
-                            </div>
-                          ))}
-                        </div>
-                        <Button
-                          className="w-full"
-                          variant={isActive ? "default" : "outline"}
-                          onClick={() => handleCreditPackPurchase(pack)}
-                          disabled={isLoadingPack}
-                        >
-                          {isLoadingPack ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Processing...
-                            </>
-                          ) : (
-                            "Purchase"
-                          )}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <div className="text-center mt-8">
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              All purchases are final. Credits are added to your account immediately and never expire.
-            </p>
-          </div>
-        </div>
 
         {/* Support Section */}
         <div className="mt-8 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-muted/20 to-background py-8 rounded-lg">
