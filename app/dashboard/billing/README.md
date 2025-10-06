@@ -15,3 +15,9 @@ Billing — Pricing Cards
   - No Convex schema changes were made.
   - Theming remains centralized; colors are exposed as CSS variables and can be tweaked in `globals.css`.
 
+## One-Time Credit Packs
+
+- Stripe price IDs live in `CREDIT_PACKS` inside `app/dashboard/billing/page.tsx`; each tab drives a payment-mode checkout for that Stripe price.
+- `logic/billing/useCreditCheckout.ts` wraps the checkout call and exposes the active `loadingPriceId` so the button renders a spinner while Stripe prepares the session.
+- `app/lib/api/credit-checkout-service.ts` performs the authenticated POST to `/subscriptions/stripe/api/create-checkout-session/` with `mode: "payment"`.
+- Stripe still allocates credits via `buildfast-core/apps/articles/webhooks.py`, so the resulting invoices appear in the Invoice History table after purchase.

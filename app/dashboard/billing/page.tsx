@@ -1,13 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
-import {
-  CheckIcon,
-  Copy,
-  Check,
-  Loader2
-} from "lucide-react";
+import { CheckIcon, Loader2, Sparkles } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -15,22 +10,137 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { toast } from "sonner";
 import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
-import { useDjangoUserId } from '../../store/djangoUserIdStore';
 import { dynamicPricingService, ProcessedPlan } from '../../services/dynamicPricingService';
 import { DiscountBanner } from '../../components/DiscountBanner';
+import { useCreditCheckout } from '../../../logic/billing/useCreditCheckout';
+
+type CreditPack = {
+  id: string;
+  tabLabel: string;
+  name: string;
+  priceId: string;
+  priceUsd: number;
+  credits: number;
+  pricePerCreditDisplay: string;
+  cardBadge?: string;
+  tabBadge?: string;
+  features: string[];
+};
+
+const CREDIT_PACKS: CreditPack[] = [
+  {
+    id: "mini",
+    tabLabel: "Mini",
+    name: "Mini Pack",
+    priceId: "price_1SFCLWCnRCapNtIYqokkzbZk",
+    priceUsd: 97,
+    credits: 1000,
+    pricePerCreditDisplay: "$0.097 per credit",
+    features: [
+      "Pay once, use anytime",
+      "Credits never expire",
+      "All features included",
+    ],
+  },
+  {
+    id: "growth",
+    tabLabel: "Growth",
+    name: "Growth Pack",
+    priceId: "price_1SFCMLCnRCapNtIYaIdMYYOk",
+    priceUsd: 397,
+    credits: 5000,
+    pricePerCreditDisplay: "$0.079 per credit",
+    cardBadge: "Save 18% vs Mini Pack",
+    tabBadge: "Best Value",
+    features: [
+      "Pay once, use anytime",
+      "Credits never expire",
+      "All features included",
+    ],
+  },
+  {
+    id: "agency",
+    tabLabel: "Agency",
+    name: "Agency Pack",
+    priceId: "price_1SFCMoCnRCapNtIYiwDDWGV5",
+    priceUsd: 997,
+    credits: 15000,
+    pricePerCreditDisplay: "$0.066 per credit",
+    cardBadge: "Save 32% vs Mini Pack",
+    features: [
+      "Pay once, use anytime",
+      "Credits never expire",
+      "All features included",
+    ],
+  },
+  {
+    id: "enterprise",
+    tabLabel: "Enterprise",
+    name: "Enterprise Pack",
+    priceId: "price_1SFCNQCnRCapNtIYpumSKfqJ",
+    priceUsd: 3997,
+    credits: 80000,
+    pricePerCreditDisplay: "$0.049 per credit",
+    cardBadge: "Save 49% vs Mini Pack",
+    features: [
+      "Pay once, use anytime",
+      "Credits never expire",
+      "All features included",
+      "Priority support",
+    ],
+  },
+];
 
 // Dynamic plans will be loaded from Django BE API
 
 export default function BillingPage() {
   const convexUser = useCurrentConvexUser();
-  const { djangoUserId } = useDjangoUserId();
   const [interval, setIntervalState] = useState<'monthly' | 'annual'>('annual');
   const [plans, setPlans] = useState<ProcessedPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [manageLoading, setManageLoading] = useState(false);
   const [subscribingPlan, setSubscribingPlan] = useState<string | null>(null);
   const [selectedCreditPack, setSelectedCreditPack] = useState(1); // Index of selected pack (Growth Pack by default)
+
+  const { createSession: createCreditCheckoutSession, loadingPriceId } = useCreditCheckout();
+
+  const creditPacks = useMemo(() => CREDIT_PACKS, []);
+
+  const formatUsd = useCallback(
+    (value: number) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(value),
+    []
+  );
+
+  const formatCredits = useCallback(
+    (value: number) => new Intl.NumberFormat("en-US").format(value),
+    []
+  );
+
+  const handleCreditPackPurchase = useCallback(
+    async (pack: CreditPack) => {
+      try {
+        const checkoutUrl = await createCreditCheckoutSession({ priceId: pack.priceId });
+        const newWindow = window.open(checkoutUrl, "_blank", "noopener");
+        if (!newWindow) {
+          window.location.href = checkoutUrl;
+        }
+        toast.success(`${pack.name} checkout opened in a new tab.`);
+      } catch (purchaseError) {
+        const message =
+          purchaseError instanceof Error
+            ? purchaseError.message
+            : "Failed to initiate checkout. Please try again.";
+        toast.error(message);
+      }
+    },
+    [createCreditCheckoutSession]
+  );
 
   // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
@@ -94,7 +204,7 @@ export default function BillingPage() {
   };
 
   // Function to render feature with potential "soon" badge
-  const renderFeature = (feature: string) => {
+  const renderFeature = (feature: string, planName: string) => {
     // Check if feature starts with 🔜 (soon indicator)
     if (feature.startsWith('🔜 ')) {
       const featureText = feature.replace('🔜 ', '');
@@ -113,19 +223,31 @@ export default function BillingPage() {
 
     // Check if feature is "Reddit Boost"
     if (feature === 'Reddit Boost') {
-      const redditSubFeatures = [
-        'Find high-ranking Reddit SERP threads for your niche & keywords',
-        'Post comments via our Premium / Standard Network',
-        'Discover relevant posts in realtime with sub-reddit monitoring',
-        'Reddit Autopilot to autocomment and boost visibility',
-        'Upvote Boost to increase visibility'
+      // Determine which sub-features to show based on plan
+      const isScaleOrEnterprise = planName === 'Scale' || planName === 'Enterprise';
+
+      const basicFeatures = [
+        'Discover & monitor Reddit threads (SERP + Signals)',
+        'AI-generated comments + posting via our network',
       ];
+
+      const advancedFeatures = [
+        'Everything in Starter/Growth',
+        'Autopilot mode + Upvote Boost',
+        'Advanced analytics (comment rank tracking, removal alerts)',
+      ];
+
+      const redditSubFeatures = isScaleOrEnterprise
+        ? advancedFeatures
+        : basicFeatures;
 
       return (
         <div className="flex flex-col justify-start items-start gap-y-2 w-full">
           <div className="flex flex-row justify-start items-center gap-x-2 w-full">
             <CheckIcon className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#FF4500]" />
-            <p className="flex-1 text-[#FF4500] text-xs sm:text-sm font-medium">{feature}</p>
+            <p className="flex-1 text-[#FF4500] text-xs sm:text-sm font-medium">
+              {feature} {isScaleOrEnterprise ? '(Full Access)' : '(Basic)'}
+            </p>
           </div>
           <div className="ml-6 flex flex-col justify-start items-start gap-y-1.5 w-full pr-2">
             {redditSubFeatures.map((subFeature, index) => (
@@ -193,9 +315,13 @@ export default function BillingPage() {
         <div className="mb-4 text-center flex flex-col justify-center items-center max-w-4xl mx-auto relative">
           <h1 className="text-2xl md:text-3xl font-bold mb-3 md:mt-0 mt-10 text-foreground">Choose Your Plan</h1>
 
-          <p className="text-muted-foreground text-xs sm:text-sm mb-6 md:mb-8 text-center w-full sm:w-3/4 px-4">
-            <span className="text-foreground font-normal"><span className="font-medium underline">Included in all plans:</span> Unlimited projects, LLM Rank Tracking, Competitor tracking, Signals (Reddit monitoring), Discover (Reddit research), AI Reddit comment generation</span>
-          </p>
+          <div className="flex items-center gap-2 mb-6 md:mb-8">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF8717]" />
+            <p className="text-[#FF8717] text-sm sm:text-base font-medium">
+              Lifetime pricing secured - your rates are locked forever
+            </p>
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF8717]" />
+          </div>
 
           {/* Monthly/Yearly Toggle */}
           <div className="flex justify-center mb-6">
@@ -359,11 +485,28 @@ export default function BillingPage() {
 
                   <div className="flex flex-row justify-start items-start gap-x-2 mt-4 flex-1">
                     <div className="text-foreground font-medium text-xs sm:text-sm leading-snug flex flex-col justify-start items-start gap-y-2 w-full">
-                      {currentPlanData?.features?.map((feature, featureIndex) => (
-                        <div key={featureIndex}>
-                          {renderFeature(feature)}
-                        </div>
-                      ))}
+                      {(() => {
+                        // Get current plan index
+                        const currentPlanIndex = plans.findIndex(p => p.productName === plan.productName);
+
+                        // Get features from backend
+                        let features = [...(currentPlanData?.features || [])];
+
+                        // Add Reddit Boost to all plans
+                        features.push('Reddit Boost');
+
+                        // For non-first plans, add "Everything in [Previous Tier]" prefix
+                        if (currentPlanIndex > 0) {
+                          const previousPlan = plans[currentPlanIndex - 1];
+                          features = [`Everything in ${previousPlan.displayName}`, ...features];
+                        }
+
+                        return features.map((feature, featureIndex) => (
+                          <div key={featureIndex}>
+                            {renderFeature(feature, plan.displayName)}
+                          </div>
+                        ));
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -389,239 +532,100 @@ export default function BillingPage() {
             {/* Tab Navigation */}
             <div className="flex justify-center mb-8">
               <div className="inline-flex items-center gap-1 bg-muted/50 rounded-lg p-1">
-                {['Mini', 'Growth', 'Agency', 'Enterprise'].map((name, index) => (
-                  <Button
-                    key={name}
-                    variant={selectedCreditPack === index ? "default" : "ghost"}
-                    size="sm"
-                    onClick={() => setSelectedCreditPack(index)}
-                    className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                      selectedCreditPack === index
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "hover:bg-muted"
-                    }`}
-                  >
-                    {name}
-                    {index === 1 && (
-                      <Badge
-                        variant={selectedCreditPack === 1 ? "default" : "secondary"}
-                        className={`ml-2 text-xs ${
-                          selectedCreditPack === 1 ? "border-white" : ""
-                        }`}
-                      >
-                        Best Value
-                      </Badge>
-                    )}
-                  </Button>
-                ))}
+                {creditPacks.map((pack, index) => {
+                  const isActiveTab = selectedCreditPack === index;
+                  return (
+                    <Button
+                      key={pack.id}
+                      variant={isActiveTab ? "default" : "ghost"}
+                      size="sm"
+                      onClick={() => setSelectedCreditPack(index)}
+                      className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                        isActiveTab ? "bg-primary text-primary-foreground shadow-sm" : "hover:bg-muted"
+                      }`}
+                    >
+                      {pack.tabLabel}
+                      {pack.tabBadge ? (
+                        <Badge
+                          variant={isActiveTab ? "default" : "secondary"}
+                          className={`ml-2 text-xs ${isActiveTab ? "border-white" : ""}`}
+                        >
+                          {pack.tabBadge}
+                        </Badge>
+                      ) : null}
+                    </Button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Pack Content */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Mini Pack */}
-              <div className={`transition-all duration-300 ${
-                selectedCreditPack === 0
-                  ? "opacity-100 scale-100"
-                  : "opacity-50 scale-95"
-              }`}>
-                <Card className={`h-full transition-all duration-300 ${
-                  selectedCreditPack === 0
-                    ? "ring-2 ring-primary shadow-lg"
-                    : "hover:shadow-md"
-                }`}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-bold">Mini Pack</CardTitle>
-                    <div className="space-y-1">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold">$97</span>
-                        <span className="text-sm text-muted-foreground">once</span>
-                      </div>
-                      <p className="text-muted-foreground font-medium">1,000 credits</p>
-                      <p className="text-xs text-muted-foreground">$0.097 per credit</p>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Pay once, use anytime</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Credits never expire</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">All features included</span>
-                      </div>
-                    </div>
-                    <Button
-                      className="w-full"
-                      variant={selectedCreditPack === 0 ? "default" : "outline"}
-                    >
-                      Purchase
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
+              {creditPacks.map((pack, index) => {
+                const isActive = selectedCreditPack === index;
+                const isLoadingPack = loadingPriceId === pack.priceId;
 
-              {/* Growth Pack */}
-              <div className={`transition-all duration-300 ${
-                selectedCreditPack === 1
-                  ? "opacity-100 scale-100"
-                  : "opacity-50 scale-95"
-              }`}>
-                <Card className={`h-full transition-all duration-300 ${
-                  selectedCreditPack === 1
-                    ? "ring-2 ring-primary shadow-lg"
-                    : "hover:shadow-md"
-                }`}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-bold">Growth Pack</CardTitle>
-                    <div className="space-y-1">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold">$397</span>
-                        <span className="text-sm text-muted-foreground">once</span>
-                      </div>
-                      <p className="text-muted-foreground font-medium">5,000 credits</p>
-                      <p className="text-xs text-muted-foreground">$0.079 per credit</p>
-                      <Badge variant="secondary" className="text-xs w-fit">
-                        Save 18% vs Mini Pack
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Pay once, use anytime</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Credits never expire</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">All features included</span>
-                      </div>
-                    </div>
-                    <Button
-                      className="w-full"
-                      variant={selectedCreditPack === 1 ? "default" : "outline"}
+                return (
+                  <div
+                    key={pack.id}
+                    className={`transition-all duration-300 ${
+                      isActive ? "opacity-100 scale-100" : "opacity-50 scale-95"
+                    }`}
+                  >
+                    <Card
+                      className={`h-full transition-all duration-300 ${
+                        isActive ? "ring-2 ring-primary shadow-lg" : "hover:shadow-md"
+                      }`}
                     >
-                      Purchase
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Agency Pack */}
-              <div className={`transition-all duration-300 ${
-                selectedCreditPack === 2
-                  ? "opacity-100 scale-100"
-                  : "opacity-50 scale-95"
-              }`}>
-                <Card className={`h-full transition-all duration-300 ${
-                  selectedCreditPack === 2
-                    ? "ring-2 ring-primary shadow-lg"
-                    : "hover:shadow-md"
-                }`}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-bold">Agency Pack</CardTitle>
-                    <div className="space-y-1">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold">$997</span>
-                        <span className="text-sm text-muted-foreground">once</span>
-                      </div>
-                      <p className="text-muted-foreground font-medium">15,000 credits</p>
-                      <p className="text-xs text-muted-foreground">$0.066 per credit</p>
-                      <Badge variant="secondary" className="text-xs w-fit">
-                        Save 32% vs Mini Pack
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Pay once, use anytime</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Credits never expire</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">All features included</span>
-                      </div>
-                    </div>
-                    <Button
-                      className="w-full"
-                      variant={selectedCreditPack === 2 ? "default" : "outline"}
-                    >
-                      Purchase
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Enterprise Pack */}
-              <div className={`transition-all duration-300 ${
-                selectedCreditPack === 3
-                  ? "opacity-100 scale-100"
-                  : "opacity-50 scale-95"
-              }`}>
-                <Card className={`h-full transition-all duration-300 ${
-                  selectedCreditPack === 3
-                    ? "ring-2 ring-primary shadow-lg"
-                    : "hover:shadow-md"
-                }`}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-bold">Enterprise Pack</CardTitle>
-                    <div className="space-y-1">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold">$3,997</span>
-                        <span className="text-sm text-muted-foreground">once</span>
-                      </div>
-                      <p className="text-muted-foreground font-medium">80,000 credits</p>
-                      <p className="text-xs text-muted-foreground">$0.049 per credit</p>
-                      <Badge variant="secondary" className="text-xs w-fit">
-                        Save 49% vs Mini Pack
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Pay once, use anytime</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Credits never expire</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">All features included</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
-                        <span className="text-xs">Priority support</span>
-                      </div>
-                    </div>
-                    <Button
-                      className="w-full"
-                      variant={selectedCreditPack === 3 ? "default" : "outline"}
-                    >
-                      Purchase
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-lg font-bold">{pack.name}</CardTitle>
+                        <div className="space-y-1">
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-3xl font-bold">{formatUsd(pack.priceUsd)}</span>
+                            <span className="text-sm text-muted-foreground">once</span>
+                          </div>
+                          <p className="text-muted-foreground font-medium">
+                            {formatCredits(pack.credits)} credits
+                          </p>
+                          <p className="text-xs text-muted-foreground">{pack.pricePerCreditDisplay}</p>
+                          {pack.cardBadge ? (
+                            <Badge variant="secondary" className="text-xs w-fit">
+                              {pack.cardBadge}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          {pack.features.map((feature) => (
+                            <div key={feature} className="flex items-center gap-2">
+                              <CheckIcon className="w-3 h-3 text-primary flex-shrink-0" />
+                              <span className="text-xs">{feature}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <Button
+                          className="w-full"
+                          variant={isActive ? "default" : "outline"}
+                          onClick={() => handleCreditPackPurchase(pack)}
+                          disabled={isLoadingPack}
+                        >
+                          {isLoadingPack ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Processing...
+                            </>
+                          ) : (
+                            "Purchase"
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+                );
+              })}
             </div>
           </div>
-
           <div className="text-center mt-8">
             <p className="text-xs sm:text-sm text-muted-foreground">
               All purchases are final. Credits are added to your account immediately and never expire.
