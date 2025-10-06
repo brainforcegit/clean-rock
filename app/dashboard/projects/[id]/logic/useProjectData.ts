@@ -276,6 +276,8 @@ export function useKeywordHistory(projectId: Id<"projects">, keyword: string, li
         perplexity: scan.engines.perplexity?.projectRank || null,
         claude: scan.engines.claude?.projectRank || null,
         gemini: scan.engines.gemini?.projectRank || null,
+        google_ai_overview: scan.engines.google_ai_overview?.projectRank || null,
+        google_organic: scan.engines.google_organic?.projectRank || null,
       };
 
       const validRanks = Object.values(rankings).filter(rank => rank !== null) as number[];
@@ -292,6 +294,8 @@ export function useKeywordHistory(projectId: Id<"projects">, keyword: string, li
         perplexity: rankings.perplexity,
         claude: rankings.claude,
         gemini: rankings.gemini,
+        google_ai_overview: rankings.google_ai_overview,
+        google_organic: rankings.google_organic,
         scanAverage,
         scanRunId: scan.scanRunId,
       };

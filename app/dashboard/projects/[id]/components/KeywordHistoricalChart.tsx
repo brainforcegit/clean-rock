@@ -36,6 +36,14 @@ const chartConfig = {
     label: "Gemini",
     color: "hsl(var(--chart-4))",
   },
+  google_ai_overview: {
+    label: "AI Overview",
+    color: "hsl(var(--chart-5))",
+  },
+  google_organic: {
+    label: "Google Organic",
+    color: "#4285f4", // Google's signature blue
+  },
 };
 
 export default function KeywordHistoricalChart({ keyword, projectId, isShareMode = false }: KeywordHistoricalChartProps) {
@@ -78,7 +86,9 @@ export default function KeywordHistoricalChart({ keyword, projectId, isShareMode
         item.chatgpt !== null || 
         item.perplexity !== null || 
         item.claude !== null || 
-        item.gemini !== null
+        item.gemini !== null ||
+        item.google_ai_overview !== null ||
+        item.google_organic !== null
       );
   }, [historicalData]);
   
@@ -260,18 +270,36 @@ export default function KeywordHistoricalChart({ keyword, projectId, isShareMode
                         axisLine={false}
                       />
                       <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            formatter={(value, name) => (
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-foreground">#{value as number}</span>
-                                <span className="text-muted-foreground">
-                                  {chartConfig[name as keyof typeof chartConfig]?.label || (name as string)}
-                                </span>
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload) return null;
+                          
+                          return (
+                            <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
+                              <div className="text-sm font-medium text-foreground mb-2">Rankings</div>
+                              <div className="space-y-1">
+                                {Object.entries(chartConfig).map(([key, config]) => {
+                                  const dataPoint = payload.find(p => p.dataKey === key);
+                                  const value = dataPoint?.value;
+                                  
+                                  return (
+                                    <div key={key} className="flex items-center gap-2">
+                                      <div 
+                                        className="w-2 h-2 rounded-full flex-shrink-0" 
+                                        style={{ backgroundColor: config.color }}
+                                      ></div>
+                                      <span className="font-mono text-foreground text-xs">
+                                        {value ? `#${value}` : '--'}
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">
+                                        {config.label}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            )}
-                          />
-                        }
+                            </div>
+                          );
+                        }}
                       />
                       <Line
                         type="monotone"
@@ -305,17 +333,33 @@ export default function KeywordHistoricalChart({ keyword, projectId, isShareMode
                         dot={false}
                         activeDot={{ r: 3 }}
                       />
+                      <Line
+                        type="monotone"
+                        dataKey="google_ai_overview"
+                        stroke={chartConfig.google_ai_overview.color}
+                        strokeWidth={1.5}
+                        dot={false}
+                        activeDot={{ r: 3 }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="google_organic"
+                        stroke={chartConfig.google_organic.color}
+                        strokeWidth={1.5}
+                        dot={false}
+                        activeDot={{ r: 3 }}
+                      />
                     </LineChart>
                   </ResponsiveContainer>
                 </ChartContainer>
               </div>
 
               {/* Compact Legend */}
-              <div className="flex items-center justify-center gap-3">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
                 {Object.entries(chartConfig).map(([key, config]) => (
-                  <div key={key} className="flex items-center gap-1">
+                  <div key={key} className="flex items-center gap-1 whitespace-nowrap">
                     <div 
-                      className="w-2 h-2 rounded-full" 
+                      className="w-2 h-2 rounded-full flex-shrink-0" 
                       style={{ backgroundColor: config.color }}
                     ></div>
                     <span className="text-xs text-muted-foreground">{config.label}</span>
