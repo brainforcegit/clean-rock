@@ -2690,9 +2690,12 @@ function ThreadCard({
                                   </Button>
                                 )}
                                 {/* DIY Boost Upvotes Button */}
-                                {dataType === "diy" && comment.depth === 0 && !commentUpvoteOrdersMap[comment.redditId] && (() => {
+                                {dataType === "diy" && !commentUpvoteOrdersMap[comment.redditId] && (() => {
+                                  // For nested comments, compare with top-level comment; for top-level, use existing logic
                                   const topComment = topLevelComments[0];
-                                  const upvoteGap = topComment ? topComment.score - comment.score : 0;
+                                  const upvoteGap = comment.depth === 0 && topComment 
+                                    ? topComment.score - comment.score 
+                                    : 0; // For nested comments, don't calculate gap against top comment
                                   const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
                                   
                                   return (
