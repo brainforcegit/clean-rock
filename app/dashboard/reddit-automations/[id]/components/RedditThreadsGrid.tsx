@@ -537,8 +537,8 @@ function DraftEditor({
     }
   };
 
-  const handlePostFromOurNetwork = async () => {
-    console.log("handlePostFromOurNetwork called with:", {
+  const handlePublish = async () => {
+    console.log("handlePublish called with:", {
       convexUser: !!convexUser,
       threadUrl: thread.url,
       aiReply: thread.aiReply,
@@ -572,7 +572,7 @@ function DraftEditor({
 
       if (result.success) {
         toast.success("Comment Submitted Successfully!", {
-          description: `Your comment has been queued to be posted on Reddit. Comments will appear in 5-10 minutes.`,
+          description: `Your comment has been queued for publishing. Comments will appear within 24-48 hours.`,
           duration: 8000,
         });
 
@@ -583,7 +583,7 @@ function DraftEditor({
         }, 2000); // Give Convex time to update the database and refresh the UI
       } else {
         toast.error("Submission Failed", {
-          description: "Failed to submit comment to our posting service",
+          description: "Failed to submit comment for publishing",
         });
         setIsSubmittingToBuyUpvotes(false);
       }
@@ -596,8 +596,8 @@ function DraftEditor({
     }
   };
 
-  const handlePostFromPremiumNetwork = async () => {
-    console.log("handlePostFromPremiumNetwork called with:", {
+  const handlePublishPremium = async () => {
+    console.log("handlePublishPremium called with:", {
       convexUser: !!convexUser,
       threadUrl: thread.url,
       aiReply: thread.aiReply,
@@ -631,7 +631,7 @@ function DraftEditor({
 
       if (result.success) {
         toast.success("Premium Comment Task Submitted!", {
-          description: `Your comment has been submitted to our premium network. High-karma accounts will post within 24-48 hours.`,
+          description: `Your comment has been submitted for premium publishing. High-quality accounts will publish within 24-48 hours.`,
           duration: 8000,
         });
 
@@ -641,7 +641,7 @@ function DraftEditor({
         }, 2000);
       } else {
         toast.error("Submission Failed", {
-          description: "Failed to submit comment to our premium posting service",
+          description: "Failed to submit comment for premium publishing",
         });
         setIsSubmittingToCrowdReply(false);
       }
@@ -703,7 +703,7 @@ function DraftEditor({
               <Edit className="h-3 w-3 mr-1" />
               Edit Draft
             </Button>
-            {/* Only show Premium Network button in modal context */}
+            {/* Only show Premium button in modal context */}
             {isModalContext ? (
               <TooltipProvider>
                 <Tooltip>
@@ -711,7 +711,7 @@ function DraftEditor({
                     <Button
                       variant="ghost"
                       className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
-                      onClick={handlePostFromPremiumNetwork}
+                      onClick={handlePublishPremium}
                       disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
                     >
                       {isSubmittingToCrowdReply ? (
@@ -722,13 +722,13 @@ function DraftEditor({
                       ) : (
                         <>
                           <Crown className="h-3 w-3 mr-1" />
-                          Post From Our Premium Network
+                          Publish
                         </>
                       )}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                    <p>Premium publishing with high-quality accounts (1500 credits / Comment)</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -740,7 +740,7 @@ function DraftEditor({
                       <Button
                         variant="default"
                         className="flex items-center gap-1 rounded px-3 py-2 text-xs font-medium transition h-8"
-                        onClick={handlePostFromOurNetwork}
+                        onClick={handlePublish}
                         disabled={isSubmittingToBuyUpvotes || !thread.url || !thread.aiReply}
                       >
                         {isSubmittingToBuyUpvotes ? (
@@ -751,13 +751,13 @@ function DraftEditor({
                         ) : (
                           <>
                             <Send className="h-3 w-3 mr-1" />
-                            Post to Reddit Via Our Network
+                            Publish
                           </>
                         )}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent className="text-center">
-                      <p>20-30% Stick Rate, Average Karma Accounts ( 20 credits / Comment )</p>
+                      <p>Standard publishing with reliable delivery (20 credits / Comment)</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -767,7 +767,7 @@ function DraftEditor({
                       <Button
                         variant="ghost"
                         className="rounded px-3 py-2 text-xs font-medium transition h-8 dark:text-black bg-gradient-to-b dark:from-indigo-50  from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
-                        onClick={handlePostFromPremiumNetwork}
+                        onClick={handlePublishPremium}
                         disabled={isSubmittingToCrowdReply || !thread.url || !thread.aiReply}
                       >
                         {isSubmittingToCrowdReply ? (
@@ -778,13 +778,13 @@ function DraftEditor({
                         ) : (
                           <>
                             <Crown className="h-3 w-3 mr-1" />
-                            Post From Our Premium Network
+                            Publish
                           </>
                         )}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                      <p>Premium publishing with high-quality accounts (1500 credits / Comment)</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -1706,7 +1706,7 @@ function ThreadCard({
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs">
                         <p className="text-xs">
-                          Comments can be removed by AutoMod for spam/community rules filters or account age restrictions. For higher stick rate, use the premium network or try again.
+                          Comments can be removed by AutoMod for spam/community rules filters or account age restrictions. For higher stick rate, use premium publishing or try again.
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -1815,7 +1815,6 @@ function ThreadCard({
                           className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs"
                         >
                           <Crown className="h-3 w-3" />
-                          Premium
                         </Badge>
                       )}
                       {threadUpvoteOrders && threadUpvoteOrders.length > 0 && (() => {
@@ -2408,7 +2407,7 @@ function ThreadCard({
                                   </div>
                                   <div className="bg-muted/50 rounded-md p-3 w-full">
                                     <p className="text-xs text-muted-foreground leading-relaxed">
-                                      💡 <span className="font-medium">Tip:</span> Comments get flagged and removed for various reasons. For better status tracking, use our premium network.
+                                      💡 <span className="font-medium">Tip:</span> Comments get flagged and removed for various reasons. For better status tracking, use premium publishing.
                                     </p>
                                   </div>
                                 </div>
@@ -2632,8 +2631,8 @@ function ThreadCard({
                               </div>
                             )}
 
-                            {/* Boost Upvotes Button for User's Comment */}
-                            {isUserComment && comment.depth === 0 && !commentUpvoteOrdersMap[comment.redditId] && (() => {
+                            {/* Boost Upvotes Button for User's Comment (SERP/Realtime only) */}
+                            {isUserComment && dataType !== "diy" && comment.depth === 0 && !commentUpvoteOrdersMap[comment.redditId] && (() => {
                               const topComment = topLevelComments[0];
                               const upvoteGap = topComment ? topComment.score - comment.score : 0;
                               const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
@@ -2690,6 +2689,24 @@ function ThreadCard({
                                     {testMode ? "Generate Reply" : "Generate Reply (5 Credits)"}
                                   </Button>
                                 )}
+                                {/* DIY Boost Upvotes Button */}
+                                {dataType === "diy" && comment.depth === 0 && !commentUpvoteOrdersMap[comment.redditId] && (() => {
+                                  const topComment = topLevelComments[0];
+                                  const upvoteGap = topComment ? topComment.score - comment.score : 0;
+                                  const isEasyTakeOver = upvoteGap < 20 && upvoteGap > 0;
+                                  
+                                  return (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-6 px-2 text-xs font-semibold hover:bg-muted text-muted-foreground hover:text-orange-600"
+                                      onClick={() => handleOpenBoostDialog(comment, upvoteGap, isEasyTakeOver)}
+                                    >
+                                      <Zap className="h-3 w-3 mr-1.5" />
+                                      Boost Upvotes
+                                    </Button>
+                                  );
+                                })()}
                               </div>
 
                               {/* External link to comment on Reddit */}
@@ -2767,7 +2784,6 @@ function ThreadCard({
                                           className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
                                         >
                                           <Crown className="h-2.5 w-2.5" />
-                                          Premium
                                         </Badge>
                                       )}
 
@@ -2867,7 +2883,6 @@ function ThreadCard({
                                           className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-[10px]"
                                         >
                                           <Crown className="h-2.5 w-2.5" />
-                                          Premium
                                         </Badge>
                                       )}
 
@@ -2966,7 +2981,7 @@ function ThreadCard({
                                               className="h-7 text-xs dark:text-black bg-gradient-to-b dark:from-indigo-50 from-indigo-50/50 to-indigo-100 border border-dashed border-indigo-300 hover:from-yellow-50 shadow-md hover:shadow-xl shadow-yellow-300/20"
                                             >
                                               <Crown className="h-3 w-3 mr-1" />
-                                              {testMode ? "Post via Premium Network" : "Post via Premium Network (1500 Credits)"}
+                                              {testMode ? "Publish" : "Publish (1500 Credits)"}
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>

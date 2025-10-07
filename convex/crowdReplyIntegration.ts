@@ -239,7 +239,7 @@ export const submitCommentToCrowdReply = action({
 
       return {
         success: true,
-        message: "Comment task submitted successfully to premium network",
+        message: "Comment task submitted successfully for premium publishing",
         taskId: taskId,
         creditsCharged: CREDITS_PER_COMMENT,
       };
@@ -592,7 +592,7 @@ export const submitCommentReplyToCrowdReply = action({
 
       return {
         success: true,
-        message: "Comment reply submitted successfully to premium network",
+        message: "Comment reply submitted successfully for premium publishing",
         taskId: taskId,
         creditsCharged: CREDITS_PER_REPLY,
       };

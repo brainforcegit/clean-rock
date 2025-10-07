@@ -224,7 +224,7 @@ export default function BillingPage() {
 
       const basicFeatures = [
         'Discover & monitor Reddit threads (SERP + Signals)',
-        'AI-generated comments + posting via our network',
+        'AI-generated comments + publishing',
       ];
 
       const advancedFeatures = [

@@ -285,9 +285,9 @@ export default function DoneForYouTab({ project }: DoneForYouTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
             <div className="space-y-2">
               <Shield className="h-12 w-12 mx-auto text-primary" />
-              <h3 className="font-semibold">Reddit Guidelines Compliant</h3>
+              <h3 className="font-semibold">Authentic Engagement</h3>
               <p className="text-sm text-muted-foreground">
-                All activity follows Reddit's community guidelines and TOS
+                Natural conversations that build genuine community connections
               </p>
             </div>
             <div className="space-y-2">
