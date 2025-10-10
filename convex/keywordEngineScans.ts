@@ -1148,8 +1148,7 @@ export const computeGlobalTopSourcesCache = internalAction({
             lastSeen: data.lastSeen,
             sampleTitle: data.sampleTitle,
           }))
-          .sort((a, b) => b.count - a.count)
-          .slice(0, 50); // Top 50 sources per engine
+          .sort((a, b) => b.count - a.count); // All domains (no limit)
 
         // Upsert: check if cache exists, update or create
         await ctx.runMutation(internal.keywordEngineScans.upsertGlobalTopSourcesCacheInternal, {

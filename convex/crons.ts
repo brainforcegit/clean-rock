@@ -61,10 +61,10 @@ crons.cron(
   internal.commentMonitoring.pollPublishedComments
 );
 
-// Global top sources cache - runs every 3 hours to recompute global citation data
+// Global top sources cache - runs every 6 hours to recompute global citation data
 crons.cron(
   "computeGlobalTopSources",
-  "0 */3 * * *", // Every 3 hours at minute 0
+  "0 */6 * * *", // Every 6 hours at minute 0
   internal.keywordEngineScans.computeGlobalTopSourcesCache
 );
 
