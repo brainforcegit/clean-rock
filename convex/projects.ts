@@ -1008,10 +1008,24 @@ export const flushAllUserData = mutation({
 
     logAudit("user.flush.complete", { convexUserId: userId }, { totalDeleted });
 
-    return { 
-      success: true, 
+    return {
+      success: true,
       totalDeleted,
-      message: `Flushed all data for user. ${totalDeleted} records deleted.` 
+      message: `Flushed all data for user. ${totalDeleted} records deleted.`
     };
+  },
+});
+
+// Internal query to get all non-test projects (for global caching)
+export const getNonTestProjectsInternal = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<Doc<"projects">[]> => {
+    return await ctx.db
+      .query("projects")
+      .filter((q) => q.or(
+        q.eq(q.field("testMode"), false),
+        q.eq(q.field("testMode"), undefined)
+      ))
+      .collect();
   },
 });

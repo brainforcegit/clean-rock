@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
+import { mutation, query, internalMutation, internalQuery, internalAction } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { keywordEngineScansTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -1022,5 +1023,210 @@ export const getGlobalMostCitedSourcesByEngineIndexed = query({
     });
 
     return result;
+  },
+});
+
+// CACHED VERSION: Get global top sources from cache (instant reads for dashboard)
+export const getGlobalTopSourcesCached = query({
+  args: {},
+  handler: async (ctx) => {
+    // Read all 6 engine cache records
+    const cacheRecords = await ctx.db
+      .query("globalTopSourcesCache")
+      .collect();
+
+    // Build result from cache (or return empty if cache not ready)
+    const result: Record<AIEngine, Array<{ domain: string; count: number; lastSeen: number; sampleTitle: string }>> = {
+      chatgpt: [],
+      claude: [],
+      gemini: [],
+      perplexity: [],
+      google_ai_overview: [],
+      google_organic: [],
+    };
+
+    cacheRecords.forEach((record) => {
+      result[record.engine] = record.sources;
+    });
+
+    return result;
+  },
+});
+
+// Mutation to trigger cache computation if cache is empty (called from frontend)
+export const triggerCacheComputationIfEmpty = mutation({
+  args: {},
+  handler: async (ctx) => {
+    // Check if cache exists
+    const cacheRecords = await ctx.db
+      .query("globalTopSourcesCache")
+      .collect();
+
+    if (cacheRecords.length === 0) {
+      // Cache is empty - trigger background computation
+      console.log("[CACHE] Cache empty, scheduling background computation...");
+      await ctx.scheduler.runAfter(0, internal.keywordEngineScans.computeGlobalTopSourcesCache, {});
+      return { triggered: true };
+    }
+
+    return { triggered: false };
+  },
+});
+
+// CRON ACTION: Compute and cache global top sources (runs every 3 hours)
+export const computeGlobalTopSourcesCache = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    const startTime = Date.now();
+    console.log("[CACHE] Starting global top sources computation...");
+
+    try {
+      // Load non-test projects
+      const nonTestProjects = await ctx.runQuery(internal.projects.getNonTestProjectsInternal, {});
+      console.log(`[CACHE] Found ${nonTestProjects.length} non-test projects`);
+
+      const engineData: Record<AIEngine, Map<string, { count: number; lastSeen: number; sampleTitle: string }>> = {
+        chatgpt: new Map(),
+        claude: new Map(),
+        gemini: new Map(),
+        perplexity: new Map(),
+        google_ai_overview: new Map(),
+        google_organic: new Map(),
+      };
+
+      const getRootDomain = (url: string): string => {
+        try {
+          return new URL(url).hostname.replace('www.', '');
+        } catch {
+          return url;
+        }
+      };
+
+      // Process each project
+      let totalScans = 0;
+      for (const project of nonTestProjects) {
+        const scansForProject = await ctx.runQuery(internal.keywordEngineScans.getEngineResultsByProjectInternal, {
+          projectId: project._id,
+        });
+
+        totalScans += scansForProject.length;
+
+        for (const scan of scansForProject) {
+          if (scan.status !== "completed") continue;
+          for (const source of scan.sources) {
+            const domain = getRootDomain(source.url);
+            const engineMap = engineData[scan.engine];
+            if (!engineMap.has(domain)) {
+              engineMap.set(domain, {
+                count: 0,
+                lastSeen: scan.createdAt,
+                sampleTitle: source.title,
+              });
+            }
+            const d = engineMap.get(domain)!;
+            d.count += 1;
+            if (scan.createdAt >= d.lastSeen) {
+              d.lastSeen = scan.createdAt;
+              d.sampleTitle = source.title;
+            }
+          }
+        }
+      }
+
+      console.log(`[CACHE] Processed ${totalScans} scans across ${nonTestProjects.length} projects`);
+
+      // Store cache for each engine (upsert)
+      const computedAt = Date.now();
+      const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
+
+      for (const engine of engines) {
+        const domainMap = engineData[engine];
+        const sources = Array.from(domainMap.entries())
+          .map(([domain, data]) => ({
+            domain,
+            count: data.count,
+            lastSeen: data.lastSeen,
+            sampleTitle: data.sampleTitle,
+          }))
+          .sort((a, b) => b.count - a.count); // All domains (no limit)
+
+        // Upsert: check if cache exists, update or create
+        await ctx.runMutation(internal.keywordEngineScans.upsertGlobalTopSourcesCacheInternal, {
+          engine,
+          sources,
+          computedAt,
+        });
+
+        console.log(`[CACHE] Cached ${sources.length} sources for ${engine}`);
+      }
+
+      const duration = Date.now() - startTime;
+      console.log(`[CACHE] ✅ Completed in ${duration}ms`);
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      console.error(`[CACHE] ❌ Failed: ${errorMessage}`);
+      throw error;
+    }
+  },
+});
+
+// Internal mutation to upsert cache records
+export const upsertGlobalTopSourcesCacheInternal = internalMutation({
+  args: {
+    engine: v.union(
+      v.literal("chatgpt"),
+      v.literal("claude"),
+      v.literal("gemini"),
+      v.literal("perplexity"),
+      v.literal("google_ai_overview"),
+      v.literal("google_organic"),
+    ),
+    sources: v.array(
+      v.object({
+        domain: v.string(),
+        count: v.number(),
+        lastSeen: v.number(),
+        sampleTitle: v.string(),
+      }),
+    ),
+    computedAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    // Check if cache exists for this engine
+    const existing = await ctx.db
+      .query("globalTopSourcesCache")
+      .withIndex("by_engine", (q) => q.eq("engine", args.engine))
+      .first();
+
+    const currentTime = Date.now();
+
+    if (existing) {
+      // Update existing cache
+      await ctx.db.patch(existing._id, {
+        sources: args.sources,
+        computedAt: args.computedAt,
+        updatedAt: currentTime,
+      });
+    } else {
+      // Create new cache record
+      await ctx.db.insert("globalTopSourcesCache", {
+        engine: args.engine,
+        sources: args.sources,
+        computedAt: args.computedAt,
+        updatedAt: currentTime,
+      });
+    }
+  },
+});
+
+// Internal query to get engine results by project
+export const getEngineResultsByProjectInternal = internalQuery({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, { projectId }): Promise<Doc<"keywordEngineScans">[]> => {
+    return await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
   },
 });

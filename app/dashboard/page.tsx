@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
 import { usePersistentGuide } from "../hooks/usePersistentGuide";
@@ -82,7 +82,8 @@ export default function DashboardPage() {
     api.projectScanRuns.hasUserScanRuns,
     convexUser?._id ? { userId: convexUser._id } : "skip",
   );
-  // Use global data for cited sources - fetched asynchronously from Next.js API route
+
+  // Use cached global data for cited sources - ultra-fast read from Convex cache
   type SourceData = {
     domain: string;
     count: number;
@@ -90,8 +91,18 @@ export default function DashboardPage() {
     sampleTitle: string;
   };
   type CitedSourcesByEngine = Record<string, SourceData[]>;
-  const [citedSourcesByEngine, setCitedSourcesByEngine] =
-    useState<CitedSourcesByEngine | null>(null);
+  const citedSourcesByEngine = useQuery(api.keywordEngineScans.getGlobalTopSourcesCached, {});
+  const triggerCacheComputation = useMutation(api.keywordEngineScans.triggerCacheComputationIfEmpty);
+
+  // Trigger cache computation if empty (runs once on mount)
+  useEffect(() => {
+    if (citedSourcesByEngine) {
+      const isEmpty = Object.values(citedSourcesByEngine).every(arr => arr.length === 0);
+      if (isEmpty) {
+        triggerCacheComputation().catch(console.error);
+      }
+    }
+  }, [citedSourcesByEngine, triggerCacheComputation]);
 
   // Redirect free users to billing page only once
   useEffect(() => {
@@ -141,31 +152,10 @@ export default function DashboardPage() {
 
   // Toggle step completion
   const toggleStep = (id: number) => {
-    setOnboardingSteps(onboardingSteps.map(step => 
+    setOnboardingSteps(onboardingSteps.map(step =>
       step.id === id ? { ...step, completed: !step.completed } : step
     ));
   };
-
-  // Async load for global top sources from API route (decoupled from Convex live query)
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/global-top-sources", {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) setCitedSourcesByEngine(data);
-      } catch {
-        // ignore
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Carousel state for sources
   const engines = [
