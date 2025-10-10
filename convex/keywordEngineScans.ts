@@ -1115,7 +1115,7 @@ export const computeGlobalTopSourcesCache = internalAction({
           if (scan.status !== "completed") continue;
           for (const source of scan.sources) {
             const domain = getRootDomain(source.url);
-            const engineMap = engineData[scan.engine];
+            const engineMap = engineData[scan.engine as AIEngine];
             if (!engineMap.has(domain)) {
               engineMap.set(domain, {
                 count: 0,

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { action, internalMutation, internalQuery, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 // Submit comment to CrowdReply service
 export const submitCommentToCrowdReply = action({
@@ -261,7 +261,13 @@ export const submitPostToCrowdReply = action({
     flair: v.optional(v.string()),
     scheduleAt: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{
+    success: boolean;
+    message: string;
+    taskId: string;
+    creditsCharged: number;
+    recordId: Id<"crowdReplyPostTasks">;
+  }> => {
     const subredditUrl = args.subredditUrl.trim();
     const postTitle = args.postTitle.trim();
     const postContent = args.content.trim();
@@ -273,7 +279,7 @@ export const submitPostToCrowdReply = action({
       throw new Error("User not found");
     }
 
-    const project = await ctx.runQuery(internal.crowdReplyIntegration.getProjectForUser, {
+    const project: Doc<"redditAutomationProjects"> | null = await ctx.runQuery(internal.crowdReplyIntegration.getProjectForUser, {
       projectId: args.projectId,
       userId: args.userId,
     });
@@ -406,7 +412,7 @@ export const submitPostToCrowdReply = action({
         creditsToDeduct: CREDITS_PER_POST,
       });
 
-      const creationResult = await ctx.runMutation(
+      const creationResult: { success: boolean; id: Id<"crowdReplyPostTasks"> } = await ctx.runMutation(
         internal.crowdReplyIntegration.createCrowdReplyPostTask,
         {
           userId: args.userId,
