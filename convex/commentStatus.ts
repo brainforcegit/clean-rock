@@ -123,7 +123,7 @@ export const getPendingComments = internalQuery({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const fiveMinutesAgo = now - 5 * 60 * 1000;
+    const fifteenMinutesAgo = now - 15 * 60 * 1000;
 
     // Query redditThreads
     const pendingThreads = await ctx.db
@@ -132,7 +132,7 @@ export const getPendingComments = internalQuery({
       .filter((q) =>
         q.or(
           q.eq(q.field("lastStatusCheck"), undefined),
-          q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+          q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
         )
       )
       .collect();
@@ -144,7 +144,7 @@ export const getPendingComments = internalQuery({
       .filter((q) =>
         q.or(
           q.eq(q.field("lastStatusCheck"), undefined),
-          q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+          q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
         )
       )
       .collect();
@@ -156,7 +156,7 @@ export const getPendingComments = internalQuery({
       .filter((q) =>
         q.or(
           q.eq(q.field("lastStatusCheck"), undefined),
-          q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+          q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
         )
       )
       .collect();
@@ -438,7 +438,7 @@ export const hydrateThreadWithCrowdReplyData = internalMutation({
 // Get pending comment replies that need status checking
 export const getPendingCommentReplies = internalQuery({
   handler: async (ctx) => {
-    const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+    const fifteenMinutesAgo = Date.now() - 15 * 60 * 1000;
 
     return await ctx.db
       .query("commentReplies")
@@ -446,7 +446,7 @@ export const getPendingCommentReplies = internalQuery({
       .filter((q) =>
         q.or(
           q.eq(q.field("lastStatusCheck"), undefined),
-          q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+          q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
         )
       )
       .collect();

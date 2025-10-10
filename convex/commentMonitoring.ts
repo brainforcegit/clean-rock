@@ -541,12 +541,12 @@ export const updateCommentReplyScore = internalMutation({
 // ==================== QUERIES ====================
 
 /**
- * Get all published comments that need monitoring (not removed, last checked >5 mins ago)
+ * Get all published comments that need monitoring (not removed, last checked >15 mins ago)
  */
 export const getPublishedCommentsForMonitoring = internalQuery({
   handler: async (ctx) => {
     const now = Date.now();
-    const fiveMinutesAgo = now - 5 * 60 * 1000;
+    const fifteenMinutesAgo = now - 15 * 60 * 1000;
     const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
     const results: any[] = [];
@@ -559,10 +559,10 @@ export const getPublishedCommentsForMonitoring = internalQuery({
         q.and(
           // Only monitor recent comments (last 7 days)
           q.gt(q.field("commentPublishedAt"), sevenDaysAgo),
-          // Only check if last check was >5 mins ago
+          // Only check if last check was >15 mins ago
           q.or(
             q.eq(q.field("lastStatusCheck"), undefined),
-            q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+            q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
           )
         )
       )
@@ -586,7 +586,7 @@ export const getPublishedCommentsForMonitoring = internalQuery({
           q.gt(q.field("commentPublishedAt"), sevenDaysAgo),
           q.or(
             q.eq(q.field("lastStatusCheck"), undefined),
-            q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+            q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
           )
         )
       )
@@ -610,7 +610,7 @@ export const getPublishedCommentsForMonitoring = internalQuery({
           q.gt(q.field("commentPublishedAt"), sevenDaysAgo),
           q.or(
             q.eq(q.field("lastStatusCheck"), undefined),
-            q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+            q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
           )
         )
       )
@@ -637,7 +637,7 @@ export const getPublishedCommentsForMonitoring = internalQuery({
 export const getPublishedCommentRepliesForMonitoring = internalQuery({
   handler: async (ctx) => {
     const now = Date.now();
-    const fiveMinutesAgo = now - 5 * 60 * 1000;
+    const fifteenMinutesAgo = now - 15 * 60 * 1000;
     const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
     const publishedReplies = await ctx.db
@@ -648,7 +648,7 @@ export const getPublishedCommentRepliesForMonitoring = internalQuery({
           q.gt(q.field("commentPublishedAt"), sevenDaysAgo),
           q.or(
             q.eq(q.field("lastStatusCheck"), undefined),
-            q.lt(q.field("lastStatusCheck"), fiveMinutesAgo)
+            q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
           )
         )
       )
@@ -692,7 +692,7 @@ export const getPublishedCommentRepliesForMonitoring = internalQuery({
 
 /**
  * Poll all published comments and replies for status updates
- * Called by cron job every 5 minutes
+ * Called by cron job every 15 minutes
  */
 export const pollPublishedComments = internalAction({
   handler: async (ctx) => {

@@ -33,17 +33,17 @@ crons.cron(
   internal.crons.processAutopilotAction
 );
 
-// Comment status polling - runs every 5 minutes
+// Comment status polling - runs every 15 minutes
 crons.cron(
   "pollCommentStatus",
-  "*/5 * * * *", // Every 5 minutes
+  "*/15 * * * *", // Every 15 minutes
   internal.commentStatus.pollPendingComments
 );
 
-// Comment reply status polling - runs every 5 minutes
+// Comment reply status polling - runs every 15 minutes
 crons.cron(
   "pollCommentReplyStatus",
-  "*/5 * * * *", // Every 5 minutes
+  "*/15 * * * *", // Every 15 minutes
   internal.commentStatus.pollPendingCommentReplies
 );
 
@@ -61,10 +61,10 @@ crons.cron(
   internal.upvoteStatus.pollPendingUpvoteOrders
 );
 
-// Reddit comment monitoring - runs every 5 minutes to verify published comments
+// Reddit comment monitoring - runs every 15 minutes to verify published comments
 crons.cron(
   "monitorPublishedComments",
-  "*/5 * * * *", // Every 5 minutes
+  "*/15 * * * *", // Every 15 minutes
   internal.commentMonitoring.pollPublishedComments
 );
 
