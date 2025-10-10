@@ -147,7 +147,7 @@ interface RedditThreadsGridProps {
   };
   testMode?: boolean;
   showTrafficSort?: boolean; // Whether to show traffic sorting option
-  dataType?: "serp" | "realtime" | "diy"; // Type of data for proper mutation handling
+  dataType?: "serp" | "realtime" | "diy" | "diy_posts"; // Type of data for proper mutation handling
   project?: {
     _id: string;
     name: string;
@@ -202,7 +202,7 @@ function ReplyToggleUI({
   businessContext: any;
   testMode?: boolean;
   projectId?: Id<"redditAutomationProjects">;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
   saveAIReplyHook: any;
 }) {
   const [isAddingReply, setIsAddingReply] = useState(false);
@@ -403,7 +403,7 @@ function DraftEditor({
   };
   testMode?: boolean;
   projectId?: string;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
   saveAIReplyHook: any;
   markAsRepliedHook: any;
   isModalContext?: boolean;
@@ -546,6 +546,14 @@ function DraftEditor({
       threadId: thread.id,
     });
 
+    // DIY posts don't support commenting, only upvote ordering
+    if (dataType === "diy_posts") {
+      toast.error("Unsupported Operation", {
+        description: "DIY posts only support upvote ordering, not commenting",
+      });
+      return;
+    }
+
     if (!convexUser || !thread.url || !thread.aiReply) {
       toast.error("Missing Required Data", {
         description: "Please ensure you have an AI reply generated before posting",
@@ -604,6 +612,14 @@ function DraftEditor({
       dataType,
       threadId: thread.id,
     });
+
+    // DIY posts don't support commenting, only upvote ordering
+    if (dataType === "diy_posts") {
+      toast.error("Unsupported Operation", {
+        description: "DIY posts only support upvote ordering, not commenting",
+      });
+      return;
+    }
 
     if (!convexUser || !thread.url || !thread.aiReply) {
       toast.error("Missing Required Data", {
@@ -885,7 +901,7 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
   project?: {
     _id: string;
     name: string;
@@ -970,12 +986,13 @@ function ThreadCard({
   const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
 
   // UNIFIED: Fetch comments from database when modal is opened (works for all 3 tabs)
+  // Skip for diy_posts since they don't have cached comments
   const threadComments = useQuery(
     api.redditAutomations.getCommentsUnified,
-    showDetailsModal && hasCommentsAccess && convexUser
+    showDetailsModal && hasCommentsAccess && convexUser && dataType !== "diy_posts"
       ? {
           userId: convexUser._id,
-          dataType: dataType,
+          dataType: dataType as "serp" | "realtime" | "diy",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
@@ -984,12 +1001,13 @@ function ThreadCard({
   );
 
   // Fetch existing comment replies
+  // Skip for diy_posts since they don't have cached comment replies
   const savedCommentReplies = useQuery(
     api.redditAutomations.getCommentReplies,
-    showDetailsModal && convexUser
+    showDetailsModal && convexUser && dataType !== "diy_posts"
       ? {
           userId: convexUser._id,
-          dataType: dataType,
+          dataType: dataType as "serp" | "realtime" | "diy",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
@@ -1097,12 +1115,13 @@ function ThreadCard({
     setShowDetailsModal(true);
 
     // UNIFIED: Fetch all comments from Reddit API for ALL 3 tabs
-    if (convexUser) {
+    // Skip for diy_posts since they don't support fetching comments
+    if (convexUser && dataType !== "diy_posts") {
       setIsFetchingComments(true);
       try {
         const result = await fetchAllCommentsUnified({
           userId: convexUser._id,
-          dataType: dataType,
+          dataType: dataType as "serp" | "realtime" | "diy",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
@@ -1281,19 +1300,22 @@ function ThreadCard({
             dataType,
           });
 
-          await saveCommentReply({
-            userId: convexUser._id,
-            projectId: project._id as Id<"redditAutomationProjects">,
-            dataType: dataType,
-            threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-            realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-            diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-            parentCommentId: comment._id,
-            parentCommentRedditId: comment.redditId,
-            parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
-            replyContent: reply,
-            wasAiGenerated: true,
-          });
+          // Skip saving to database for diy_posts
+          if (dataType !== "diy_posts") {
+            await saveCommentReply({
+              userId: convexUser._id,
+              projectId: project._id as Id<"redditAutomationProjects">,
+              dataType: dataType as "serp" | "realtime" | "diy",
+              threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+              realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+              diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+              parentCommentId: comment._id,
+              parentCommentRedditId: comment.redditId,
+              parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
+              replyContent: reply,
+              wasAiGenerated: true,
+            });
+          }
 
           console.log("Comment reply saved successfully");
         } catch (error) {
@@ -1466,19 +1488,22 @@ function ThreadCard({
     }
 
     try {
-      await saveCommentReply({
-        userId: convexUser._id,
-        projectId: project._id as Id<"redditAutomationProjects">,
-        dataType: dataType,
-        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-        realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-        parentCommentId: comment._id,
-        parentCommentRedditId: comment.redditId,
-        parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
-        replyContent: editedContent,
-        wasAiGenerated: true,
-      });
+      // Skip saving to database for diy_posts
+      if (dataType !== "diy_posts") {
+        await saveCommentReply({
+          userId: convexUser._id,
+          projectId: project._id as Id<"redditAutomationProjects">,
+          dataType: dataType as "serp" | "realtime" | "diy",
+          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+          parentCommentId: comment._id,
+          parentCommentRedditId: comment.redditId,
+          parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
+          replyContent: editedContent,
+          wasAiGenerated: true,
+        });
+      }
 
       setCommentReplies(prev => ({
         ...prev,
@@ -1737,11 +1762,11 @@ function ThreadCard({
                             businessContext,
                           });
 
-                          if (newReply) {
+                          if (newReply && dataType !== "diy_posts") {
                             // Save new AI reply
                             await saveAIReplyHook({
                               userId: convexUser._id,
-                              dataType: dataType,
+                              dataType: dataType as "serp" | "realtime" | "diy",
                               threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
                               realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
                               diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
@@ -1751,7 +1776,7 @@ function ThreadCard({
                             // Reset comment tracking state to draft
                             await resetCommentState({
                               userId: convexUser._id,
-                              dataType: dataType,
+                              dataType: dataType as "serp" | "realtime" | "diy",
                               threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
                               realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
                               diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,

@@ -370,7 +370,7 @@ export const createUpvoteOrderForPost = internalMutation({
     taskId: v.id("crowdReplyPostTasks"),
     publishedUrl: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ success: boolean; upvoteOrderId?: Id<"upvoteOrders">; reason?: string }> => {
     const task = await ctx.db.get(args.taskId);
     if (!task) {
       throw new Error("Post task not found");
@@ -397,16 +397,22 @@ export const createUpvoteOrderForPost = internalMutation({
     const speed = speedMap[task.upvoteConfig.intervalUnit] ?? 180;
 
     try {
+      // Generate a placeholder order ID (will be replaced when actually submitted to BuyUpvotes)
+      const placeholderOrderId = `scheduled_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+
       const upvoteOrderId = await ctx.runMutation(internal.upvoteOrders.createUpvoteOrder, {
         userId: task.userId,
         projectId: task.projectId,
-        targetType: "thread_comment", // Using thread_comment for posts
+        targetType: "diy_post", // Using diy_post for CrowdReply published posts
+        dataType: "diy_posts",
+        crowdReplyPostTaskId: args.taskId,
         redditCommentUrl: args.publishedUrl,
         redditCommentId: "", // Will be filled by BuyUpvotes API
+        orderId: placeholderOrderId, // Placeholder until triggered
         quantity: task.upvoteConfig.quantity,
         speed,
         creditsCharged: task.upvoteConfig.quantity * 10, // 10 credits per upvote
-        triggerAt: task.upvoteConfig.triggerAt,
+        status: "pending" as const,
       });
 
       // Update the post task to track the upvote order

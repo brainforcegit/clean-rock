@@ -23,7 +23,7 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
 
   const handleSubmitBoost = async (params: {
     targetType: "thread_comment" | "comment_reply";
-    dataType: "serp" | "realtime" | "diy";
+    dataType: "serp" | "realtime" | "diy" | "diy_posts";
     threadId?: Id<"redditThreads">;
     realtimePostId?: Id<"realtimeRedditPosts">;
     diyThreadId?: Id<"diyRedditThreads">;

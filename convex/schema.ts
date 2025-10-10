@@ -689,6 +689,13 @@ export const crowdReplyPostTasksTableFields = {
   upvoteOrderId: v.optional(v.id("upvoteOrders")), // Reference to BuyUpvotes order
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   statusRaw: v.optional(v.string()), // Raw status returned by CrowdReply
+  // Reddit data tracking (live data from Reddit API)
+  redditId: v.optional(v.string()), // Reddit post ID extracted from published URL (e.g., "1e3psy4")
+  redditAuthor: v.optional(v.string()), // CrowdReply account username that posted
+  currentScore: v.optional(v.number()), // Current Reddit post score (upvotes - downvotes)
+  currentCommentCount: v.optional(v.number()), // Current number of comments on post
+  lastRedditDataFetch: v.optional(v.number()), // Last time we fetched live data from Reddit
+  // Timestamps
   createdAt: v.number(), // Created timestamp
   updatedAt: v.optional(v.number()), // Last update timestamp
 };
@@ -752,29 +759,31 @@ export const commentRepliesTableFields = {
   updatedAt: v.optional(v.number()), // Last update timestamp
 };
 
-// Upvote Orders — Tracks BuyUpvotes upvote orders for published comments/replies
+// Upvote Orders — Tracks BuyUpvotes upvote orders for published comments/replies/posts
 export const upvoteOrdersTableFields = {
   userId: v.id("users"), // Order owner
   projectId: v.id("redditAutomationProjects"), // Parent project
   // Target reference (what we're boosting upvotes for)
   targetType: v.union(
     v.literal("thread_comment"), // Thread-level comment (user's published comment on a thread)
-    v.literal("comment_reply") // Comment reply (user's published reply to another comment)
+    v.literal("comment_reply"), // Comment reply (user's published reply to another comment)
+    v.literal("diy_post") // DIY post (CrowdReply published post)
   ), // Type of content being boosted
-  // UNIFIED: Support all 3 data sources
+  // UNIFIED: Support all 3 data sources + DIY posts
   threadId: v.optional(v.id("redditThreads")), // SERP thread (if applicable)
   realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if applicable)
   diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if applicable)
   commentReplyId: v.optional(v.id("commentReplies")), // Comment reply being boosted (if targetType=comment_reply)
-  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
+  crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")), // DIY post being boosted (if targetType=diy_post)
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("diy_posts")), // Source type
   // Reddit target info
-  redditCommentUrl: v.string(), // Full Reddit URL to the comment/reply being boosted
-  redditCommentId: v.string(), // Reddit ID of the comment/reply (e.g., "n97qqmc")
+  redditCommentUrl: v.string(), // Full Reddit URL to the comment/reply/post being boosted
+  redditCommentId: v.string(), // Reddit ID of the comment/reply/post (e.g., "n97qqmc" for comments, "1e3psy4" for posts)
   // Order configuration
   orderId: v.string(), // BuyUpvotes order number from API response
   quantity: v.number(), // Number of upvotes ordered (1-500)
   speed: v.number(), // Delivery speed (12, 30, 60, 120, 180, 240, 300 votes/hour)
-  creditsCharged: v.number(), // Credits charged for this order (quantity * 1)
+  creditsCharged: v.number(), // Credits charged for this order (quantity * CREDITS_PER_UPVOTE)
   // Order status tracking
   status: v.union(
     v.literal("pending"), // Order submitted but not completed
@@ -983,6 +992,7 @@ export default defineSchema({
     .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
     .index("by_diy_thread", ["diyThreadId"]) // DIY threads
     .index("by_comment_reply", ["commentReplyId"]) // Comment replies
+    .index("by_post_task", ["crowdReplyPostTaskId"]) // DIY posts (CrowdReply)
     .index("by_data_type", ["dataType"])
     .index("by_target_type", ["targetType"]) // Filter by what's being boosted
     .index("by_status", ["status"]) // For status polling queries

@@ -68,6 +68,13 @@ crons.cron(
   internal.commentMonitoring.pollPublishedComments
 );
 
+// DIY posts Reddit data polling - runs every 15 minutes to update post scores and comment counts
+crons.cron(
+  "pollDiyPostsRedditData",
+  "*/15 * * * *", // Every 15 minutes
+  internal.diyPostsRedditData.pollPublishedPostsRedditData
+);
+
 // Global top sources cache - runs every 6 hours to recompute global citation data
 crons.cron(
   "computeGlobalTopSources",

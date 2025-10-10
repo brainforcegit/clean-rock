@@ -148,6 +148,7 @@ interface CrowdReplyPostTask {
   publishedAt?: number;
   lastStatusCheck?: number;
   statusRaw?: string;
+  upvoteOrderId?: string;
 }
 
 interface DIYTabProps {
@@ -248,6 +249,38 @@ export default function DIYTab({ project }: DIYTabProps) {
       removalHistory: thread.removalHistory,
     }));
   }, [diyThreads]);
+
+  // Transform published CrowdReply posts into Thread[] objects for RedditThreadsGrid
+  const publishedPostThreads: Thread[] = useMemo(() => {
+    if (!crowdReplyPostTasks) return [];
+
+    // Filter only published posts
+    const publishedPosts = crowdReplyPostTasks.filter(
+      (task: any) => task.status === "published" && task.publishedUrl
+    );
+
+    return publishedPosts.map((post: any) => {
+      const resolvedSubreddit = post.subredditName ?? normalizeSubredditInput(post.subredditUrl);
+      const subredditPrefixed = resolvedSubreddit ? `r/${resolvedSubreddit}` : "r/unknown";
+
+      return {
+        id: post._id,
+        title: post.postTitle,
+        content: post.content,
+        subreddit: subredditPrefixed,
+        author: post.redditAuthor ? `u/${post.redditAuthor}` : "u/crowdreply",
+        timeAgo: post.publishedAt
+          ? `${Math.floor((Date.now() - post.publishedAt) / (1000 * 60 * 60 * 24))}d ago`
+          : "Unknown",
+        upvotes: post.currentScore || 0,
+        comments: post.currentCommentCount || 0,
+        url: post.publishedUrl,
+        redditCreatedUtc: post.publishedAt,
+        sampleComments: [], // Posts don't have cached comments yet
+        // No comment status fields for posts (these are for user's comments on threads)
+      };
+    });
+  }, [crowdReplyPostTasks]);
 
   const businessContext = useMemo(
     () => ({
@@ -381,12 +414,14 @@ export default function DIYTab({ project }: DIYTabProps) {
       await submitUpvoteOrder({
         userId: convexUser._id,
         projectId,
-        targetType: "thread_comment", // For posts
+        targetType: "diy_post", // For DIY posts
+        dataType: "diy_posts",
+        crowdReplyPostTaskId: task._id as Id<"crowdReplyPostTasks">,
         redditCommentUrl: task.publishedUrl,
-        redditCommentId: "", // Will be filled by BuyUpvotes
+        redditCommentId: "", // Will be extracted/filled by BuyUpvotes API
         quantity: upvoteQuantity,
         speed: upvoteSpeed,
-        creditsCharged: upvoteQuantity * UPVOTE_CREDIT_COST,
+        testMode: project.testMode,
       });
 
       toast.success(`Upvote order submitted: ${upvoteQuantity} upvotes`);
@@ -856,12 +891,28 @@ export default function DIYTab({ project }: DIYTabProps) {
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-card-foreground">Recent premium post submissions</h3>
+            <h3 className="text-sm font-medium text-card-foreground">Pending/Processing Post Submissions</h3>
             {renderPostTasks()}
           </div>
+
+          {/* Published Posts Grid */}
+          {publishedPostThreads.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-card-foreground mb-3">Published Posts</h3>
+              <div className="h-[600px] max-h-[600px] overflow-hidden">
+                <RedditThreadsGrid
+                  threads={publishedPostThreads}
+                  businessContext={businessContext}
+                  testMode={project.testMode}
+                  showTrafficSort={false}
+                  dataType="diy_posts"
+                  project={project}
+                />
+              </div>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
-    </TabsContent>
 
       {/* Upvote Modal */}
       {upvoteModalOpen && selectedPostTaskId && (

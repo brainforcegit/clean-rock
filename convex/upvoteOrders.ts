@@ -15,12 +15,13 @@ export const submitUpvoteOrder = action({
   args: {
     userId: v.id("users"),
     projectId: v.id("redditAutomationProjects"),
-    targetType: v.union(v.literal("thread_comment"), v.literal("comment_reply")),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    targetType: v.union(v.literal("thread_comment"), v.literal("comment_reply"), v.literal("diy_post")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("diy_posts")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
     commentReplyId: v.optional(v.id("commentReplies")),
+    crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")),
     redditCommentUrl: v.string(),
     redditCommentId: v.string(),
     quantity: v.number(), // 1-500
@@ -55,10 +56,13 @@ export const submitUpvoteOrder = action({
       };
     } else {
       // Production: Call BuyUpvotes API
+      // Service type: 1 = post upvotes, 3 = comment upvotes
+      const service = args.targetType === "diy_post" ? 1 : 3;
+
       const requestBody = {
         link: args.redditCommentUrl,
         quantity: args.quantity,
-        service: 3, // Comment upvotes
+        service, // 1 for posts, 3 for comments/replies
         speed: args.speed,
       };
 
@@ -105,6 +109,7 @@ export const submitUpvoteOrder = action({
       realtimePostId: args.realtimePostId,
       diyThreadId: args.diyThreadId,
       commentReplyId: args.commentReplyId,
+      crowdReplyPostTaskId: args.crowdReplyPostTaskId,
       redditCommentUrl: args.redditCommentUrl,
       redditCommentId: args.redditCommentId,
       orderId: buyUpvotesOrderId,
@@ -144,6 +149,7 @@ export const createUpvoteOrder = internalMutation({
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
     commentReplyId: v.optional(v.id("commentReplies")),
+    crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")),
     redditCommentUrl: v.string(),
     redditCommentId: v.string(),
     orderId: v.string(),
