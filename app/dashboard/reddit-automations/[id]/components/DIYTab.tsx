@@ -361,7 +361,7 @@ export default function DIYTab({ project }: DIYTabProps) {
           : undefined,
       });
 
-      toast.success("Reddit post submitted to premium network");
+      toast.success("Reddit post submitted successfully");
       setPostSubreddit("");
       setPostTitle("");
       setPostContent("");
@@ -378,7 +378,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       setUpvoteTriggerDate(undefined);
       setUpvoteTriggerTime(resetTime);
     } catch (error) {
-      console.error("Failed to submit CrowdReply post:", error);
+      console.error("Failed to submit premium post:", error);
       toast.error(error instanceof Error ? error.message : "Failed to submit post");
     } finally {
       setIsSubmittingPost(false);
@@ -441,10 +441,10 @@ export default function DIYTab({ project }: DIYTabProps) {
           return (
             <div
               key={task._id}
-              className="rounded-lg border border-border bg-card p-4"
+              className="rounded-lg border border-border bg-card p-3"
             >
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className="space-y-2 md:max-w-[60%]">
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div className="space-y-1.5 md:max-w-[60%]">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-medium text-card-foreground">{task.postTitle}</p>
                     {resolvedSubreddit ? (
@@ -478,9 +478,9 @@ export default function DIYTab({ project }: DIYTabProps) {
                   >
                     {task.subredditUrl}
                   </a>
-                  <p className="text-xs text-muted-foreground">
-                    Submitted {createdAt.toLocaleString()}
-                  </p>
+                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                    <span>Submitted {createdAt.toLocaleString()}</span>
+                  </div>
                   {task.initialUpvotesOrder?.triggerAt && (
                     <p className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Timer className="h-3 w-3 text-muted-foreground" />
@@ -488,7 +488,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                     </p>
                   )}
                 </div>
-                <div className="flex flex-col items-stretch gap-2 md:items-end md:text-right">
+                <div className="flex flex-col items-stretch gap-1.5 md:items-end md:text-right">
                   <Badge variant="secondary" className="capitalize">
                     {formatStatusLabel(status)}
                   </Badge>
@@ -497,17 +497,17 @@ export default function DIYTab({ project }: DIYTabProps) {
                       Raw status: {task.statusRaw}
                     </span>
                   )}
-                  {lastCheckedAt && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground md:justify-end">
-                      <Clock3 className="h-3 w-3" />
-                      Last checked {formatDistanceToNowStrict(lastCheckedAt, { addSuffix: true })}
-                    </span>
-                  )}
-                  {task.creditsCharged && (
-                    <span className="text-xs text-muted-foreground">
-                      Credits charged: {task.creditsCharged.toLocaleString()}
-                    </span>
-                  )}
+                  <div className="flex flex-col gap-1 text-xs text-muted-foreground md:items-end">
+                    {lastCheckedAt && (
+                      <span className="flex items-center gap-1 md:justify-end">
+                        <Clock3 className="h-3 w-3" />
+                        Last checked {formatDistanceToNowStrict(lastCheckedAt, { addSuffix: true })}
+                      </span>
+                    )}
+                    {task.creditsCharged && (
+                      <span>Credits: {task.creditsCharged.toLocaleString()}</span>
+                    )}
+                  </div>
                   {task.orderId && (
                     <span className="text-xs text-muted-foreground">Task ID: {task.orderId}</span>
                   )}
@@ -519,9 +519,10 @@ export default function DIYTab({ project }: DIYTabProps) {
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <Button
                       variant="outline"
-                      size="xs"
+                      size="sm"
                       onClick={() => handleManualPostStatusCheck(task)}
                       disabled={isChecking}
+                      className="min-w-[100px]"
                     >
                       {isChecking ? (
                         <>
@@ -529,13 +530,17 @@ export default function DIYTab({ project }: DIYTabProps) {
                           Checking…
                         </>
                       ) : (
-                        <>Check status</>
+                        <>
+                          <AlertCircle className="mr-2 h-3 w-3" />
+                          Refresh
+                        </>
                       )}
                     </Button>
                     {task.publishedUrl && (
-                      <Button variant="outline" size="xs" asChild>
+                      <Button variant="outline" size="sm" asChild className="min-w-[90px]">
                         <a href={task.publishedUrl} target="_blank" rel="noreferrer">
-                          View post
+                          <Link className="mr-2 h-3 w-3" />
+                          View
                         </a>
                       </Button>
                     )}
@@ -552,7 +557,7 @@ export default function DIYTab({ project }: DIYTabProps) {
   return (
     <TabsContent value="diy" className="mt-5">
       <Tabs defaultValue="comments" className="space-y-6">
-        <div className="flex flex-col gap-4 border border-border bg-card p-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 border border-border bg-card p-6 py-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2">
             <Wrench className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm font-medium text-card-foreground">DIY Engagement Workbench</span>
@@ -683,12 +688,12 @@ export default function DIYTab({ project }: DIYTabProps) {
                 <span className="text-sm font-medium text-card-foreground">Premium Reddit Post Submission</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Ship full Reddit threads through our premium CrowdReply network. High-karma accounts will publish your content once approved (1500 credits).
+                Submit full Reddit posts through our premium network. High-karma accounts will publish your content once approved (1500 credits).
               </p>
             </div>
 
-            <div className="space-y-6 px-6 py-6">
-              <div className="space-y-5">
+            <div className="space-y-4 px-6 py-4">
+              <div className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-medium text-card-foreground">Subreddit</Label>
@@ -728,7 +733,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                     <Textarea
                       value={postContent}
                       onChange={(event) => setPostContent(event.target.value)}
-                      placeholder="Share the content you'd like high-karma accounts to publish on your behalf."
+                      placeholder="Write your post content here. Our premium network will publish it using established, high-karma accounts."
                       rows={6}
                     />
                   </div>
@@ -736,12 +741,16 @@ export default function DIYTab({ project }: DIYTabProps) {
 
                 <Separator />
 
-                <div className="space-y-3">
+                <div className={`space-y-2 rounded-lg border p-3 transition-colors ${
+                  scheduleEnabled
+                    ? "border-primary/20 dark:border-primary/30 bg-primary/5 dark:bg-primary/10"
+                    : "border-border bg-muted/20"
+                }`}>
                   <div className="flex items-center justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="space-y-0.5">
                       <Label className="text-sm font-medium text-card-foreground">Schedule Post</Label>
                       <p className="text-xs text-muted-foreground">
-                        Choose when CrowdReply should publish this thread. Leave off to publish immediately.
+                        Choose when to publish this post. Leave off to publish immediately.
                       </p>
                     </div>
                     <Switch
@@ -760,7 +769,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                     />
                   </div>
                   {scheduleEnabled && (
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                    <div className="flex flex-col gap-2 md:flex-row md:items-center">
                       <Popover>
                         <PopoverTrigger asChild>
                           <Button variant="outline" className="w-full justify-start md:w-auto">
@@ -806,12 +815,16 @@ export default function DIYTab({ project }: DIYTabProps) {
 
                 <Separator />
 
-                <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="space-y-1">
+                <div className={`space-y-2 rounded-lg border p-3 transition-colors ${
+                  upvotesEnabled
+                    ? "border-primary/20 dark:border-primary/30 bg-primary/5 dark:bg-primary/10"
+                    : "border-border bg-muted/20"
+                }`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="space-y-0.5">
                       <Label className="text-sm font-medium text-card-foreground">Add Launch Upvotes</Label>
                       <p className="text-xs text-muted-foreground">
-                        Seed engagement by sending CrowdReply upvotes once the thread is live.
+                        Seed engagement by adding upvotes once the post is live.
                       </p>
                     </div>
                     <Switch
@@ -826,9 +839,9 @@ export default function DIYTab({ project }: DIYTabProps) {
                   </div>
 
                   {upvotesEnabled && (
-                    <div className="space-y-4">
-                      <div className="grid gap-4 md:grid-cols-3">
-                        <div className="space-y-2">
+                    <div className="space-y-3">
+                      <div className="grid gap-3 md:grid-cols-3">
+                        <div className="space-y-1.5">
                           <Label className="text-xs font-medium text-muted-foreground">Total Upvotes</Label>
                           <Input
                             type="number"
@@ -837,7 +850,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                             onChange={(event) => setUpvoteQuantity(Number(event.target.value))}
                           />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                           <Label className="text-xs font-medium text-muted-foreground">Upvotes per Interval</Label>
                           <Input
                             type="number"
@@ -846,7 +859,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                             onChange={(event) => setUpvotesPerInterval(Number(event.target.value))}
                           />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                           <Label className="text-xs font-medium text-muted-foreground">Interval</Label>
                           <Select
                             value={upvoteIntervalUnit}
@@ -867,7 +880,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                         </div>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-medium text-muted-foreground">Delay upvote delivery</span>
                           <Switch
@@ -886,7 +899,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                           />
                         </div>
                         {upvoteScheduleEnabled && (
-                          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                          <div className="flex flex-col gap-2 md:flex-row md:items-center">
                             <Popover>
                               <PopoverTrigger asChild>
                                 <Button variant="outline" className="w-full justify-start md:w-auto">
@@ -945,7 +958,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                 <div className="flex items-start gap-2">
                   <AlertCircle className="mt-0.5 h-4 w-4 text-muted-foreground" />
                   <span>
-                    Premium posts are reviewed by CrowdReply&rsquo;s team before publishing. Provide thoughtful, non-promotional copy to maximize approval odds.
+                    Premium posts are reviewed by our team before publishing. Provide thoughtful, non-promotional content to maximize approval odds.
                   </span>
                 </div>
                 <div className="text-xs text-muted-foreground">
