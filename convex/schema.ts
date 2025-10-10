@@ -752,6 +752,28 @@ export const upvoteOrdersTableFields = {
   updatedAt: v.optional(v.number()), // Last update timestamp
 };
 
+// Global Top Sources Cache — Pre-computed global citation data for dashboard performance
+export const globalTopSourcesCacheTableFields = {
+  engine: v.union(
+    v.literal("chatgpt"),
+    v.literal("claude"),
+    v.literal("gemini"),
+    v.literal("perplexity"),
+    v.literal("google_ai_overview"),
+    v.literal("google_organic"),
+  ), // AI engine
+  sources: v.array(
+    v.object({
+      domain: v.string(), // Root domain
+      count: v.number(), // Citation count
+      lastSeen: v.number(), // Most recent citation timestamp
+      sampleTitle: v.string(), // Sample citation title
+    }),
+  ), // Top 50 sources for this engine
+  computedAt: v.number(), // When this cache was computed
+  updatedAt: v.number(), // Last update timestamp
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -921,4 +943,8 @@ export default defineSchema({
     .index("by_user_project", ["userId", "projectId"])
     .index("by_created", ["createdAt"])
     .index("by_reddit_comment", ["redditCommentId"]), // For finding orders by Reddit comment ID
+  // Global Top Sources Cache
+  globalTopSourcesCache: defineTable(globalTopSourcesCacheTableFields)
+    .index("by_engine", ["engine"]) // One record per engine for fast lookup
+    .index("by_computed_at", ["computedAt"]), // For finding latest computation
 });
