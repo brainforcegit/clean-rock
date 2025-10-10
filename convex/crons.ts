@@ -47,6 +47,13 @@ crons.cron(
   internal.commentStatus.pollPendingCommentReplies
 );
 
+// CrowdReply post status polling - runs every 5 minutes
+crons.cron(
+  "pollCrowdReplyPostStatus",
+  "*/5 * * * *", // Every 5 minutes
+  internal.crowdReplyPostStatus.pollPendingCrowdReplyPostTasks
+);
+
 // Upvote order status polling - runs every 5 minutes
 crons.cron(
   "pollUpvoteOrderStatus",
@@ -121,7 +128,7 @@ export const processRecurringScansAction = internalAction({
 // Internal action for cleanup (placeholder for now)
 export const cleanupStaleScansAction = internalAction({
   args: {},
-  handler: async (ctx) => {
+  handler: async () => {
     try {
       logInfo("cron.cleanup.start");
       
@@ -144,7 +151,7 @@ export const cleanupStaleScansAction = internalAction({
 // Internal action for daily stats generation (placeholder for now)
 export const generateDailyStatsAction = internalAction({
   args: {},
-  handler: async (ctx) => {
+  handler: async () => {
     try {
       logInfo("cron.daily_stats.start");
       

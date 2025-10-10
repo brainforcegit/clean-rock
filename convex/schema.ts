@@ -659,6 +659,7 @@ export const crowdReplyPostTasksTableFields = {
   userId: v.id("users"), // Task owner
   projectId: v.id("redditAutomationProjects"), // Parent project for attribution
   projectName: v.optional(v.string()), // Cached project name for quick rendering
+  subredditName: v.optional(v.string()), // Normalized subreddit name
   subredditUrl: v.string(), // Target subreddit URL (e.g., https://www.reddit.com/r/localseo/)
   postTitle: v.string(), // Post title provided by the user
   content: v.string(), // Body content submitted for the post
@@ -679,6 +680,21 @@ export const crowdReplyPostTasksTableFields = {
   publishedUrl: v.optional(v.string()), // Link to published Reddit post
   publishedAt: v.optional(v.number()), // When the Reddit post went live
   crowdReplyTaskData: v.optional(v.any()), // Raw CrowdReply payload for auditing
+  initialUpvotesOrder: v.optional(
+    v.object({
+      quantity: v.number(),
+      upvotesPerInterval: v.number(),
+      intervalUnit: v.union(
+        v.literal("minute"),
+        v.literal("day"),
+        v.literal("6_minutes"),
+        v.literal("2_minutes"),
+      ),
+      triggerAt: v.optional(v.string()),
+    }),
+  ), // Optional upvote delivery configuration
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  statusRaw: v.optional(v.string()), // Raw status returned by CrowdReply
   createdAt: v.number(), // Created timestamp
   updatedAt: v.optional(v.number()), // Last update timestamp
 };
@@ -948,7 +964,9 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_project", ["projectId"])
     .index("by_user_project", ["userId", "projectId"])
-    .index("by_created", ["createdAt"]),
+    .index("by_created", ["createdAt"])
+    .index("by_status", ["status"])
+    .index("by_status_project", ["status", "projectId"]),
   // Comment Replies
   commentReplies: defineTable(commentRepliesTableFields)
     .index("by_user", ["userId"])

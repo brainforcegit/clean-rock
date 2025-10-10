@@ -24,6 +24,7 @@ import type * as commentStatus from "../commentStatus.js";
 import type * as const_ from "../const.js";
 import type * as crons from "../crons.js";
 import type * as crowdReplyIntegration from "../crowdReplyIntegration.js";
+import type * as crowdReplyPostStatus from "../crowdReplyPostStatus.js";
 import type * as debug from "../debug.js";
 import type * as debugEngines from "../debugEngines.js";
 import type * as diyRedditThreads from "../diyRedditThreads.js";
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   const: typeof const_;
   crons: typeof crons;
   crowdReplyIntegration: typeof crowdReplyIntegration;
+  crowdReplyPostStatus: typeof crowdReplyPostStatus;
   debug: typeof debug;
   debugEngines: typeof debugEngines;
   diyRedditThreads: typeof diyRedditThreads;

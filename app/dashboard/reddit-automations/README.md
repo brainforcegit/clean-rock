@@ -51,6 +51,13 @@
 - Archive/reply tracking
 - DIY tab sub-navigation separating manual comment management from premium CrowdReply post submissions
 
+### 2.5 DIY Tab Enhancements (2025-10-10)
+- **Subreddit input normalization**: the Premium Posts panel now accepts raw subreddit names (`localseo`, `r/localseo`, or full URLs) and shows the generated canonical URL before submission.
+- **Schedule picker UX**: shipping date/time uses a shadcn `Popover` calendar plus 15-minute time selector with quick "Use current time" reset.
+- **Launch upvotes**: users can attach CrowdReply `initialUpvotesOrder` parameters (quantity, cadence, optional trigger datetime) via a gated switch block.
+- **Status management**: each post row surfaces `statusRaw`, last status check, and exposes a "Check status" CTA that calls `useManualCrowdReplyPostStatus` → `convex/crowdReplyPostStatus.manualCheckCrowdReplyPostStatus`.
+- **Credit policy**: premium posts deduct 1,500 credits plus 10 credits per scheduled launch upvote at submission time, with remaining credits validated before forwarding to CrowdReply.
+
 ---
 
 ## 3. Data Model (Convex)
@@ -89,9 +96,9 @@
 
 #### `crowdReplyPostTasks`
 - **Ownership**: `userId`, `projectId`, cached `projectName`
-- **Submission Data**: `subredditUrl`, `postTitle`, `content`, optional `flair`, optional `scheduleAt`
-- **CrowdReply Tracking**: `orderId` (task ID), `status` (`pending`, `published`, `removed`, `failed`, `cancelled`, `views_pending`)
-- **Lifecycle Metadata**: `creditsCharged`, `createdAt`, `updatedAt`, optional `publishedUrl`, optional `publishedAt`, raw `crowdReplyTaskData`
+- **Submission Data**: normalized `subredditName`, canonical `subredditUrl`, `postTitle`, `content`, optional `flair`, optional `scheduleAt`
+- **CrowdReply Tracking**: `orderId` (task ID), `status` (`pending`, `published`, `removed`, `failed`, `cancelled`, `views_pending`), raw `statusRaw`, rolling `lastStatusCheck`
+- **Lifecycle Metadata**: `creditsCharged`, `createdAt`, `updatedAt`, optional `publishedUrl`, optional `publishedAt`, raw `crowdReplyTaskData`, optional `initialUpvotesOrder` payload for launch upvotes
 
 ### 3.2 Schema Patterns
 **✅ IMPLEMENTED**
@@ -99,6 +106,12 @@
 - Consistent ID patterns: `v.id("users")`, `v.id("redditAutomationProjects")`
 - Common fields pattern: `status`, timestamps
 - Optimized indexes for user queries and project relationships
+
+### 3.3 CrowdReply Post Status Polling (2025-10-10)
+- New module `convex/crowdReplyPostStatus.ts` normalizes `CrowdReply` post statuses (pending/published/removed/failed/cancelled/views_pending) and stores raw payloads for auditing.
+- Background cron `pollCrowdReplyPostStatus` (registered in `convex/crons.ts`) checks pending + `views_pending` tasks every 5 minutes and updates `status`, `statusRaw`, `lastStatusCheck`, and `publishedUrl`/`publishedAt` when available.
+- Manual pathway `manualCheckCrowdReplyPostStatus` powers the DIY tab "Check status" button, enforcing ownership before hitting the CrowdReply API.
+- Schema adds `initialUpvotesOrder`, `subredditName`, `statusRaw`, `lastStatusCheck`, plus fresh indexes `by_status` and `by_status_project` for fast polling.
 
 ---
 

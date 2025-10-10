@@ -3,6 +3,106 @@ import { action, internalMutation, internalQuery, query } from "./_generated/ser
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 
+const normalizeSubredditName = (value: string): string => {
+  let input = value.trim();
+
+  if (!input) {
+    return "";
+  }
+
+  input = input
+    .replace(/^https?:\/\/(www\.)?reddit\.com\//i, "")
+    .replace(/^\/+/, "");
+
+  if (input.toLowerCase().startsWith("r/")) {
+    input = input.slice(2);
+  }
+
+  const [subreddit] = input.split(/[/?#]/);
+  return subreddit || "";
+};
+
+type CrowdReplyProjectSummary = {
+  _id: string;
+  name: string;
+};
+
+type CrowdReplyTaskResponse = {
+  status?: string;
+  newTask?: { _id?: string; id?: string };
+  _id?: string;
+  id?: string;
+  taskSubmission?: Array<{ submissionUrl?: string }>;
+  latestPostDetails?: { permalink?: string };
+  publishedAt?: string;
+  [key: string]: unknown;
+};
+
+type CrowdReplyPostTaskRequest = {
+  taskData: {
+    taskType: "post";
+    type: "RedditPostTask";
+    platform: "reddit";
+    project: string;
+    content: string;
+    subredditUrl: string;
+    postTitle: string;
+    flair?: string;
+  };
+  scheduleAt?: string;
+  initialUpvotesOrder?: {
+    delivery: {
+      upvotesPerInterval: number;
+      intervalUnit: "minute" | "day" | "6_minutes" | "2_minutes";
+    };
+    quantity: number;
+    triggerAt?: string;
+  };
+};
+
+const fetchTrackingsProject = async (apiKey: string): Promise<CrowdReplyProjectSummary> => {
+  const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
+    method: "GET",
+    headers: {
+      "x-api-key": apiKey,
+    },
+  });
+
+  if (!projectsResponse.ok) {
+    const errorText = await projectsResponse.text();
+    throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
+  }
+
+  const rawProjects = await projectsResponse.json();
+
+  if (!Array.isArray(rawProjects) || rawProjects.length === 0) {
+    throw new Error(
+      "No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first."
+    );
+  }
+
+  const projects = rawProjects as CrowdReplyProjectSummary[];
+  const trackingsProject = projects.find((project) => project.name === "trackings.ai orders");
+
+  if (!trackingsProject) {
+    throw new Error(
+      "Project 'trackings.ai orders' not found. Available projects: " + projects.map((p) => p.name).join(", ")
+    );
+  }
+
+  return trackingsProject;
+};
+
+const parseCrowdReplyTaskResponse = async (response: Response): Promise<CrowdReplyTaskResponse> => {
+  const responseText = await response.text();
+
+  try {
+    return JSON.parse(responseText) as CrowdReplyTaskResponse;
+  } catch {
+    throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
+  }
+};
+
 // Submit comment to CrowdReply service
 export const submitCommentToCrowdReply = action({
   args: {
@@ -95,41 +195,8 @@ export const submitCommentToCrowdReply = action({
       }
 
       // Get existing projects and find "trackings.ai orders"
-      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
-        method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-        },
-      });
-
-      console.log("Projects response status:", projectsResponse.status);
-
-      if (!projectsResponse.ok) {
-        const errorText = await projectsResponse.text();
-        console.log("Projects fetch failed:", projectsResponse.status, errorText);
-        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
-      }
-
-      const projectsData = await projectsResponse.json();
-      console.log("CrowdReply projects:", projectsData);
-
-      if (!projectsData || projectsData.length === 0) {
-        throw new Error("No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first.");
-      }
-
-      // Find the "trackings.ai orders" project specifically
-      const trackingsProject = projectsData.find((project: any) =>
-        project.name === "trackings.ai orders"
-      );
-
-      if (!trackingsProject) {
-        console.log("Available projects:", projectsData.map((p: any) => ({ name: p.name, id: p._id })));
-        throw new Error("Project 'trackings.ai orders' not found. Available projects: " +
-          projectsData.map((p: any) => p.name).join(", "));
-      }
-
+      const trackingsProject = await fetchTrackingsProject(apiKey);
       const projectId = trackingsProject._id;
-      console.log("Found trackings.ai orders project - ID:", projectId, "Name:", trackingsProject.name);
 
       // Create request body with only necessary fields
       const requestBody = {
@@ -243,9 +310,10 @@ export const submitCommentToCrowdReply = action({
         taskId: taskId,
         creditsCharged: CREDITS_PER_COMMENT,
       };
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
       console.error("CrowdReply API error:", error);
-      throw new Error(`Failed to submit comment: ${error.message || "Unknown error"}`);
+      throw new Error(`Failed to submit comment: ${errorMessage}`);
     }
   },
 });
@@ -260,6 +328,19 @@ export const submitPostToCrowdReply = action({
     content: v.string(),
     flair: v.optional(v.string()),
     scheduleAt: v.optional(v.string()),
+    initialUpvotesOrder: v.optional(
+      v.object({
+        quantity: v.number(),
+        upvotesPerInterval: v.number(),
+        intervalUnit: v.union(
+          v.literal("minute"),
+          v.literal("day"),
+          v.literal("6_minutes"),
+          v.literal("2_minutes"),
+        ),
+        triggerAt: v.optional(v.string()),
+      }),
+    ),
   },
   handler: async (ctx, args): Promise<{
     success: boolean;
@@ -268,11 +349,24 @@ export const submitPostToCrowdReply = action({
     creditsCharged: number;
     recordId: Id<"crowdReplyPostTasks">;
   }> => {
-    const subredditUrl = args.subredditUrl.trim();
+    const subredditInput = args.subredditUrl.trim();
+    const subredditName = normalizeSubredditName(subredditInput);
     const postTitle = args.postTitle.trim();
     const postContent = args.content.trim();
     const flair = args.flair?.trim();
     const scheduleAt = args.scheduleAt?.trim();
+
+    if (!subredditName) {
+      throw new Error("Subreddit name is required");
+    }
+
+    const subredditUrl = `https://www.reddit.com/r/${subredditName}/`;
+
+    const CREDITS_PER_POST = 1500;
+    const upvoteCredits = args.initialUpvotesOrder
+      ? args.initialUpvotesOrder.quantity * 10
+      : 0;
+    const totalCreditsRequired = CREDITS_PER_POST + upvoteCredits;
 
     const user = await ctx.runQuery(internal.crowdReplyIntegration.getUserById, { userId: args.userId });
     if (!user) {
@@ -296,10 +390,20 @@ export const submitPostToCrowdReply = action({
       throw new Error("Post content cannot be empty");
     }
 
+    if (args.initialUpvotesOrder) {
+      if (args.initialUpvotesOrder.quantity <= 0) {
+        throw new Error("Upvote quantity must be greater than zero");
+      }
+
+      if (args.initialUpvotesOrder.upvotesPerInterval <= 0) {
+        throw new Error("Upvotes per interval must be greater than zero");
+      }
+    }
+
     let parsedSubredditUrl: URL;
     try {
       parsedSubredditUrl = new URL(subredditUrl);
-    } catch (error) {
+    } catch {
       throw new Error("Invalid subreddit URL. Expected format: https://www.reddit.com/r/subreddit/");
     }
 
@@ -307,16 +411,9 @@ export const submitPostToCrowdReply = action({
       throw new Error("Subreddit URL must be on reddit.com");
     }
 
-    const pathSegments = parsedSubredditUrl.pathname.split("/").filter(Boolean);
-    if (pathSegments.length < 2 || pathSegments[0].toLowerCase() !== "r") {
-      throw new Error("Subreddit URL must follow the pattern https://www.reddit.com/r/subreddit/");
-    }
-
-    const CREDITS_PER_POST = 1500;
-
-    if (CREDITS_PER_POST > user.currentCycleCreditsAvailable) {
+    if (totalCreditsRequired > user.currentCycleCreditsAvailable) {
       throw new Error(
-        `Insufficient credits. Required: ${CREDITS_PER_POST}, Available: ${user.currentCycleCreditsAvailable}`
+        `Insufficient credits. Required: ${totalCreditsRequired}, Available: ${user.currentCycleCreditsAvailable}`
       );
     }
 
@@ -326,38 +423,8 @@ export const submitPostToCrowdReply = action({
     }
 
     try {
-      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
-        method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-        },
-      });
-
-      if (!projectsResponse.ok) {
-        const errorText = await projectsResponse.text();
-        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
-      }
-
-      const projectsData = await projectsResponse.json();
-
-      if (!projectsData || projectsData.length === 0) {
-        throw new Error(
-          "No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first."
-        );
-      }
-
-      const trackingsProject = projectsData.find((crowdReplyProject: any) =>
-        crowdReplyProject.name === "trackings.ai orders"
-      );
-
-      if (!trackingsProject) {
-        throw new Error(
-          "Project 'trackings.ai orders' not found. Available projects: " +
-            projectsData.map((p: any) => p.name).join(", ")
-        );
-      }
-
-      const requestBody: Record<string, any> = {
+      const trackingsProject = await fetchTrackingsProject(apiKey);
+      const requestBody: CrowdReplyPostTaskRequest = {
         taskData: {
           taskType: "post",
           type: "RedditPostTask",
@@ -377,6 +444,20 @@ export const submitPostToCrowdReply = action({
         requestBody.scheduleAt = scheduleAt;
       }
 
+      if (args.initialUpvotesOrder) {
+        requestBody.initialUpvotesOrder = {
+          delivery: {
+            upvotesPerInterval: args.initialUpvotesOrder.upvotesPerInterval,
+            intervalUnit: args.initialUpvotesOrder.intervalUnit,
+          },
+          quantity: args.initialUpvotesOrder.quantity,
+        };
+
+        if (args.initialUpvotesOrder.triggerAt) {
+          requestBody.initialUpvotesOrder.triggerAt = args.initialUpvotesOrder.triggerAt;
+        }
+      }
+
       const response = await fetch("https://crowdreply.io/api/tasks", {
         method: "POST",
         headers: {
@@ -386,13 +467,7 @@ export const submitPostToCrowdReply = action({
         body: JSON.stringify(requestBody),
       });
 
-      let responseData;
-      try {
-        const responseText = await response.text();
-        responseData = JSON.parse(responseText);
-      } catch (parseError) {
-        throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
-      }
+      const responseData = await parseCrowdReplyTaskResponse(response);
 
       if (!response.ok) {
         throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
@@ -409,7 +484,7 @@ export const submitPostToCrowdReply = action({
 
       await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
         userId: args.userId,
-        creditsToDeduct: CREDITS_PER_POST,
+        creditsToDeduct: totalCreditsRequired,
       });
 
       const creationResult: { success: boolean; id: Id<"crowdReplyPostTasks"> } = await ctx.runMutation(
@@ -419,13 +494,22 @@ export const submitPostToCrowdReply = action({
           projectId: args.projectId,
           projectName: project.name ?? undefined,
           taskId,
+          subredditName,
           subredditUrl,
           postTitle,
           content: postContent,
           flair,
           scheduleAt,
-          creditsCharged: CREDITS_PER_POST,
+          creditsCharged: totalCreditsRequired,
           crowdReplyTaskData: responseData,
+          initialUpvotesOrder: args.initialUpvotesOrder
+            ? {
+                quantity: args.initialUpvotesOrder.quantity,
+                upvotesPerInterval: args.initialUpvotesOrder.upvotesPerInterval,
+                intervalUnit: args.initialUpvotesOrder.intervalUnit,
+                triggerAt: args.initialUpvotesOrder.triggerAt,
+              }
+            : undefined,
         }
       );
 
@@ -433,12 +517,13 @@ export const submitPostToCrowdReply = action({
         success: true,
         message: "Post task submitted successfully for premium publishing",
         taskId,
-        creditsCharged: CREDITS_PER_POST,
+        creditsCharged: totalCreditsRequired,
         recordId: creationResult.id,
       };
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
       console.error("CrowdReply post submission error:", error);
-      throw new Error(`Failed to submit post: ${error.message || "Unknown error"}`);
+      throw new Error(`Failed to submit post: ${errorMessage}`);
     }
   },
 });
@@ -666,6 +751,7 @@ export const createCrowdReplyPostTask = internalMutation({
     projectId: v.id("redditAutomationProjects"),
     projectName: v.optional(v.string()),
     taskId: v.string(),
+    subredditName: v.optional(v.string()),
     subredditUrl: v.string(),
     postTitle: v.string(),
     content: v.string(),
@@ -673,6 +759,19 @@ export const createCrowdReplyPostTask = internalMutation({
     scheduleAt: v.optional(v.string()),
     creditsCharged: v.number(),
     crowdReplyTaskData: v.optional(v.any()),
+    initialUpvotesOrder: v.optional(
+      v.object({
+        quantity: v.number(),
+        upvotesPerInterval: v.number(),
+        intervalUnit: v.union(
+          v.literal("minute"),
+          v.literal("day"),
+          v.literal("6_minutes"),
+          v.literal("2_minutes"),
+        ),
+        triggerAt: v.optional(v.string()),
+      }),
+    ),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -682,6 +781,7 @@ export const createCrowdReplyPostTask = internalMutation({
       projectId: args.projectId,
       projectName: args.projectName ?? undefined,
       orderId: args.taskId,
+      subredditName: args.subredditName,
       subredditUrl: args.subredditUrl,
       postTitle: args.postTitle,
       content: args.content,
@@ -689,7 +789,9 @@ export const createCrowdReplyPostTask = internalMutation({
       scheduleAt: args.scheduleAt,
       creditsCharged: args.creditsCharged,
       status: "pending",
+      statusRaw: args.crowdReplyTaskData?.status,
       crowdReplyTaskData: args.crowdReplyTaskData,
+      initialUpvotesOrder: args.initialUpvotesOrder,
       createdAt: now,
       updatedAt: now,
     });
@@ -744,34 +846,7 @@ export const submitCommentReplyToCrowdReply = action({
       }
 
       // Get existing projects and find "trackings.ai orders"
-      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
-        method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-        },
-      });
-
-      if (!projectsResponse.ok) {
-        const errorText = await projectsResponse.text();
-        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
-      }
-
-      const projectsData = await projectsResponse.json();
-
-      if (!projectsData || projectsData.length === 0) {
-        throw new Error("No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first.");
-      }
-
-      // Find the "trackings.ai orders" project specifically
-      const trackingsProject = projectsData.find((project: any) =>
-        project.name === "trackings.ai orders"
-      );
-
-      if (!trackingsProject) {
-        throw new Error("Project 'trackings.ai orders' not found. Available projects: " +
-          projectsData.map((p: any) => p.name).join(", "));
-      }
-
+      const trackingsProject = await fetchTrackingsProject(apiKey);
       const projectId = trackingsProject._id;
 
       // Create request body for RedditReplyTask
@@ -802,13 +877,7 @@ export const submitCommentReplyToCrowdReply = action({
         body: JSON.stringify(requestBody),
       });
 
-      let responseData;
-      try {
-        const responseText = await response.text();
-        responseData = JSON.parse(responseText);
-      } catch (parseError) {
-        throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
-      }
+      const responseData = await parseCrowdReplyTaskResponse(response);
 
       if (!response.ok) {
         throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
@@ -842,9 +911,10 @@ export const submitCommentReplyToCrowdReply = action({
         taskId: taskId,
         creditsCharged: CREDITS_PER_REPLY,
       };
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
       console.error("CrowdReply API error:", error);
-      throw new Error(`Failed to submit comment reply: ${error.message || "Unknown error"}`);
+      throw new Error(`Failed to submit comment reply: ${errorMessage}`);
     }
   },
 });

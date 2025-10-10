@@ -17,3 +17,7 @@ export const useCrowdReplyPostTasks = (
 export const useSubmitCrowdReplyPost = () => {
   return useAction(api.crowdReplyIntegration.submitPostToCrowdReply);
 };
+
+export const useManualCrowdReplyPostStatus = () => {
+  return useAction(api.crowdReplyPostStatus.manualCheckCrowdReplyPostStatus);
+};
