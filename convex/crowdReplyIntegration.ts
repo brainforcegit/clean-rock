@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { action, mutation, internalMutation, internalQuery } from "./_generated/server";
+import { action, internalMutation, internalQuery, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
@@ -250,6 +250,193 @@ export const submitCommentToCrowdReply = action({
   },
 });
 
+// Submit a brand new Reddit post via CrowdReply
+export const submitPostToCrowdReply = action({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    subredditUrl: v.string(),
+    postTitle: v.string(),
+    content: v.string(),
+    flair: v.optional(v.string()),
+    scheduleAt: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const subredditUrl = args.subredditUrl.trim();
+    const postTitle = args.postTitle.trim();
+    const postContent = args.content.trim();
+    const flair = args.flair?.trim();
+    const scheduleAt = args.scheduleAt?.trim();
+
+    const user = await ctx.runQuery(internal.crowdReplyIntegration.getUserById, { userId: args.userId });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const project = await ctx.runQuery(internal.crowdReplyIntegration.getProjectForUser, {
+      projectId: args.projectId,
+      userId: args.userId,
+    });
+
+    if (!project) {
+      throw new Error("Project not found or unauthorized");
+    }
+
+    if (!postTitle) {
+      throw new Error("Post title cannot be empty");
+    }
+
+    if (!postContent) {
+      throw new Error("Post content cannot be empty");
+    }
+
+    let parsedSubredditUrl: URL;
+    try {
+      parsedSubredditUrl = new URL(subredditUrl);
+    } catch (error) {
+      throw new Error("Invalid subreddit URL. Expected format: https://www.reddit.com/r/subreddit/");
+    }
+
+    if (!parsedSubredditUrl.hostname.endsWith("reddit.com")) {
+      throw new Error("Subreddit URL must be on reddit.com");
+    }
+
+    const pathSegments = parsedSubredditUrl.pathname.split("/").filter(Boolean);
+    if (pathSegments.length < 2 || pathSegments[0].toLowerCase() !== "r") {
+      throw new Error("Subreddit URL must follow the pattern https://www.reddit.com/r/subreddit/");
+    }
+
+    const CREDITS_PER_POST = 1500;
+
+    if (CREDITS_PER_POST > user.currentCycleCreditsAvailable) {
+      throw new Error(
+        `Insufficient credits. Required: ${CREDITS_PER_POST}, Available: ${user.currentCycleCreditsAvailable}`
+      );
+    }
+
+    const apiKey = process.env.CROWDREPLY_API_KEY;
+    if (!apiKey) {
+      throw new Error("CrowdReply API key not configured");
+    }
+
+    try {
+      const projectsResponse = await fetch("https://crowdreply.io/api/projects", {
+        method: "GET",
+        headers: {
+          "x-api-key": apiKey,
+        },
+      });
+
+      if (!projectsResponse.ok) {
+        const errorText = await projectsResponse.text();
+        throw new Error(`Failed to fetch CrowdReply projects (${projectsResponse.status}): ${errorText}`);
+      }
+
+      const projectsData = await projectsResponse.json();
+
+      if (!projectsData || projectsData.length === 0) {
+        throw new Error(
+          "No CrowdReply projects available. Please create 'trackings.ai orders' project in CrowdReply dashboard first."
+        );
+      }
+
+      const trackingsProject = projectsData.find((crowdReplyProject: any) =>
+        crowdReplyProject.name === "trackings.ai orders"
+      );
+
+      if (!trackingsProject) {
+        throw new Error(
+          "Project 'trackings.ai orders' not found. Available projects: " +
+            projectsData.map((p: any) => p.name).join(", ")
+        );
+      }
+
+      const requestBody: Record<string, any> = {
+        taskData: {
+          taskType: "post",
+          type: "RedditPostTask",
+          platform: "reddit",
+          project: trackingsProject._id,
+          content: postContent,
+          subredditUrl,
+          postTitle,
+        },
+      };
+
+      if (flair && flair.length > 0) {
+        requestBody.taskData.flair = flair;
+      }
+
+      if (scheduleAt && scheduleAt.length > 0) {
+        requestBody.scheduleAt = scheduleAt;
+      }
+
+      const response = await fetch("https://crowdreply.io/api/tasks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      let responseData;
+      try {
+        const responseText = await response.text();
+        responseData = JSON.parse(responseText);
+      } catch (parseError) {
+        throw new Error(`CrowdReply API returned invalid JSON (status: ${response.status})`);
+      }
+
+      if (!response.ok) {
+        throw new Error(`CrowdReply API error (${response.status}): ${JSON.stringify(responseData)}`);
+      }
+
+      const taskId =
+        responseData.newTask?._id || responseData.newTask?.id || responseData._id || responseData.id;
+
+      if (!taskId) {
+        throw new Error(
+          `CrowdReply API did not return a task ID. Response keys: ${Object.keys(responseData).join(", ")}`
+        );
+      }
+
+      await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
+        userId: args.userId,
+        creditsToDeduct: CREDITS_PER_POST,
+      });
+
+      const creationResult = await ctx.runMutation(
+        internal.crowdReplyIntegration.createCrowdReplyPostTask,
+        {
+          userId: args.userId,
+          projectId: args.projectId,
+          projectName: project.name ?? undefined,
+          taskId,
+          subredditUrl,
+          postTitle,
+          content: postContent,
+          flair,
+          scheduleAt,
+          creditsCharged: CREDITS_PER_POST,
+          crowdReplyTaskData: responseData,
+        }
+      );
+
+      return {
+        success: true,
+        message: "Post task submitted successfully for premium publishing",
+        taskId,
+        creditsCharged: CREDITS_PER_POST,
+        recordId: creationResult.id,
+      };
+    } catch (error: any) {
+      console.error("CrowdReply post submission error:", error);
+      throw new Error(`Failed to submit post: ${error.message || "Unknown error"}`);
+    }
+  },
+});
+
 // Internal helper queries
 export const getUserById = internalQuery({
   args: {
@@ -257,6 +444,21 @@ export const getUserById = internalQuery({
   },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.userId);
+  },
+});
+
+export const getProjectForUser = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== args.userId) {
+      return null;
+    }
+
+    return project;
   },
 });
 
@@ -451,6 +653,44 @@ export const markDiyThreadAsReplied = internalMutation({
     return { success: true };
   },
 });
+
+export const createCrowdReplyPostTask = internalMutation({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+    projectName: v.optional(v.string()),
+    taskId: v.string(),
+    subredditUrl: v.string(),
+    postTitle: v.string(),
+    content: v.string(),
+    flair: v.optional(v.string()),
+    scheduleAt: v.optional(v.string()),
+    creditsCharged: v.number(),
+    crowdReplyTaskData: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+
+    const recordId = await ctx.db.insert("crowdReplyPostTasks", {
+      userId: args.userId,
+      projectId: args.projectId,
+      projectName: args.projectName ?? undefined,
+      orderId: args.taskId,
+      subredditUrl: args.subredditUrl,
+      postTitle: args.postTitle,
+      content: args.content,
+      flair: args.flair,
+      scheduleAt: args.scheduleAt,
+      creditsCharged: args.creditsCharged,
+      status: "pending",
+      crowdReplyTaskData: args.crowdReplyTaskData,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return { success: true, id: recordId };
+  },
+});
 // Submit comment reply to CrowdReply service (reply to a specific comment)
 export const submitCommentReplyToCrowdReply = action({
   args: {
@@ -600,6 +840,23 @@ export const submitCommentReplyToCrowdReply = action({
       console.error("CrowdReply API error:", error);
       throw new Error(`Failed to submit comment reply: ${error.message || "Unknown error"}`);
     }
+  },
+});
+
+export const getCrowdReplyPostTasks = query({
+  args: {
+    userId: v.id("users"),
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const tasks = await ctx.db
+      .query("crowdReplyPostTasks")
+      .withIndex("by_user_project", (q) =>
+        q.eq("userId", args.userId).eq("projectId", args.projectId)
+      )
+      .collect();
+
+    return tasks.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
   },
 });
 

@@ -49,6 +49,7 @@
 - Thread detail view with comments
 - AI reply generation functionality
 - Archive/reply tracking
+- DIY tab sub-navigation separating manual comment management from premium CrowdReply post submissions
 
 ---
 
@@ -85,6 +86,12 @@
 - **Project Tracking**: `projectId`, `step`, `level`, `message`
 - **Debug Data**: Optional `data` payload for troubleshooting
 - **Timestamps**: `createdAt` for processing timeline
+
+#### `crowdReplyPostTasks`
+- **Ownership**: `userId`, `projectId`, cached `projectName`
+- **Submission Data**: `subredditUrl`, `postTitle`, `content`, optional `flair`, optional `scheduleAt`
+- **CrowdReply Tracking**: `orderId` (task ID), `status` (`pending`, `published`, `removed`, `failed`, `cancelled`, `views_pending`)
+- **Lifecycle Metadata**: `creditsCharged`, `createdAt`, `updatedAt`, optional `publishedUrl`, optional `publishedAt`, raw `crowdReplyTaskData`
 
 ### 3.2 Schema Patterns
 **✅ IMPLEMENTED**

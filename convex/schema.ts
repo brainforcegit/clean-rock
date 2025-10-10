@@ -654,6 +654,35 @@ export const diyRedditThreadsTableFields = {
   ),
 };
 
+// CrowdReply Post Tasks — Tracks premium Reddit post submissions via CrowdReply
+export const crowdReplyPostTasksTableFields = {
+  userId: v.id("users"), // Task owner
+  projectId: v.id("redditAutomationProjects"), // Parent project for attribution
+  projectName: v.optional(v.string()), // Cached project name for quick rendering
+  subredditUrl: v.string(), // Target subreddit URL (e.g., https://www.reddit.com/r/localseo/)
+  postTitle: v.string(), // Post title provided by the user
+  content: v.string(), // Body content submitted for the post
+  flair: v.optional(v.string()), // Optional flair text
+  scheduleAt: v.optional(v.string()), // Optional ISO timestamp for scheduled publishing
+  orderId: v.optional(v.string()), // CrowdReply task identifier
+  status: v.optional(
+    v.union(
+      v.literal("pending"),
+      v.literal("published"),
+      v.literal("removed"),
+      v.literal("failed"),
+      v.literal("cancelled"),
+      v.literal("views_pending"),
+    ),
+  ), // Normalized status mapping
+  creditsCharged: v.optional(v.number()), // Credits deducted for this post
+  publishedUrl: v.optional(v.string()), // Link to published Reddit post
+  publishedAt: v.optional(v.number()), // When the Reddit post went live
+  crowdReplyTaskData: v.optional(v.any()), // Raw CrowdReply payload for auditing
+  createdAt: v.number(), // Created timestamp
+  updatedAt: v.optional(v.number()), // Last update timestamp
+};
+
 // Comment Replies — Tracks submitted replies to specific comments via CrowdReply
 export const commentRepliesTableFields = {
   userId: v.id("users"), // Reply owner
@@ -892,6 +921,12 @@ export default defineSchema({
     .index("by_archived", ["isArchivedByUser"])
     .index("by_comment_status", ["commentStatus"]) // For comment status polling queries
     .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
+  // CrowdReply Post Tasks
+  crowdReplyPostTasks: defineTable(crowdReplyPostTasksTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_created", ["createdAt"]),
   // Comment Replies
   commentReplies: defineTable(commentRepliesTableFields)
     .index("by_user", ["userId"])
