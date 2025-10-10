@@ -23,6 +23,7 @@ import {
   useSubmitCrowdReplyPost,
   useManualCrowdReplyPostStatus,
 } from "../../logic/useCrowdReplyPosts";
+import { useSubmitUpvoteOrder, useUpvoteOrder } from "../useUpvoteOrders";
 import { Doc, Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import {
@@ -36,6 +37,8 @@ import {
   CalendarClock,
   CalendarIcon,
   Clock3,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -62,6 +65,7 @@ const buildSubredditUrl = (subreddit: string) =>
   subreddit ? `https://www.reddit.com/r/${subreddit}/` : "";
 
 const BASE_POST_CREDITS = 2000;
+const UPVOTE_CREDIT_COST = 10;
 
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
   const hours = Math.floor(index / 4);
@@ -144,7 +148,6 @@ interface CrowdReplyPostTask {
   publishedAt?: number;
   lastStatusCheck?: number;
   statusRaw?: string;
-  
 }
 
 interface DIYTabProps {
@@ -188,6 +191,12 @@ export default function DIYTab({ project }: DIYTabProps) {
   const [scheduleTime, setScheduleTime] = useState(currentTimeKey);
   const [isSubmittingPost, setIsSubmittingPost] = useState(false);
   const [checkingTaskId, setCheckingTaskId] = useState<string | null>(null);
+  
+  // Upvote ordering state for published posts
+  const [upvoteModalOpen, setUpvoteModalOpen] = useState(false);
+  const [selectedPostTaskId, setSelectedPostTaskId] = useState<string | null>(null);
+  const [upvoteQuantity, setUpvoteQuantity] = useState(10);
+  const [upvoteSpeed, setUpvoteSpeed] = useState(180); // 3 votes per minute
 
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
@@ -197,6 +206,7 @@ export default function DIYTab({ project }: DIYTabProps) {
   const crowdReplyPostTasks = useCrowdReplyPostTasks(projectId, convexUser?._id);
   const submitCrowdReplyPost = useSubmitCrowdReplyPost();
   const manualCrowdReplyPostStatus = useManualCrowdReplyPostStatus();
+  const submitUpvoteOrder = useSubmitUpvoteOrder();
 
   const isThreadsLoading = diyThreads === undefined;
 
@@ -356,6 +366,40 @@ export default function DIYTab({ project }: DIYTabProps) {
     }
   };
 
+  const handleSubmitUpvoteOrder = async (task: CrowdReplyPostTask) => {
+    if (!convexUser || !task.publishedUrl) {
+      toast.error("Post URL not available for upvotes");
+      return;
+    }
+
+    if (upvoteQuantity <= 0) {
+      toast.error("Upvote quantity must be greater than zero");
+      return;
+    }
+
+    try {
+      await submitUpvoteOrder({
+        userId: convexUser._id,
+        projectId,
+        targetType: "thread_comment", // For posts
+        redditCommentUrl: task.publishedUrl,
+        redditCommentId: "", // Will be filled by BuyUpvotes
+        quantity: upvoteQuantity,
+        speed: upvoteSpeed,
+        creditsCharged: upvoteQuantity * UPVOTE_CREDIT_COST,
+      });
+
+      toast.success(`Upvote order submitted: ${upvoteQuantity} upvotes`);
+      setUpvoteModalOpen(false);
+      setUpvoteQuantity(10);
+      setUpvoteSpeed(180);
+      setSelectedPostTaskId(null);
+    } catch (error) {
+      console.error("Failed to submit upvote order:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to submit upvote order");
+    }
+  };
+
   const renderPostTasks = () => {
     if (crowdReplyPostTasks === undefined) {
       return (
@@ -387,6 +431,9 @@ export default function DIYTab({ project }: DIYTabProps) {
           const lastCheckedAt = task.lastStatusCheck ? new Date(task.lastStatusCheck) : undefined;
           const resolvedSubreddit = task.subredditName ?? normalizeSubredditInput(task.subredditUrl);
           const isChecking = checkingTaskId === task._id;
+          
+          // Get upvote order status if available
+          const upvoteOrder = task.upvoteOrderId ? useUpvoteOrder(task.upvoteOrderId as Id<"upvoteOrders">) : null;
 
           return (
             <div
@@ -445,6 +492,12 @@ export default function DIYTab({ project }: DIYTabProps) {
                     {task.creditsCharged && (
                       <span>Credits: {task.creditsCharged.toLocaleString()}</span>
                     )}
+                    {upvoteOrder && (
+                      <Badge variant="outline" className="flex items-center gap-1 text-[0.65rem]">
+                        <Sparkles className="h-3 w-3" />
+                        {upvoteOrder.quantity} upvotes · {upvoteOrder.status}
+                      </Badge>
+                    )}
                   </div>
                   {task.orderId && (
                     <span className="text-xs text-muted-foreground">Task ID: {task.orderId}</span>
@@ -474,12 +527,26 @@ export default function DIYTab({ project }: DIYTabProps) {
                         </>
                       )}
                     </Button>
-                    {task.publishedUrl && (
+                    {task.publishedUrl && task.status !== "published" && (
                       <Button variant="outline" size="sm" asChild className="min-w-[90px]">
                         <a href={task.publishedUrl} target="_blank" rel="noreferrer">
                           <Link className="mr-2 h-3 w-3" />
                           View
                         </a>
+                      </Button>
+                    )}
+                    {task.publishedUrl && task.status === "published" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedPostTaskId(task._id);
+                          setUpvoteModalOpen(true);
+                        }}
+                        className="min-w-[120px]"
+                      >
+                        <Zap className="mr-2 h-3 w-3" />
+                        Boost Upvotes
                       </Button>
                     )}
                   </div>
@@ -794,6 +861,85 @@ export default function DIYTab({ project }: DIYTabProps) {
           </div>
         </TabsContent>
       </Tabs>
+    </TabsContent>
+
+      {/* Upvote Modal */}
+      {upvoteModalOpen && selectedPostTaskId && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-medium text-card-foreground mb-4">Boost Post with Upvotes</h3>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Number of Upvotes</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={upvoteQuantity}
+                  onChange={(e) => setUpvoteQuantity(Number(e.target.value))}
+                  placeholder="Enter number of upvotes"
+                />
+                <p className="text-xs text-muted-foreground">
+                  1 upvote = {UPVOTE_CREDIT_COST} credits
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Delivery Speed</Label>
+                <Select value={upvoteSpeed.toString()} onValueChange={(value) => setUpvoteSpeed(Number(value))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select delivery speed" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="12">1 vote / 6 minutes</SelectItem>
+                    <SelectItem value="30">1 vote / 2 minutes</SelectItem>
+                    <SelectItem value="60">1 vote / minute</SelectItem>
+                    <SelectItem value="120">2 votes / minute</SelectItem>
+                    <SelectItem value="180">3 votes / minute</SelectItem>
+                    <SelectItem value="240">4 votes / minute</SelectItem>
+                    <SelectItem value="300">5 votes / minute</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="border-t border-border pt-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Total Credits:</span>
+                  <span className="font-medium">{(upvoteQuantity * UPVOTE_CREDIT_COST).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setUpvoteModalOpen(false);
+                  setSelectedPostTaskId(null);
+                  setUpvoteQuantity(10);
+                  setUpvoteSpeed(180);
+                }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  const task = crowdReplyPostTasks?.find(t => t._id === selectedPostTaskId);
+                  if (task) {
+                    handleSubmitUpvoteOrder(task);
+                  }
+                }}
+                className="flex-1"
+                disabled={upvoteQuantity <= 0 || upvoteQuantity > 500}
+              >
+                {upvoteQuantity} Upvotes
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </TabsContent>
   );
 }

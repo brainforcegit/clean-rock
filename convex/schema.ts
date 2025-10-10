@@ -680,6 +680,13 @@ export const crowdReplyPostTasksTableFields = {
   publishedUrl: v.optional(v.string()), // Link to published Reddit post
   publishedAt: v.optional(v.number()), // When the Reddit post went live
   crowdReplyTaskData: v.optional(v.any()), // Raw CrowdReply payload for auditing
+  upvoteConfig: v.optional(v.object({
+    quantity: v.number(),
+    upvotesPerInterval: v.number(),
+    intervalUnit: v.union(v.literal("minute"), v.literal("day"), v.literal("6_minutes"), v.literal("2_minutes")),
+    triggerAt: v.optional(v.string()),
+  })), // Upvote order configuration for BuyUpvotes
+  upvoteOrderId: v.optional(v.id("upvoteOrders")), // Reference to BuyUpvotes order
   lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
   statusRaw: v.optional(v.string()), // Raw status returned by CrowdReply
   createdAt: v.number(), // Created timestamp

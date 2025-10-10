@@ -251,6 +251,8 @@ export const pollPendingCrowdReplyPostTasks = internalAction({
             },
           );
 
+          
+
           successCount++;
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "Unknown error";
@@ -361,3 +363,73 @@ export const manualCheckCrowdReplyPostStatus = action({
 export const shouldStopPolling = (status: NormalizedStatus) => {
   return terminalStatuses.includes(status);
 };
+
+// Create upvote order when post is published
+export const createUpvoteOrderForPost = internalMutation({
+  args: {
+    taskId: v.id("crowdReplyPostTasks"),
+    publishedUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task) {
+      throw new Error("Post task not found");
+    }
+
+    if (!task.upvoteConfig) {
+      // No upvote configuration, skipping upvote order creation
+      return { success: false, reason: "No upvote configuration" };
+    }
+
+    if (!task.publishedUrl) {
+      // Post not yet published
+      return { success: false, reason: "Post not published" };
+    }
+
+    // BuyUpvotes speed mapping
+    const speedMap: Record<string, number> = {
+      "minute": 300,
+      "2_minutes": 180,
+      "6_minutes": 60,
+      "day": 12,
+    };
+
+    const speed = speedMap[task.upvoteConfig.intervalUnit] ?? 180;
+
+    try {
+      const upvoteOrderId = await ctx.runMutation(internal.upvoteOrders.createUpvoteOrder, {
+        userId: task.userId,
+        projectId: task.projectId,
+        targetType: "thread_comment", // Using thread_comment for posts
+        redditCommentUrl: args.publishedUrl,
+        redditCommentId: "", // Will be filled by BuyUpvotes API
+        quantity: task.upvoteConfig.quantity,
+        speed,
+        creditsCharged: task.upvoteConfig.quantity * 10, // 10 credits per upvote
+        triggerAt: task.upvoteConfig.triggerAt,
+      });
+
+      // Update the post task to track the upvote order
+      await ctx.db.patch(args.taskId, {
+        upvoteOrderId,
+      });
+
+      logInfo("crowd_reply.upvote_order.created", { convexUserId: task.userId }, {
+        taskId: args.taskId,
+        upvoteOrderId,
+        quantity: task.upvoteConfig.quantity,
+        publishedUrl: args.publishedUrl,
+      });
+
+      return { success: true, upvoteOrderId };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      logError("crowd_reply.upvote_order.creation_failed", { convexUserId: task.userId }, {
+        taskId: args.taskId,
+        error: errorMessage,
+      });
+      
+      throw new Error(`Failed to create upvote order: ${errorMessage}`);
+    }
+  },
+});
