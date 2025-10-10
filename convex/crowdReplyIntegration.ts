@@ -50,14 +50,6 @@ type CrowdReplyPostTaskRequest = {
     flair?: string;
   };
   scheduleAt?: string;
-  initialUpvotesOrder?: {
-    delivery: {
-      upvotesPerInterval: number;
-      intervalUnit: "minute" | "day" | "6_minutes" | "2_minutes";
-    };
-    quantity: number;
-    triggerAt?: string;
-  };
 };
 
 const fetchTrackingsProject = async (apiKey: string): Promise<CrowdReplyProjectSummary> => {
@@ -328,19 +320,6 @@ export const submitPostToCrowdReply = action({
     content: v.string(),
     flair: v.optional(v.string()),
     scheduleAt: v.optional(v.string()),
-    initialUpvotesOrder: v.optional(
-      v.object({
-        quantity: v.number(),
-        upvotesPerInterval: v.number(),
-        intervalUnit: v.union(
-          v.literal("minute"),
-          v.literal("day"),
-          v.literal("6_minutes"),
-          v.literal("2_minutes"),
-        ),
-        triggerAt: v.optional(v.string()),
-      }),
-    ),
   },
   handler: async (ctx, args): Promise<{
     success: boolean;
@@ -362,11 +341,8 @@ export const submitPostToCrowdReply = action({
 
     const subredditUrl = `https://www.reddit.com/r/${subredditName}/`;
 
-    const CREDITS_PER_POST = 1500;
-    const upvoteCredits = args.initialUpvotesOrder
-      ? args.initialUpvotesOrder.quantity * 10
-      : 0;
-    const totalCreditsRequired = CREDITS_PER_POST + upvoteCredits;
+    const CREDITS_PER_POST = 2000;
+    const totalCreditsRequired = CREDITS_PER_POST;
 
     const user = await ctx.runQuery(internal.crowdReplyIntegration.getUserById, { userId: args.userId });
     if (!user) {
@@ -388,16 +364,6 @@ export const submitPostToCrowdReply = action({
 
     if (!postContent) {
       throw new Error("Post content cannot be empty");
-    }
-
-    if (args.initialUpvotesOrder) {
-      if (args.initialUpvotesOrder.quantity <= 0) {
-        throw new Error("Upvote quantity must be greater than zero");
-      }
-
-      if (args.initialUpvotesOrder.upvotesPerInterval <= 0) {
-        throw new Error("Upvotes per interval must be greater than zero");
-      }
     }
 
     let parsedSubredditUrl: URL;
@@ -444,20 +410,6 @@ export const submitPostToCrowdReply = action({
         requestBody.scheduleAt = scheduleAt;
       }
 
-      if (args.initialUpvotesOrder) {
-        requestBody.initialUpvotesOrder = {
-          delivery: {
-            upvotesPerInterval: args.initialUpvotesOrder.upvotesPerInterval,
-            intervalUnit: args.initialUpvotesOrder.intervalUnit,
-          },
-          quantity: args.initialUpvotesOrder.quantity,
-        };
-
-        if (args.initialUpvotesOrder.triggerAt) {
-          requestBody.initialUpvotesOrder.triggerAt = args.initialUpvotesOrder.triggerAt;
-        }
-      }
-
       const response = await fetch("https://crowdreply.io/api/tasks", {
         method: "POST",
         headers: {
@@ -502,14 +454,6 @@ export const submitPostToCrowdReply = action({
           scheduleAt,
           creditsCharged: totalCreditsRequired,
           crowdReplyTaskData: responseData,
-          initialUpvotesOrder: args.initialUpvotesOrder
-            ? {
-                quantity: args.initialUpvotesOrder.quantity,
-                upvotesPerInterval: args.initialUpvotesOrder.upvotesPerInterval,
-                intervalUnit: args.initialUpvotesOrder.intervalUnit,
-                triggerAt: args.initialUpvotesOrder.triggerAt,
-              }
-            : undefined,
         }
       );
 
@@ -759,19 +703,6 @@ export const createCrowdReplyPostTask = internalMutation({
     scheduleAt: v.optional(v.string()),
     creditsCharged: v.number(),
     crowdReplyTaskData: v.optional(v.any()),
-    initialUpvotesOrder: v.optional(
-      v.object({
-        quantity: v.number(),
-        upvotesPerInterval: v.number(),
-        intervalUnit: v.union(
-          v.literal("minute"),
-          v.literal("day"),
-          v.literal("6_minutes"),
-          v.literal("2_minutes"),
-        ),
-        triggerAt: v.optional(v.string()),
-      }),
-    ),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -791,7 +722,6 @@ export const createCrowdReplyPostTask = internalMutation({
       status: "pending",
       statusRaw: args.crowdReplyTaskData?.status,
       crowdReplyTaskData: args.crowdReplyTaskData,
-      initialUpvotesOrder: args.initialUpvotesOrder,
       createdAt: now,
       updatedAt: now,
     });

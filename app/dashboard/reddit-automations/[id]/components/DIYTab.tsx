@@ -36,8 +36,6 @@ import {
   CalendarClock,
   CalendarIcon,
   Clock3,
-  Sparkles,
-  Timer,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -63,8 +61,7 @@ const normalizeSubredditInput = (value: string): string => {
 const buildSubredditUrl = (subreddit: string) =>
   subreddit ? `https://www.reddit.com/r/${subreddit}/` : "";
 
-const BASE_POST_CREDITS = 1500;
-const UPVOTE_CREDIT_COST = 10;
+const BASE_POST_CREDITS = 2000;
 
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
   const hours = Math.floor(index / 4);
@@ -147,12 +144,7 @@ interface CrowdReplyPostTask {
   publishedAt?: number;
   lastStatusCheck?: number;
   statusRaw?: string;
-  initialUpvotesOrder?: {
-    quantity: number;
-    upvotesPerInterval: number;
-    intervalUnit: "minute" | "day" | "6_minutes" | "2_minutes";
-    triggerAt?: string;
-  };
+  
 }
 
 interface DIYTabProps {
@@ -194,13 +186,6 @@ export default function DIYTab({ project }: DIYTabProps) {
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [scheduleDate, setScheduleDate] = useState<Date | undefined>(undefined);
   const [scheduleTime, setScheduleTime] = useState(currentTimeKey);
-  const [upvotesEnabled, setUpvotesEnabled] = useState(false);
-  const [upvoteQuantity, setUpvoteQuantity] = useState(10);
-  const [upvotesPerInterval, setUpvotesPerInterval] = useState(3);
-  const [upvoteIntervalUnit, setUpvoteIntervalUnit] = useState<"minute" | "day" | "6_minutes" | "2_minutes">("2_minutes");
-  const [upvoteScheduleEnabled, setUpvoteScheduleEnabled] = useState(false);
-  const [upvoteTriggerDate, setUpvoteTriggerDate] = useState<Date | undefined>(undefined);
-  const [upvoteTriggerTime, setUpvoteTriggerTime] = useState(currentTimeKey);
   const [isSubmittingPost, setIsSubmittingPost] = useState(false);
   const [checkingTaskId, setCheckingTaskId] = useState<string | null>(null);
 
@@ -218,9 +203,8 @@ export default function DIYTab({ project }: DIYTabProps) {
   const normalizedSubreddit = useMemo(() => normalizeSubredditInput(postSubreddit), [postSubreddit]);
   const previewSubredditUrl = useMemo(() => buildSubredditUrl(normalizedSubreddit), [normalizedSubreddit]);
   const totalCreditsPreview = useMemo(() => {
-    const upvoteCredits = upvotesEnabled ? upvoteQuantity * UPVOTE_CREDIT_COST : 0;
-    return BASE_POST_CREDITS + upvoteCredits;
-  }, [upvotesEnabled, upvoteQuantity]);
+    return BASE_POST_CREDITS;
+  }, []);
 
   const threads: Thread[] = useMemo(() => {
     if (!diyThreads) return [];
@@ -322,25 +306,6 @@ export default function DIYTab({ project }: DIYTabProps) {
       scheduleIso = format(combined, "yyyy-MM-dd'T'HH:mm:ss");
     }
 
-    let upvoteTriggerIso: string | undefined;
-    if (upvotesEnabled && upvoteScheduleEnabled) {
-      const triggerDate = upvoteTriggerDate ?? new Date();
-      const combined = combineDateAndTime(triggerDate, upvoteTriggerTime);
-      upvoteTriggerIso = format(combined, "yyyy-MM-dd'T'HH:mm:ss");
-    }
-
-    if (upvotesEnabled) {
-      if (upvoteQuantity <= 0) {
-        toast.error("Upvote quantity must be greater than zero.");
-        return;
-      }
-
-      if (upvotesPerInterval <= 0) {
-        toast.error("Upvotes per interval must be greater than zero.");
-        return;
-      }
-    }
-
     setIsSubmittingPost(true);
     try {
       await submitCrowdReplyPost({
@@ -351,14 +316,6 @@ export default function DIYTab({ project }: DIYTabProps) {
         content: trimmedContent,
         flair: trimmedFlair ? trimmedFlair : undefined,
         scheduleAt: scheduleIso,
-        initialUpvotesOrder: upvotesEnabled
-          ? {
-              quantity: upvoteQuantity,
-              upvotesPerInterval,
-              intervalUnit: upvoteIntervalUnit,
-              triggerAt: upvoteScheduleEnabled ? upvoteTriggerIso : undefined,
-            }
-          : undefined,
       });
 
       toast.success("Reddit post submitted successfully");
@@ -370,13 +327,6 @@ export default function DIYTab({ project }: DIYTabProps) {
       setScheduleDate(undefined);
       const resetTime = getInitialTimeKey();
       setScheduleTime(resetTime);
-      setUpvotesEnabled(false);
-      setUpvoteQuantity(10);
-      setUpvotesPerInterval(3);
-      setUpvoteIntervalUnit("2_minutes");
-      setUpvoteScheduleEnabled(false);
-      setUpvoteTriggerDate(undefined);
-      setUpvoteTriggerTime(resetTime);
     } catch (error) {
       console.error("Failed to submit premium post:", error);
       toast.error(error instanceof Error ? error.message : "Failed to submit post");
@@ -463,12 +413,6 @@ export default function DIYTab({ project }: DIYTabProps) {
                         {format(scheduledAt, "MMM d · HH:mm")}
                       </Badge>
                     )}
-                    {task.initialUpvotesOrder && (
-                      <Badge variant="outline" className="flex items-center gap-1 text-[0.65rem]">
-                        <Sparkles className="h-3 w-3" />
-                        {`${task.initialUpvotesOrder.quantity} upvotes · ${task.initialUpvotesOrder.upvotesPerInterval}/${task.initialUpvotesOrder.intervalUnit.replace(/_/g, " ")}`}
-                      </Badge>
-                    )}
                   </div>
                   <a
                     href={task.subredditUrl}
@@ -481,12 +425,6 @@ export default function DIYTab({ project }: DIYTabProps) {
                   <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                     <span>Submitted {createdAt.toLocaleString()}</span>
                   </div>
-                  {task.initialUpvotesOrder?.triggerAt && (
-                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Timer className="h-3 w-3 text-muted-foreground" />
-                      Upvotes start {format(new Date(task.initialUpvotesOrder.triggerAt), "MMM d · HH:mm")}
-                    </p>
-                  )}
                 </div>
                 <div className="flex flex-col items-stretch gap-1.5 md:items-end md:text-right">
                   <Badge variant="secondary" className="capitalize">
@@ -688,7 +626,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                 <span className="text-sm font-medium text-card-foreground">Premium Reddit Post Submission</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Submit full Reddit posts through our premium network. High-karma accounts will publish your content once approved (1500 credits).
+                Submit full Reddit posts through our premium network. High-karma accounts will publish your content once approved (2000 credits).
               </p>
             </div>
 
@@ -812,146 +750,6 @@ export default function DIYTab({ project }: DIYTabProps) {
                     </div>
                   )}
                 </div>
-
-                <Separator />
-
-                <div className={`space-y-2 rounded-lg border p-3 transition-colors ${
-                  upvotesEnabled
-                    ? "border-primary/20 dark:border-primary/30 bg-primary/5 dark:bg-primary/10"
-                    : "border-border bg-muted/20"
-                }`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <Label className="text-sm font-medium text-card-foreground">Add Launch Upvotes</Label>
-                      <p className="text-xs text-muted-foreground">
-                        Seed engagement by adding upvotes once the post is live.
-                      </p>
-                    </div>
-                    <Switch
-                      checked={upvotesEnabled}
-                      onCheckedChange={(checked) => {
-                        setUpvotesEnabled(checked);
-                        if (!checked) {
-                          setUpvoteScheduleEnabled(false);
-                        }
-                      }}
-                    />
-                  </div>
-
-                  {upvotesEnabled && (
-                    <div className="space-y-3">
-                      <div className="grid gap-3 md:grid-cols-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-medium text-muted-foreground">Total Upvotes</Label>
-                          <Input
-                            type="number"
-                            min={1}
-                            value={upvoteQuantity}
-                            onChange={(event) => setUpvoteQuantity(Number(event.target.value))}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-medium text-muted-foreground">Upvotes per Interval</Label>
-                          <Input
-                            type="number"
-                            min={1}
-                            value={upvotesPerInterval}
-                            onChange={(event) => setUpvotesPerInterval(Number(event.target.value))}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-medium text-muted-foreground">Interval</Label>
-                          <Select
-                            value={upvoteIntervalUnit}
-                            onValueChange={(value) =>
-                              setUpvoteIntervalUnit(value as typeof upvoteIntervalUnit)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select interval" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="2_minutes">Every 2 minutes</SelectItem>
-                              <SelectItem value="6_minutes">Every 6 minutes</SelectItem>
-                              <SelectItem value="minute">Every minute</SelectItem>
-                              <SelectItem value="day">Daily</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-muted-foreground">Delay upvote delivery</span>
-                          <Switch
-                            checked={upvoteScheduleEnabled}
-                            onCheckedChange={(checked) => {
-                              setUpvoteScheduleEnabled(checked);
-                              if (checked) {
-                                if (!upvoteTriggerDate) {
-                                  setUpvoteTriggerDate(new Date());
-                                }
-                                setUpvoteTriggerTime(getInitialTimeKey());
-                              } else {
-                                setUpvoteTriggerDate(undefined);
-                              }
-                            }}
-                          />
-                        </div>
-                        {upvoteScheduleEnabled && (
-                          <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button variant="outline" className="w-full justify-start md:w-auto">
-                                  <CalendarIcon className="mr-2 h-4 w-4" />
-                                  {upvoteTriggerDate
-                                    ? format(upvoteTriggerDate, "MMM d, yyyy")
-                                    : "Pick a date"}
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar
-                                  mode="single"
-                                  selected={upvoteTriggerDate}
-                                  onSelect={(date) => date && setUpvoteTriggerDate(date)}
-                                  initialFocus
-                                />
-                              </PopoverContent>
-                            </Popover>
-                            <Select value={upvoteTriggerTime} onValueChange={setUpvoteTriggerTime}>
-                              <SelectTrigger className="w-full md:w-[180px]">
-                                <SelectValue placeholder="Select time" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {TIME_OPTIONS.map((option) => (
-                                  <SelectItem key={option} value={option}>
-                                    {option === currentTimeKey ? `${option} (now)` : option}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const now = new Date();
-                                setUpvoteTriggerDate(now);
-                                setUpvoteTriggerTime(getInitialTimeKey());
-                              }}
-                            >
-                              Use current time
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-
-                      <p className="text-[0.65rem] text-muted-foreground">
-                        Launch upvotes add {(upvoteQuantity * UPVOTE_CREDIT_COST).toLocaleString()} credits
-                        ({UPVOTE_CREDIT_COST} per upvote).
-                      </p>
-                    </div>
-                  )}
-                </div>
               </div>
 
               <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
@@ -964,9 +762,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                 <div className="text-xs text-muted-foreground">
                   {totalCreditsPreview.toLocaleString()} credits charged on submission
                   <span className="ml-1 text-[0.65rem] text-muted-foreground">
-                    (includes {BASE_POST_CREDITS.toLocaleString()} base +
-                    {" "}
-                    {upvotesEnabled ? `${(upvoteQuantity * UPVOTE_CREDIT_COST).toLocaleString()} from launch upvotes` : "0 launch upvotes"})
+                    (Premium Reddit post cost)
                   </span>
                 </div>
               </div>
