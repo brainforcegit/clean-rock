@@ -72,7 +72,7 @@ convex/
 
 **Root Cause**: Status update logic blocked success updates if scan had previously failed
 
-**Solution**: 
+**Solution**:
 - Redesigned `updateParentScanStatusAtomically()` to check latest scan run status
 - Parent scan status now always reflects actual state of most recent scan run
 - Eliminated race conditions in status updates
@@ -90,7 +90,7 @@ convex/
 ### Atomic Operations
 All scan operations now use atomic patterns:
 - **Single completion**: Prevents multiple finalization updates
-- **State verification**: Functions check current state before updating  
+- **State verification**: Functions check current state before updating
 - **Error recovery**: Failed scans can be properly updated to "completed"
 - **Idempotent updates**: Multiple calls won't cause inconsistent states
 
@@ -174,7 +174,7 @@ export const projectScansTableFields = {
     v.literal("daily"), v.literal("weekly"), v.literal("monthly")
   )),
   status: v.union(
-    v.literal("pending"), v.literal("running"), 
+    v.literal("pending"), v.literal("running"),
     v.literal("completed"), v.literal("failed"), v.literal("scheduled")
   ),
   runs: v.array(v.id("projectScanRuns")),
@@ -233,12 +233,12 @@ export const keywordScansTableField = {
 |----------|------|---------|
 `parseCompanyRankings` | internal util | Parses DataForSEO sections → ordered company list + sources (LLM-first with fallback)
 `callOpenRouterForCompanyList` | internal util | OpenRouter function-call extraction of ordered company names (Gemini 2.5 Flash)
-`callOpenRouterForCompanyDetection` | internal util | LLM-based detection of the project’s rank within parsed list
+`callOpenRouterForCompanyDetection` | internal util | LLM-based detection of the project's rank within parsed list
 | `createOrUpdateUser` | mutation | Create/update user from JWT token |
 | `getCurrentUser` | query | Get current user by djangoUserId |
 | `updateUserCredits` | mutation | Update user credit balance |
 
-### projects.ts - Project/Brand Management  
+### projects.ts - Project/Brand Management
 | Function | Type | Purpose |
 |----------|------|---------|
 | `getUserProjects` | query | Get all projects for user |
@@ -298,7 +298,7 @@ export const keywordScansTableField = {
 ```typescript
 processScanRun(scanRunId) {
   // 1. Initialize scan as "running"
-  // 2. Get project context and keywords  
+  // 2. Get project context and keywords
   // 3. Schedule 40 async operations (8 keywords × 5 engines)
   // 4. Staggered execution with rate limiting
 }
@@ -334,7 +334,7 @@ const AI_ENGINE_CONFIGS = {
 
 #### 4. Company Detection Enhancement
 - **Primary**: Gemini 2.0 Flash via OpenRouter for intelligent matching
-- **Fallback**: Regex-based detection for reliability  
+- **Fallback**: Regex-based detection for reliability
 - **Accuracy**: 95%+ accurate with variations like "slides.stream" → "Slides Stream - AI Presentations"
 
 ## 🔄 Automated Cron Job System
@@ -362,14 +362,14 @@ scheduled → running → completed → scheduled
 
 ### Comprehensive Edge Case Testing ✅
 - **Special Characters**: `™®©特殊符号` (trademark + Chinese)
-- **Unicode Support**: Chinese characters `测试` 
+- **Unicode Support**: Chinese characters `测试`
 - **Long Keywords**: 80+ character keywords with symbols
 - **Quoted Keywords**: Keywords with quotes and punctuation
 - **Empty Keywords**: Graceful handling of edge cases
 
 ### LLM Company Detection Accuracy ✅
 - **Exact Matches**: `slides.stream` → `Slides.stream`
-- **Variation Matching**: `slides.stream` → `Slides Stream - AI Presentations`  
+- **Variation Matching**: `slides.stream` → `Slides Stream - AI Presentations`
 - **Not Found Handling**: Proper null returns when not in results
 - **Fallback Mechanism**: Graceful degradation to regex
 
@@ -434,7 +434,7 @@ const RATE_LIMITS = {
 ### Planned Improvements
 - **Additional AI Engines**: Integration roadmap for new platforms
 - **Enhanced Analytics**: Trend analysis and competitive intelligence
-- **Bulk Operations**: Multi-project scan capabilities  
+- **Bulk Operations**: Multi-project scan capabilities
 - **Advanced Monitoring**: Real-time dashboard for scan health
 - **Cost Optimization**: Dynamic rate limiting based on usage
 
@@ -468,12 +468,83 @@ We now extract company names from DataForSEO section text using OpenRouter funct
 
 ## Brand Sentiment Refactor (September 2025)
 
-- Extracted reusable helpers out of randSentiment.ts to reduce file size and improve cohesion.
+- Extracted reusable helpers out of randSentiment.ts to reduce file size and improve cohesion.
 - New utility modules under convex/utils/:
-  - openrouter.ts � OpenRouter helpers: openRouterJSON, openRouterToolCall, openRouterJSONSchema, openRouterClassifyReviews, safeParseJSON, extractFirstJsonArray, estimateORCostUSD.
-  - misc.ts � generic helpers: sleep, mergeCitations, monthYearLabel.
-  - dfs.ts � DataForSEO LLM helper dfsLLM + DFSOut type.
-- Public API surface remains unchanged: all exported mutations/queries/actions in randSentiment.ts keep the same names and args.
+  - openrouter.ts – OpenRouter helpers: openRouterJSON, openRouterToolCall, openRouterJSONSchema, openRouterClassifyReviews, safeParseJSON, extractFirstJsonArray, estimateORCostUSD.
+  - misc.ts – generic helpers: sleep, mergeCitations, monthYearLabel.
+  - dfs.ts – DataForSEO LLM helper dfsLLM + DFSOut type.
+- Public API surface remains unchanged: all exported mutations/queries/actions in randSentiment.ts keep the same names and args.
 - Schema is untouched. We continue importing validator fields from schema.ts (single source of truth).
 
-Note: randSentiment.ts now imports the helpers above. A small legacy inline dfsLLM implementation was left renamed as __dfsLLM_unused during the transition; it�s inactive and can be safely removed in a subsequent cleanup once downstream testing confirms stability.
+Note: randSentiment.ts now imports the helpers above. A small legacy inline dfsLLM implementation was left renamed as __dfsLLM_unused during the transition; it's inactive and can be safely removed in a subsequent cleanup once downstream testing confirms stability.
+
+## Vertex AI URL Resolution (October 2025)
+
+**Problem**: Google Gemini API responses via DataForSEO contained masked redirect URLs like `vertexaisearch.cloud.google.com` instead of actual destination URLs, causing dashboard "Top Data Sources" to show generic Google domains instead of real citation sources.
+
+**Root Cause**:
+- Gemini citations from DataForSEO include Vertex AI redirect URLs in the `url` field
+- These redirects don't use standard HTTP 3xx redirects - they're masked URLs
+- DataForSEO stores the actual destination domain in the `title` field, not the `url` field
+
+**Solution**: Implemented two-layer Vertex URL resolution strategy:
+
+### 1. Scan-Time Resolution (Primary Fix)
+**Location**: `convex/projectScanRuns.ts` lines 1082-1113 in `parseCompanyRankings()`
+
+When processing DataForSEO citations during LLM scans:
+```typescript
+// Try HTTP redirect resolution first
+if (isVertexRedirect(rawUrl)) {
+  finalUrl = await resolveRedirect(rawUrl); // HEAD then GET fallback
+
+  // VERTEX WORKAROUND: If HTTP fails, use title as domain
+  if (finalUrl === rawUrl && title) {
+    const titleLower = title.toLowerCase().trim();
+    // Check if title looks like a domain (has dots, no spaces/slashes)
+    if (titleLower.includes('.') && !titleLower.includes(' ') && !titleLower.includes('/')) {
+      const cleanDomain = titleLower.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0];
+      finalUrl = `https://${cleanDomain}`;
+      console.log(`[SCAN] Resolved Vertex URL using title: ${rawUrl} -> ${finalUrl} (title: ${title})`);
+    }
+  }
+}
+```
+
+**Result**: New scans store properly resolved URLs like `https://rapyd.cloud/blog/...` instead of `vertexaisearch.cloud.google.com`
+
+### 2. Cache-Level Resolution (Backward Compatibility)
+**Location**: `convex/keywordEngineScans.ts` in `computeGlobalTopSourcesCache()`
+
+Applied same title-based workaround during cache computation to handle existing scans:
+```typescript
+// VERTEX WORKAROUND: Use title as domain when Vertex URL detected
+if (VERTEX_REGEX.test(domain) && source.title) {
+  const titleLower = source.title.toLowerCase().trim();
+  if (titleLower.includes('.') && !titleLower.includes(' ')) {
+    domain = titleLower.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0];
+    console.log(`[CACHE] Using title as domain: ${source.title} instead of ${getRootDomain(source.url)}`);
+  }
+}
+```
+
+**Result**: Dashboard "Top Data Sources" shows actual domains from both new and old scans
+
+### Testing & Verification
+- Created test scan for "best freelancing sites" keyword
+- Verified Gemini citations properly resolved: `rapyd.cloud` instead of `vertexaisearch.cloud.google.com`
+- Recomputed global cache - applied workaround to 4 existing scans
+- Debug query confirmed: 0 Vertex URLs found in most recent 100 scans
+
+### Technical Details
+**Vertex URL Pattern**: `/grounding-api-redirect|vertexaisearch\.cloud\.google\.com/`
+
+**Detection**:
+- HTTP resolution attempted with 5-second timeout
+- Falls back to title-based construction if HTTP fails
+- Only applies when title looks like valid domain name
+
+**Logging**:
+- `[SCAN]` prefix for scan-time resolution
+- `[CACHE]` prefix for cache computation
+- Includes original URL, resolved URL, and title for debugging

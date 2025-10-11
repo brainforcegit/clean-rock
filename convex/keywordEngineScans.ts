@@ -1094,6 +1094,37 @@ export const computeGlobalTopSourcesCache = internalAction({
         google_organic: new Map(),
       };
 
+      const VERTEX_REGEX = /vertexaisearch|grounding-api-redirect|vertexaisearch\.cloud\.google\.com/i;
+      const RESOLVE_TIMEOUT_MS = 5000;
+
+      // Helper to resolve Vertex redirect URLs
+      const resolveRedirect = async (url: string): Promise<string> => {
+        const attempt = async (method: "HEAD" | "GET"): Promise<string> => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), RESOLVE_TIMEOUT_MS);
+          try {
+            const res = await fetch(url, {
+              method,
+              redirect: "follow",
+              headers: {
+                "User-Agent": "TrackingsAI-URLResolver/1.0",
+              },
+              signal: controller.signal,
+            });
+            if (method === "HEAD" && res.status === 405) {
+              return attempt("GET");
+            }
+            return res.url || url;
+          } catch {
+            if (method === "HEAD") return attempt("GET");
+            return url;
+          } finally {
+            clearTimeout(timeout);
+          }
+        };
+        return attempt("HEAD");
+      };
+
       const getRootDomain = (url: string): string => {
         try {
           return new URL(url).hostname.replace('www.', '');
@@ -1104,6 +1135,7 @@ export const computeGlobalTopSourcesCache = internalAction({
 
       // Process each project
       let totalScans = 0;
+      let totalUrlsResolved = 0;
       for (const project of nonTestProjects) {
         const scansForProject = await ctx.runQuery(internal.keywordEngineScans.getEngineResultsByProjectInternal, {
           projectId: project._id,
@@ -1113,8 +1145,57 @@ export const computeGlobalTopSourcesCache = internalAction({
 
         for (const scan of scansForProject) {
           if (scan.status !== "completed") continue;
-          for (const source of scan.sources) {
-            const domain = getRootDomain(source.url);
+
+          // Collect all sources that need resolution
+          const sourcesToResolve = scan.sources.filter(source => VERTEX_REGEX.test(source.url));
+          const sourcesNoResolve = scan.sources.filter(source => !VERTEX_REGEX.test(source.url));
+
+          // Resolve Vertex URLs in parallel batches
+          let resolvedSources: typeof scan.sources = [];
+          if (sourcesToResolve.length > 0) {
+            console.log(`[CACHE] Found ${sourcesToResolve.length} Vertex URLs to resolve in scan ${scan._id}`);
+            const BATCH_SIZE = 50; // Process 50 URLs at a time to avoid overwhelming
+            for (let i = 0; i < sourcesToResolve.length; i += BATCH_SIZE) {
+              const batch = sourcesToResolve.slice(i, i + BATCH_SIZE);
+              const resolvedBatch = await Promise.all(
+                batch.map(async (source) => {
+                  try {
+                    const originalUrl = source.url;
+                    const resolvedUrl = await resolveRedirect(source.url);
+                    if (originalUrl !== resolvedUrl) {
+                      console.log(`[CACHE] Resolved: ${originalUrl} -> ${resolvedUrl}`);
+                      totalUrlsResolved++;
+                    }
+                    return { ...source, url: resolvedUrl };
+                  } catch (err) {
+                    console.log(`[CACHE] Failed to resolve ${source.url}:`, err);
+                    return source; // Keep original if resolution fails
+                  }
+                })
+              );
+              resolvedSources.push(...resolvedBatch);
+            }
+          }
+
+          // Combine resolved and non-resolved sources
+          const allSources = [...sourcesNoResolve, ...resolvedSources];
+
+          // Now aggregate by domain
+          for (const source of allSources) {
+            let domain = getRootDomain(source.url);
+
+            // VERTEX WORKAROUND: If domain is still a Vertex URL after resolution,
+            // check if the title looks like a domain name and use that instead
+            if (VERTEX_REGEX.test(domain) && source.title) {
+              // Check if title looks like a domain (contains a dot and no spaces)
+              const titleLower = source.title.toLowerCase().trim();
+              if (titleLower.includes('.') && !titleLower.includes(' ')) {
+                // Title looks like a domain, use it instead
+                domain = titleLower.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0];
+                console.log(`[CACHE] Using title as domain: ${source.title} instead of ${getRootDomain(source.url)}`);
+              }
+            }
+
             const engineMap = engineData[scan.engine as AIEngine];
             if (!engineMap.has(domain)) {
               engineMap.set(domain, {
@@ -1134,6 +1215,7 @@ export const computeGlobalTopSourcesCache = internalAction({
       }
 
       console.log(`[CACHE] Processed ${totalScans} scans across ${nonTestProjects.length} projects`);
+      console.log(`[CACHE] Resolved ${totalUrlsResolved} Vertex redirect URLs`);
 
       // Store cache for each engine (upsert)
       const computedAt = Date.now();
@@ -1228,5 +1310,56 @@ export const getEngineResultsByProjectInternal = internalQuery({
       .query("keywordEngineScans")
       .withIndex("by_project", (q) => q.eq("projectId", projectId))
       .collect();
+  },
+});
+
+// Internal mutation to clear the global top sources cache
+export const clearGlobalTopSourcesCache = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cacheRecords = await ctx.db
+      .query("globalTopSourcesCache")
+      .collect();
+
+    for (const record of cacheRecords) {
+      await ctx.db.delete(record._id);
+    }
+
+    console.log(`[CACHE] Cleared ${cacheRecords.length} cache records`);
+    return { deletedCount: cacheRecords.length };
+  },
+});
+
+// Debug helper to inspect Vertex URLs
+export const debugVertexUrls = query({
+  args: {},
+  handler: async (ctx) => {
+    const VERTEX_REGEX = /vertexaisearch|grounding-api-redirect|vertexaisearch\.cloud\.google\.com/i;
+
+    // Find scans with Vertex URLs
+    const allScans = await ctx.db
+      .query("keywordEngineScans")
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .take(100);
+
+    const scansWithVertex = allScans.filter(scan =>
+      scan.sources.some(source => VERTEX_REGEX.test(source.url))
+    );
+
+    const vertexSamples = scansWithVertex.slice(0, 5).flatMap(scan =>
+      scan.sources
+        .filter(source => VERTEX_REGEX.test(source.url))
+        .map(source => ({
+          engine: scan.engine,
+          title: source.title,
+          url: source.url,
+        }))
+    );
+
+    return {
+      totalScansChecked: allScans.length,
+      scansWithVertex: scansWithVertex.length,
+      samples: vertexSamples,
+    };
   },
 });

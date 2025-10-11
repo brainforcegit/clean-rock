@@ -571,6 +571,7 @@ export const diyRedditThreadsTableFields = {
   projectId: v.id("redditAutomationProjects"), // Parent project
   // User input
   url: v.string(), // Reddit URL provided by user
+  crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")), // Linked CrowdReply premium post task
   notes: v.optional(v.string()), // Optional user notes about this thread
   // Reddit thread metadata (hydrated from Reddit API)
   redditId: v.optional(v.string()), // Reddit thread ID (e.g., "1e3psy4")
@@ -954,6 +955,7 @@ export default defineSchema({
     .index("by_project", ["projectId"])
     .index("by_user_project", ["userId", "projectId"])
     .index("by_url", ["url"])
+    .index("by_post_task", ["crowdReplyPostTaskId"])
     .index("by_reddit_id", ["redditId"])
     .index("by_created", ["createdAt"])
     .index("by_project_created", ["projectId", "createdAt"])

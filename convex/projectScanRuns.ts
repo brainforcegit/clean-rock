@@ -1087,7 +1087,27 @@ const parseCompanyRankings = async (apiResponse: any) => {
       if (!isHttpUrl(rawUrl)) {
         return { title, url: undefined as string | undefined };
       }
-      const finalUrl = isVertexRedirect(rawUrl) ? await resolveRedirect(rawUrl) : rawUrl;
+
+      let finalUrl = rawUrl;
+
+      // Try to resolve Vertex redirects via HTTP
+      if (isVertexRedirect(rawUrl)) {
+        finalUrl = await resolveRedirect(rawUrl);
+
+        // VERTEX WORKAROUND: If HTTP resolution failed (URL unchanged),
+        // check if the title looks like a domain and construct URL from it
+        if (finalUrl === rawUrl && title) {
+          const titleLower = title.toLowerCase().trim();
+          // Check if title looks like a domain (has dot, no spaces, no slashes)
+          if (titleLower.includes('.') && !titleLower.includes(' ') && !titleLower.includes('/')) {
+            // Title looks like a domain - use it to construct the actual URL
+            const cleanDomain = titleLower.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0];
+            finalUrl = `https://${cleanDomain}`;
+            console.log(`[SCAN] Resolved Vertex URL using title: ${rawUrl} -> ${finalUrl} (title: ${title})`);
+          }
+        }
+      }
+
       return { title, url: finalUrl };
     })
   );
