@@ -232,6 +232,7 @@ export default function DIYTab({ project }: DIYTabProps) {
   const [scheduleTime, setScheduleTime] = useState(currentTimeKey);
   const [isSubmittingPost, setIsSubmittingPost] = useState(false);
   const [checkingTaskId, setCheckingTaskId] = useState<string | null>(null);
+  const [showPostForm, setShowPostForm] = useState(false);
 
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
@@ -429,6 +430,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       });
 
       toast.success("Reddit post submitted successfully");
+      setShowPostForm(false);
       setPostSubreddit("");
       setPostTitle("");
       setPostContent("");
@@ -747,17 +749,29 @@ export default function DIYTab({ project }: DIYTabProps) {
 
         <TabsContent value="posts" className="space-y-6">
           <div className="border border-border bg-card">
-            <div className="flex flex-col gap-2 border-b border-border bg-black/10 px-6 py-4 dark:bg-white/10">
-              <div className="flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium text-card-foreground">Premium Reddit Post Submission</span>
+            <div className="flex flex-col gap-4 border-b border-border bg-black/10 px-6 py-4 dark:bg-white/10 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Megaphone className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium text-card-foreground">Premium Reddit Post Submission</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Submit full Reddit posts through our premium network. High-karma accounts will publish your content once approved (2000 credits).
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Submit full Reddit posts through our premium network. High-karma accounts will publish your content once approved (2000 credits).
-              </p>
+              <Button
+                onClick={() => setShowPostForm(true)}
+                size="sm"
+                className="h-8"
+                disabled={showPostForm}
+              >
+                <Plus className="mr-2 h-3 w-3" />
+                New Post Submission
+              </Button>
             </div>
 
-            <div className="space-y-4 px-6 py-4">
+            {showPostForm && (
+              <div className="space-y-4 px-6 py-4">
               <div className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 md:col-span-2">
@@ -894,7 +908,24 @@ export default function DIYTab({ project }: DIYTabProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                <Button
+                  onClick={() => {
+                    setShowPostForm(false);
+                    setPostSubreddit("");
+                    setPostTitle("");
+                    setPostContent("");
+                    setPostFlair("");
+                    setScheduleEnabled(false);
+                    setScheduleDate(undefined);
+                    setScheduleTime(getInitialTimeKey());
+                  }}
+                  variant="outline"
+                  size="sm"
+                  disabled={isSubmittingPost}
+                >
+                  Cancel
+                </Button>
                 <Button
                   onClick={handleSubmitPost}
                   disabled={isSubmittingPost}
@@ -913,6 +944,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                 </Button>
               </div>
             </div>
+            )}
           </div>
 
           <div className="space-y-3">
