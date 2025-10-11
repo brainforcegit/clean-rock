@@ -23,7 +23,7 @@ import {
   useSubmitCrowdReplyPost,
   useManualCrowdReplyPostStatus,
 } from "../../logic/useCrowdReplyPosts";
-import { useUpvoteOrder } from "../useUpvoteOrders";
+import { useUpvoteOrdersForPostTasks } from "../useUpvoteOrders";
 import { Doc, Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import {
@@ -242,6 +242,27 @@ export default function DIYTab({ project }: DIYTabProps) {
   const crowdReplyPostTasks = useCrowdReplyPostTasks(projectId, convexUser?._id);
   const submitCrowdReplyPost = useSubmitCrowdReplyPost();
   const manualCrowdReplyPostStatus = useManualCrowdReplyPostStatus();
+
+  // Fetch upvote orders for all post tasks
+  const postTaskIds = useMemo(
+    () => (crowdReplyPostTasks || []).map(task => task._id as Id<"crowdReplyPostTasks">),
+    [crowdReplyPostTasks]
+  );
+  const allUpvoteOrders = useUpvoteOrdersForPostTasks(postTaskIds, convexUser?._id);
+
+  // Create a map of postTaskId -> upvote orders
+  const upvoteOrdersByTaskId = useMemo(() => {
+    const map = new Map<string, typeof allUpvoteOrders>();
+    if (!allUpvoteOrders) return map;
+
+    for (const order of allUpvoteOrders) {
+      if (order.crowdReplyPostTaskId) {
+        const existing = map.get(order.crowdReplyPostTaskId) || [];
+        map.set(order.crowdReplyPostTaskId, [...existing, order]);
+      }
+    }
+    return map;
+  }, [allUpvoteOrders]);
 
   const isThreadsLoading = diyThreads === undefined;
 
@@ -507,9 +528,9 @@ export default function DIYTab({ project }: DIYTabProps) {
           const lastCheckedAt = task.lastStatusCheck ? new Date(task.lastStatusCheck) : undefined;
           const resolvedSubreddit = task.subredditName ?? normalizeSubredditInput(task.subredditUrl);
           const isChecking = checkingTaskId === task._id;
-          
-          // Get upvote order status if available
-          const upvoteOrder = task.upvoteOrderId ? useUpvoteOrder(task.upvoteOrderId as Id<"upvoteOrders">) : null;
+
+          // Get upvote orders for this task from the lookup map
+          const taskUpvoteOrders = upvoteOrdersByTaskId.get(task._id) || [];
 
           return (
             <div
@@ -568,11 +589,15 @@ export default function DIYTab({ project }: DIYTabProps) {
                     {task.creditsCharged && (
                       <span>Credits: {task.creditsCharged.toLocaleString()}</span>
                     )}
-                    {upvoteOrder && (
-                      <Badge variant="outline" className="flex items-center gap-1 text-[0.65rem]">
-                        <Sparkles className="h-3 w-3" />
-                        {upvoteOrder.quantity} upvotes · {upvoteOrder.status}
-                      </Badge>
+                    {taskUpvoteOrders.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {taskUpvoteOrders.map((order) => (
+                          <Badge key={order._id} variant="outline" className="flex items-center gap-1 text-[0.65rem]">
+                            <Sparkles className="h-3 w-3" />
+                            {order.quantity} upvotes · {order.status}
+                          </Badge>
+                        ))}
+                      </div>
                     )}
                   </div>
                   {task.orderId && (

@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "convex/react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Doc, Id } from "../../../../convex/_generated/dataModel";
 
@@ -17,13 +17,13 @@ export const useUpvoteOrdersForDiyPost = (diyThreadId?: Id<"diyRedditThreads">, 
 };
 
 export const useSubmitUpvoteOrder = () => {
-  return useMutation(api.upvoteOrders.submitUpvoteOrder);
+  return useAction(api.upvoteOrders.submitUpvoteOrder);
 };
 
-export const useUpvoteOrder = (upvoteOrderId: Id<"upvoteOrders">) => {
-  return useQuery(api.upvoteOrders.getUpvoteOrder, { upvoteOrderId });
-};
-
-export const usePendingUpvoteOrders = (userId?: Id<"users">) => {
-  return useQuery(api.upvoteOrders.getPendingUpvoteOrders, userId ? { userId } : "skip");
+export const useUpvoteOrdersForPostTasks = (postTaskIds: Id<"crowdReplyPostTasks">[], userId?: Id<"users">) => {
+  // Fetch upvote orders for all post tasks
+  return useQuery(
+    api.upvoteOrders.getUpvoteOrdersForPostTasks,
+    userId && postTaskIds.length > 0 ? { userId, postTaskIds } : "skip"
+  );
 };

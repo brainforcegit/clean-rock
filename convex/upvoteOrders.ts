@@ -222,7 +222,7 @@ export const getUpvoteOrdersForDiyPost = query({
   },
   handler: async (ctx, args) => {
     let orders: Doc<"upvoteOrders">[] = [];
-    
+
     // Try to find orders by diyThreadId
     if (args.diyThreadId) {
       const diyOrders = await ctx.db
@@ -232,7 +232,7 @@ export const getUpvoteOrdersForDiyPost = query({
         .collect();
       orders = [...orders, ...diyOrders];
     }
-    
+
     // Try to find orders by crowdReplyPostTaskId
     if (args.crowdReplyPostTaskId) {
       const postTaskOrders = await ctx.db
@@ -258,6 +258,28 @@ export const getUpvoteOrdersForDiyPost = query({
     }
 
     return deduped;
+  },
+});
+
+/**
+ * Query: Get upvote orders for multiple post tasks (for bulk fetching)
+ */
+export const getUpvoteOrdersForPostTasks = query({
+  args: {
+    userId: v.id("users"),
+    postTaskIds: v.array(v.id("crowdReplyPostTasks")),
+  },
+  handler: async (ctx, args) => {
+    const ordersPromises = args.postTaskIds.map(async (postTaskId) => {
+      return await ctx.db
+        .query("upvoteOrders")
+        .withIndex("by_post_task", (q) => q.eq("crowdReplyPostTaskId", postTaskId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    });
+
+    const ordersArrays = await Promise.all(ordersPromises);
+    return ordersArrays.flat();
   },
 });
 
