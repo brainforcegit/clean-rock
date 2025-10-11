@@ -62,6 +62,7 @@ import {
   ArrowBigDown,
   Zap,
   RotateCcw,
+  FileEdit,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -1640,11 +1641,11 @@ function ThreadCard({
               )}
               {dataType === "diy" && thread.crowdReplyPostTaskId && (
                 <Button
-                  variant="default"
+                  variant="outline"
                   size="sm"
                   onClick={handleBoostOwnPost}
                   disabled={hasPendingThreadBoost}
-                  className="h-8 px-3 text-xs font-semibold"
+                  className="h-8 px-3 text-xs font-semibold border-gray-300 dark:border-gray-600"
                 >
                   <Zap className="mr-2 h-3 w-3" />
                   {hasPendingThreadBoost
@@ -1701,8 +1702,12 @@ function ThreadCard({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Badge
-                        variant="outline"
-                        className="flex items-center gap-1 text-[10px] bg-purple-50 dark:bg-purple-950/30 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 cursor-default"
+                        variant="secondary"
+                        className={`flex items-center gap-1 text-[10px] font-medium cursor-default border-0 ${
+                          hasPending
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
+                        }`}
                       >
                         <Zap className="h-2.5 w-2.5" />
                         {hasPending ? "Boosting" : "Boosted"}
@@ -1774,15 +1779,15 @@ function ThreadCard({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Badge
-                        variant="outline"
-                        className={`text-[10px] ${
+                        variant="secondary"
+                        className={`text-[10px] font-medium border-0 cursor-default ${
                           order.status === "pending"
-                            ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                            ? "bg-muted text-muted-foreground"
                           : order.status === "completed"
-                            ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                            ? "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
                           : order.status === "cancelled"
-                            ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
-                            : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400"
                       }`}
                       >
                         {order.status === "pending" && (
@@ -1984,7 +1989,7 @@ function ThreadCard({
             </div>
           ) : thread.isReplied ? (
             // Published state - comment is live on Reddit
-            <div className={`bg-gray-50 dark:bg-gray-800 rounded-md p-3 space-y-2 ${
+            <div className={`bg-gray-50 dark:bg-gray-800 rounded-md p-4 space-y-3 mt-4 ${
               thread.commentService === "crowdreply"
                 ? "border-2 border-dashed border-yellow-500/60 dark:border-yellow-400/60"
                 : "border border-gray-200 dark:border-gray-700"
@@ -1994,17 +1999,19 @@ function ThreadCard({
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
                       <Badge
-                        variant="outline"
-                        className="text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 text-xs"
+                        variant="secondary"
+                        className="bg-muted text-muted-foreground border-0 text-[10px] font-medium cursor-default"
                       >
-                        Published Response
+                        <CheckCircle className="h-2.5 w-2.5 mr-1 inline" />
+                        Published
                       </Badge>
                       {thread.commentService === "crowdreply" && (
                         <Badge
-                          variant="outline"
-                          className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs"
+                          variant="secondary"
+                          className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-[10px] border-0 font-medium cursor-default"
                         >
-                          <Crown className="h-3 w-3" />
+                          <Crown className="h-2.5 w-2.5" />
+                          Premium
                         </Badge>
                       )}
                       {threadUpvoteOrders && threadUpvoteOrders.length > 0 && (() => {
@@ -2017,10 +2024,14 @@ function ThreadCard({
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Badge
-                                  variant="outline"
-                                  className="flex items-center gap-1 bg-purple-50 dark:bg-purple-950/30 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 text-xs cursor-default"
+                                  variant="secondary"
+                                  className={`flex items-center gap-1 text-[10px] font-medium cursor-default border-0 ${
+                                    hasPending
+                                      ? "bg-muted text-muted-foreground"
+                                      : "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
+                                  }`}
                                 >
-                                  <Zap className="h-3 w-3" />
+                                  <Zap className="h-2.5 w-2.5" />
                                   {hasPending ? "Boosting" : "Boosted"}
                                 </Badge>
                               </TooltipTrigger>
@@ -2082,15 +2093,15 @@ function ThreadCard({
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Badge
-                                variant="outline"
-                                className={`text-[10px] ${
+                                variant="secondary"
+                                className={`text-[10px] font-medium border-0 cursor-default ${
                                   order.status === "pending"
-                                    ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                                    ? "bg-muted text-muted-foreground"
                                     : order.status === "completed"
-                                    ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                                    ? "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
                                     : order.status === "cancelled"
-                                    ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
-                                    : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                                    ? "bg-muted text-muted-foreground"
+                                    : "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400"
                                 }`}
                               >
                                 {order.status === "pending" && (
@@ -2233,16 +2244,16 @@ function ThreadCard({
             </div>
           ) : thread.aiReply ? (
             // Draft state - AI reply generated but not yet submitted
-            <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
+            <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-4 space-y-3 mt-4">
               <div className="flex justify-between items-start w-full">
                 <div className="w-full">
                   <div className="flex items-center justify-between">
                     <Badge
-                      variant="outline"
-                      className="border-purple-400 dark:border-purple-500 text-purple-600 dark:text-purple-400 text-xs"
+                      variant="secondary"
+                      className="bg-muted text-muted-foreground border-0 text-[10px] font-medium cursor-default"
                     >
-                      <div className="flex items-center">
-                        <RefreshCw className="h-3 w-3 mr-1" />
+                      <div className="flex items-center gap-1">
+                        <FileEdit className="h-2.5 w-2.5" />
                         Draft Ready
                       </div>
                     </Badge>
@@ -2766,15 +2777,15 @@ function ThreadCard({
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-2">
                                         <Badge
-                                          variant="outline"
-                                          className={`text-[10px] ${
+                                          variant="secondary"
+                                          className={`text-[10px] font-medium border-0 cursor-default ${
                                             order.status === "pending"
-                                              ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                                              ? "bg-muted text-muted-foreground"
                                               : order.status === "completed"
-                                              ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                                              ? "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
                                               : order.status === "cancelled"
-                                              ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
-                                              : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                                              ? "bg-muted text-muted-foreground"
+                                              : "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400"
                                           }`}
                                         >
                                           {order.status === "pending" && (
@@ -2847,10 +2858,10 @@ function ThreadCard({
                                       )}
                                     </div>
                                     <Button
-                                      variant="default"
+                                      variant="outline"
                                       size="sm"
                                       onClick={() => handleOpenBoostDialog(comment, upvoteGap, isEasyTakeOver)}
-                                      className="h-9 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                                      className="h-9 text-sm font-semibold border-gray-300 dark:border-gray-600"
                                     >
                                       <Zap className="h-4 w-4 mr-1.5" />
                                       Boost Upvotes to Top
