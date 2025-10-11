@@ -418,7 +418,7 @@ export default function DashboardPage() {
             </Link>
 
             {/* Top Data Sources */}
-            <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col" data-tutorial="top-sources">
+            <div className="max-w-xs h-96 w-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group relative rounded-lg border border-border/50 p-3 flex flex-col" data-tutorial="top-sources">
               <div
                 className="flex items-center justify-center relative"
                 onTouchStart={handleTouchStart}
@@ -519,7 +519,7 @@ export default function DashboardPage() {
                   citedSourcesByEngine[engines[currentEngineIndex]]?.length >
                     0 ? (
                   <>
-                    <div className="flex-1 space-y-1 overflow-y-auto max-h-32 scrollbar-hide">
+                    <div className="flex-1 space-y-1 overflow-y-auto max-h-40 scrollbar-hide">
                       {(() => {
                         const currentEngineData =
                           citedSourcesByEngine[engines[currentEngineIndex]];
@@ -581,7 +581,7 @@ export default function DashboardPage() {
 
                       <button
                         onClick={exportToCSV}
-                        className="w-full text-xs mt-4 text-primary hover:text-primary/80 underline transition-colors cursor-pointer"
+                        className="w-full text-xs mt-2 text-primary hover:text-primary/80 underline transition-colors cursor-pointer"
                       >
                         <Download className="h-3 w-3 mr-1 inline" />
                         Export All Data to CSV
