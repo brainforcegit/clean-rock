@@ -100,6 +100,7 @@ import CheckStatusButton from "./CheckStatusButton";
 
 interface Thread {
   id: string;
+  redditId?: string;
   title: string;
   content?: string;
   subreddit: string;
@@ -120,6 +121,7 @@ interface Thread {
   orderId?: string;
   commentService?: "buyupvotes" | "crowdreply";
   crowdReplyTaskData?: any; // Full CrowdReply API response with rank/score data
+  crowdReplyPostTaskId?: string;
   // Reddit monitoring fields
   submittedCommentText?: string;
   redditCommentId?: string;
@@ -134,6 +136,25 @@ interface Thread {
   }>;
 }
 
+type BoostTarget =
+  | {
+      kind: "comment";
+      redditId: string;
+      url: string;
+      currentUpvotes: number;
+      upvotesNeeded: number;
+      isEasyTakeOver: boolean;
+    }
+  | {
+      kind: "post";
+      diyThreadId: string;
+      crowdReplyPostTaskId: string;
+      url: string;
+      currentUpvotes: number;
+      defaultQuantity?: number;
+      redditId?: string;
+    };
+
 interface RedditThreadsGridProps {
   threads: Thread[];
   totalCount?: number; // optional total results available (e.g., realtime sum)
@@ -147,7 +168,7 @@ interface RedditThreadsGridProps {
   };
   testMode?: boolean;
   showTrafficSort?: boolean; // Whether to show traffic sorting option
-  dataType?: "serp" | "realtime" | "diy" | "diy_posts"; // Type of data for proper mutation handling
+  dataType?: "serp" | "realtime" | "diy"; // Type of data for proper mutation handling
   project?: {
     _id: string;
     name: string;
@@ -202,7 +223,7 @@ function ReplyToggleUI({
   businessContext: any;
   testMode?: boolean;
   projectId?: Id<"redditAutomationProjects">;
-  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
+  dataType?: "serp" | "realtime" | "diy";
   saveAIReplyHook: any;
 }) {
   const [isAddingReply, setIsAddingReply] = useState(false);
@@ -403,7 +424,7 @@ function DraftEditor({
   };
   testMode?: boolean;
   projectId?: string;
-  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
+  dataType?: "serp" | "realtime" | "diy";
   saveAIReplyHook: any;
   markAsRepliedHook: any;
   isModalContext?: boolean;
@@ -546,14 +567,6 @@ function DraftEditor({
       threadId: thread.id,
     });
 
-    // DIY posts don't support commenting, only upvote ordering
-    if (dataType === "diy_posts") {
-      toast.error("Unsupported Operation", {
-        description: "DIY posts only support upvote ordering, not commenting",
-      });
-      return;
-    }
-
     if (!convexUser || !thread.url || !thread.aiReply) {
       toast.error("Missing Required Data", {
         description: "Please ensure you have an AI reply generated before posting",
@@ -612,14 +625,6 @@ function DraftEditor({
       dataType,
       threadId: thread.id,
     });
-
-    // DIY posts don't support commenting, only upvote ordering
-    if (dataType === "diy_posts") {
-      toast.error("Unsupported Operation", {
-        description: "DIY posts only support upvote ordering, not commenting",
-      });
-      return;
-    }
 
     if (!convexUser || !thread.url || !thread.aiReply) {
       toast.error("Missing Required Data", {
@@ -901,7 +906,7 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
-  dataType?: "serp" | "realtime" | "diy" | "diy_posts";
+  dataType?: "serp" | "realtime" | "diy";
   project?: {
     _id: string;
     name: string;
@@ -956,13 +961,7 @@ function ThreadCard({
 
   // Upvote Boost Dialog State
   const [showUpvoteBoostDialog, setShowUpvoteBoostDialog] = useState(false);
-  const [boostTargetComment, setBoostTargetComment] = useState<{
-    redditId: string;
-    url: string;
-    currentUpvotes: number;
-    upvotesNeeded: number;
-    isEasyTakeOver: boolean;
-  } | null>(null);
+  const [boostTarget, setBoostTarget] = useState<BoostTarget | null>(null);
 
   // Submit Another Comment Loading State
   const [isRegeneratingComment, setIsRegeneratingComment] = useState(false);
@@ -986,10 +985,9 @@ function ThreadCard({
   const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
 
   // UNIFIED: Fetch comments from database when modal is opened (works for all 3 tabs)
-  // Skip for diy_posts since they don't have cached comments
   const threadComments = useQuery(
     api.redditAutomations.getCommentsUnified,
-    showDetailsModal && hasCommentsAccess && convexUser && dataType !== "diy_posts"
+    showDetailsModal && hasCommentsAccess && convexUser
       ? {
           userId: convexUser._id,
           dataType: dataType as "serp" | "realtime" | "diy",
@@ -1001,10 +999,9 @@ function ThreadCard({
   );
 
   // Fetch existing comment replies
-  // Skip for diy_posts since they don't have cached comment replies
   const savedCommentReplies = useQuery(
     api.redditAutomations.getCommentReplies,
-    showDetailsModal && convexUser && dataType !== "diy_posts"
+    showDetailsModal && convexUser
       ? {
           userId: convexUser._id,
           dataType: dataType as "serp" | "realtime" | "diy",
@@ -1026,6 +1023,8 @@ function ThreadCard({
         }
       : "skip"
   );
+  const hasThreadBoostOrders = !!(threadUpvoteOrders && threadUpvoteOrders.length > 0);
+  const hasPendingThreadBoost = !!(threadUpvoteOrders && threadUpvoteOrders.some((order) => order.status === "pending"));
 
   // Fetch ALL upvote orders for comments in this thread (for View All Comments modal)
   // Extract all comment Reddit IDs from threadComments
@@ -1115,8 +1114,7 @@ function ThreadCard({
     setShowDetailsModal(true);
 
     // UNIFIED: Fetch all comments from Reddit API for ALL 3 tabs
-    // Skip for diy_posts since they don't support fetching comments
-    if (convexUser && dataType !== "diy_posts") {
+    if (convexUser) {
       setIsFetchingComments(true);
       try {
         const result = await fetchAllCommentsUnified({
@@ -1166,7 +1164,8 @@ function ThreadCard({
   };
 
   const handleOpenBoostDialog = (comment: any, upvoteGap: number, isEasyTakeOver: boolean) => {
-    setBoostTargetComment({
+    setBoostTarget({
+      kind: "comment",
       redditId: comment.redditId,
       url: buildCommentUrl(thread.url, comment.redditId),
       currentUpvotes: comment.score || 0,
@@ -1177,24 +1176,50 @@ function ThreadCard({
   };
 
   const handleSubmitUpvoteBoost = async (config: UpvoteBoostConfig) => {
-    if (!boostTargetComment || !thread) return;
+    if (!boostTarget) return;
+
+    if (boostTarget.kind === "comment") {
+      const result = await handleSubmitBoost({
+        targetType: "thread_comment",
+        dataType: dataType || "serp",
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        redditCommentUrl: boostTarget.url,
+        redditCommentId: boostTarget.redditId,
+        config,
+      });
+
+      if (result) {
+        setShowUpvoteBoostDialog(false);
+        setBoostTarget(null);
+      }
+      return;
+    }
+
+    if (dataType !== "diy") {
+      toast.error("Post boosting is only available on DIY posts");
+      return;
+    }
+
+    if (!boostTarget.crowdReplyPostTaskId) {
+      toast.error("Post task not ready for boosting yet");
+      return;
+    }
 
     const result = await handleSubmitBoost({
-      targetType: "thread_comment",
-      dataType: dataType || "serp",
-      // Thread IDs kept for backwards compatibility but not used for querying
-      threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-      realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-      diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-      // redditCommentId is the single source of truth for querying
-      redditCommentUrl: boostTargetComment.url,
-      redditCommentId: boostTargetComment.redditId,
+      targetType: "diy_post",
+      dataType: "diy_posts",
+      diyThreadId: thread.id as Id<"diyRedditThreads">,
+      crowdReplyPostTaskId: boostTarget.crowdReplyPostTaskId as Id<"crowdReplyPostTasks">,
+      redditCommentUrl: boostTarget.url,
+      redditCommentId: boostTarget.redditId ?? thread.redditId ?? boostTarget.url,
       config,
     });
 
     if (result) {
       setShowUpvoteBoostDialog(false);
-      setBoostTargetComment(null);
+      setBoostTarget(null);
     }
   };
 
@@ -1300,22 +1325,19 @@ function ThreadCard({
             dataType,
           });
 
-          // Skip saving to database for diy_posts
-          if (dataType !== "diy_posts") {
-            await saveCommentReply({
-              userId: convexUser._id,
-              projectId: project._id as Id<"redditAutomationProjects">,
-              dataType: dataType as "serp" | "realtime" | "diy",
-              threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-              realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-              diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-              parentCommentId: comment._id,
-              parentCommentRedditId: comment.redditId,
-              parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
-              replyContent: reply,
-              wasAiGenerated: true,
-            });
-          }
+          await saveCommentReply({
+            userId: convexUser._id,
+            projectId: project._id as Id<"redditAutomationProjects">,
+            dataType: dataType as "serp" | "realtime" | "diy",
+            threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+            realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+            diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+            parentCommentId: comment._id,
+            parentCommentRedditId: comment.redditId,
+            parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
+            replyContent: reply,
+            wasAiGenerated: true,
+          });
 
           console.log("Comment reply saved successfully");
         } catch (error) {
@@ -1488,22 +1510,19 @@ function ThreadCard({
     }
 
     try {
-      // Skip saving to database for diy_posts
-      if (dataType !== "diy_posts") {
-        await saveCommentReply({
-          userId: convexUser._id,
-          projectId: project._id as Id<"redditAutomationProjects">,
-          dataType: dataType as "serp" | "realtime" | "diy",
-          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-          parentCommentId: comment._id,
-          parentCommentRedditId: comment.redditId,
-          parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
-          replyContent: editedContent,
-          wasAiGenerated: true,
-        });
-      }
+      await saveCommentReply({
+        userId: convexUser._id,
+        projectId: project._id as Id<"redditAutomationProjects">,
+        dataType: dataType as "serp" | "realtime" | "diy",
+        threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+        realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+        diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        parentCommentId: comment._id,
+        parentCommentRedditId: comment.redditId,
+        parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
+        replyContent: editedContent,
+        wasAiGenerated: true,
+      });
 
       setCommentReplies(prev => ({
         ...prev,
@@ -1549,6 +1568,33 @@ function ThreadCard({
       setIsArchiving(false);
     }
   };
+
+  const handleBoostOwnPost = () => {
+    if (dataType !== "diy") {
+      return;
+    }
+
+    if (!thread.crowdReplyPostTaskId) {
+      toast.error("Post task not found for boosting yet");
+      return;
+    }
+
+    if (!thread.url) {
+      toast.error("Published Reddit URL missing");
+      return;
+    }
+
+    setBoostTarget({
+      kind: "post",
+      diyThreadId: thread.id,
+      crowdReplyPostTaskId: thread.crowdReplyPostTaskId,
+      url: thread.url,
+      currentUpvotes: typeof thread.upvotes === "number" ? thread.upvotes : thread.currentScore ?? 0,
+      defaultQuantity: Math.max((thread.currentScore ?? thread.upvotes ?? 0) + 10, 25),
+      redditId: thread.redditId,
+    });
+    setShowUpvoteBoostDialog(true);
+  };
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm overflow-hidden relative w-full bg-white dark:bg-gray-900">
       {/* Conditional Left Indicator Div */}
@@ -1592,6 +1638,22 @@ function ThreadCard({
                   <ExternalLink className="h-3 w-3" />
                 </Button>
               )}
+              {dataType === "diy" && thread.crowdReplyPostTaskId && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={handleBoostOwnPost}
+                  disabled={hasPendingThreadBoost}
+                  className="h-8 px-3 text-xs font-semibold"
+                >
+                  <Zap className="mr-2 h-3 w-3" />
+                  {hasPendingThreadBoost
+                    ? "Boosting"
+                    : hasThreadBoostOrders
+                      ? "Boost Again"
+                      : "Boost Upvotes"}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -1629,6 +1691,35 @@ function ThreadCard({
             </div>
             <span>{thread.timeAgo}</span>
             <span>•</span>
+            {threadUpvoteOrders && threadUpvoteOrders.length > 0 && (() => {
+              const hasPending = threadUpvoteOrders.some(order => order.status === "pending");
+              const totalDelivered = threadUpvoteOrders.reduce((sum, order) => sum + (order.votesDelivered || 0), 0);
+              const totalOrdered = threadUpvoteOrders.reduce((sum, order) => sum + order.quantity, 0);
+
+              return (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge
+                        variant="outline"
+                        className="flex items-center gap-1 text-[10px] bg-purple-50 dark:bg-purple-950/30 border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 cursor-default"
+                      >
+                        <Zap className="h-2.5 w-2.5" />
+                        {hasPending ? "Boosting" : "Boosted"}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="text-xs">
+                        {hasPending
+                          ? `${totalDelivered} / ${totalOrdered} upvotes delivered`
+                          : `${totalDelivered} upvotes delivered`
+                        }
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              );
+            })()}
             {/* See All Comments Button */}
             <Button
               variant="outline"
@@ -1664,6 +1755,80 @@ function ThreadCard({
 
         {/* Response Area Container - more compact */}
         <div>
+          {/* Thread-level Upvote Orders Status (DIY posts) */}
+          {dataType === "diy" && threadUpvoteOrders && threadUpvoteOrders.length > 0 && (
+            <div className="mb-4 space-y-2">
+              {threadUpvoteOrders.map(order => (
+                <div
+                  key={order._id}
+                  className={`p-3 rounded-md border text-xs ${
+                    order.status === "pending"
+                      ? "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-700"
+                      : order.status === "completed"
+                      ? "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-700"
+                      : order.status === "cancelled"
+                      ? "bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700"
+                      : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${
+                          order.status === "pending"
+                            ? "bg-blue-50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                          : order.status === "completed"
+                            ? "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-700 text-green-700 dark:text-green-300"
+                          : order.status === "cancelled"
+                            ? "bg-gray-50 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400"
+                            : "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300"
+                      }`}
+                      >
+                        {order.status === "pending" && (
+                          <>
+                            <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin inline" />
+                            In Progress
+                          </>
+                        )}
+                        {order.status === "completed" && (
+                          <>
+                            <CheckCircle className="h-2.5 w-2.5 mr-1 inline" />
+                            Completed
+                          </>
+                        )}
+                        {order.status === "cancelled" && "Cancelled"}
+                        {order.status === "failed" && "Failed"}
+                      </Badge>
+                      <span className="text-gray-700 dark:text-gray-300">
+                        <span className="font-semibold">{order.votesDelivered || 0}</span> / {order.quantity} upvotes delivered
+                      </span>
+                    </div>
+                    {order.status === "pending" && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-xs"
+                              onClick={() => handleCheckUpvoteStatus(order._id)}
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Check Status</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {thread.commentStatus === "pending" && thread.orderId ? (
             // Pending submission state - comment submitted but not yet published
             <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-700 rounded-md p-3 space-y-2">
@@ -1762,7 +1927,7 @@ function ThreadCard({
                             businessContext,
                           });
 
-                          if (newReply && dataType !== "diy_posts") {
+                          if (newReply) {
                             // Save new AI reply
                             await saveAIReplyHook({
                               userId: convexUser._id,
@@ -3037,20 +3202,33 @@ function ThreadCard({
       </Dialog>
 
       {/* Upvote Boost Dialog */}
-      {boostTargetComment && (
+      {boostTarget && (
         <UpvoteBoostDialog
           open={showUpvoteBoostDialog}
           onClose={() => {
             setShowUpvoteBoostDialog(false);
-            setBoostTargetComment(null);
+            setBoostTarget(null);
           }}
           onSubmit={handleSubmitUpvoteBoost}
           isSubmitting={isSubmittingBoost}
-          commentUrl={boostTargetComment.url}
-          currentUpvotes={boostTargetComment.currentUpvotes}
-          upvotesNeeded={boostTargetComment.upvotesNeeded}
-          isEasyTakeOver={boostTargetComment.isEasyTakeOver}
+          commentUrl={boostTarget.url}
+          currentUpvotes={boostTarget.currentUpvotes}
+          upvotesNeeded={boostTarget.kind === "comment" ? boostTarget.upvotesNeeded : 0}
+          isEasyTakeOver={boostTarget.kind === "comment" ? boostTarget.isEasyTakeOver : false}
           testMode={testMode || false}
+          showGap={boostTarget.kind === "comment"}
+          defaultQuantity={boostTarget.kind === "post" ? boostTarget.defaultQuantity : undefined}
+          title={boostTarget.kind === "post" ? "Boost Upvotes for Post" : undefined}
+          description={
+            boostTarget.kind === "post"
+              ? "Give your DIY Reddit post a quick boost to increase visibility."
+              : undefined
+          }
+          recommendedLabel={
+            boostTarget.kind === "post"
+              ? "Recommended: start with at least 25 upvotes to gain traction"
+              : undefined
+          }
         />
       )}
     </div>
@@ -3579,18 +3757,18 @@ export default function RedditThreadsGrid({
       <div className="flex-1 overflow-y-auto mt-4">
         <div className="space-y-3">
           {filteredAndSortedThreads.map((thread) => (
-            <ThreadCard
-              key={thread.id}
-              thread={thread}
-              businessContext={businessContext}
-              testMode={testMode}
-              dataType={dataType}
-              project={project}
-              saveAIReplyHook={saveAIReplyHook}
-              markAsRepliedHook={markAsRepliedHook}
-              toggleArchiveHook={toggleArchiveHook}
-            />
-          ))}
+          <ThreadCard
+            key={thread.id}
+            thread={thread}
+            businessContext={businessContext}
+            testMode={testMode}
+            dataType={dataType}
+            project={project}
+            saveAIReplyHook={saveAIReplyHook}
+            markAsRepliedHook={markAsRepliedHook}
+            toggleArchiveHook={toggleArchiveHook}
+          />
+        ))}
         </div>
       </div>
 

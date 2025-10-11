@@ -54,7 +54,9 @@ const mapCrowdReplyPostStatus = (status: string | undefined): NormalizedStatus =
     published: "published",
     "views-screenshot-pending": "views_pending",
     "mod-removed": "removed",
+    "automoderation-removed": "removed",
     "user-deleted": "removed",
+    "main-comment-removed-deleted": "removed",
     cancelled: "cancelled",
     "thread-archived-locked": "failed",
   };
@@ -250,8 +252,12 @@ export const pollPendingCrowdReplyPostTasks = internalAction({
               crowdReplyTaskData: statusResult.fullResponse,
             },
           );
-
-          
+          if (statusResult.publishedUrl) {
+            await ctx.runMutation(
+              internal.diyRedditThreads.ensureDiyThreadForPostTask,
+              { postTaskId: task.id },
+            );
+          }
 
           successCount++;
         } catch (error) {
@@ -349,6 +355,12 @@ export const manualCheckCrowdReplyPostStatus = action({
       publishedAt: statusResult.publishedAt,
       crowdReplyTaskData: statusResult.fullResponse,
     });
+
+    if (statusResult.publishedUrl) {
+      await ctx.runMutation(internal.diyRedditThreads.ensureDiyThreadForPostTask, {
+        postTaskId: task._id,
+      });
+    }
 
     return {
       success: true,

@@ -22,14 +22,15 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
   const cancelOrder = useAction(api.upvoteOrders.cancelUpvoteOrder);
 
   const handleSubmitBoost = async (params: {
-    targetType: "thread_comment" | "comment_reply";
+    targetType: "thread_comment" | "comment_reply" | "diy_post";
     dataType: "serp" | "realtime" | "diy" | "diy_posts";
     threadId?: Id<"redditThreads">;
     realtimePostId?: Id<"realtimeRedditPosts">;
     diyThreadId?: Id<"diyRedditThreads">;
     commentReplyId?: Id<"commentReplies">;
+    crowdReplyPostTaskId?: Id<"crowdReplyPostTasks">;
     redditCommentUrl: string;
-    redditCommentId: string;
+    redditCommentId?: string;
     config: UpvoteBoostConfig;
   }) => {
     if (!userId || !projectId) {
@@ -49,8 +50,9 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
         realtimePostId: params.realtimePostId,
         diyThreadId: params.diyThreadId,
         commentReplyId: params.commentReplyId,
+        crowdReplyPostTaskId: params.crowdReplyPostTaskId,
         redditCommentUrl: params.redditCommentUrl,
-        redditCommentId: params.redditCommentId,
+        redditCommentId: params.redditCommentId ?? "",
         quantity: params.config.quantity,
         speed: params.config.speed,
         testMode,

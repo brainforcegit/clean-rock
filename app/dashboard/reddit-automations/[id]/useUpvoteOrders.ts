@@ -9,6 +9,13 @@ export const useUpvoteOrders = (projectId?: Id<"redditAutomationProjects">, user
   );
 };
 
+export const useUpvoteOrdersForDiyPost = (diyThreadId?: Id<"diyRedditThreads">, crowdReplyPostTaskId?: Id<"crowdReplyPostTasks">, userId?: Id<"users">) => {
+  return useQuery(
+    api.upvoteOrders.getUpvoteOrdersForDiyPost,
+    userId ? { userId, diyThreadId, crowdReplyPostTaskId } : "skip"
+  );
+};
+
 export const useSubmitUpvoteOrder = () => {
   return useMutation(api.upvoteOrders.submitUpvoteOrder);
 };

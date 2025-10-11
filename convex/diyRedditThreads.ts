@@ -219,6 +219,96 @@ export const deleteDiyThread = mutation({
   },
 });
 
+// Internal mutation: ensure a DIY thread exists for a published CrowdReply post task
+export const ensureDiyThreadForPostTask = internalMutation({
+  args: {
+    postTaskId: v.id("crowdReplyPostTasks"),
+  },
+  handler: async (ctx, args) => {
+    const postTask = await ctx.db.get(args.postTaskId);
+    if (!postTask) {
+      throw new Error("CrowdReply post task not found");
+    }
+
+    if (!postTask.publishedUrl) {
+      return { success: false, reason: "Post not yet published" };
+    }
+
+    const publishedUrl = postTask.publishedUrl;
+
+    // Attempt to find an existing DIY thread linked to this task
+    let diyThread = await ctx.db
+      .query("diyRedditThreads")
+      .withIndex("by_post_task", (q) => q.eq("crowdReplyPostTaskId", args.postTaskId))
+      .first();
+
+    if (!diyThread) {
+      // Fallback: try to find by URL for backwards compatibility
+      diyThread = await ctx.db
+        .query("diyRedditThreads")
+        .withIndex("by_url", (q) => q.eq("url", publishedUrl))
+        .filter((q) => q.eq(q.field("userId"), postTask.userId))
+        .first();
+    }
+
+    const now = Date.now();
+    const redditId = postTask.redditId ?? extractRedditIdFromUrl(publishedUrl);
+    const subredditName = postTask.subredditName ?? normalizeSubredditFromUrl(publishedUrl);
+
+    const hydrationPayload: Record<string, unknown> = {
+      crowdReplyPostTaskId: args.postTaskId,
+      url: publishedUrl,
+      title: postTask.postTitle,
+      selftext: postTask.content,
+      subreddit: subredditName ?? undefined,
+      subredditPrefixed: subredditName ? `r/${subredditName}` : undefined,
+      score: postTask.currentScore ?? undefined,
+      numComments: postTask.currentCommentCount ?? undefined,
+      redditId: redditId ?? undefined,
+      updatedAt: now,
+      isHydrated: postTask.lastRedditDataFetch ? true : undefined,
+    };
+
+    let threadId: Id<"diyRedditThreads">;
+
+    if (!diyThread) {
+      threadId = await ctx.db.insert("diyRedditThreads", {
+        userId: postTask.userId,
+        projectId: postTask.projectId,
+        url: postTask.publishedUrl,
+        crowdReplyPostTaskId: args.postTaskId,
+        title: postTask.postTitle,
+        selftext: postTask.content,
+        subreddit: subredditName ?? undefined,
+        subredditPrefixed: subredditName ? `r/${subredditName}` : undefined,
+        redditId: redditId ?? undefined,
+        score: postTask.currentScore ?? undefined,
+        numComments: postTask.currentCommentCount ?? undefined,
+        isHydrated: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      // Schedule hydration to pull full Reddit thread + comments
+      await ctx.scheduler.runAfter(1000, internal.diyRedditThreads.hydrateDiyThread, {
+        threadId,
+      });
+    } else {
+      threadId = diyThread._id;
+      await ctx.db.patch(threadId, hydrationPayload);
+
+      // If the thread hasn't been hydrated yet, queue hydration now that we have a live URL
+      if (!diyThread.isHydrated) {
+        await ctx.scheduler.runAfter(1000, internal.diyRedditThreads.hydrateDiyThread, {
+          threadId,
+        });
+      }
+    }
+
+    return { success: true, threadId };
+  },
+});
+
 /**
  * Get Reddit API access token using client credentials
  */
@@ -429,6 +519,15 @@ function extractRedditIdFromUrl(url: string): string | null {
     // https://old.reddit.com/r/subreddit/comments/thread_id/title/
     const match = url.match(/reddit\.com\/r\/[^\/]+\/comments\/([a-zA-Z0-9]+)/);
     return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeSubredditFromUrl(url: string): string | null {
+  try {
+    const match = url.match(/reddit\.com\/r\/([^\/]+)/i);
+    return match ? match[1].toLowerCase() : null;
   } catch {
     return null;
   }

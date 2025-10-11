@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,11 @@ interface UpvoteBoostDialogProps {
   upvotesNeeded: number;
   isEasyTakeOver: boolean;
   testMode?: boolean;
+  title?: string;
+  description?: string;
+  showGap?: boolean;
+  defaultQuantity?: number;
+  recommendedLabel?: string;
 }
 
 export interface UpvoteBoostConfig {
@@ -61,11 +66,22 @@ export function UpvoteBoostDialog({
   upvotesNeeded,
   isEasyTakeOver,
   testMode = false,
+  title,
+  description,
+  showGap = true,
+  defaultQuantity,
+  recommendedLabel,
 }: UpvoteBoostDialogProps) {
-  const [quantity, setQuantity] = useState(
-    Math.min(Math.max(upvotesNeeded + 5, 10), 50)
-  );
+  const recommendedQuantity = Math.min(Math.max(upvotesNeeded + 5, 10), 50);
+  const [quantity, setQuantity] = useState(defaultQuantity ?? recommendedQuantity);
   const [speed, setSpeed] = useState(60); // Default to medium speed
+
+  useEffect(() => {
+    if (open) {
+      setQuantity(defaultQuantity ?? recommendedQuantity);
+      setSpeed(60);
+    }
+  }, [open, defaultQuantity, recommendedQuantity]);
 
   const selectedSpeed = SPEED_OPTIONS.find((opt) => opt.value === speed);
   const estimatedTime = selectedSpeed
@@ -90,11 +106,10 @@ export function UpvoteBoostDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-primary" />
-            Boost Upvotes to Top
+            {title ?? "Boost Upvotes to Top"}
           </DialogTitle>
           <DialogDescription>
-            Configure upvote delivery for your comment using BuyUpvotes (Standard
-            Network)
+            {description ?? "Configure upvote delivery for your comment using BuyUpvotes (Standard Network)"}
           </DialogDescription>
         </DialogHeader>
 
@@ -105,13 +120,15 @@ export function UpvoteBoostDialog({
               <span className="text-muted-foreground">Current Upvotes:</span>
               <span className="font-semibold">{currentUpvotes}</span>
             </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">To Reach Top:</span>
-              <span className="font-semibold">
-                +{upvotesNeeded} upvotes needed
-              </span>
-            </div>
-            {isEasyTakeOver && (
+            {showGap && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">To Reach Top:</span>
+                <span className="font-semibold">
+                  +{upvotesNeeded} upvotes needed
+                </span>
+              </div>
+            )}
+            {showGap && isEasyTakeOver && (
               <Alert className="mt-2 bg-success/10 border-success/30">
                 <TrendingUp className="h-4 w-4 text-success" />
                 <AlertDescription className="text-xs text-success">
@@ -137,7 +154,9 @@ export function UpvoteBoostDialog({
               placeholder="Enter quantity (1-500)"
             />
             <p className="text-xs text-muted-foreground">
-              Recommended: {upvotesNeeded + 5} votes (gap + buffer)
+              {recommendedLabel
+                ? recommendedLabel
+                : `Recommended: ${upvotesNeeded + 5} votes (gap + buffer)`}
             </p>
           </div>
 

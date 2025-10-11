@@ -57,6 +57,7 @@
 - **Launch upvotes**: users can attach CrowdReply `initialUpvotesOrder` parameters (quantity, cadence, optional trigger datetime) via a gated switch block.
 - **Status management**: each post row surfaces `statusRaw`, last status check, and exposes a "Check status" CTA that calls `useManualCrowdReplyPostStatus` → `convex/crowdReplyPostStatus.manualCheckCrowdReplyPostStatus`.
 - **Credit policy**: premium posts deduct 1,500 credits plus 10 credits per scheduled launch upvote at submission time, with remaining credits validated before forwarding to CrowdReply.
+- **DIY boost integration (2025-10-12)**: DIY posts now reuse the shared `RedditThreadsGrid` boost workflow — the `Boost Upvotes` button lives on each published thread card, triggering the standard shadcn dialog and BuyUpvotes action without the legacy DIY modal.
 
 ---
 

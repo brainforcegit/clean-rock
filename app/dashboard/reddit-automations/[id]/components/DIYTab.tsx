@@ -23,7 +23,7 @@ import {
   useSubmitCrowdReplyPost,
   useManualCrowdReplyPostStatus,
 } from "../../logic/useCrowdReplyPosts";
-import { useSubmitUpvoteOrder, useUpvoteOrder } from "../useUpvoteOrders";
+import { useUpvoteOrder } from "../useUpvoteOrders";
 import { Doc, Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import {
@@ -38,7 +38,6 @@ import {
   CalendarIcon,
   Clock3,
   Sparkles,
-  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -65,7 +64,6 @@ const buildSubredditUrl = (subreddit: string) =>
   subreddit ? `https://www.reddit.com/r/${subreddit}/` : "";
 
 const BASE_POST_CREDITS = 2000;
-const UPVOTE_CREDIT_COST = 10;
 
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
   const hours = Math.floor(index / 4);
@@ -98,6 +96,7 @@ const combineDateAndTime = (date: Date, time: string) => {
 
 interface Thread {
   id: string;
+  redditId?: string;
   title: string;
   content?: string;
   subreddit: string;
@@ -129,6 +128,7 @@ interface Thread {
     orderId?: string;
     commentService?: string;
   }>;
+  crowdReplyPostTaskId?: string;
 }
 
 interface CrowdReplyPostTask {
@@ -168,13 +168,53 @@ interface DIYTabProps {
   };
 }
 
-const formatStatusLabel = (status: CrowdReplyPostTask["status"]): string => {
-  if (!status) return "Pending";
-  if (status === "views_pending") return "Views Screenshot Pending";
-  return status
-    .split("_")
-    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
-    .join(" ");
+const STATUS_LABELS: Record<NonNullable<CrowdReplyPostTask["status"]>, string> = {
+  pending: "In Progress",
+  published: "Published",
+  removed: "Removed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  views_pending: "Awaiting Screenshot",
+};
+
+const RAW_STATUS_LABELS: Record<string, string> = {
+  assigned: "Assigned",
+  "assignment-pending": "Assignment Pending",
+  submitted: "Submitted",
+  published: "Published",
+  "user-deleted": "Removed by User",
+  "automoderation-removed": "Removed by AutoModerator",
+  "mod-removed": "Removed by Moderators",
+  "main-comment-removed-deleted": "Parent Comment Removed",
+  "thread-archived-locked": "Thread Locked/Archived",
+  cancelled: "Cancelled",
+  "awaiting-approval": "Awaiting Approval",
+  "views-screenshot-pending": "Awaiting Screenshot",
+};
+
+const formatNormalizedStatusLabel = (status: CrowdReplyPostTask["status"]): string => {
+  if (!status) {
+    return "In Progress";
+  }
+
+  return STATUS_LABELS[status] ?? "In Progress";
+};
+
+const formatTaskStatusLabel = (task: CrowdReplyPostTask): string => {
+  if (task.publishedUrl) {
+    return STATUS_LABELS.published;
+  }
+
+  return formatNormalizedStatusLabel(task.status);
+};
+
+const formatRawStatusLabel = (rawStatus?: string): string | undefined => {
+  if (!rawStatus) {
+    return undefined;
+  }
+
+  const normalized = rawStatus.toLowerCase();
+  return RAW_STATUS_LABELS[normalized] ?? rawStatus;
 };
 
 export default function DIYTab({ project }: DIYTabProps) {
@@ -192,12 +232,6 @@ export default function DIYTab({ project }: DIYTabProps) {
   const [scheduleTime, setScheduleTime] = useState(currentTimeKey);
   const [isSubmittingPost, setIsSubmittingPost] = useState(false);
   const [checkingTaskId, setCheckingTaskId] = useState<string | null>(null);
-  
-  // Upvote ordering state for published posts
-  const [upvoteModalOpen, setUpvoteModalOpen] = useState(false);
-  const [selectedPostTaskId, setSelectedPostTaskId] = useState<string | null>(null);
-  const [upvoteQuantity, setUpvoteQuantity] = useState(10);
-  const [upvoteSpeed, setUpvoteSpeed] = useState(180); // 3 votes per minute
 
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
@@ -207,7 +241,6 @@ export default function DIYTab({ project }: DIYTabProps) {
   const crowdReplyPostTasks = useCrowdReplyPostTasks(projectId, convexUser?._id);
   const submitCrowdReplyPost = useSubmitCrowdReplyPost();
   const manualCrowdReplyPostStatus = useManualCrowdReplyPostStatus();
-  const submitUpvoteOrder = useSubmitUpvoteOrder();
 
   const isThreadsLoading = diyThreads === undefined;
 
@@ -217,70 +250,104 @@ export default function DIYTab({ project }: DIYTabProps) {
     return BASE_POST_CREDITS;
   }, []);
 
-  const threads: Thread[] = useMemo(() => {
+  const manualThreads: Thread[] = useMemo(() => {
     if (!diyThreads) return [];
 
-    return (diyThreads as Array<Doc<"diyRedditThreads">>).map((thread) => ({
-      id: thread._id,
-      title: thread.title || "Loading thread details...",
-      content: thread.selftext,
-      subreddit: thread.subredditPrefixed || "r/loading",
-      author: thread.author ? `u/${thread.author}` : "u/loading",
-      timeAgo: thread.redditCreatedUtc
-        ? `${Math.floor((Date.now() - thread.redditCreatedUtc) / (1000 * 60 * 60 * 24))}d ago`
-        : "Unknown",
-      upvotes: thread.score || 0,
-      comments: thread.numComments || 0,
-      url: thread.url,
-      aiReply: thread.aiReply,
-      isReplied: thread.isReplied,
-      isArchivedByUser: thread.isArchivedByUser,
-      redditCreatedUtc: thread.redditCreatedUtc,
-      sampleComments: thread.sampleComments || [],
-      commentStatus: thread.commentStatus,
-      orderId: thread.orderId,
-      commentService: thread.commentService,
-      crowdReplyTaskData: thread.crowdReplyTaskData,
-      submittedCommentText: thread.submittedCommentText,
-      redditCommentId: thread.redditCommentId,
-      currentRank: thread.currentRank,
-      currentScore: thread.currentScore,
-      topCommentScore: thread.topCommentScore,
-      removalHistory: thread.removalHistory,
-    }));
+    return (diyThreads as Array<Doc<"diyRedditThreads">>)
+      .filter((thread) => !thread.crowdReplyPostTaskId)
+      .map((thread) => ({
+        id: thread._id,
+        redditId: thread.redditId,
+        title: thread.title || "Loading thread details...",
+        content: thread.selftext,
+        subreddit: thread.subredditPrefixed || "r/loading",
+        author: thread.author ? `u/${thread.author}` : "u/loading",
+        timeAgo: thread.redditCreatedUtc
+          ? `${Math.floor((Date.now() - thread.redditCreatedUtc) / (1000 * 60 * 60 * 24))}d ago`
+          : "Unknown",
+        upvotes: thread.score || 0,
+        comments: thread.numComments || 0,
+        url: thread.url,
+        aiReply: thread.aiReply,
+        isReplied: thread.isReplied,
+        isArchivedByUser: thread.isArchivedByUser,
+        redditCreatedUtc: thread.redditCreatedUtc,
+        sampleComments: thread.sampleComments || [],
+        commentStatus: thread.commentStatus,
+        orderId: thread.orderId,
+        commentService: thread.commentService,
+        crowdReplyTaskData: thread.crowdReplyTaskData,
+        submittedCommentText: thread.submittedCommentText,
+        redditCommentId: thread.redditCommentId,
+        currentRank: thread.currentRank,
+        currentScore: thread.currentScore,
+        topCommentScore: thread.topCommentScore,
+        removalHistory: thread.removalHistory,
+      }));
   }, [diyThreads]);
 
-  // Transform published CrowdReply posts into Thread[] objects for RedditThreadsGrid
   const publishedPostThreads: Thread[] = useMemo(() => {
-    if (!crowdReplyPostTasks) return [];
+    if (!diyThreads) return [];
 
-    // Filter only published posts
-    const publishedPosts = crowdReplyPostTasks.filter(
-      (task: any) => task.status === "published" && task.publishedUrl
-    );
+    const postTaskById = new Map<string, any>();
+    if (crowdReplyPostTasks) {
+      for (const task of crowdReplyPostTasks) {
+        postTaskById.set(task._id, task);
+      }
+    }
 
-    return publishedPosts.map((post: any) => {
-      const resolvedSubreddit = post.subredditName ?? normalizeSubredditInput(post.subredditUrl);
-      const subredditPrefixed = resolvedSubreddit ? `r/${resolvedSubreddit}` : "r/unknown";
+    return (diyThreads as Array<Doc<"diyRedditThreads">>)
+      .filter((thread) => thread.crowdReplyPostTaskId && thread.url)
+      .map((thread) => {
+        const relatedTask = thread.crowdReplyPostTaskId
+          ? postTaskById.get(thread.crowdReplyPostTaskId)
+          : undefined;
 
-      return {
-        id: post._id,
-        title: post.postTitle,
-        content: post.content,
-        subreddit: subredditPrefixed,
-        author: post.redditAuthor ? `u/${post.redditAuthor}` : "u/crowdreply",
-        timeAgo: post.publishedAt
-          ? `${Math.floor((Date.now() - post.publishedAt) / (1000 * 60 * 60 * 24))}d ago`
-          : "Unknown",
-        upvotes: post.currentScore || 0,
-        comments: post.currentCommentCount || 0,
-        url: post.publishedUrl,
-        redditCreatedUtc: post.publishedAt,
-        sampleComments: [], // Posts don't have cached comments yet
-        // No comment status fields for posts (these are for user's comments on threads)
-      };
-    });
-  }, [crowdReplyPostTasks]);
+        const publishedAt = relatedTask?.publishedAt ?? thread.redditCreatedUtc;
+        const timeAgo = publishedAt
+          ? formatDistanceToNowStrict(new Date(publishedAt), { addSuffix: true })
+          : "Unknown";
+        const subredditPrefixed = thread.subredditPrefixed
+          ? thread.subredditPrefixed
+          : relatedTask?.subredditName
+          ? `r/${relatedTask.subredditName}`
+          : "r/unknown";
+
+        return {
+          id: thread._id,
+          redditId: thread.redditId || relatedTask?.redditId,
+          title: thread.title || relatedTask?.postTitle || "Untitled Reddit Post",
+          content: thread.selftext || relatedTask?.content,
+          subreddit: subredditPrefixed,
+          author: thread.author
+            ? `u/${thread.author}`
+            : relatedTask?.redditAuthor
+            ? `u/${relatedTask.redditAuthor}`
+            : "u/crowdreply",
+          timeAgo,
+          upvotes: thread.score ?? relatedTask?.currentScore ?? 0,
+          comments: thread.numComments ?? relatedTask?.currentCommentCount ?? 0,
+          url: thread.url,
+          aiReply: thread.aiReply,
+          isReplied: thread.isReplied,
+          isArchivedByUser: thread.isArchivedByUser,
+          redditCreatedUtc: thread.redditCreatedUtc ?? relatedTask?.publishedAt,
+          sampleComments: thread.sampleComments || [],
+          commentStatus: thread.commentStatus,
+          orderId: relatedTask?.orderId,
+          commentService: thread.commentService,
+          crowdReplyTaskData: thread.crowdReplyTaskData,
+          submittedCommentText: thread.submittedCommentText,
+          redditCommentId: thread.redditCommentId,
+          currentRank: thread.currentRank,
+          currentScore: thread.currentScore ?? relatedTask?.currentScore ?? 0,
+          topCommentScore: thread.topCommentScore,
+          removalHistory: thread.removalHistory,
+          crowdReplyPostTaskId: thread.crowdReplyPostTaskId ?? undefined,
+        } as Thread;
+      })
+      .sort((a, b) => (b.redditCreatedUtc || 0) - (a.redditCreatedUtc || 0));
+  }, [diyThreads, crowdReplyPostTasks]);
 
   const businessContext = useMemo(
     () => ({
@@ -389,7 +456,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       });
 
       toast.success(
-        `Status updated to ${formatStatusLabel(result.status as CrowdReplyPostTask["status"])}`,
+        `Status updated to ${formatNormalizedStatusLabel(result.status as CrowdReplyPostTask["status"])}`,
       );
     } catch (error) {
       console.error("Failed to refresh post status:", error);
@@ -399,41 +466,12 @@ export default function DIYTab({ project }: DIYTabProps) {
     }
   };
 
-  const handleSubmitUpvoteOrder = async (task: CrowdReplyPostTask) => {
-    if (!convexUser || !task.publishedUrl) {
-      toast.error("Post URL not available for upvotes");
-      return;
+  const pendingPostTasks = useMemo(() => {
+    if (!crowdReplyPostTasks) {
+      return [] as CrowdReplyPostTask[];
     }
-
-    if (upvoteQuantity <= 0) {
-      toast.error("Upvote quantity must be greater than zero");
-      return;
-    }
-
-    try {
-      await submitUpvoteOrder({
-        userId: convexUser._id,
-        projectId,
-        targetType: "diy_post", // For DIY posts
-        dataType: "diy_posts",
-        crowdReplyPostTaskId: task._id as Id<"crowdReplyPostTasks">,
-        redditCommentUrl: task.publishedUrl,
-        redditCommentId: "", // Will be extracted/filled by BuyUpvotes API
-        quantity: upvoteQuantity,
-        speed: upvoteSpeed,
-        testMode: project.testMode,
-      });
-
-      toast.success(`Upvote order submitted: ${upvoteQuantity} upvotes`);
-      setUpvoteModalOpen(false);
-      setUpvoteQuantity(10);
-      setUpvoteSpeed(180);
-      setSelectedPostTaskId(null);
-    } catch (error) {
-      console.error("Failed to submit upvote order:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to submit upvote order");
-    }
-  };
+    return crowdReplyPostTasks.filter((task: CrowdReplyPostTask) => !task.publishedUrl);
+  }, [crowdReplyPostTasks]);
 
   const renderPostTasks = () => {
     if (crowdReplyPostTasks === undefined) {
@@ -444,13 +482,13 @@ export default function DIYTab({ project }: DIYTabProps) {
       );
     }
 
-    if (crowdReplyPostTasks.length === 0) {
+    if (pendingPostTasks.length === 0) {
       return (
         <div className="flex flex-col items-center justify-center space-y-4 py-10 text-center text-sm text-muted-foreground">
           <MessageSquare className="h-8 w-8 text-muted-foreground/60" />
           <div className="space-y-1">
-            <p className="font-medium text-card-foreground">No premium post tasks yet</p>
-            <p>Submit a Reddit post above to see it tracked here.</p>
+            <p className="font-medium text-card-foreground">No pending submissions</p>
+            <p>All CrowdReply posts are live or awaiting screenshot. New submissions will appear here.</p>
           </div>
         </div>
       );
@@ -458,8 +496,9 @@ export default function DIYTab({ project }: DIYTabProps) {
 
     return (
       <div className="space-y-4">
-        {crowdReplyPostTasks.map((task: CrowdReplyPostTask) => {
-          const status = task.status ?? "pending";
+        {pendingPostTasks.map((task: CrowdReplyPostTask) => {
+          const displayStatus = formatTaskStatusLabel(task);
+          const friendlyRawStatus = formatRawStatusLabel(task.statusRaw);
           const createdAt = new Date(task.createdAt);
           const scheduledAt = task.scheduleAt ? new Date(task.scheduleAt) : undefined;
           const publishedAt = task.publishedAt ? new Date(task.publishedAt) : undefined;
@@ -510,11 +549,11 @@ export default function DIYTab({ project }: DIYTabProps) {
                 </div>
                 <div className="flex flex-col items-stretch gap-1.5 md:items-end md:text-right">
                   <Badge variant="secondary" className="capitalize">
-                    {formatStatusLabel(status)}
+                    {displayStatus}
                   </Badge>
                   {task.statusRaw && (
                     <span className="text-[0.65rem] text-muted-foreground">
-                      Raw status: {task.statusRaw}
+                      Raw status: {friendlyRawStatus ? `${friendlyRawStatus} (${task.statusRaw})` : task.statusRaw}
                     </span>
                   )}
                   <div className="flex flex-col gap-1 text-xs text-muted-foreground md:items-end">
@@ -562,26 +601,12 @@ export default function DIYTab({ project }: DIYTabProps) {
                         </>
                       )}
                     </Button>
-                    {task.publishedUrl && task.status !== "published" && (
+                    {task.publishedUrl && (
                       <Button variant="outline" size="sm" asChild className="min-w-[90px]">
                         <a href={task.publishedUrl} target="_blank" rel="noreferrer">
                           <Link className="mr-2 h-3 w-3" />
                           View
                         </a>
-                      </Button>
-                    )}
-                    {task.publishedUrl && task.status === "published" && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedPostTaskId(task._id);
-                          setUpvoteModalOpen(true);
-                        }}
-                        className="min-w-[120px]"
-                      >
-                        <Zap className="mr-2 h-3 w-3" />
-                        Boost Upvotes
                       </Button>
                     )}
                   </div>
@@ -688,7 +713,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                 <p className="text-sm text-muted-foreground">Loading DIY threads...</p>
               </div>
             </div>
-          ) : threads.length === 0 ? (
+          ) : manualThreads.length === 0 ? (
             <div className="flex h-[500px] flex-col items-center justify-center space-y-6 rounded-none border border-border bg-card p-8">
               <Link className="h-16 w-16 text-muted-foreground/50" />
               <div className="max-w-md space-y-3 text-center">
@@ -709,7 +734,7 @@ export default function DIYTab({ project }: DIYTabProps) {
           ) : (
             <div className="h-[600px] max-h-[600px] overflow-hidden">
               <RedditThreadsGrid
-                threads={threads}
+                threads={manualThreads}
                 businessContext={businessContext}
                 testMode={project.testMode}
                 showTrafficSort={false}
@@ -905,7 +930,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                   businessContext={businessContext}
                   testMode={project.testMode}
                   showTrafficSort={false}
-                  dataType="diy_posts"
+                  dataType="diy"
                   project={project}
                 />
               </div>
@@ -913,84 +938,6 @@ export default function DIYTab({ project }: DIYTabProps) {
           )}
         </TabsContent>
       </Tabs>
-
-      {/* Upvote Modal */}
-      {upvoteModalOpen && selectedPostTaskId && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-medium text-card-foreground mb-4">Boost Post with Upvotes</h3>
-            
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Number of Upvotes</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={upvoteQuantity}
-                  onChange={(e) => setUpvoteQuantity(Number(e.target.value))}
-                  placeholder="Enter number of upvotes"
-                />
-                <p className="text-xs text-muted-foreground">
-                  1 upvote = {UPVOTE_CREDIT_COST} credits
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Delivery Speed</Label>
-                <Select value={upvoteSpeed.toString()} onValueChange={(value) => setUpvoteSpeed(Number(value))}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select delivery speed" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="12">1 vote / 6 minutes</SelectItem>
-                    <SelectItem value="30">1 vote / 2 minutes</SelectItem>
-                    <SelectItem value="60">1 vote / minute</SelectItem>
-                    <SelectItem value="120">2 votes / minute</SelectItem>
-                    <SelectItem value="180">3 votes / minute</SelectItem>
-                    <SelectItem value="240">4 votes / minute</SelectItem>
-                    <SelectItem value="300">5 votes / minute</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="border-t border-border pt-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span>Total Credits:</span>
-                  <span className="font-medium">{(upvoteQuantity * UPVOTE_CREDIT_COST).toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3 mt-6">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setUpvoteModalOpen(false);
-                  setSelectedPostTaskId(null);
-                  setUpvoteQuantity(10);
-                  setUpvoteSpeed(180);
-                }}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  const task = crowdReplyPostTasks?.find(t => t._id === selectedPostTaskId);
-                  if (task) {
-                    handleSubmitUpvoteOrder(task);
-                  }
-                }}
-                className="flex-1"
-                disabled={upvoteQuantity <= 0 || upvoteQuantity > 500}
-              >
-                {upvoteQuantity} Upvotes
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </TabsContent>
   );
 }

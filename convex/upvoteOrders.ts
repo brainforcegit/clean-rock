@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { api, internal } from "./_generated/api";
-import { Id } from "./_generated/dataModel";
+import { Id, type Doc } from "./_generated/dataModel";
 import { upvoteOrdersTableFields } from "./schema";
 
 const BUYUPVOTES_API_KEY = process.env.BUYUPVOTES_API_KEY!;
@@ -208,6 +208,56 @@ export const getUpvoteOrdersForComments = query({
     const ordersArrays = await Promise.all(ordersPromises);
     // Flatten the array of arrays
     return ordersArrays.flat();
+  },
+});
+
+/**
+ * Query: Get upvote orders for a DIY post (by diyThreadId or crowdReplyPostTaskId)
+ */
+export const getUpvoteOrdersForDiyPost = query({
+  args: {
+    userId: v.id("users"),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+    crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")),
+  },
+  handler: async (ctx, args) => {
+    let orders: Doc<"upvoteOrders">[] = [];
+    
+    // Try to find orders by diyThreadId
+    if (args.diyThreadId) {
+      const diyOrders = await ctx.db
+        .query("upvoteOrders")
+        .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+      orders = [...orders, ...diyOrders];
+    }
+    
+    // Try to find orders by crowdReplyPostTaskId
+    if (args.crowdReplyPostTaskId) {
+      const postTaskOrders = await ctx.db
+        .query("upvoteOrders")
+        .withIndex("by_post_task", (q) => q.eq("crowdReplyPostTaskId", args.crowdReplyPostTaskId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+      orders = [...orders, ...postTaskOrders];
+    }
+
+    if (orders.length <= 1) {
+      return orders;
+    }
+
+    const seen = new Set<string>();
+    const deduped: Doc<"upvoteOrders">[] = [];
+
+    for (const order of orders) {
+      if (!seen.has(order._id)) {
+        seen.add(order._id);
+        deduped.push(order);
+      }
+    }
+
+    return deduped;
   },
 });
 
