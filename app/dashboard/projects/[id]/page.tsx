@@ -327,8 +327,13 @@ export default function ProjectDetailPage() {
     );
   }
 
-  // Loading state for regular projects
-  if (finalProject === undefined) {
+  // Loading state for regular projects - show loading while queries are pending
+  const isLoading = user?._id && (
+    (projectId && project === undefined) ||
+    (!projectId && allProjects === undefined)
+  );
+
+  if (isLoading) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <Card>
@@ -346,7 +351,7 @@ export default function ProjectDetailPage() {
     );
   }
 
-  // Error state  
+  // Error state - only show after loading is complete
   if (!finalProject) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -359,8 +364,8 @@ export default function ProjectDetailPage() {
               The project "{idOrSlug}" doesn't exist or you don't have access to it.
             </p>
             <div className="mt-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => router.push('/dashboard/projects')}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
