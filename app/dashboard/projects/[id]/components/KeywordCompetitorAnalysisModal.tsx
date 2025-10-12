@@ -172,7 +172,7 @@ export default function KeywordCompetitorAnalysisModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={closeDrawer}>
-      <DialogContent className="w-[min(90vw,70vh)] h-[min(90vw,70vh)] sm:max-w-none px-4 sm:px-6 overflow-auto">
+      <DialogContent className="!w-[80vw] !h-[80vh] !max-w-[80vw] px-4 sm:px-6 overflow-auto">
         <DialogHeader className="px-0 pb-3 sm:pb-4 border-b">
           <DialogTitle className="text-sm sm:text-base font-medium flex items-center gap-2">
             <Users className="h-3 w-3 sm:h-4 sm:w-4" />
