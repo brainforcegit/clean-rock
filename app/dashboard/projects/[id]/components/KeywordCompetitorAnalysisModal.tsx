@@ -246,8 +246,8 @@ export default function KeywordCompetitorAnalysisModal() {
                     <Table>
                       <TableHeader>
                         <TableRow className="bg-muted/30">
-                          <TableHead className="font-medium">Competitor</TableHead>
-                          <TableHead className="font-medium text-center">Avg</TableHead>
+                          <TableHead className="font-medium w-48">Competitor</TableHead>
+                          <TableHead className="font-medium text-center w-20">Avg</TableHead>
                           <TableHead className="font-medium text-center">
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -416,7 +416,7 @@ export default function KeywordCompetitorAnalysisModal() {
                                   <div className="truncate" title={src.title}>{src.title}</div>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                     {src.engines.map((e: string) => (
-                                      <Badge key={e} variant="outline" className="text-[10px] px-1.5 py-0.5 h-auto text-primary border-primary bg-transparent">
+                                      <Badge key={e} variant="secondary" className="text-[10px] px-1.5 py-0.5 h-auto bg-muted/50 text-muted-foreground border-0">
                                         {e}
                                       </Badge>
                                     ))}
