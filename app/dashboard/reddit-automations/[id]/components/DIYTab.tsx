@@ -408,7 +408,16 @@ export default function DIYTab({ project }: DIYTabProps) {
       setIsAddingThread(false);
     } catch (error) {
       console.error("Failed to add DIY thread:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to add thread");
+
+      // Extract clean error message from Convex error wrapper
+      let errorMessage = "Failed to add thread";
+      if (error instanceof Error) {
+        // Remove Convex error wrapper: "[CONVEX M(...)] [Request ID: ...] Server Error Uncaught Error: "
+        const match = error.message.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
+        errorMessage = match ? match[1].trim() : error.message;
+      }
+
+      toast.error(errorMessage);
     } finally {
       setIsSubmittingThread(false);
     }
@@ -462,7 +471,15 @@ export default function DIYTab({ project }: DIYTabProps) {
       setScheduleTime(resetTime);
     } catch (error) {
       console.error("Failed to submit premium post:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to submit post");
+
+      // Extract clean error message from Convex error wrapper
+      let errorMessage = "Failed to submit post";
+      if (error instanceof Error) {
+        const match = error.message.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
+        errorMessage = match ? match[1].trim() : error.message;
+      }
+
+      toast.error(errorMessage);
     } finally {
       setIsSubmittingPost(false);
     }
@@ -483,7 +500,15 @@ export default function DIYTab({ project }: DIYTabProps) {
       );
     } catch (error) {
       console.error("Failed to refresh post status:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to refresh status");
+
+      // Extract clean error message from Convex error wrapper
+      let errorMessage = "Failed to refresh status";
+      if (error instanceof Error) {
+        const match = error.message.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
+        errorMessage = match ? match[1].trim() : error.message;
+      }
+
+      toast.error(errorMessage);
     } finally {
       setCheckingTaskId(null);
     }

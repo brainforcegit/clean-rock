@@ -36,7 +36,58 @@ export const addDiyThread = mutation({
       .first();
 
     if (existing) {
-      throw new Error("This Reddit thread URL has already been added to this project");
+      // If the thread exists but is archived by user, unarchive it
+      if (existing.isArchivedByUser) {
+        await ctx.db.patch(existing._id, {
+          isArchivedByUser: false,
+          archivedByUserAt: undefined,
+          updatedAt: Date.now(),
+        });
+        return existing._id;
+      }
+
+      // Check if thread cannot be commented on due to subreddit restrictions
+      const subredditType = existing.subredditType?.toLowerCase();
+      if (subredditType === "restricted") {
+        throw new Error("This subreddit is restricted (request to post only). You cannot add threads from restricted subreddits. Please choose a thread from a different subreddit.");
+      }
+      if (subredditType === "private") {
+        throw new Error("This subreddit is private. You cannot add threads from private subreddits. Please choose a thread from a different subreddit.");
+      }
+      if (subredditType === "gold_only" || subredditType === "gold_restricted") {
+        throw new Error("This subreddit requires Reddit Premium. You cannot add threads from premium-only subreddits. Please choose a thread from a different subreddit.");
+      }
+      if (subredditType === "employees_only") {
+        throw new Error("This subreddit is employees-only. You cannot add threads from employees-only subreddits. Please choose a thread from a different subreddit.");
+      }
+
+      // Check if thread is locked, archived, removed, or quarantined
+      if (existing.isArchived) {
+        throw new Error("This Reddit thread is archived and no longer accepts comments. Please choose a different thread.");
+      }
+      if (existing.isLocked) {
+        throw new Error("This Reddit thread is locked and no longer accepts comments. Please choose a different thread.");
+      }
+      if (existing.isRemoved) {
+        throw new Error("This Reddit thread has been removed by moderators. Please choose a different thread.");
+      }
+      if (existing.isQuarantined) {
+        throw new Error("This Reddit thread is quarantined. Please choose a different thread.");
+      }
+
+      // Check if thread content has been deleted/removed
+      const selftext = existing.selftext?.trim().toLowerCase();
+      if (selftext === "[removed]" || selftext === "[deleted]") {
+        throw new Error("This Reddit thread's content has been removed or deleted. Please choose a different thread.");
+      }
+
+      // If thread is still being loaded, let user know
+      if (!existing.isHydrated) {
+        throw new Error("This thread is still being loaded. Please wait a few seconds and try again.");
+      }
+
+      // Thread exists and should be visible - ask user to refresh
+      throw new Error("This thread has already been added to your project. Please refresh the page to see it.");
     }
 
     // Create DIY thread record
