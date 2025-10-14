@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { Copy, Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 export function DiscountBanner() {
   const convexUser = useCurrentConvexUser();
+  const router = useRouter();
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [copied, setCopied] = useState(false);
 
@@ -69,6 +71,8 @@ export function DiscountBanner() {
       await navigator.clipboard.writeText('TRACKINGS30');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      // Redirect to billing page after copying the code
+      router.push('/dashboard/billing');
     } catch (err) {
       console.error('Failed to copy code:', err);
     }
