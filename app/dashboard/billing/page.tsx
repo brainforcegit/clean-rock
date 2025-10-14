@@ -199,6 +199,13 @@ export default function BillingPage() {
     }
   };
 
+  // Function to check if user should see Reddit features
+  const shouldShowRedditFeatures = () => {
+    if (!convexUser?.email) return true;
+    const email = convexUser.email.toLowerCase();
+    return !email.includes('reddit') && !email.includes('stripe');
+  };
+
   // Function to render feature with potential "soon" badge
   const renderFeature = (feature: string, planName: string) => {
     // Check if feature starts with 🔜 (soon indicator)
@@ -217,8 +224,12 @@ export default function BillingPage() {
       );
     }
 
-    // Check if feature is "Social Boost (Reddit)"
+    // Check if feature is "Social Boost (Reddit)" and if user should see it
     if (feature === 'Social Boost (Reddit)') {
+      // Hide Reddit features for users with reddit or stripe in their email
+      if (!shouldShowRedditFeatures()) {
+        return null;
+      }
       // Determine which sub-features to show based on plan
       const isScaleOrEnterprise = planName === 'Scale' || planName === 'Enterprise';
 
@@ -593,8 +604,10 @@ export default function BillingPage() {
                         // Get features from backend
                         let features = [...(currentPlanData?.features || [])];
 
-                        // Add Social Boost (Reddit) to all plans
-                        features.push('Social Boost (Reddit)');
+                        // Add Social Boost (Reddit) to all plans only if user should see Reddit features
+                        if (shouldShowRedditFeatures()) {
+                          features.push('Social Boost (Reddit)');
+                        }
 
                         // For non-first plans, add "Everything in [Previous Tier]" prefix
                         if (currentPlanIndex > 0) {
