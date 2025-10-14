@@ -140,12 +140,27 @@ export default function BillingPage() {
   // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
 
-  // Load dynamic pricing data from Django BE
+  // Load dynamic pricing data from Django BE with caching
   useEffect(() => {
     const loadPricingData = async () => {
       try {
         setLoading(true);
         setError(null);
+        
+        // Check cache first (valid for 5 minutes)
+        const cacheKey = 'billing-pricing-data';
+        const cacheTimestamp = 'billing-pricing-timestamp';
+        const cachedData = localStorage.getItem(cacheKey);
+        const cachedTime = localStorage.getItem(cacheTimestamp);
+        
+        if (cachedData && cachedTime) {
+          const timeDiff = Date.now() - parseInt(cachedTime);
+          if (timeDiff < 5 * 60 * 1000) { // 5 minutes
+            setPlans(JSON.parse(cachedData));
+            setLoading(false);
+            return;
+          }
+        }
         
         // Set auth token - only check the specific key used by AuthContext
         const token = localStorage.getItem('authToken');
@@ -160,6 +175,10 @@ export default function BillingPage() {
         
         const processedPlans = await dynamicPricingService.getProcessedPlans();
         setPlans(processedPlans);
+        
+        // Cache the data
+        localStorage.setItem(cacheKey, JSON.stringify(processedPlans));
+        localStorage.setItem(cacheTimestamp, Date.now().toString());
       } catch (err) {
         console.error('Failed to load pricing data:', err);
         setError('Failed to load pricing plans. Please try again later.');

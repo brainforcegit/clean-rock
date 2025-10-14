@@ -11,6 +11,11 @@ export function DiscountBanner() {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [copied, setCopied] = useState(false);
 
+  // Prefetch billing page on component mount to improve navigation speed
+  useEffect(() => {
+    router.prefetch('/dashboard/billing');
+  }, [router]);
+
   // Countdown timer (similar to LocalRank - resets weekly)
   useEffect(() => {
     const calculateTimeLeft = () => {
@@ -109,6 +114,7 @@ export function DiscountBanner() {
           <span className="text-xs font-medium">Code:</span>
           <div
             onClick={copyCode}
+            onMouseEnter={() => router.prefetch('/dashboard/billing')}
             className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 sm:py-1.5 cursor-pointer min-h-[32px] touch-manipulation"
           >
             <span className="font-mono font-bold">TRACKINGS30</span>
