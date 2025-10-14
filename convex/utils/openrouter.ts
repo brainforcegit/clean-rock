@@ -1,7 +1,7 @@
 // OpenRouter helpers centralised for consistent usage across Convex functions
 
 // Single model for all OpenRouter calls
-export const OPENROUTER_MODEL = "qwen/qwen3-235b-a22b-2507" as const;
+export const OPENROUTER_MODEL = "google/gemini-2.5-flash" as const;
 
 export type OR = {
   ok: boolean;
@@ -154,6 +154,154 @@ export async function openRouterJSONSchema(
     return { ok: resp.ok, status, content, usageTokens, id, cost, error: resp.ok ? undefined : json?.error?.message || String(status) };
   } catch {
     return { ok: resp.ok, status, content: txt, error: resp.ok ? undefined : String(status) };
+  }
+}
+
+export type OpenRouterWebSearchContext = {
+  summary: string;
+  insights: string[];
+  sources?: { title?: string; url?: string }[];
+};
+
+export async function openRouterKeywordWebResearch(
+  seedKeywords: string[],
+  businessDescription?: string | null,
+): Promise<{ ok: boolean; context?: OpenRouterWebSearchContext; cost?: number; error?: string }> {
+  const key =
+    process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
+  if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
+
+  const model = `${OPENROUTER_MODEL}:online`;
+  const dedupedSeeds = Array.from(
+    new Set(
+      seedKeywords
+        .map((kw) => kw?.trim())
+        .filter((kw): kw is string => !!kw && kw.length > 0),
+    ),
+  ).slice(0, 12);
+
+  if (dedupedSeeds.length === 0) {
+    return { ok: true, context: { summary: "", insights: [] } };
+  }
+
+  const system =
+    "You are a web search assistant that helps clarify what users mean by their keywords. Your job is to search the web and provide clear definitions and context about what these terms actually refer to in the real world.\n\nAlways reply with strict JSON that matches the provided schema.";
+
+  const businessSection = businessDescription?.trim()
+    ? `\n\nBusiness Context: ${businessDescription.trim()}\n\nThis helps determine if the keywords are relevant to this business domain.`
+    : "";
+
+  const user = `Search the web to understand what these keywords mean:\n- ${dedupedSeeds.join(
+    "\n- ",
+  )}${businessSection}\n\nYour task is to:\n1) **Define**: What do these keywords actually refer to? What are they?\n2) **Clarify**: Are these real products/services/concepts or are they misnomers/confused terms?\n3) **Context**: What industry, domain, or field do these belong to?\n4) **Examples**: What are specific examples or types of these things?\n5) **Related**: What are closely related terms or concepts?\n\nFocus on providing clear, factual information about what these keywords represent. If a term is unclear or doesn't correspond to real concepts, explain what users might be confused about.\n\nReturn structured JSON with:\n- **summary**: Clear explanation of what these keywords mean (<=100 words)\n- **insights**: 3-5 specific insights about definitions, examples, or clarifications\n- **sources**: Optional top 3-5 sources with titles and URLs for verification`;
+
+  const schema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["summary", "insights"],
+    properties: {
+      summary: { type: "string" },
+      insights: {
+        type: "array",
+        minItems: 1,
+        items: { type: "string" },
+      },
+      sources: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            title: { type: "string" },
+            url: { type: "string" },
+          },
+          required: [],
+        },
+      },
+    },
+  };
+
+  const body = {
+    model,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user.slice(0, 6000) },
+    ],
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: "web_research_summary", schema, strict: true },
+    },
+    structured_outputs: true,
+    web_search: true,
+    web_search_mode: "auto",
+    search_results: true,
+    usage: { include: true },
+  };
+
+  const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://trackings.ai",
+      "X-Title": "Sentiment Orchestrator",
+    },
+    body: JSON.stringify(body),
+  });
+
+  const status = resp.status;
+  let txt = "";
+  try {
+    txt = await resp.text();
+  } catch {}
+
+  try {
+    const json: any = JSON.parse(txt);
+    const content = json?.choices?.[0]?.message?.content;
+    const cost =
+      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
+
+    if (!resp.ok) {
+      return {
+        ok: false,
+        error: json?.error?.message || String(status),
+        cost,
+      };
+    }
+
+    const parsed =
+      typeof content === "string"
+        ? safeParseJSON(content)
+        : Array.isArray(content)
+          ? content[0]
+          : content;
+
+    if (!parsed || typeof parsed !== "object") {
+      return {
+        ok: false,
+        error: "Web search response was empty",
+        cost,
+      };
+    }
+
+    const context: OpenRouterWebSearchContext = {
+      summary: typeof parsed.summary === "string" ? parsed.summary : "",
+      insights: Array.isArray(parsed.insights)
+        ? parsed.insights.filter((item: any) => typeof item === "string")
+        : [],
+      sources: Array.isArray(parsed.sources)
+        ? parsed.sources
+            .filter((item: any) => item && typeof item === "object")
+            .map((item: any) => ({
+              title: typeof item.title === "string" ? item.title : undefined,
+              url: typeof item.url === "string" ? item.url : undefined,
+            }))
+        : undefined,
+    };
+
+    return { ok: true, context, cost };
+  } catch {
+    return { ok: resp.ok, error: resp.ok ? undefined : String(status) };
   }
 }
 

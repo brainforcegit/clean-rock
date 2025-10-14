@@ -25,7 +25,12 @@ import { api } from "../_generated/api";
 import { hydrateRedditThreads } from "./redditHydrator";
 import type { RedditThreadData } from "./redditHydrator";
 import { getSubredditAccessBlock, isThreadBodyUnavailable } from "./threadAccessGuards";
-import { openRouterJSONSchema, OPENROUTER_MODEL } from "../utils/openrouter";
+import {
+  openRouterJSONSchema,
+  OPENROUTER_MODEL,
+  openRouterKeywordWebResearch,
+  OpenRouterWebSearchContext,
+} from "../utils/openrouter";
 
 /**
  * Main Reddit Discovery Workflow
@@ -515,6 +520,73 @@ type KeywordPreparationResult = {
   expandedKeywordCount: number;
 };
 
+async function fetchKeywordWebContext(
+  ctx: any,
+  projectId: Id<"redditAutomationProjects">,
+  keywords: string[],
+  businessDescription?: string | null,
+  testMode?: boolean,
+): Promise<OpenRouterWebSearchContext | null> {
+  const trimmed = keywords
+    .map((kw) => kw?.trim())
+    .filter((kw): kw is string => !!kw && kw.length > 0);
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  const limited = trimmed.slice(0, 12);
+
+  await logDiscoveryStep(
+    ctx,
+    projectId,
+    "keyword_web_search_start",
+    "info",
+    `🌐 Researching live context for ${limited.length} seed terms`,
+    { keywords: limited, testMode: !!testMode },
+  );
+
+  try {
+    const research = await openRouterKeywordWebResearch(limited, businessDescription);
+
+    if (!research.ok || !research.context || research.context.insights.length === 0) {
+      await logDiscoveryStep(
+        ctx,
+        projectId,
+        "keyword_web_search_empty",
+        "warn",
+        research.error || "Web search returned no actionable insights",
+        { keywords: limited },
+      );
+      return null;
+    }
+
+    await logDiscoveryStep(
+      ctx,
+      projectId,
+      "keyword_web_search_complete",
+      "info",
+      "✅ Web search context captured",
+      {
+        insights: research.context.insights.slice(0, 5),
+        sources: research.context.sources?.slice(0, 5),
+        cost: research.cost,
+      },
+    );
+
+    return research.context;
+  } catch (error) {
+    await logDiscoveryStep(
+      ctx,
+      projectId,
+      "keyword_web_search_error",
+      "error",
+      error instanceof Error ? error.message : "Unknown error while fetching web search context",
+      { keywords: limited },
+    );
+    return null;
+  }
+}
+
 async function prepareKeywordsForDiscovery(
   ctx: any,
   projectId: Id<"redditAutomationProjects">,
@@ -569,9 +641,18 @@ async function prepareKeywordsForDiscovery(
 
   const keywordsForIntentBypass = seedKeywords.map((keyword) => ({ keyword, searchVolume: 0 }));
 
+  const webSearchContext = await fetchKeywordWebContext(
+    ctx,
+    projectId,
+    keywordsForIntentBypass.map((k) => k.keyword),
+    project.description,
+    testMode,
+  );
+
   const rewriteBypass = await rewriteKeywordsHighIntent(
     keywordsForIntentBypass.map((k) => k.keyword),
     project.description,
+    webSearchContext,
   );
 
   if (!rewriteBypass.success) {
@@ -901,6 +982,7 @@ async function fetchExpandedKeywords(
 async function rewriteKeywordsHighIntent(
   keywords: string[],
   businessDescription?: string | null,
+  webSearchContext?: OpenRouterWebSearchContext | null,
 ): Promise<{
   success: boolean;
   items: { original: string; rewritten: string }[];
@@ -915,6 +997,25 @@ async function rewriteKeywordsHighIntent(
   const businessContext = businessDescription?.trim()
     ? `\n\nBusiness Context: ${businessDescription.trim()}\n\nUse this business context to ensure keywords are relevant and could potentially surface this brand in search results.`
     : "";
+  const insightsList =
+    webSearchContext?.insights?.length
+      ? webSearchContext.insights.slice(0, 12).map((item) => `- ${item}`).join("\n")
+      : "";
+  const sourcesList =
+    webSearchContext?.sources && webSearchContext.sources.length > 0
+      ? webSearchContext.sources
+          .slice(0, 5)
+          .map((source) => {
+            const title = source.title ? `${source.title}` : "Source";
+            return `- ${title}${source.url ? ` → ${source.url}` : ""}`;
+          })
+          .join("\n")
+      : "";
+  const keyFindingsSection = insightsList ? `\n\nKey Findings:\n${insightsList}` : "";
+  const sourcesSection = sourcesList ? `\n\nNotable Sources:\n${sourcesList}` : "";
+  const webResearchBlock = webSearchContext
+    ? `\n\nLive Web Research Summary:\n${webSearchContext.summary}${keyFindingsSection}${sourcesSection}\n`
+    : "\n\n(No live web research context was available; rely on the raw keywords and business context.)\n";
 
   const prompt = `You are a keyword intent rewriter. Given this list of raw keywords, you need to:
 
@@ -953,6 +1054,9 @@ Your output must cover a wide array of different search queries about the implic
 
 Here is the information about my business:
 ${businessContext}
+
+Here is additional context gathered from live web research:
+${webResearchBlock}
 
 --------------------------------------
 

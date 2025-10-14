@@ -58,6 +58,7 @@
 - **Status management**: each post row surfaces `statusRaw`, last status check, and exposes a "Check status" CTA that calls `useManualCrowdReplyPostStatus` → `convex/crowdReplyPostStatus.manualCheckCrowdReplyPostStatus`.
 - **Credit policy**: premium posts deduct 1,500 credits plus 10 credits per scheduled launch upvote at submission time, with remaining credits validated before forwarding to CrowdReply.
 - **DIY boost integration (2025-10-12)**: DIY posts now reuse the shared `RedditThreadsGrid` boost workflow — the `Boost Upvotes` button lives on each published thread card, triggering the standard shadcn dialog and BuyUpvotes action without the legacy DIY modal.
+- **Live web research before keyword rewrite (2025-10-19)**: Every scan now triggers an OpenRouter web search that summarizes the real-world brands, problems, and comparisons behind the seed keywords. That context feeds the high-intent rewrite step, so expanded queries line up with what people currently discuss online.
 
 ---
 
