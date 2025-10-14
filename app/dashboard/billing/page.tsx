@@ -590,7 +590,7 @@ export default function BillingPage() {
                           Then {dynamicPricingService.formatPrice(
                             interval === 'annual' ? Math.round(originalAmount / 12) : originalAmount,
                             currentPlanData.currency
-                          )}/mo from 4th month
+                          )}/mo after that
                         </p>
                       </>
                     )}
