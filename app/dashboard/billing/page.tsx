@@ -557,7 +557,7 @@ export default function BillingPage() {
                   <div className="w-full space-y-2 sm:min-h-36">
                     <p className="font-semibold text-base sm:text-lg leading-tight text-foreground">{plan.displayName}</p>
 
-                    <div className="flex items-baseline gap-2 flex-wrap sm:flex-nowrap">
+                    <div className="flex items-baseline gap-2">
                       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
                         {showMonthlyPromo
                           ? dynamicPricingService.formatPrice(discountedAmount, currentPlanData.currency)
@@ -567,12 +567,14 @@ export default function BillingPage() {
                             )}
                       </h1>
                       <span className="text-muted-foreground text-xs sm:text-sm">/mo</span>
-                      {showMonthlyPromo && (
-                        <span className="ml-1 line-through text-muted-foreground/70 text-sm">
+                    </div>
+                    {showMonthlyPromo && (
+                      <div className="mt-1">
+                        <span className="line-through text-muted-foreground/70 text-sm">
                           {dynamicPricingService.formatPrice(originalAmount, currentPlanData.currency)}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     {showMonthlyPromo && (
                       <>
                         <Badge variant="outline" className="text-xs mt-1">
