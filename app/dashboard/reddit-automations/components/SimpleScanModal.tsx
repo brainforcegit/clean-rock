@@ -173,7 +173,7 @@ export default function SimpleScanModal({
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                   <div className="text-sm text-blue-900 space-y-1.5">
                     <p className="font-medium">💡 Add up to 5-10 keywords for best results.</p>
-                    <p className="text-xs text-blue-700">We'll use these to find high SERP ranking Reddit threads that rank for these keywords and related search queries.</p>
+                    <p className="text-xs text-blue-700">Add keywords that best describe your brand, service, product, or niche. We'll use these to find high SERP ranking Reddit threads that rank for these keywords and related search queries.</p>
                   </div>
                 </div>
               </>
