@@ -226,6 +226,17 @@ export function ThreadCardMainUI({
                     : "Boost"}
               </Button>
             )}
+            {thread.url && (
+              <a
+                href={thread.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/80 transition-colors hover:bg-muted/50 hover:text-foreground"
+                title="Open Reddit thread in new tab"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -246,15 +257,6 @@ export function ThreadCardMainUI({
                 </>
               )}
             </Button>
-            {thread.url && (
-              <button
-                onClick={() => window.open(thread.url, '_blank')}
-                className="h-7 w-7 flex items-center justify-center rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                title="Open Reddit thread"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-gray-500" />
-              </button>
-            )}
             <button
               onClick={onToggleArchive}
               disabled={isArchiving}
