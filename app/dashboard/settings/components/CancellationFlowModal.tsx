@@ -47,7 +47,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
               </li>
               <li className="flex items-start gap-3">
                 <X className="w-4 h-4 text-red-500 dark:text-red-400 mt-0.5 flex-shrink-0" />
-                <span><strong>Reddit Boost features</strong> - AI-generated comments, upvote networks, and Reddit automation</span>
+                <span><strong>Social Boost (Reddit) features</strong> - AI-generated comments, upvote networks, and Reddit automation</span>
               </li>
               <li className="flex items-start gap-3">
                 <X className="w-4 h-4 text-red-500 dark:text-red-400 mt-0.5 flex-shrink-0" />
@@ -271,7 +271,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
               <div className="flex items-start gap-3">
                 <X className="w-5 h-5 text-red-500 dark:text-red-400 mt-1 flex-shrink-0" />
                 <div>
-                  <p className="font-semibold text-red-700 dark:text-red-300">All Reddit Boost campaigns</p>
+                  <p className="font-semibold text-red-700 dark:text-red-300">All Social Boost (Reddit) campaigns</p>
                   <p className="text-sm text-red-600 dark:text-red-400">AI comments, upvote networks, and automation progress</p>
                 </div>
               </div>

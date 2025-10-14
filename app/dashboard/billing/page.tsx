@@ -217,8 +217,8 @@ export default function BillingPage() {
       );
     }
 
-    // Check if feature is "Reddit Boost"
-    if (feature === 'Reddit Boost') {
+    // Check if feature is "Social Boost (Reddit)"
+    if (feature === 'Social Boost (Reddit)') {
       // Determine which sub-features to show based on plan
       const isScaleOrEnterprise = planName === 'Scale' || planName === 'Enterprise';
 
@@ -593,8 +593,8 @@ export default function BillingPage() {
                         // Get features from backend
                         let features = [...(currentPlanData?.features || [])];
 
-                        // Add Reddit Boost to all plans
-                        features.push('Reddit Boost');
+                        // Add Social Boost (Reddit) to all plans
+                        features.push('Social Boost (Reddit)');
 
                         // For non-first plans, add "Everything in [Previous Tier]" prefix
                         if (currentPlanIndex > 0) {

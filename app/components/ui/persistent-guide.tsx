@@ -117,7 +117,7 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
         },
         {
             id: 'reddit-automations',
-            title: 'Reddit Boost',
+            title: 'Social Boost (Reddit)',
             description: 'AI Reddit Marketing Agent',
             route: '/dashboard/reddit-automations',
             icon: <Bot className="h-4 w-4" />,
@@ -322,7 +322,7 @@ export function PersistentGuide({ isOpen, onClose }: PersistentGuideProps) {
                                             <div key={feature.id}>
                                                 <motion.button
                                                     onClick={() => navigateToFeature(feature)}
-                                                    className={`cursor-pointer ${feature.title=="Reddit Boost" ? 'bg-gradient-to-b from-primary/10 to-primary/20 animate-pulse rounded-sm' : ''} flex items-center gap-2 w-full text-left rounded-none p-1.5 transition-all duration-200 hover:bg-muted/30 group ${isCompleted || isCurrent ? 'bg-muted/30' : ''}`}
+                                                    className={`cursor-pointer ${feature.title=="Social Boost (Reddit)" ? 'bg-gradient-to-b from-primary/10 to-primary/20 animate-pulse rounded-sm' : ''} flex items-center gap-2 w-full text-left rounded-none p-1.5 transition-all duration-200 hover:bg-muted/30 group ${isCompleted || isCurrent ? 'bg-muted/30' : ''}`}
                                                     whileHover={{ scale: 1.01 }}
                                                     whileTap={{ scale: 0.99 }}
                                                 >
