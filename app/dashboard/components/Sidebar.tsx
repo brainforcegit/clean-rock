@@ -206,9 +206,12 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     "alertspeteralerts@gmail.com",
     "admin@trackings.ai",
   ];
-  const isAdmin =
-    (convexUser?.email || "").toLowerCase() &&
-    ADMIN_EMAILS.includes((convexUser?.email || "").toLowerCase());
+  const normalizedEmail = (convexUser?.email || "").toLowerCase();
+  const isAdmin = normalizedEmail
+    ? ADMIN_EMAILS.includes(normalizedEmail)
+    : false;
+  const shouldHideSocialBoost =
+    normalizedEmail.includes("reddit") || normalizedEmail.includes("stripe");
 
   // Get real projects data from Convex
   const projects = useQuery(
@@ -259,15 +262,16 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
       });
     }
 
-    // Add Reddit Boost
-    items.splice(isAdmin ? 4 : 3, 0, {
-      title: "Reddit Boost",
-      href: "/dashboard/reddit-automations",
-      icon: FaRedditAlien as unknown as React.ComponentType<any>,
-    });
+    if (!shouldHideSocialBoost) {
+      items.splice(isAdmin ? 4 : 3, 0, {
+        title: "Social Boost (Reddit)",
+        href: "/dashboard/reddit-automations",
+        icon: FaRedditAlien as unknown as React.ComponentType<any>,
+      });
+    }
 
     return items;
-  }, [isAdmin]);
+  }, [isAdmin, shouldHideSocialBoost]);
 
   const handleLinkClick = () => {
     onClose?.();
