@@ -167,23 +167,16 @@ export default function SimpleScanModal({
                   id="keywords"
                   value={keywordsInput}
                   onChange={(e) => setKeywordsInput(e.target.value)}
-                  placeholder="rank tracking software, seo tool, keyword tracker"
+                  placeholder="seo tool, ai rank tracker  (Add Keywords seperated by commas)"
                   disabled={isCreating}
                 />
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <div className="text-sm text-blue-900 space-y-1">
-                    <p className="font-medium">Add up to 5-10 keywords for best results.</p>
+                  <div className="text-sm text-blue-900 space-y-1.5">
+                    <p className="font-medium">💡 Add up to 5-10 keywords for best results.</p>
                     <p className="text-xs text-blue-700">We'll use these to find high SERP ranking Reddit threads that rank for these keywords and related search queries.</p>
                   </div>
                 </div>
               </>
-            )}
-            {keywords.length > 0 && keywords.length < 3 && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                <div className="text-sm text-amber-700">
-                  💡 <strong>Tip:</strong> Add up to 10 keywords for best results. More keywords help discover more Reddit discussions.
-                </div>
-              </div>
             )}
           </div>
 

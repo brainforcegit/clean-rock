@@ -76,10 +76,12 @@ export default function BusinessDescriptionModal({
               className="w-full h-[200px] max-h-[200px] min-h-[200px] resize-none overflow-y-auto border border-input rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={isLoading}
             />
-            <p className="text-xs text-muted-foreground">
-              This description helps the AI understand your business context
-              when generating Reddit replies.
-            </p>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <div className="text-sm text-blue-900 space-y-1.5">
+                <p className="font-medium">💡 Why is this needed?</p>
+                <p className="text-xs text-blue-700">This description helps our AI understand your business context to generate relevant, personalized Reddit replies that naturally promote your product or service.</p>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2">

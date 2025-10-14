@@ -408,7 +408,7 @@ export function DraftEditor({
                       ) : (
                         <>
                           <Crown className="h-3 w-3 mr-1" />
-                          Publish
+                          Publish (Premium)
                         </>
                       )}
                     </Button>
@@ -437,7 +437,7 @@ export function DraftEditor({
                         ) : (
                           <>
                             <Send className="h-3 w-3 mr-1" />
-                            Publish
+                            Publish (Standard)
                           </>
                         )}
                       </Button>
@@ -464,7 +464,7 @@ export function DraftEditor({
                         ) : (
                           <>
                             <Crown className="h-3 w-3 mr-1" />
-                            Publish
+                            Publish (Premium)
                           </>
                         )}
                       </Button>
