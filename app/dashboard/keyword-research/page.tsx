@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Search, Loader2 } from "lucide-react";
 import KeywordResultsTable from "./components/KeywordResultsTable";
 import KeywordHistory from "./components/KeywordHistory";
-import DemoResultsPreview from "./components/DemoResultsPreview";
+import KeywordResearchOverlay from "./components/KeywordResearchOverlay";
 import { useKeywordResearch } from "@/hooks/useKeywordResearch";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,97 +102,27 @@ export default function KeywordResearchPage() {
         {/* Removed tagline per request */}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
+      <div className={`grid grid-cols-1 gap-6 ${(history && history.length > 0) ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : 'lg:grid-cols-1'}`}>
         <div className="max-w-3xl w-full mx-auto lg:mx-0 lg:max-w-none">
           {showCreate ? (
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="mb-2 -ml-1">
-                <TabsTrigger value="keywords">Keywords</TabsTrigger>
-                <TabsTrigger value="domain">Domain</TabsTrigger>
-              </TabsList>
-              <TabsContent value="keywords">
-                <div className="space-y-2">
-                  <Label htmlFor="seed">Keywords</Label>
-                  <div className="flex gap-2 items-center">
-                    <Input
-                      id="seed"
-                      placeholder="Enter keywords, separated by commas"
-                      className="flex-1 placeholder:opacity-40 border border-dashed border-primary shadow-md py-5"
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") research();
-                      }}
-                      disabled={
-                        isStarting ||
-                        selectedSession?.status === "running" ||
-                        selectedSession?.status === "pending"
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={isStarting}
-                      onClick={research}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      {isStarting ? "Starting…" : "Research"}
-                    </Button>
-                  </div>
-                  {error && <p className="text-sm text-destructive">{error}</p>}
-                  {keywordCount > 0 ? (
-                    <p className="text-sm font-medium text-muted-foreground/70">
-                      {`${estimatedCredits} Credits (${perKeywordCredits} x ${keywordCount} keyword${keywordCount > 1 ? "s" : ""})`}
-                    </p>
-                  ) : (
-                    <p className="font-medium text-sm text-muted-foreground/70">
-                      {`${perKeywordCredits} Credits / keyword`}
-                    </p>
-                  )}
-                </div>
-              </TabsContent>
-              <TabsContent value="domain">
-                <div className="space-y-2">
-                  <Label htmlFor="domain">Domain</Label>
-                  <div className="flex gap-2 items-center">
-                    <Input
-                      id="domain"
-                      placeholder="Enter domain, e.g., example.com"
-                      className="flex-1 placeholder:opacity-40 border border-dashed border-primary shadow-md py-5"
-                      value={domain}
-                      onChange={(e) => setDomain(e.target.value)}
-                      onKeyDown={async (e) => {
-                        if (e.key === "Enter" && domain) {
-                          await discoverDomain(domain, 10);
-                          setDomain("");
-                        }
-                      }}
-                      disabled={
-                        isStarting ||
-                        selectedSession?.status === "running" ||
-                        selectedSession?.status === "pending"
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={isStarting || !domain}
-                      onClick={async () => {
-                        await discoverDomain(domain, 10);
-                        setDomain("");
-                      }}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      {isStarting ? "Discovering…" : "Discover"}
-                    </Button>
-                  </div>
-                  <p className="font-medium text-sm text-muted-foreground/70">
-                    Up to 10 keywords • up to {perKeywordCredits * 10} credits.
-                    We only charge for keywords actually found.
-                  </p>
-                </div>
-              </TabsContent>
-            </Tabs>
+            <KeywordResearchOverlay
+              input={input}
+              setInput={setInput}
+              domain={domain}
+              setDomain={setDomain}
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              onResearch={research}
+              onDiscoverDomain={async () => {
+                await discoverDomain(domain, 10);
+                setDomain("");
+              }}
+              isStarting={isStarting}
+              error={error}
+              estimatedCredits={estimatedCredits}
+              keywordCount={keywordCount}
+              perKeywordCredits={perKeywordCredits}
+            />
           ) : (
             <div className="flex items-center justify-between gap-x-10 py-5">
               <div className="flex items-center gap-3 min-w-0">
@@ -332,7 +262,6 @@ export default function KeywordResearchPage() {
             </Alert>
           )}
 
-          {showCreate ? <DemoResultsPreview /> : null}
 
           <KeywordResultsTable
             results={mappedResults}
@@ -373,15 +302,18 @@ export default function KeywordResearchPage() {
           />
         </div>
 
-        <div className="lg:sticky lg:top-4 h-fit">
-          <KeywordHistory
-            sessions={history}
-            onSelect={selectSession}
-            onClear={clearHistory}
-            loading={sessionsLoading}
-            selectedId={selectedSession?._id as any}
-          />
-        </div>
+        {/* Only show history panel when there are sessions */}
+        {(history && history.length > 0) && (
+          <div className="lg:sticky lg:top-4 h-fit">
+            <KeywordHistory
+              sessions={history}
+              onSelect={selectSession}
+              onClear={clearHistory}
+              loading={sessionsLoading}
+              selectedId={selectedSession?._id as any}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

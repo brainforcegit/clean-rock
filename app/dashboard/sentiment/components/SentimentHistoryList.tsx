@@ -24,8 +24,8 @@ export function SentimentHistoryList({
   loading,
   onSelect,
 }: SentimentHistoryListProps) {
-  if (!loading && items.length === 0) {
-    return <SentimentEmptyPreview />;
+  if(items.length === 0) {
+    return ;
   }
 
   return (

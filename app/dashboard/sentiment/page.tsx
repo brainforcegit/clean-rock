@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSentiment } from "@/hooks/useSentiment";
 import { SentimentHistoryList } from "./components/SentimentHistoryList";
+import SentimentAnalysisOverlay from "./components/SentimentAnalysisOverlay";
 import Image from "next/image";
 
 export default function SentimentPage() {
@@ -55,51 +56,61 @@ export default function SentimentPage() {
         </div>
       </header>
 
-      <Card className="p-4 sm:p-6 border border-dashed border-primary/40 bg-card/60">
-        <div className="space-y-3">
-          <Label
-            htmlFor="brand"
-            className="text-sm uppercase tracking-wide text-muted-foreground"
-          >
-            Brand or product to analyse
-          </Label>
-          <div className="flex flex-col sm:flex-row justify-center items-center gap-2">
-            <Input
-              id="brand"
-              placeholder="e.g., trackings.ai"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleStart();
-              }}
-              disabled={isRunning}
-              className="flex-1 py-5"
-            />
-            <Button
-              onClick={handleStart}
-              disabled={!brand.trim() || isRunning}
-              className="sm:w-40 w-full"
+      {/* Show overlay when no history exists, otherwise show regular form */}
+      {(!history || history.length === 0) && !historyLoading ? (
+        <SentimentAnalysisOverlay
+          brand={brand}
+          setBrand={setBrand}
+          onStart={handleStart}
+          isRunning={isRunning}
+        />
+      ) : (
+        <Card className="p-4 sm:p-6 border border-dashed border-primary/40 bg-card/60">
+          <div className="space-y-3">
+            <Label
+              htmlFor="brand"
+              className="text-sm uppercase tracking-wide text-muted-foreground"
             >
-              {isRunning ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Running…
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-2">
-                  <Play className="h-4 w-4" />
-                  Deep Research
-                </span>
-              )}
-            </Button>
+              Brand or product to analyse
+            </Label>
+            <div className="flex flex-col sm:flex-row justify-center items-center gap-2">
+              <Input
+                id="brand"
+                placeholder="e.g., trackings.ai"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleStart();
+                }}
+                disabled={isRunning}
+                className="flex-1 py-5"
+              />
+              <Button
+                onClick={handleStart}
+                disabled={!brand.trim() || isRunning}
+                className="sm:w-40 w-full"
+              >
+                {isRunning ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Running…
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <Play className="h-4 w-4" />
+                    Deep Research
+                  </span>
+                )}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              200 Credits per report.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            200 Credits per report.
-          </p>
-        </div>
-      </Card>
+        </Card>
+      )}
 
-      <SentimentHistoryList
+<SentimentHistoryList
         items={history || []}
         loading={historyLoading}
         onSelect={handleSelect}
