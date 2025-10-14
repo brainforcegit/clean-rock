@@ -522,9 +522,9 @@ export default function BillingPage() {
             
             if (!currentPlanData) return null; // Skip plans without data for current interval
 
-            // Promo: 30% off first 3 months for free tier users on monthly plans
+            // Promo: 30% off first 3 months for free tier users on both monthly and yearly plans
             const isPromoEligible = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
-            const showMonthlyPromo = interval === 'monthly' && isPromoEligible;
+            const showPromo = isPromoEligible;
             const originalAmount = currentPlanData.amount || 0;
             const discountedAmount = Math.round(originalAmount * 0.7);
             const promoMonths = 3;
@@ -559,8 +559,11 @@ export default function BillingPage() {
 
                     <div className="flex items-baseline gap-2">
                       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                        {showMonthlyPromo
-                          ? dynamicPricingService.formatPrice(discountedAmount, currentPlanData.currency)
+                        {showPromo
+                          ? dynamicPricingService.formatPrice(
+                              interval === 'annual' ? Math.round(discountedAmount / 12) : discountedAmount,
+                              currentPlanData.currency
+                            )
                           : dynamicPricingService.formatPrice(
                               interval === 'annual' ? Math.round((originalAmount) / 12) : originalAmount,
                               currentPlanData.currency
@@ -568,27 +571,33 @@ export default function BillingPage() {
                       </h1>
                       <span className="text-muted-foreground text-xs sm:text-sm">/mo</span>
                     </div>
-                    {showMonthlyPromo && (
+                    {showPromo && (
                       <div className="mt-1">
                         <span className="line-through text-muted-foreground/70 text-sm">
-                          {dynamicPricingService.formatPrice(originalAmount, currentPlanData.currency)}
+                          {dynamicPricingService.formatPrice(
+                            interval === 'annual' ? Math.round(originalAmount / 12) : originalAmount,
+                            currentPlanData.currency
+                          )}
                         </span>
                       </div>
                     )}
-                    {showMonthlyPromo && (
+                    {showPromo && (
                       <>
                         <Badge variant="outline" className="text-xs mt-1">
                           30% off first 3 months
                         </Badge>
                         <p className="text-muted-foreground text-xs sm:text-sm -mt-1">
-                          Then {dynamicPricingService.formatPrice(originalAmount, currentPlanData.currency)}/mo from 4th month
+                          Then {dynamicPricingService.formatPrice(
+                            interval === 'annual' ? Math.round(originalAmount / 12) : originalAmount,
+                            currentPlanData.currency
+                          )}/mo from 4th month
                         </p>
                       </>
                     )}
-                    {interval === 'annual' && !showMonthlyPromo && (
+                    {interval === 'annual' && !showPromo && (
                       <p className="text-muted-foreground text-xs sm:text-sm -mt-1">Billed yearly</p>
                     )}
-                    {interval === 'annual' && plan.yearly?.savings && !showMonthlyPromo && (
+                    {interval === 'annual' && plan.yearly?.savings && !showPromo && (
                       <Badge variant="outline" className="text-xs mt-1">
                         {plan.yearly.savings}
                       </Badge>
