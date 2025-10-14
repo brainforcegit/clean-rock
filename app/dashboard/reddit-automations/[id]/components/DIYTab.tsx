@@ -156,6 +156,7 @@ interface DIYTabProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string;
     status: string;
     totalRedditThreads?: number;
     totalComments?: number;
@@ -375,6 +376,7 @@ export default function DIYTab({ project }: DIYTabProps) {
     () => ({
       projectName: project.name,
       businessDescription: project.description || "",
+      customWritingInstructions: project.customWritingInstructions || "",
       keywords: project.keywords.map((k) => ({
         keyword: k.keyword,
         searchVolume: k.searchVolume,

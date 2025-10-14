@@ -167,6 +167,7 @@ interface RedditThreadsGridProps {
   businessContext?: {
     projectName: string;
     businessDescription: string;
+    customWritingInstructions?: string;
     keywords: Array<{
       keyword: string;
       searchVolume: number;

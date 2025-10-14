@@ -47,6 +47,7 @@ interface SerpMonitorTabProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string;
     keywords: Array<{
       keyword: string;
       searchVolume: number;
@@ -167,6 +168,7 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
     () => ({
       projectName: project.name,
       businessDescription: project.description || "",
+      customWritingInstructions: project.customWritingInstructions || "",
       keywords: project.keywords.map((k) => ({
         keyword: k.keyword,
         searchVolume: k.searchVolume,

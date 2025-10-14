@@ -23,6 +23,7 @@ interface ProjectDetailsViewProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string;
     status: string;
     keywordSource: "domain_extraction" | "manual_entry";
     domains?: string[];

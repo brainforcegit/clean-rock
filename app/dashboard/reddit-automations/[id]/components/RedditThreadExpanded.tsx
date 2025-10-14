@@ -42,6 +42,7 @@ interface RedditThreadExpandedProps {
   businessContext?: {
     projectName: string;
     businessDescription: string;
+    customWritingInstructions?: string;
     keywords: Array<{
       keyword: string;
       searchVolume: number;
@@ -119,7 +120,7 @@ export default function RedditThreadExpanded({
     }
   };
 
-  const handleSaveBusinessDescription = async (description: string) => {
+  const handleSaveBusinessDescription = async (data: { description: string; customWritingInstructions: string | undefined }) => {
     if (!convexUser || !projectId) {
       throw new Error("Missing required data");
     }
@@ -127,12 +128,14 @@ export default function RedditThreadExpanded({
     await updateBusinessDescription({
       projectId,
       userId: convexUser._id,
-      description,
+      description: data.description,
+      customWritingInstructions: data.customWritingInstructions,
     });
 
     // Update local business context
     if (businessContext) {
-      businessContext.businessDescription = description;
+      businessContext.businessDescription = data.description;
+      businessContext.customWritingInstructions = data.customWritingInstructions;
     }
 
     // After saving description, automatically trigger AI generation
@@ -414,6 +417,8 @@ export default function RedditThreadExpanded({
         onClose={() => setShowBusinessModal(false)}
         onSave={handleSaveBusinessDescription}
         projectName={businessContext?.projectName || "Project"}
+        initialDescription={businessContext?.businessDescription || ""}
+        initialCustomWritingInstructions={businessContext?.customWritingInstructions || ""}
       />
     </div>
   );

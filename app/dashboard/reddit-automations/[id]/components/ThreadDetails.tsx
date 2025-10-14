@@ -31,6 +31,7 @@ interface ThreadDetailsProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string;
     keywords?: Array<{
       keyword: string;
       searchVolume: number;
@@ -112,6 +113,7 @@ export default function ThreadDetails({
               businessContext={project ? {
                 projectName: project.name,
                 businessDescription: project.description || "",
+                customWritingInstructions: project.customWritingInstructions || "",
                 keywords: project.keywords || [],
               } : undefined}
               projectId={project?._id as Id<"redditAutomationProjects"> | undefined}

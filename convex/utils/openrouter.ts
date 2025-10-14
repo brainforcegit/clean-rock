@@ -163,6 +163,94 @@ export type OpenRouterWebSearchContext = {
   sources?: { title?: string; url?: string }[];
 };
 
+export async function openRouterBusinessDescriptionResearch(
+  projectName: string,
+): Promise<{ ok: boolean; description?: string; cost?: number; error?: string }> {
+  const key =
+    process.env.OPENROUTER_API_KEY || process.env.NEXT_PUBLIC_OPENROUTER_KEY;
+  if (!key) return { ok: false, error: "Missing OPENROUTER_API_KEY" };
+
+  const model = `${OPENROUTER_MODEL}:online`;
+
+  const system =
+    "You are a comprehensive business description writer. Your job is to research a company/product/service and write a detailed third-person description that thoroughly explains what they do, their features, capabilities, target audience, and value propositions. Write in a professional, informative tone that provides extensive detail about the product or service.";
+
+  const user = `Research "${projectName}" and write a comprehensive third-person business description. 
+
+Requirements:
+- Write in third person ("[Company/Product] is...", "It provides...", "The platform...")
+- Provide extensive detail about features, capabilities, and functionality
+- Explain who the target audience is and what problems it solves
+- Include specific technical details, integrations, and unique selling points
+- Describe the platform's architecture, tools, and ecosystem if applicable
+- Keep it professional and informative
+- Do NOT include citations, links, or references
+- Do NOT mention "Based on web research" or similar phrases
+- Be thorough and detailed (aim for 4-6 sentences)
+- Focus on explaining what the product/service does and how it works
+
+Example format:
+"[Product/Company] is a [category] that [main purpose]. It provides [key features] including [specific capabilities]. The platform serves [target audience] by [specific benefits]. Key features include [detailed feature list]. It specializes in [unique value propositions] and offers [additional capabilities]."
+
+Generate a comprehensive business description without any citations or external references.`;
+
+  const body = {
+    model,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user.slice(0, 4000) },
+    ],
+    web_search: true,
+    web_search_mode: "auto",
+    search_results: true,
+    usage: { include: true },
+  };
+
+  const resp = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://trackings.ai",
+      "X-Title": "Business Description Generator",
+    },
+    body: JSON.stringify(body),
+  });
+
+  const status = resp.status;
+  let txt = "";
+  try {
+    txt = await resp.text();
+  } catch {}
+
+  try {
+    const json: any = JSON.parse(txt);
+    const content = json?.choices?.[0]?.message?.content;
+    const cost =
+      typeof json?.usage?.cost === "number" ? json.usage.cost : undefined;
+
+    if (!resp.ok) {
+      return {
+        ok: false,
+        error: json?.error?.message || String(status),
+        cost,
+      };
+    }
+
+    if (!content || typeof content !== "string") {
+      return {
+        ok: false,
+        error: "No content generated",
+        cost,
+      };
+    }
+
+    return { ok: true, description: content.trim(), cost };
+  } catch {
+    return { ok: resp.ok, error: resp.ok ? undefined : String(status) };
+  }
+}
+
 export async function openRouterKeywordWebResearch(
   seedKeywords: string[],
   businessDescription?: string | null,

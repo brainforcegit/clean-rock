@@ -29,6 +29,7 @@ interface RedditThread {
 interface BusinessContext {
   projectName: string;
   businessDescription: string;
+  customWritingInstructions?: string;
   keywords: Array<{
     keyword: string;
     searchVolume: number;
@@ -145,6 +146,8 @@ Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
+**CUSTOM WRITING INSTRUCTIONS:** ${businessContext.customWritingInstructions ? `\n${businessContext.customWritingInstructions}\n` : ""}
+
 **YOUR ULTIMATE GOAL:** You are replying DIRECTLY to u/${targetComment.author}'s comment. Address what they said specifically. Subtly weave in a mention of the user's brand (${businessContext.projectName}) if it naturally fits the conversation. DO NOT force it if it doesn't make sense in context.
 
 **CRITICAL INSTRUCTION:** ALWAYS mirror the language of the comment you're replying to. If u/${targetComment.author} wrote in Spanish, reply in Spanish. If they wrote in English, reply in English. Match their language exactly.
@@ -174,6 +177,8 @@ ${comment.content}
 Business: ${businessContext.projectName}
 Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
+
+**CUSTOM WRITING INSTRUCTIONS:** ${businessContext.customWritingInstructions ? `\n${businessContext.customWritingInstructions}\n` : ""}
 
 **YOUR ULTIMATE GOAL:** You are replying to the MAIN POST, not to comments. Comments are just to give you context about the conversation so far (they can also be empty, so don't focus on them too much). Subtly give positive visibility to the user's brand (${businessContext.projectName}) by naturally mentioning it in your reply without sounding salesy.
 

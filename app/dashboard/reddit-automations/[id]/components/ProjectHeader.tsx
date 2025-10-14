@@ -28,6 +28,7 @@ interface ProjectHeaderProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string; // Add this
     createdAt: number;
     testMode?: boolean;
   };
@@ -40,7 +41,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
   const convexUser = useCurrentConvexUser();
   const updateProjectSettings = useUpdateProjectSettings();
 
-  const handleSaveSettings = async (data: { name: string; description: string }) => {
+  const handleSaveSettings = async (data: {
+    name: string;
+    description: string;
+    customWritingInstructions: string | undefined;
+  }) => {
     if (!convexUser) {
       throw new Error("User not authenticated");
     }
@@ -50,6 +55,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
       userId: convexUser._id,
       name: data.name,
       description: data.description,
+      customWritingInstructions: data.customWritingInstructions,
     });
 
     // Update local project data - this would typically be handled by a parent component

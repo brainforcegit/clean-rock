@@ -1378,6 +1378,7 @@ export const generateAIReplyInternal = internalAction({
       : "No comments available for autopilot processing";
 
     const businessDescription = project.description || project.businessSummary || "No description";
+    const customWritingInstructions = project.customWritingInstructions || "";
     const relatedKeywords = project.keywords?.map((k: any) => k.keyword).join(", ") || "No keywords";
 
     try {
@@ -1412,7 +1413,7 @@ Business: ${project.name}
 Description: ${businessDescription}
 Related Keywords: ${relatedKeywords}
 
-
+**CUSTOM WRITING INSTRUCTIONS:** ${customWritingInstructions ? `\n${customWritingInstructions}\n` : ""}
 
 **YOUR UULTIMATE GOAL:**  YOU MUST ALWAYS try to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
 
@@ -1590,6 +1591,7 @@ export const generateAIReplyForPostInternal = internalAction({
       : "No comments available for autopilot processing";
 
     const businessDescription = project.description || project.businessSummary || "No description";
+    const customWritingInstructions = project.customWritingInstructions || "";
     const relatedKeywords = project.keywords?.map((k: any) => k.keyword).join(", ") || "No keywords";
 
     try {
@@ -1624,7 +1626,7 @@ Business: ${project.name}
 Description: ${businessDescription}
 Related Keywords: ${relatedKeywords}
 
-
+**CUSTOM WRITING INSTRUCTIONS:** ${customWritingInstructions ? `\n${customWritingInstructions}\n` : ""}
 
 **YOUR UULTIMATE GOAL:**  YOU MUST ALWAYS try to give positive visbility to the user's brand by subtly mentioning it in your comment while not sounding too salesy. You are utlimately replying to the post and not to the comments, comments are just to give you context about the conversation about the post so far they can also be empty so don't focus on em too much.
 

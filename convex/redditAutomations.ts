@@ -3,6 +3,7 @@ import { mutation, query, action, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { redditAutomationProjectsTableFields, redditThreadsTableFields, redditCommentsTableFields } from "./schema";
 import { isThreadCommentable } from "./reddit/threadAccessGuards";
+import { openRouterBusinessDescriptionResearch } from "./utils/openrouter";
 import type { Doc, Id } from "./_generated/dataModel";
 
 // Create a new Reddit automation project
@@ -15,6 +16,7 @@ export const createProject = mutation({
     domains: v.optional(redditAutomationProjectsTableFields.domains),
     keywords: v.optional(redditAutomationProjectsTableFields.keywords),
     testMode: v.optional(redditAutomationProjectsTableFields.testMode),
+    customWritingInstructions: v.optional(redditAutomationProjectsTableFields.customWritingInstructions),
   },
   handler: async (ctx, args) => {
     // Get user record by ID
@@ -48,6 +50,7 @@ export const createProject = mutation({
       totalRedditThreads: 0,
       totalComments: 0,
       testMode: args.testMode,
+      customWritingInstructions: args.customWritingInstructions,
       createdAt: Date.now(),
     });
 
@@ -869,12 +872,13 @@ export const rescanProject = mutation({
   },
 });
 
-// Update business description for a project
+// Update business description and custom writing instructions for a project
 export const updateBusinessDescription = mutation({
   args: {
     projectId: v.id("redditAutomationProjects"),
     userId: v.id("users"),
     description: v.string(),
+    customWritingInstructions: v.optional(redditAutomationProjectsTableFields.customWritingInstructions),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -893,22 +897,26 @@ export const updateBusinessDescription = mutation({
       throw new Error("Unauthorized");
     }
 
-    // Update the project description
-    await ctx.db.patch(args.projectId, {
-      description: args.description,
-    });
+    // Update the project description and custom writing instructions
+    // IMPORTANT: Only update customWritingInstructions if provided; do not overwrite with empty when omitted
+    const patch: any = { description: args.description };
+    if (args.customWritingInstructions !== undefined) {
+      patch.customWritingInstructions = args.customWritingInstructions;
+    }
+    await ctx.db.patch(args.projectId, patch);
 
     return { success: true };
   },
 });
 
-// Update project settings (name and description)
+// Update project settings (name, description, and custom writing instructions)
 export const updateProjectSettings = mutation({
   args: {
     projectId: v.id("redditAutomationProjects"),
     userId: v.id("users"),
     name: redditAutomationProjectsTableFields.name,
     description: v.string(),
+    customWritingInstructions: v.optional(redditAutomationProjectsTableFields.customWritingInstructions),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -927,11 +935,15 @@ export const updateProjectSettings = mutation({
       throw new Error("Unauthorized");
     }
 
-    // Update the project name and description
-    await ctx.db.patch(args.projectId, {
+    // Update the project name, description, and custom writing instructions
+    const projectPatch: any = {
       name: args.name,
       description: args.description,
-    });
+    };
+    if (args.customWritingInstructions !== undefined) {
+      projectPatch.customWritingInstructions = args.customWritingInstructions;
+    }
+    await ctx.db.patch(args.projectId, projectPatch);
 
     return { success: true };
   },
@@ -1950,5 +1962,35 @@ export const exportProjectDataToCSV = query({
      }
 
     return csvRows;
+  },
+});
+
+// Generate business description using OpenRouter web search
+export const generateBusinessDescription = action({
+  args: {
+    projectName: v.string(),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.runQuery(internal.redditAutomations.getUserById, {
+      userId: args.userId,
+    });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Use OpenRouter web search to research the project name
+    const research = await openRouterBusinessDescriptionResearch(args.projectName);
+
+    if (!research.ok || !research.description) {
+      throw new Error(research.error || "Failed to generate business description");
+    }
+
+    return {
+      success: true,
+      description: research.description,
+      cost: research.cost,
+    };
   },
 });

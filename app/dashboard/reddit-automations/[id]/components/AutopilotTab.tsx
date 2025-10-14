@@ -69,6 +69,7 @@ interface AutopilotTabProps {
     _id: string;
     name: string;
     description?: string;
+    customWritingInstructions?: string;
     status: string;
     totalRedditThreads?: number;
     totalComments?: number;
@@ -141,7 +142,7 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
     }
   };
 
-  const handleSaveBusinessDescription = async (description: string) => {
+  const handleSaveBusinessDescription = async (data: { description: string; customWritingInstructions: string | undefined }) => {
     if (!convexUser || !projectId) {
       throw new Error("Missing required data");
     }
@@ -149,7 +150,8 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
     await updateBusinessDescription({
       projectId,
       userId: convexUser._id,
-      description,
+      description: data.description,
+      customWritingInstructions: data.customWritingInstructions,
     });
 
     setIsModalOpen(true);
@@ -569,6 +571,8 @@ export default function AutopilotTab({ project }: AutopilotTabProps) {
         onClose={() => setShowBusinessModal(false)}
         onSave={handleSaveBusinessDescription}
         projectName={project.name}
+        initialDescription={project.description || ""}
+        initialCustomWritingInstructions={project.customWritingInstructions || ""}
       />
     </TabsContent>
   );

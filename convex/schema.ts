@@ -276,6 +276,8 @@ export const redditAutomationProjectsTableFields = {
   testMode: v.optional(v.boolean()), // Whether this is a test mode project
   // Autopilot support
   autopilot: v.optional(v.boolean()), // Whether autopilot is enabled for this project
+  // Custom writing instructions for AI replies
+  customWritingInstructions: v.optional(v.string()), // User-defined writing style instructions for AI-generated replies
   // Timestamps
   createdAt: v.number(),
   completedAt: v.optional(v.number()),
