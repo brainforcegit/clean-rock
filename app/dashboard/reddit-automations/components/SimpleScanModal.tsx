@@ -170,9 +170,12 @@ export default function SimpleScanModal({
                   placeholder="rank tracking software, seo tool, keyword tracker"
                   disabled={isCreating}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Separate keywords with commas. We'll find Reddit threads where these keywords rank.
-                </p>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <div className="text-sm text-blue-900 space-y-1">
+                    <p className="font-medium">Add up to 5-10 keywords for best results.</p>
+                    <p className="text-xs text-blue-700">We'll use these to find high SERP ranking Reddit threads that rank for these keywords and related search queries.</p>
+                  </div>
+                </div>
               </>
             )}
             {keywords.length > 0 && keywords.length < 3 && (
