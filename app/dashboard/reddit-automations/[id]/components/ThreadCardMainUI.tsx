@@ -246,6 +246,15 @@ export function ThreadCardMainUI({
                 </>
               )}
             </Button>
+            {thread.url && (
+              <button
+                onClick={() => window.open(thread.url, '_blank')}
+                className="h-7 w-7 flex items-center justify-center rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                title="Open Reddit thread"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-gray-500" />
+              </button>
+            )}
             <button
               onClick={onToggleArchive}
               disabled={isArchiving}

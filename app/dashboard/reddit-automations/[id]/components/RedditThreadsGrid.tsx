@@ -1784,8 +1784,13 @@ function ThreadCard({
                                               {testMode ? "Post via Standard Network" : "Post via Standard Network (20 Credits)"}
                                             </Button>
                                           </TooltipTrigger>
-                                          <TooltipContent className="text-center">
-                                            <p>Stick Rate Varies ( 20 credits / Comment )</p>
+                                          <TooltipContent className="text-left">
+                                            <p className="font-bold">Standard Publishing</p>
+                                            <ul className="list-disc list-inside text-xs">
+                                              <li>Standard karma accounts</li>
+                                              <li>30-50% stick rate</li>
+                                              <li>Cost: 20 credits</li>
+                                            </ul>
                                           </TooltipContent>
                                         </Tooltip>
                                       </TooltipProvider>
@@ -1804,8 +1809,13 @@ function ThreadCard({
                                               {testMode ? "Publish" : "Publish (1500 Credits)"}
                                             </Button>
                                           </TooltipTrigger>
-                                          <TooltipContent>
-                                            <p>High stick rates, high karma accounts - ( 1500 credits / Comment )</p>
+                                          <TooltipContent className="text-left">
+                                            <p className="font-bold">Premium Publishing</p>
+                                            <ul className="list-disc list-inside text-xs">
+                                              <li>High karma accounts</li>
+                                              <li>70-90% stick rate</li>
+                                              <li>Cost: 1500 credits</li>
+                                            </ul>
                                           </TooltipContent>
                                         </Tooltip>
                                       </TooltipProvider>

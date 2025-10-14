@@ -413,8 +413,13 @@ export function DraftEditor({
                       )}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Premium publishing with high-quality accounts (1500 credits / Comment)</p>
+                  <TooltipContent className="text-left">
+                    <p className="font-bold">Premium Publishing</p>
+                    <ul className="list-disc list-inside text-xs">
+                      <li>High karma accounts</li>
+                      <li>70-90% stick rate</li>
+                      <li>Cost: 1500 credits</li>
+                    </ul>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -442,8 +447,13 @@ export function DraftEditor({
                         )}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent className="text-center">
-                      <p>Standard publishing with reliable delivery (20 credits / Comment)</p>
+                    <TooltipContent className="text-left">
+                      <p className="font-bold">Standard Publishing</p>
+                      <ul className="list-disc list-inside text-xs">
+                        <li>Standard karma accounts</li>
+                        <li>30-50% stick rate</li>
+                        <li>Cost: 20 credits</li>
+                      </ul>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -469,8 +479,13 @@ export function DraftEditor({
                         )}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Premium publishing with high-quality accounts (1500 credits / Comment)</p>
+                    <TooltipContent className="text-left">
+                      <p className="font-bold">Premium Publishing</p>
+                      <ul className="list-disc list-inside text-xs">
+                        <li>High karma accounts</li>
+                        <li>70-90% stick rate</li>
+                        <li>Cost: 1500 credits</li>
+                      </ul>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
