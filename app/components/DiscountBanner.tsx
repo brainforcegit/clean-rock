@@ -86,6 +86,11 @@ export function DiscountBanner() {
   // Only show banner for free tier users
   const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
   
+  // Update CSS custom property based on banner visibility
+  useEffect(() => {
+    document.documentElement.style.setProperty('--banner-height', isFreeTier ? '44px' : '0px');
+  }, [isFreeTier]);
+  
   if (!isFreeTier) {
     return null;
   }
