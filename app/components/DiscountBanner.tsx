@@ -82,8 +82,8 @@ export function DiscountBanner() {
   }
 
   return (
-    <div className="w-full bg-primary/90 dark:bg-primary/80 text-primary-foreground px-3 sm:px-4 py-2 sm:py-2">
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
+    <div className="fixed top-0 inset-x-0 z-50 bg-primary/90 dark:bg-primary/80 text-primary-foreground" style={{ height: 'var(--banner-height)' }}>
+      <div className="w-full h-full max-w-7xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
         {/* Main offer text + timer */}
         <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
           <span className="text-xs sm:text-sm font-medium">

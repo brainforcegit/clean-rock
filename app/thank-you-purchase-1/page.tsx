@@ -21,7 +21,7 @@ export default function ThankYouPurchasePage() {
   return (
     <>
       <Script src="https://tally.so/widgets/embed.js" async />
-      <div className="flex min-h-screen bg-background">
+      <div className="flex min-h-screen bg-background pt-10">
         {/* Sidebar */}
         <div className="hidden lg:block">
           <Sidebar />

@@ -18,9 +18,9 @@ export default function DashboardLayout({
   return (
     <ProtectedRoute>
       <UserVerification>
-        <div className="flex h-screen bg-background">
+        <div className="flex bg-background" style={{ height: 'calc(100vh - var(--banner-height))', marginTop: 'var(--banner-height)' }}>
           {/* Mobile header */}
-          <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background border-b h-14 flex items-center justify-between px-4">
+          <div className="lg:hidden fixed left-0 right-0 z-50 bg-background border-b h-14 flex items-center justify-between px-4" style={{ top: 'var(--banner-height)' }}>
             <div className="flex items-center gap-2">
               <Image src="/favicon.ico" alt="trackings.ai" width={24} height={24} className="w-6 h-6" />
               <span className="text-sm font-medium">trackings.ai</span>

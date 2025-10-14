@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { dynamicPricingService, ProcessedPlan } from '../../services/dynamicPricingService';
-import { DiscountBanner } from '../../components/DiscountBanner';
 import { useCreditCheckout } from '../../../logic/billing/useCreditCheckout';
 
 type CreditPack = {
@@ -314,8 +313,7 @@ export default function BillingPage() {
 
   return (
     <>
-      {/* Discount Banner */}
-      <DiscountBanner />
+      {/* Discount banner now rendered globally in root layout */}
 
       {/* Main content container */}
       <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8 overflow-x-hidden">
