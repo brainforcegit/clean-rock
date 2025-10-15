@@ -177,17 +177,29 @@ export default function ProjectsInlineList() {
         </div>
 
         {/* Start Scan button */}
-        <Button
-          size="lg"
-          className="px-12 py-4 text-sm w-48"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsModalOpen(true);
-          }}
-        >
-          Start Scan
-        </Button>
+        {shouldShowUpgrade ? (
+          <Link href="/dashboard/billing">
+            <Button
+              size="lg"
+              className="px-12 py-4 text-sm w-48 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+            >
+              <ArrowUpRight className="mr-2 h-4 w-4" />
+              Upgrade
+            </Button>
+          </Link>
+        ) : (
+          <Button
+            size="lg"
+            className="px-12 py-4 text-sm w-48"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsModalOpen(true);
+            }}
+          >
+            Start Scan
+          </Button>
+        )}
 
         {/* Video taking 80% screen width */}
         <div className="w-[80vw] max-w-4xl">
