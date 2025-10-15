@@ -16,9 +16,9 @@ export const submitCommentToBuyUpvotes = action({
     dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
   },
   handler: async (ctx, args) => {
-    // Validate that one of threadId, postId, or diyThreadId is provided
-    if (!args.threadId && !args.postId && !args.diyThreadId) {
-      throw new Error("Either threadId, postId, or diyThreadId must be provided");
+    // Validate that one of threadId, postId, diyThreadId, or historicalPostId is provided
+    if (!args.threadId && !args.postId && !args.diyThreadId && !args.historicalPostId) {
+      throw new Error("Either threadId, postId, diyThreadId, or historicalPostId must be provided");
     }
 
     // Validate ownership via internal queries
@@ -45,6 +45,14 @@ export const submitCommentToBuyUpvotes = action({
       });
       if (!isAuthorized) {
         throw new Error("DIY thread not found or unauthorized");
+      }
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      const isAuthorized = await ctx.runQuery(internal.buyUpvotesIntegration.validateHistoricalPostAccess, {
+        historicalPostId: args.historicalPostId,
+        userId: args.userId,
+      });
+      if (!isAuthorized) {
+        throw new Error("Historical post not found or unauthorized");
       }
     }
 
@@ -154,6 +162,12 @@ export const submitCommentToBuyUpvotes = action({
       } else if (args.dataType === "diy" && args.diyThreadId) {
         await ctx.runMutation(internal.buyUpvotesIntegration.markDiyThreadAsReplied, {
           diyThreadId: args.diyThreadId,
+          userId: args.userId,
+          orderId: responseData.order_number,
+        });
+      } else if (args.dataType === "historical" && args.historicalPostId) {
+        await ctx.runMutation(internal.buyUpvotesIntegration.markHistoricalPostAsReplied, {
+          historicalPostId: args.historicalPostId,
           userId: args.userId,
           orderId: responseData.order_number,
         });
@@ -368,6 +382,62 @@ export const markDiyThreadAsReplied = internalMutation({
       commentStatus: "pending",
       commentSubmittedAt: Date.now(),
       submittedCommentText: diyThread.aiReply, // Store exact submitted text for matching
+    });
+
+    return { success: true };
+  },
+});
+
+// Historical post validation and marking functions
+export const validateHistoricalPostAccess = internalQuery({
+  args: {
+    historicalPostId: v.id("historicalRedditPosts"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return false;
+
+    const historicalPost = await ctx.db.get(args.historicalPostId);
+    if (!historicalPost) return false;
+
+    return historicalPost.userId === args.userId;
+  },
+});
+
+export const markHistoricalPostAsReplied = internalMutation({
+  args: {
+    historicalPostId: v.id("historicalRedditPosts"),
+    userId: v.id("users"),
+    orderId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get and validate historical post
+    const historicalPost = await ctx.db.get(args.historicalPostId);
+    if (!historicalPost) {
+      throw new Error("Historical post not found");
+    }
+
+    // Verify ownership
+    if (historicalPost.userId !== args.userId) {
+      throw new Error("Not authorized to update this historical post");
+    }
+
+    // Store service info with pending status - don't mark as replied yet
+    await ctx.db.patch(args.historicalPostId, {
+      isReplied: false, // Only set to true when status becomes "published"
+      updatedAt: Date.now(),
+      orderId: args.orderId,
+      commentService: "buyupvotes",
+      commentStatus: "pending",
+      commentSubmittedAt: Date.now(),
+      submittedCommentText: historicalPost.aiReply, // Store exact submitted text for matching
     });
 
     return { success: true };
