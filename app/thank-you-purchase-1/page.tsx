@@ -39,71 +39,31 @@ export default function ThankYouPurchasePage() {
               </div>
             </div>
             
-            <div className="space-y-2">
+            <div className="space-y-4">
               <h1 className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
                 Welcome to trackings.ai!
               </h1>
-              <p className="text-sm lg:text-base text-muted-foreground max-w-2xl mx-auto">
-                You're now part of the future of AI search ranking. Let's get you started with your first project.
+              <blockquote className="text-sm lg:text-base text-muted-foreground italic max-w-2xl mx-auto leading-relaxed">
+                "I'm excited to help you navigate the future of AI search ranking."
+              </blockquote>
+              <p className="text-xs text-muted-foreground">
+                — Jacky Chou, Founder & CEO
               </p>
             </div>
           </div>
 
-          {/* Compact Grid Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 max-w-5xl mx-auto">
-            
-            {/* Primary CTA Card */}
-            <Card className="lg:col-span-1 border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
-              <CardContent className="p-6 text-center space-y-4">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                  <Plus className="w-6 h-6 text-primary" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-semibold text-foreground">Get Started</h3>
-                  <p className="text-xs text-muted-foreground">Create your first AI ranking project</p>
+          {/* Large Centered CTA Card */}
+          <div className="flex justify-center mb-8">
+            <Card className="w-full max-w-md border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
+              <CardContent className="p-8 text-center space-y-6">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                  <Plus className="w-8 h-8 text-primary" />
                 </div>
                 <Link href="/dashboard/projects/new" className="block">
-                  <Button size="sm" className="w-full">
+                  <Button size="lg" className="w-full text-lg py-6">
                     Create Your First Project
                   </Button>
                 </Link>
-              </CardContent>
-            </Card>
-
-            {/* Founder Message Card */}
-            <Card className="lg:col-span-2 border-border/50 bg-gradient-to-br from-card/80 to-card/40">
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0">
-                    <div className="relative">
-                      <div className="w-16 h-16 rounded-full overflow-hidden shadow-lg ring-2 ring-primary/10">
-                        <Image
-                          src="/jacky.png"
-                          alt="Jacky Chou, Founder"
-                          width={64}
-                          height={64}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="absolute -top-1 -right-1">
-                        <Quote className="w-4 h-4 text-primary/60" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex-1 space-y-3">
-                    <blockquote className="text-xs lg:text-sm text-muted-foreground italic leading-relaxed">
-                      "I started trackings.ai after watching countless local businesses struggle to get found online. 
-                      Traditional SEO was already complex, and now AI search engines like ChatGPT and Claude are 
-                      changing everything again. I'm genuinely excited to help you navigate this new landscape."
-                    </blockquote>
-                    
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-semibold text-foreground">Jacky Chou</p>
-                      <p className="text-xs text-muted-foreground">Founder & CEO, trackings.ai</p>
-                    </div>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>
