@@ -16,6 +16,7 @@ import { internal } from "../_generated/api";
 import { api } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { historicalRedditScansTableFields, historicalRedditPostsTableFields } from "../schema";
+import { isThreadCommentable } from "./threadAccessGuards";
 
 // CREDITS Configuration
 const CREDITS_PER_KEYWORD = 300;
@@ -134,7 +135,8 @@ export const getHistoricalPostsByScan = query({
       .order("desc")
       .take(args.limit || 200);
 
-    return posts;
+    // Filter out uncommentable posts (same as SERP tab)
+    return posts.filter(isThreadCommentable);
   },
 });
 
@@ -161,7 +163,8 @@ export const getProjectHistoricalPosts = query({
       .order("desc")
       .take(args.limit || 200);
 
-    return posts;
+    // Filter out uncommentable posts (same as SERP tab)
+    return posts.filter(isThreadCommentable);
   },
 });
 
@@ -574,9 +577,18 @@ export const runHistoricalScanInternal = internalAction({
           for (const postData of posts) {
             const post = postData.data;
 
-            // Skip if archived or locked
-            if (post.archived || post.locked) {
-              console.log(`Skipping archived/locked post: ${post.id}`);
+            // Use comprehensive filtering (same as SERP tab)
+            const postShape = {
+              isArchived: post.archived,
+              isLocked: post.locked,
+              isRemoved: post.removed,
+              isQuarantined: post.quarantine,
+              subredditType: post.subreddit_type,
+              selftext: post.selftext,
+            };
+
+            if (!isThreadCommentable(postShape)) {
+              console.log(`Skipping uncommentable post: ${post.id} (locked/archived/quarantined/restricted)`);
               continue;
             }
 
