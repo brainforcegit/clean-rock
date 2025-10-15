@@ -5,7 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Play, Loader2 } from "lucide-react";
+import { Play, Loader2, ArrowUpRight } from "lucide-react";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -28,6 +30,10 @@ export default function SentimentAnalysisOverlay({
   onStart,
   isRunning,
 }: SentimentAnalysisOverlayProps) {
+  const convexUser = useCurrentConvexUser();
+  const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
+  const hasNoCredits = (convexUser?.currentCycleCreditsAvailable || 0) === 0;
+  const shouldShowUpgrade = isFreeTier && hasNoCredits;
   const demoRows = [
     { engine: "ChatGPT", sentiment: "Positive", confidence: "85%", reviews: "10 good", citations: "5" },
     { engine: "Claude", sentiment: "Neutral", confidence: "62%", reviews: "4 mixed", citations: "3" },
@@ -74,7 +80,7 @@ export default function SentimentAnalysisOverlay({
 
       {/* Centered overlay with search controls */}
       <div className="absolute inset-0 flex items-center justify-center z-30">
-        <Card className="p-6 bg-background/95 backdrop-blur-sm border border-primary/20 shadow-lg max-w-xl w-full mx-4">
+        <Card className="p-6 bg-background/95 backdrop-blur-sm border border-dashed border-primary shadow-lg max-w-xl w-full mx-4">
           <div className="space-y-4">
             <div className="text-center mb-6">
               <h3 className="text-lg font-semibold mb-2">Start Your Sentiment Analysis</h3>
@@ -102,23 +108,34 @@ export default function SentimentAnalysisOverlay({
                   disabled={isRunning}
                   className="flex-1 py-5"
                 />
-                <Button
-                  onClick={onStart}
-                  disabled={!brand.trim() || isRunning}
-                  className="sm:w-40 w-full"
-                >
-                  {isRunning ? (
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Running…
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-2">
-                      <Play className="h-4 w-4" />
-                      Deep Research
-                    </span>
-                  )}
-                </Button>
+                {shouldShowUpgrade ? (
+                  <Link href="/dashboard/billing">
+                    <Button
+                      className="sm:w-40 w-full bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+                    >
+                      <ArrowUpRight className="h-4 w-4 mr-2" />
+                      Upgrade
+                    </Button>
+                  </Link>
+                ) : (
+                  <Button
+                    onClick={onStart}
+                    disabled={!brand.trim() || isRunning}
+                    className="sm:w-40 w-full"
+                  >
+                    {isRunning ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Running…
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-2">
+                        <Play className="h-4 w-4" />
+                        Deep Research
+                      </span>
+                    )}
+                  </Button>
+                )}
               </div>
               <p className="text-xs text-muted-foreground text-center">
                 200 Credits per report.

@@ -5,8 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search } from "lucide-react";
+import { Search, ArrowUpRight } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -47,6 +49,10 @@ export default function KeywordResearchOverlay({
   keywordCount,
   perKeywordCredits,
 }: KeywordResearchOverlayProps) {
+  const convexUser = useCurrentConvexUser();
+  const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
+  const hasNoCredits = (convexUser?.currentCycleCreditsAvailable || 0) === 0;
+  const shouldShowUpgrade = isFreeTier && hasNoCredits;
   const demoRows = [
     { k: "best local seo software", ai: 480, g: 1250, kd: 18, trend: [2, 3, 5, 7, 9, 8, 6, 4] },
     { k: "ai seo tools", ai: 920, g: 8450, kd: 62, trend: [1, 2, 2, 3, 5, 7, 10, 8] },
@@ -111,7 +117,7 @@ export default function KeywordResearchOverlay({
 
       {/* Centered overlay with search controls */}
       <div className="absolute inset-0 flex items-center justify-center z-30">
-        <Card className="p-6 bg-background/95 backdrop-blur-sm border border-primary/20 shadow-lg max-w-2xl w-full mx-4">
+        <Card className="p-6 bg-background/95 backdrop-blur-sm border border-dashed border-primary shadow-lg max-w-2xl w-full mx-4">
           <div className="space-y-4">
             <div className="text-center mb-6">
               <h3 className="text-lg font-semibold mb-2">Start Your Keyword Research</h3>
@@ -141,15 +147,28 @@ export default function KeywordResearchOverlay({
                       }}
                       disabled={isStarting}
                     />
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={isStarting}
-                      onClick={onResearch}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      {isStarting ? "Starting…" : "Research"}
-                    </Button>
+                    {shouldShowUpgrade ? (
+                      <Link href="/dashboard/billing">
+                        <Button
+                          type="button"
+                          variant="default"
+                          className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+                        >
+                          <ArrowUpRight className="mr-2 h-4 w-4" />
+                          Upgrade
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="default"
+                        disabled={isStarting}
+                        onClick={onResearch}
+                      >
+                        <Search className="mr-2 h-4 w-4" />
+                        {isStarting ? "Starting…" : "Research"}
+                      </Button>
+                    )}
                   </div>
                   {error && <p className="text-sm text-destructive">{error}</p>}
                   {keywordCount > 0 ? (
@@ -179,15 +198,28 @@ export default function KeywordResearchOverlay({
                       }}
                       disabled={isStarting}
                     />
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={isStarting || !domain}
-                      onClick={onDiscoverDomain}
-                    >
-                      <Search className="mr-2 h-4 w-4" />
-                      {isStarting ? "Discovering…" : "Discover"}
-                    </Button>
+                    {shouldShowUpgrade ? (
+                      <Link href="/dashboard/billing">
+                        <Button
+                          type="button"
+                          variant="default"
+                          className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+                        >
+                          <ArrowUpRight className="mr-2 h-4 w-4" />
+                          Upgrade
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="default"
+                        disabled={isStarting || !domain}
+                        onClick={onDiscoverDomain}
+                      >
+                        <Search className="mr-2 h-4 w-4" />
+                        {isStarting ? "Discovering…" : "Discover"}
+                      </Button>
+                    )}
                   </div>
                   <p className="font-medium text-sm text-muted-foreground/70">
                     Up to 10 keywords • up to {perKeywordCredits * 10} credits.
