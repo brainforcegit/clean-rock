@@ -110,7 +110,7 @@ export default function ProjectDetailsView({
                 <TooltipTrigger asChild>
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full border border-muted-foreground group-data-[state=active]:bg-foreground" />
-                    Reddit Signals
+                    Reddit Monitor
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs whitespace-normal break-words">

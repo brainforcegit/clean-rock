@@ -1849,7 +1849,7 @@ export const updateCommentReplySubmission = mutation({
   },
 });
 
-// Export project data to CSV - gathers all threads from Discover, Reddit Signals, and DIY tabs
+// Export project data to CSV - gathers all threads from Discover, Reddit Monitor, and DIY tabs
 export const exportProjectDataToCSV = query({
   args: {
     projectId: v.id("redditAutomationProjects"),
@@ -1903,7 +1903,7 @@ export const exportProjectDataToCSV = query({
        });
      }
 
-    // 2. Get Reddit Signals threads (realtime monitoring)
+    // 2. Get Reddit Monitor threads (realtime monitoring)
     const realtimeThreads = await ctx.db
       .query("realtimeRedditPosts")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -1911,7 +1911,7 @@ export const exportProjectDataToCSV = query({
 
      for (const thread of realtimeThreads) {
        csvRows.push({
-         source: "Reddit Signals",
+         source: "Reddit Monitor",
          threadUrl: thread.url || "",
          threadTitle: thread.title || "",
          subreddit: thread.subredditPrefixed || (thread.subreddit ? `r/${thread.subreddit}` : ""),
