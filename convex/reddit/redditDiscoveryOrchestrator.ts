@@ -274,6 +274,13 @@ export const startRedditDiscovery = internalAction({
         commentsCount = storedCounts.comments;
       }
 
+      // Recalculate estimated traffic from ACTUALLY stored threads (some may have been filtered out)
+      const actualEstimatedTraffic = Array.isArray(allThreads) && allThreads.length > 0
+        ? allThreads.reduce((sum: number, thread: any) => sum + (thread.estimatedTraffic || 0), 0)
+        : totalEstimatedTraffic;
+
+      console.log(`Traffic recalculation: initial=${totalEstimatedTraffic}, actual_stored=${actualEstimatedTraffic}, threads=${threadsCount}`);
+
       // Step 9: Complete the discovery process using recomputed totals
       await updateProjectProgressInternal(ctx, projectId, {
         status: "completed",
@@ -281,7 +288,7 @@ export const startRedditDiscovery = internalAction({
         progressMessage: `✅ Search complete! Found ${threadsCount} discussions with ${commentsCount} comments`,
         totalRedditThreads: threadsCount,
         totalComments: commentsCount,
-        estimatedMonthlyTraffic: totalEstimatedTraffic,
+        estimatedMonthlyTraffic: actualEstimatedTraffic,
       });
 
       await logDiscoveryStep(ctx, projectId, "reddit_discovery_complete", "info",
