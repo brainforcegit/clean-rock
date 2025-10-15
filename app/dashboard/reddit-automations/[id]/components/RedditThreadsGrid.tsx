@@ -445,10 +445,11 @@ function ThreadCard({
       try {
         const result = await fetchAllCommentsUnified({
           userId: convexUser._id,
-          dataType: dataType as "serp" | "realtime" | "diy",
+          dataType: dataType as "serp" | "realtime" | "diy" | "historical",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+          historicalPostId: dataType === "historical" ? (thread.id as Id<"historicalRedditPosts">) : undefined,
         });
 
         toast.success(`Loaded ${result.commentCount} comments from Reddit`);

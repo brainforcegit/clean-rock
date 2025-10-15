@@ -372,7 +372,6 @@ export default function HistoricalRedditMonitorTab({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="font-medium">{scan.name}</span>
                     {getStatusBadge(scan.status)}
                   </div>
                   <span className="text-xs text-muted-foreground">
@@ -381,7 +380,6 @@ export default function HistoricalRedditMonitorTab({
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm text-muted-foreground">Keywords:</span>
                   {scan.keywords.slice(0, 3).map((keyword: string, index: number) => (
                     <Badge key={index} variant="outline" className="text-xs">
                       {keyword}
