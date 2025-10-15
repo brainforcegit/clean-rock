@@ -310,16 +310,17 @@ function ThreadCard({
   // Check if user has access to view all comments
   const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
 
-  // UNIFIED: Fetch comments from database when modal is opened (works for all 3 tabs)
+  // UNIFIED: Fetch comments from database when modal is opened (works for all 4 tabs)
   const threadComments = useQuery(
     api.redditAutomations.getCommentsUnified,
     showDetailsModal && hasCommentsAccess && convexUser
       ? {
           userId: convexUser._id,
-          dataType: dataType as "serp" | "realtime" | "diy",
+          dataType: dataType as "serp" | "realtime" | "diy" | "historical",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+          historicalPostId: dataType === "historical" ? (thread.id as Id<"historicalRedditPosts">) : undefined,
         }
       : "skip"
   );
@@ -330,10 +331,11 @@ function ThreadCard({
     showDetailsModal && convexUser
       ? {
           userId: convexUser._id,
-          dataType: dataType as "serp" | "realtime" | "diy",
+          dataType: dataType as "serp" | "realtime" | "diy" | "historical",
           threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
           realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
           diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+          historicalPostId: dataType === "historical" ? (thread.id as Id<"historicalRedditPosts">) : undefined,
         }
       : "skip"
   );
@@ -655,10 +657,11 @@ function ThreadCard({
           await saveCommentReply({
             userId: convexUser._id,
             projectId: project._id as Id<"redditAutomationProjects">,
-            dataType: dataType as "serp" | "realtime" | "diy",
+            dataType: dataType as "serp" | "realtime" | "diy" | "historical",
             threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
             realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
             diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+            historicalPostId: dataType === "historical" ? (thread.id as Id<"historicalRedditPosts">) : undefined,
             parentCommentId: comment._id,
             parentCommentRedditId: comment.redditId,
             parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
@@ -840,10 +843,11 @@ function ThreadCard({
       await saveCommentReply({
         userId: convexUser._id,
         projectId: project._id as Id<"redditAutomationProjects">,
-        dataType: dataType as "serp" | "realtime" | "diy",
+        dataType: dataType as "serp" | "realtime" | "diy" | "historical",
         threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
         realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
         diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+        historicalPostId: dataType === "historical" ? (thread.id as Id<"historicalRedditPosts">) : undefined,
         parentCommentId: comment._id,
         parentCommentRedditId: comment.redditId,
         parentCommentUrl: buildCommentUrl(thread.url, comment.redditId),
