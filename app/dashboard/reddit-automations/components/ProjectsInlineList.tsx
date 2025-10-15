@@ -5,6 +5,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Trash2,
   Hash,
@@ -15,6 +24,10 @@ import {
   ArrowLeft,
   Loader2,
   ArrowUpRight,
+  MessageSquare,
+  ExternalLink,
+  ThumbsUp,
+  Users,
 } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
@@ -37,6 +50,50 @@ export default function ProjectsInlineList() {
   const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
   const hasNoCredits = (convexUser?.currentCycleCreditsAvailable || 0) === 0;
   const shouldShowUpgrade = isFreeTier && hasNoCredits;
+
+  // Mock data for Reddit dashboard preview
+  const redditPreviewRows = [
+    { 
+      thread: "Best SEO tools for local businesses in 2024", 
+      subreddit: "SEO", 
+      upvotes: 247, 
+      comments: 89, 
+      rank: 3,
+      traffic: 1250 
+    },
+    { 
+      thread: "How to improve your website's Google ranking", 
+      subreddit: "webdev", 
+      upvotes: 156, 
+      comments: 43, 
+      rank: 7,
+      traffic: 890 
+    },
+    { 
+      thread: "Local SEO strategies that actually work", 
+      subreddit: "marketing", 
+      upvotes: 312, 
+      comments: 67, 
+      rank: 2,
+      traffic: 2100 
+    },
+    { 
+      thread: "Content marketing tips for small businesses", 
+      subreddit: "entrepreneur", 
+      upvotes: 89, 
+      comments: 23, 
+      rank: 12,
+      traffic: 450 
+    },
+    { 
+      thread: "Building backlinks without getting penalized", 
+      subreddit: "SEO", 
+      upvotes: 198, 
+      comments: 54, 
+      rank: 5,
+      traffic: 980 
+    },
+  ];
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(
     null,
@@ -201,17 +258,71 @@ export default function ProjectsInlineList() {
           </Button>
         )}
 
-        {/* Video taking 80% screen width */}
+        {/* Reddit Dashboard Preview */}
         <div className="w-[80vw] max-w-4xl">
-          <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
-            <iframe
-              src="https://www.youtube.com/embed/Yv4_SC8h7MI?autoplay=1&mute=1&start=3&controls=1&modestbranding=1&rel=0&loop=1&playlist=Yv4_SC8h7MI"
-              title="Reddit Automations Demo"
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
+          <Card className="p-4 sm:p-6 shadow-none border-0 relative overflow-hidden pointer-events-none select-none">
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/80 z-20" />
+            <div className="mb-3">
+              <h2 className="text-lg font-semibold opacity-30">Reddit Dashboard (preview)</h2>
+              <p className="text-sm text-muted-foreground opacity-30">
+                Discover trending Reddit threads and engage with AI-powered replies
+              </p>
+            </div>
+            <div className="blur-[3px] opacity-80">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Reddit Thread</TableHead>
+                    <TableHead className="text-center">Subreddit</TableHead>
+                    <TableHead className="text-center">Upvotes</TableHead>
+                    <TableHead className="text-center">Comments</TableHead>
+                    <TableHead className="text-center">Rank</TableHead>
+                    <TableHead className="text-center">Traffic</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {redditPreviewRows.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium max-w-xs truncate">
+                        {row.thread}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="secondary" className="text-xs">
+                          r/{row.subreddit}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <ThumbsUp className="h-3 w-3" />
+                          {row.upvotes}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <MessageSquare className="h-3 w-3" />
+                          {row.comments}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge 
+                          variant={row.rank <= 5 ? "default" : row.rank <= 10 ? "secondary" : "outline"}
+                          className="text-xs"
+                        >
+                          #{row.rank}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <Users className="h-3 w-3" />
+                          {row.traffic}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
         </div>
 
         {/* Simple Scan Modal (mounted in empty state too) */}

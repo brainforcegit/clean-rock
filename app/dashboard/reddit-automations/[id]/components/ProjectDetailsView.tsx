@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useCurrentConvexUser } from "@/app/../hooks/useCurrentConvexUser";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -17,6 +17,7 @@ import EmptyStateTab from "./EmptyStateTab";
 import AutopilotTab from "./AutopilotTab";
 import DIYTab from "./DIYTab";
 import DoneForYouTab from "./DoneForYouTab";
+import RedditTutorialModal from "../../components/RedditTutorialModal";
 
 interface ProjectDetailsViewProps {
   project: {
@@ -49,6 +50,27 @@ export default function ProjectDetailsView({
   project,
 }: ProjectDetailsViewProps) {
   const convexUser = useCurrentConvexUser();
+  const [showTutorial, setShowTutorial] = useState(false);
+
+  // Show tutorial for first-time users who have created a project
+  useEffect(() => {
+    const hasSeenRedditTutorial = localStorage.getItem('reddit-tutorial-seen');
+    const isFirstProject = !hasSeenRedditTutorial;
+    
+    if (isFirstProject && project) {
+      // Show tutorial after a short delay when the project loads
+      const timer = setTimeout(() => {
+        setShowTutorial(true);
+      }, 1500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [project]);
+
+  const handleTutorialClose = () => {
+    setShowTutorial(false);
+    localStorage.setItem('reddit-tutorial-seen', 'true');
+  };
   const tier = convexUser?.subscriptionTier || "free";
   const ADMIN_EMAILS = ["hassanhamza930@gmail.com","hello@indexsy.com","alertspeteralerts@gmail.com"];
   const isAdmin = (convexUser?.email || "").toLowerCase() && ADMIN_EMAILS.includes((convexUser?.email || "").toLowerCase());
@@ -180,6 +202,12 @@ export default function ProjectDetailsView({
 
         <DoneForYouTab project={project} />
       </Tabs>
+
+      {/* Reddit Tutorial Modal */}
+      <RedditTutorialModal
+        isOpen={showTutorial}
+        onClose={handleTutorialClose}
+      />
     </div>
   );
 }
