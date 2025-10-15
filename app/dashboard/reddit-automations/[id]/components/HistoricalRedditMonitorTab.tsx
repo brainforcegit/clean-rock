@@ -296,6 +296,12 @@ export default function HistoricalRedditMonitorTab({
               onChange={(e) => setKeywordInput(e.target.value)}
               disabled={isCreatingScan}
             />
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 dark:bg-blue-950/20 dark:border-blue-900">
+              <div className="text-sm text-blue-900 dark:text-blue-400 space-y-1.5">
+                <p className="font-medium">💳 Credits Cost</p>
+                <p className="text-xs text-blue-700 dark:text-blue-500">Each keyword costs 300 credits and fetches up to 50 posts. Enter multiple keywords separated by commas to scan for all of them in one batch.</p>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
