@@ -15,8 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 interface CheckStatusButtonProps {
-  table: "redditThreads" | "realtimeRedditPosts" | "diyRedditThreads";
-  id: Id<"redditThreads"> | Id<"realtimeRedditPosts"> | Id<"diyRedditThreads">;
+  table: "redditThreads" | "realtimeRedditPosts" | "diyRedditThreads" | "historicalRedditPosts";
+  id: Id<"redditThreads"> | Id<"realtimeRedditPosts"> | Id<"diyRedditThreads"> | Id<"historicalRedditPosts">;
   commentStatus?: string;
   orderId?: string;
   commentService?: "buyupvotes" | "crowdreply";

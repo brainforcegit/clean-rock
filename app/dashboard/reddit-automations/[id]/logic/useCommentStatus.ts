@@ -9,8 +9,8 @@ export function useManualCheckCommentStatus() {
   const [isChecking, setIsChecking] = useState(false);
 
   const checkStatus = async (
-    table: "redditThreads" | "realtimeRedditPosts" | "diyRedditThreads",
-    id: Id<"redditThreads"> | Id<"realtimeRedditPosts"> | Id<"diyRedditThreads">,
+    table: "redditThreads" | "realtimeRedditPosts" | "diyRedditThreads" | "historicalRedditPosts",
+    id: Id<"redditThreads"> | Id<"realtimeRedditPosts"> | Id<"diyRedditThreads"> | Id<"historicalRedditPosts">,
     userId: Id<"users">
   ) => {
     setIsChecking(true);

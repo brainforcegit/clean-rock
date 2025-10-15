@@ -161,10 +161,23 @@ export const getPendingComments = internalQuery({
       )
       .collect();
 
+    // Query historicalRedditPosts
+    const pendingHistoricalPosts = await ctx.db
+      .query("historicalRedditPosts")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "pending"))
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("lastStatusCheck"), undefined),
+          q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
+        )
+      )
+      .collect();
+
     return [
       ...pendingThreads.map(t => ({ id: t._id, orderId: t.orderId, commentService: t.commentService, table: "redditThreads" as const })),
       ...pendingPosts.map(p => ({ id: p._id, orderId: p.orderId, commentService: p.commentService, table: "realtimeRedditPosts" as const })),
       ...pendingDiyThreads.map(d => ({ id: d._id, orderId: d.orderId, commentService: d.commentService, table: "diyRedditThreads" as const })),
+      ...pendingHistoricalPosts.map(h => ({ id: h._id, orderId: h.orderId, commentService: h.commentService, table: "historicalRedditPosts" as const })),
     ].filter(item => item.orderId && item.commentService);
   },
 });
@@ -172,7 +185,7 @@ export const getPendingComments = internalQuery({
 // Update comment status in database
 export const updateCommentStatus = internalMutation({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     id: v.string(),
     status: v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled")),
     crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response
@@ -208,6 +221,8 @@ export const updateCommentStatus = internalMutation({
       await ctx.db.patch(args.id as Id<"realtimeRedditPosts">, updateData);
     } else if (args.table === "diyRedditThreads") {
       await ctx.db.patch(args.id as Id<"diyRedditThreads">, updateData);
+    } else if (args.table === "historicalRedditPosts") {
+      await ctx.db.patch(args.id as Id<"historicalRedditPosts">, updateData);
     }
   },
 });
@@ -293,7 +308,7 @@ export const pollPendingComments = internalAction({
 // Manual status check for a specific comment (user-triggered)
 export const manualCheckCommentStatus = action({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     id: v.string(),
     userId: v.id("users"),
   },
@@ -362,7 +377,7 @@ export const validateUser = internalQuery({
 
 export const getCommentDetails = internalQuery({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     id: v.string(),
   },
   handler: async (ctx, args) => {
@@ -372,6 +387,8 @@ export const getCommentDetails = internalQuery({
       return await ctx.db.get(args.id as Id<"realtimeRedditPosts">);
     } else if (args.table === "diyRedditThreads") {
       return await ctx.db.get(args.id as Id<"diyRedditThreads">);
+    } else if (args.table === "historicalRedditPosts") {
+      return await ctx.db.get(args.id as Id<"historicalRedditPosts">);
     }
     return null;
   },

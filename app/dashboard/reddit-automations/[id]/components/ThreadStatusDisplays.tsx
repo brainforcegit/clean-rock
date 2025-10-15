@@ -138,23 +138,39 @@ export function ThreadStatusDisplays({
 
       if (newReply) {
         // Save new AI reply
-        await saveAIReplyHook({
-          userId: convexUser._id,
-          dataType: dataType as "serp" | "realtime" | "diy",
-          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-          aiReply: newReply,
-        });
+        if (dataType === "historical") {
+          await saveAIReplyHook({
+            userId: convexUser._id,
+            postId: thread.id as Id<"historicalRedditPosts">,
+            aiReply: newReply,
+          });
+        } else {
+          await saveAIReplyHook({
+            userId: convexUser._id,
+            dataType: dataType as "serp" | "realtime" | "diy",
+            threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+            realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+            diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+            aiReply: newReply,
+          });
+        }
 
         // Reset comment tracking state to draft
-        await resetCommentState({
-          userId: convexUser._id,
-          dataType: dataType as "serp" | "realtime" | "diy",
-          threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
-          realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
-          diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
-        });
+        if (dataType === "historical") {
+          await resetCommentState({
+            userId: convexUser._id,
+            dataType: "historical",
+            historicalPostId: thread.id as Id<"historicalRedditPosts">,
+          });
+        } else {
+          await resetCommentState({
+            userId: convexUser._id,
+            dataType: dataType as "serp" | "realtime" | "diy",
+            threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
+            realtimePostId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
+            diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
+          });
+        }
 
         toast.success("New AI reply generated - ready to submit!");
       }
@@ -189,6 +205,8 @@ export function ThreadStatusDisplays({
                       ? "redditThreads"
                       : dataType === "realtime"
                       ? "realtimeRedditPosts"
+                      : dataType === "historical"
+                      ? "historicalRedditPosts"
                       : "diyRedditThreads"
                   }
                   id={thread.id as any}
@@ -344,6 +362,8 @@ export function ThreadStatusDisplays({
                       ? "redditThreads"
                       : dataType === "realtime"
                       ? "realtimeRedditPosts"
+                      : dataType === "historical"
+                      ? "historicalRedditPosts"
                       : "diyRedditThreads"
                   }
                   id={thread.id as any}
