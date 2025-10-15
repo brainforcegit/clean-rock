@@ -93,6 +93,10 @@ import {
   useMarkDiyAsReplied,
   useToggleDiyThreadArchive,
 } from "../../logic/useDiyThreads";
+import {
+  useSaveHistoricalPostAIReply,
+  useToggleHistoricalPostArchive,
+} from "../../logic/useHistoricalRedditScans";
 import BusinessDescriptionModal from "../../components/BusinessDescriptionModal";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import RescanConfirmationModal from "./RescanConfirmationModal";
@@ -1916,18 +1920,24 @@ export default function RedditThreadsGrid({
       ? useSaveRealtimeAIReply()
       : dataType === "diy"
       ? useSaveDiyAIReply()
+      : dataType === "historical"
+      ? useSaveHistoricalPostAIReply()
       : useSaveAIReply();
   const markAsRepliedHook =
     dataType === "realtime"
       ? useMarkRealtimeAsReplied()
       : dataType === "diy"
       ? useMarkDiyAsReplied()
+      : dataType === "historical"
+      ? null // Historical posts don't have markAsReplied yet
       : useMarkAsReplied();
   const toggleArchiveHook =
     dataType === "realtime"
       ? useToggleRealtimePostArchive()
       : dataType === "diy"
       ? useToggleDiyThreadArchive()
+      : dataType === "historical"
+      ? useToggleHistoricalPostArchive()
       : useToggleThreadArchive();
 
   const handleRescan = async () => {

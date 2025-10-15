@@ -199,6 +199,12 @@ export function DraftEditor({
               diyThreadId: thread.id as Id<"diyRedditThreads">,
               aiReply: reply,
             });
+          } else if (dataType === "historical") {
+            await saveAIReplyHook({
+              userId: convexUser._id,
+              postId: thread.id as Id<"historicalRedditPosts">,
+              aiReply: reply,
+            });
           } else {
             await saveAIReplyHook({
               userId: convexUser._id,
@@ -536,6 +542,12 @@ export function DraftEditor({
                   userId: convexUser._id,
                   dataType: "diy",
                   diyThreadId: thread.id as Id<"diyRedditThreads">,
+                  aiReply: draftText,
+                });
+              } else if (dataType === "historical") {
+                await saveAIReplyHook({
+                  userId: convexUser._id,
+                  postId: thread.id as Id<"historicalRedditPosts">,
                   aiReply: draftText,
                 });
               } else {
