@@ -1338,10 +1338,11 @@ export const createRedditLog = internalMutation({
 export const saveAIReply = mutation({
   args: {
     userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
     aiReply: v.string(),
   },
   handler: async (ctx, args) => {
@@ -1364,6 +1365,9 @@ export const saveAIReply = mutation({
     } else if (args.dataType === "diy" && args.diyThreadId) {
       recordId = args.diyThreadId;
       record = await ctx.db.get(args.diyThreadId);
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      recordId = args.historicalPostId;
+      record = await ctx.db.get(args.historicalPostId);
     } else {
       throw new Error("Invalid dataType or missing ID");
     }
@@ -1393,10 +1397,11 @@ export const saveAIReply = mutation({
 export const resetCommentState = mutation({
   args: {
     userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -1418,6 +1423,9 @@ export const resetCommentState = mutation({
     } else if (args.dataType === "diy" && args.diyThreadId) {
       recordId = args.diyThreadId;
       record = await ctx.db.get(args.diyThreadId);
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      recordId = args.historicalPostId;
+      record = await ctx.db.get(args.historicalPostId);
     } else {
       throw new Error("Invalid dataType or missing ID");
     }
@@ -1506,10 +1514,11 @@ export const markAsReplied = mutation({
 export const fetchAllCommentsUnified = action({
   args: {
     userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")), // SERP
     realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime
     diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY
+    historicalPostId: v.optional(v.id("historicalRedditPosts")), // Historical
   },
   handler: async (ctx, args): Promise<{ success: boolean; commentCount: number }> => {
     // Validate user exists
@@ -1553,6 +1562,14 @@ export const fetchAllCommentsUnified = action({
         const match = threadUrl.match(/\/comments\/([a-z0-9]+)\/?/i);
         redditId = match ? match[1] : undefined;
       }
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      const historicalPost: any = await ctx.runQuery(internal.redditAutomations.getHistoricalPost, { historicalPostId: args.historicalPostId });
+      if (!historicalPost || historicalPost.userId !== args.userId) {
+        throw new Error("Historical post not found or unauthorized");
+      }
+      redditId = historicalPost.redditId;
+      projectId = historicalPost.projectId;
+      threadUrl = historicalPost.url;
     } else {
       throw new Error("Invalid dataType or missing ID parameter");
     }
@@ -1577,6 +1594,7 @@ export const fetchAllCommentsUnified = action({
       threadId: args.threadId,
       realtimePostId: args.realtimePostId,
       diyThreadId: args.diyThreadId,
+      historicalPostId: args.historicalPostId,
       redditThreadId: redditId,
       comments: allComments,
     });
@@ -1617,15 +1635,23 @@ export const getDiyThread = internalQuery({
   },
 });
 
+export const getHistoricalPost = internalQuery({
+  args: { historicalPostId: v.id("historicalRedditPosts") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.historicalPostId);
+  },
+});
+
 // Store comments with unified approach
 export const storeCommentsUnified = internalMutation({
   args: {
     userId: v.id("users"),
     projectId: v.id("redditAutomationProjects"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
     redditThreadId: v.string(),
     comments: v.array(v.any()),
   },
@@ -1647,6 +1673,11 @@ export const storeCommentsUnified = internalMutation({
         .query("redditComments")
         .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
         .collect();
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      existingComments = await ctx.db
+        .query("redditComments")
+        .withIndex("by_historical_post", (q) => q.eq("historicalPostId", args.historicalPostId))
+        .collect();
     }
 
     for (const comment of existingComments) {
@@ -1662,6 +1693,7 @@ export const storeCommentsUnified = internalMutation({
         threadId: args.dataType === "serp" ? args.threadId : undefined,
         realtimePostId: args.dataType === "realtime" ? args.realtimePostId : undefined,
         diyThreadId: args.dataType === "diy" ? args.diyThreadId : undefined,
+        historicalPostId: args.dataType === "historical" ? args.historicalPostId : undefined,
         redditId: comment.redditId,
         parentId: comment.parentId || undefined,
         linkId: comment.linkId,
@@ -1692,10 +1724,11 @@ export const storeCommentsUnified = internalMutation({
 export const getCommentsUnified = query({
   args: {
     userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
   },
   handler: async (ctx, args) => {
     // Validate user
@@ -1720,6 +1753,11 @@ export const getCommentsUnified = query({
         .query("redditComments")
         .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
         .collect();
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      return await ctx.db
+        .query("redditComments")
+        .withIndex("by_historical_post", (q) => q.eq("historicalPostId", args.historicalPostId))
+        .collect();
     }
 
     return [];
@@ -1733,10 +1771,11 @@ export const saveCommentReply = mutation({
   args: {
     userId: v.id("users"),
     projectId: v.id("redditAutomationProjects"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
     parentCommentId: v.id("redditComments"),
     parentCommentRedditId: v.string(),
     parentCommentUrl: v.string(),
@@ -1771,6 +1810,7 @@ export const saveCommentReply = mutation({
         threadId: args.threadId,
         realtimePostId: args.realtimePostId,
         diyThreadId: args.diyThreadId,
+        historicalPostId: args.historicalPostId,
         parentCommentId: args.parentCommentId,
         parentCommentRedditId: args.parentCommentRedditId,
         parentCommentUrl: args.parentCommentUrl,
@@ -1791,10 +1831,11 @@ export const saveCommentReply = mutation({
 export const getCommentReplies = query({
   args: {
     userId: v.id("users"),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
   },
   handler: async (ctx, args) => {
     if (args.dataType === "serp" && args.threadId) {
@@ -1813,6 +1854,12 @@ export const getCommentReplies = query({
       return await ctx.db
         .query("commentReplies")
         .withIndex("by_diy_thread", (q) => q.eq("diyThreadId", args.diyThreadId))
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+    } else if (args.dataType === "historical" && args.historicalPostId) {
+      return await ctx.db
+        .query("commentReplies")
+        .withIndex("by_historical_post", (q) => q.eq("historicalPostId", args.historicalPostId))
         .filter((q) => q.eq(q.field("userId"), args.userId))
         .collect();
     }
