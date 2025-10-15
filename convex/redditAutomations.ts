@@ -2012,6 +2012,59 @@ export const exportProjectDataToCSV = query({
   },
 });
 
+// Recalculate project traffic from stored threads (fixes existing projects)
+export const recalculateProjectTraffic = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project and verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Not authorized to update this project");
+    }
+
+    // Get all threads for this project
+    const threads = await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+
+    // Filter commentable threads (same logic as getProjectThreads)
+    const commentableThreads = threads.filter(isThreadCommentable);
+
+    // Calculate traffic from actually stored threads
+    const totalEstimatedTraffic = commentableThreads.reduce(
+      (sum, thread) => sum + (thread.estimatedTraffic || 0),
+      0
+    );
+
+    // Update project with recalculated traffic
+    await ctx.db.patch(args.projectId, {
+      estimatedMonthlyTraffic: totalEstimatedTraffic,
+    });
+
+    console.log(`Recalculated traffic for project ${args.projectId}: ${totalEstimatedTraffic} visits/month from ${commentableThreads.length} threads`);
+
+    return {
+      success: true,
+      estimatedMonthlyTraffic: totalEstimatedTraffic,
+      threadsCount: commentableThreads.length,
+    };
+  },
+});
+
 // Generate business description using OpenRouter web search
 export const generateBusinessDescription = action({
   args: {
