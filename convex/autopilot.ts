@@ -395,7 +395,22 @@ export const getRemovedCommentsForRetry = internalQuery({
       .order("desc")
       .take(limit);
 
-    return { serpThreads, realtimePosts };
+    const historicalPosts = await ctx.db
+      .query("historicalRedditPosts")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("commentStatus"), "removed"),
+          q.or(
+            q.eq(q.field("removalRetryAttempt"), undefined),
+            q.lt(q.field("removalRetryAttempt"), MAX_REMOVAL_RETRY_ATTEMPTS)
+          )
+        )
+      )
+      .order("desc")
+      .take(limit);
+
+    return { serpThreads, realtimePosts, historicalPosts };
   },
 });
 
@@ -467,6 +482,22 @@ export const updatePostRemovalRetryMetadataInternal = internalMutation({
   },
 });
 
+// Update removal retry metadata for a historical post
+export const updateHistoricalPostRemovalRetryMetadataInternal = internalMutation({
+  args: {
+    historicalPostId: v.id("historicalRedditPosts"),
+    attempts: v.number(),
+    nextRetryAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.historicalPostId, {
+      removalRetryAttempt: args.attempts,
+      removalRetryNextAt: args.nextRetryAt,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
 // Retry removed comments for a project (invoked from cron)
 export const retryRemovedCommentsInternal = internalAction({
   args: {
@@ -484,6 +515,7 @@ export const retryRemovedCommentsInternal = internalAction({
     const allItems = [
       ...items.serpThreads.map((t: any) => ({ type: "serp" as const, id: t._id })),
       ...items.realtimePosts.map((p: any) => ({ type: "realtime" as const, id: p._id })),
+      ...items.historicalPosts.map((h: any) => ({ type: "historical" as const, id: h._id })),
     ];
 
     if (allItems.length === 0) {
@@ -507,7 +539,9 @@ export const retryRemovedCommentsInternal = internalAction({
         // Fetch full record
         const full = item.type === "serp"
           ? await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
-          : await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null);
+          : item.type === "realtime"
+          ? await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null)
+          : await ctx.runQuery(internal.autopilot.getHistoricalPostDataInternal, { historicalPostId: item.id }).catch(() => null);
 
         if (!full) {
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
@@ -534,6 +568,7 @@ export const retryRemovedCommentsInternal = internalAction({
           projectId: args.projectId,
           threadId: item.type === "serp" ? item.id : undefined,
           realtimePostId: item.type === "realtime" ? item.id : undefined,
+          historicalPostId: item.type === "historical" ? item.id : undefined,
           step: "removal_retry_start",
           level: "info",
           message: `Retrying removed comment (attempt ${currentAttempts + 1}/${MAX_REMOVAL_RETRY_ATTEMPTS})`,
@@ -554,7 +589,7 @@ export const retryRemovedCommentsInternal = internalAction({
             attempts: currentAttempts + 1,
             nextRetryAt: 0, // Reset - will be set again if it fails
           });
-        } else {
+        } else if (item.type === "realtime") {
           await ctx.runAction(internal.autopilot.processRealtimePostInternal, {
             postId: item.id,
             userId: projectUserId,
@@ -566,6 +601,18 @@ export const retryRemovedCommentsInternal = internalAction({
             attempts: currentAttempts + 1,
             nextRetryAt: 0,
           });
+        } else {
+          await ctx.runAction(internal.autopilot.processHistoricalPostInternal, {
+            historicalPostId: item.id,
+            userId: projectUserId,
+          });
+
+          // Update removal retry metadata
+          await ctx.runMutation(internal.autopilot.updateHistoricalPostRemovalRetryMetadataInternal, {
+            historicalPostId: item.id,
+            attempts: currentAttempts + 1,
+            nextRetryAt: 0,
+          });
         }
 
         await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
@@ -573,6 +620,7 @@ export const retryRemovedCommentsInternal = internalAction({
           projectId: args.projectId,
           threadId: item.type === "serp" ? item.id : undefined,
           realtimePostId: item.type === "realtime" ? item.id : undefined,
+          historicalPostId: item.type === "historical" ? item.id : undefined,
           step: "removal_retry_success",
           level: "info",
           message: `Successfully resubmitted comment after removal (attempt ${currentAttempts + 1})`,
@@ -584,7 +632,9 @@ export const retryRemovedCommentsInternal = internalAction({
 
         const currentRecord = await (item.type === "serp"
           ? ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: item.id }).catch(() => null)
-          : ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null)
+          : item.type === "realtime"
+          ? ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: item.id }).catch(() => null)
+          : ctx.runQuery(internal.autopilot.getHistoricalPostDataInternal, { historicalPostId: item.id }).catch(() => null)
         );
 
         const attempts = ((currentRecord as any)?.removalRetryAttempt || 0) + 1;
@@ -601,9 +651,15 @@ export const retryRemovedCommentsInternal = internalAction({
             attempts,
             nextRetryAt,
           });
-        } else {
+        } else if (item.type === "realtime") {
           await ctx.runMutation(internal.autopilot.updatePostRemovalRetryMetadataInternal, {
             postId: item.id,
+            attempts,
+            nextRetryAt,
+          });
+        } else {
+          await ctx.runMutation(internal.autopilot.updateHistoricalPostRemovalRetryMetadataInternal, {
+            historicalPostId: item.id,
             attempts,
             nextRetryAt,
           });
@@ -614,6 +670,7 @@ export const retryRemovedCommentsInternal = internalAction({
           projectId: args.projectId,
           threadId: item.type === "serp" ? item.id : undefined,
           realtimePostId: item.type === "realtime" ? item.id : undefined,
+          historicalPostId: item.type === "historical" ? item.id : undefined,
           step: "removal_retry_failed",
           level: "error",
           message: `Removal retry failed: ${errorMessage}`,
@@ -627,6 +684,7 @@ export const retryRemovedCommentsInternal = internalAction({
             projectId: args.projectId,
             threadId: item.type === "serp" ? item.id : undefined,
             realtimePostId: item.type === "realtime" ? item.id : undefined,
+            historicalPostId: item.type === "historical" ? item.id : undefined,
             step: "removal_retry_giveup",
             level: "warn",
             message: `Giving up removal retries after ${attempts} attempts`,

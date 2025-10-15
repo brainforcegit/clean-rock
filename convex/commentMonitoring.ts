@@ -216,7 +216,7 @@ function getTopCommentScore(allComments: any[]): number {
  */
 export const monitorPublishedComment = internalAction({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     recordId: v.string(), // ID of the record in the table
     redditThreadId: v.string(), // Reddit thread ID (e.g., "1a2b3c")
     redditCommentId: v.optional(v.string()), // Our comment's Reddit ID (from CrowdReply)
@@ -352,7 +352,7 @@ export const monitorPublishedCommentReply = internalAction({
  */
 export const markCommentAsRemoved = internalMutation({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     recordId: v.string(),
   },
   handler: async (ctx, args) => {
@@ -360,7 +360,9 @@ export const markCommentAsRemoved = internalMutation({
       ? await ctx.db.get(args.recordId as Id<"redditThreads">)
       : args.table === "realtimeRedditPosts"
       ? await ctx.db.get(args.recordId as Id<"realtimeRedditPosts">)
-      : await ctx.db.get(args.recordId as Id<"diyRedditThreads">);
+      : args.table === "diyRedditThreads"
+      ? await ctx.db.get(args.recordId as Id<"diyRedditThreads">)
+      : await ctx.db.get(args.recordId as Id<"historicalRedditPosts">);
 
     if (!record) {
       console.error(`[Comment Monitoring] Record not found: ${args.table} ${args.recordId}`);
@@ -385,9 +387,9 @@ export const markCommentAsRemoved = internalMutation({
       removalHistory,
     };
 
-    // For autopilot-enabled threads (redditThreads and realtimeRedditPosts), set removalRetryNextAt
+    // For autopilot-enabled threads (redditThreads, realtimeRedditPosts, historicalRedditPosts), set removalRetryNextAt
     // This prevents race condition with autopilot retry cron (gives 5 min buffer)
-    if (args.table === "redditThreads" || args.table === "realtimeRedditPosts") {
+    if (args.table === "redditThreads" || args.table === "realtimeRedditPosts" || args.table === "historicalRedditPosts") {
       updateData.removalRetryNextAt = now + (5 * 60 * 1000); // Wait 5 minutes before retry
     }
 
@@ -395,8 +397,10 @@ export const markCommentAsRemoved = internalMutation({
       await ctx.db.patch(args.recordId as Id<"redditThreads">, updateData);
     } else if (args.table === "realtimeRedditPosts") {
       await ctx.db.patch(args.recordId as Id<"realtimeRedditPosts">, updateData);
-    } else {
+    } else if (args.table === "diyRedditThreads") {
       await ctx.db.patch(args.recordId as Id<"diyRedditThreads">, updateData);
+    } else {
+      await ctx.db.patch(args.recordId as Id<"historicalRedditPosts">, updateData);
     }
   },
 });
@@ -406,7 +410,7 @@ export const markCommentAsRemoved = internalMutation({
  */
 export const updateCommentRankAndScore = internalMutation({
   args: {
-    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads")),
+    table: v.union(v.literal("redditThreads"), v.literal("realtimeRedditPosts"), v.literal("diyRedditThreads"), v.literal("historicalRedditPosts")),
     recordId: v.string(),
     rank: v.optional(v.number()),
     score: v.number(),
@@ -418,7 +422,9 @@ export const updateCommentRankAndScore = internalMutation({
       ? await ctx.db.get(args.recordId as Id<"redditThreads">)
       : args.table === "realtimeRedditPosts"
       ? await ctx.db.get(args.recordId as Id<"realtimeRedditPosts">)
-      : await ctx.db.get(args.recordId as Id<"diyRedditThreads">);
+      : args.table === "diyRedditThreads"
+      ? await ctx.db.get(args.recordId as Id<"diyRedditThreads">)
+      : await ctx.db.get(args.recordId as Id<"historicalRedditPosts">);
 
     if (!record) {
       console.error(`[Comment Monitoring] Record not found: ${args.table} ${args.recordId}`);
@@ -456,8 +462,10 @@ export const updateCommentRankAndScore = internalMutation({
       await ctx.db.patch(args.recordId as Id<"redditThreads">, updateData);
     } else if (args.table === "realtimeRedditPosts") {
       await ctx.db.patch(args.recordId as Id<"realtimeRedditPosts">, updateData);
-    } else {
+    } else if (args.table === "diyRedditThreads") {
       await ctx.db.patch(args.recordId as Id<"diyRedditThreads">, updateData);
+    } else {
+      await ctx.db.patch(args.recordId as Id<"historicalRedditPosts">, updateData);
     }
   },
 });
@@ -625,6 +633,30 @@ export const getPublishedCommentsForMonitoring = internalQuery({
       submittedCommentText: d.submittedCommentText || d.aiReply, // Use aiReply as fallback for old comments
     })));
 
+    // Query historicalRedditPosts
+    const publishedHistoricalPosts = await ctx.db
+      .query("historicalRedditPosts")
+      .withIndex("by_comment_status", (q) => q.eq("commentStatus", "published"))
+      .filter((q) =>
+        q.and(
+          q.gt(q.field("commentPublishedAt"), sevenDaysAgo),
+          q.or(
+            q.eq(q.field("lastStatusCheck"), undefined),
+            q.lt(q.field("lastStatusCheck"), fifteenMinutesAgo)
+          )
+        )
+      )
+      .collect();
+
+    // Include all published comments - use aiReply as fallback for old comments without submittedCommentText
+    results.push(...publishedHistoricalPosts.map(h => ({
+      table: "historicalRedditPosts" as const,
+      recordId: h._id,
+      redditThreadId: h.redditId,
+      redditCommentId: h.redditCommentId,
+      submittedCommentText: h.submittedCommentText || h.aiReply, // Use aiReply as fallback for old comments
+    })));
+
     console.log(`[Comment Monitoring] Found ${results.length} published comments to check`);
 
     return results;
@@ -669,6 +701,9 @@ export const getPublishedCommentRepliesForMonitoring = internalQuery({
       } else if (reply.dataType === "diy" && reply.diyThreadId) {
         const diyThread = await ctx.db.get(reply.diyThreadId);
         redditThreadId = diyThread?.redditId;
+      } else if (reply.dataType === "historical" && reply.historicalPostId) {
+        const historicalPost = await ctx.db.get(reply.historicalPostId);
+        redditThreadId = historicalPost?.redditId;
       }
 
       // Include all published replies - use replyContent as fallback for old replies without submittedCommentText
