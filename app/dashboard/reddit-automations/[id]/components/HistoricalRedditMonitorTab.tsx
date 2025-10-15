@@ -193,7 +193,7 @@ export default function HistoricalRedditMonitorTab({
       aiReply: post.aiReply,
       isReplied: post.isReplied,
       isArchivedByUser: post.isArchivedByUser,
-      estimatedTraffic: post.estimatedMonthlyTraffic,
+      estimatedTraffic: post.estimatedTraffic,
       redditCreatedUtc: post.redditCreatedUtc,
       sampleComments: post.sampleComments,
       commentStatus: post.commentStatus,
