@@ -14,6 +14,7 @@ import {
   Search,
   ArrowLeft,
   Loader2,
+  ArrowUpRight,
 } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
@@ -26,11 +27,16 @@ import KeywordsModal from "./KeywordsModal";
 import ProjectDetailsView from "../[id]/components/ProjectDetailsView";
 import SimpleScanModal from "./SimpleScanModal";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function ProjectsInlineList() {
   const convexUser = useCurrentConvexUser();
   const projects = useRedditProjectsWithMetrics(convexUser?._id);
   const deleteProject = useDeleteRedditProject();
+  
+  const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
+  const hasNoCredits = (convexUser?.currentCycleCreditsAvailable || 0) === 0;
+  const shouldShowUpgrade = isFreeTier && hasNoCredits;
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(
     null,
@@ -251,9 +257,21 @@ export default function ProjectsInlineList() {
               className="pl-10"
             />
           </div>
-          <Button size="sm" onClick={() => setIsModalOpen(true)}>
-            New Scan
-          </Button>
+          {shouldShowUpgrade ? (
+            <Link href="/dashboard/billing">
+              <Button 
+                size="sm" 
+                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
+              >
+                <ArrowUpRight className="mr-2 h-4 w-4" />
+                Upgrade
+              </Button>
+            </Link>
+          ) : (
+            <Button size="sm" onClick={() => setIsModalOpen(true)}>
+              New Scan
+            </Button>
+          )}
         </div>
       </div>
 
