@@ -155,6 +155,12 @@ export function ReplyToggleUI({
               diyThreadId: thread.id as Id<"diyRedditThreads">,
               aiReply: reply,
             });
+          } else if (dataType === "historical") {
+            await saveAIReplyHook({
+              userId: convexUser._id,
+              postId: thread.id as Id<"historicalRedditPosts">,
+              aiReply: reply,
+            });
           } else {
             await saveAIReplyHook({
               userId: convexUser._id,

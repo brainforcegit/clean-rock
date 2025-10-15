@@ -2027,6 +2027,12 @@ export default function RedditThreadsGrid({
                     diyThreadId: thread.id as Id<"diyRedditThreads">,
                     aiReply: reply,
                   });
+                } else if (dataType === "historical") {
+                  await (saveAIReplyHook as any)({
+                    userId: convexUser._id,
+                    postId: thread.id as Id<"historicalRedditPosts">,
+                    aiReply: reply,
+                  });
                 } else {
                   await (saveAIReplyHook as any)({
                     userId: convexUser._id,
