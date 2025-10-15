@@ -161,7 +161,7 @@ export function DraftEditor({
       const reply = await generateAIReply({
         thread,
         comments:
-          dataType === "realtime" || dataType === "diy"
+          dataType === "realtime" || dataType === "diy" || dataType === "historical"
             ? (thread.sampleComments || []).map((c, i) => ({
                 id: `${thread.id}-sample-${i}`,
                 author: c.author,

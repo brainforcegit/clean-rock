@@ -1995,7 +1995,7 @@ export default function RedditThreadsGrid({
 
               const reply = await generateAIReply({
                 thread,
-                comments: dataType === "realtime" || dataType === "diy"
+                comments: dataType === "realtime" || dataType === "diy" || dataType === "historical"
                   ? (thread.sampleComments || []).map((c, cIndex) => ({
                       id: `${thread.id}-sample-${cIndex}`,
                       author: c.author,
