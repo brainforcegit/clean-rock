@@ -101,10 +101,11 @@ export const submitCommentToCrowdReply = action({
     threadId: v.optional(v.id("redditThreads")),
     postId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),
+    historicalPostId: v.optional(v.id("historicalRedditPosts")),
     userId: v.id("users"),
     redditUrl: v.string(),
     commentContent: v.string(),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
   },
   handler: async (ctx, args) => {
     // Validate that one of threadId, postId, or diyThreadId is provided

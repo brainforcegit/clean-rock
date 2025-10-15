@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { useQuery } from "convex/react";
-import { TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import {
@@ -18,6 +18,7 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 import { api } from "../../../../../convex/_generated/api";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import CreateMonitorModal from "./CreateMonitorModal";
+import HistoricalRedditMonitorTab from "./HistoricalRedditMonitorTab";
 import {
   Loader2,
   Activity,
@@ -31,6 +32,8 @@ import {
   Clock,
   MoreVertical,
   Edit,
+  Radio,
+  History,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -351,9 +354,30 @@ export default function RealtimeRedditMonitorTab({
   }
 
   return (
-    <TabsContent value="realtime-reddit" className="mt-5 space-y-6">
-      {/* Monitors Management Section */}
-      <div>
+    <TabsContent value="realtime-reddit" className="mt-5">
+      <Tabs defaultValue="realtime" className="space-y-6">
+        {/* Subtabs Header */}
+        <div className="flex flex-col gap-4 border border-border bg-card p-6 py-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-card-foreground">Reddit Monitor</span>
+          </div>
+          <TabsList className="grid h-9 w-full grid-cols-2 bg-muted md:w-auto">
+            <TabsTrigger value="realtime" className="flex items-center gap-2">
+              <Radio className="h-3.5 w-3.5" />
+              Realtime
+            </TabsTrigger>
+            <TabsTrigger value="historical" className="flex items-center gap-2">
+              <History className="h-3.5 w-3.5" />
+              Historical
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* Realtime Monitor Subtab */}
+        <TabsContent value="realtime" className="mt-0 space-y-6">
+          {/* Monitors Management Section */}
+          <div>
           {monitors.length === 0 ? (
             <div className="text-center py-8">
               <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -552,19 +576,24 @@ export default function RealtimeRedditMonitorTab({
         </div>
       )}
 
-      {/* Create/Edit Monitor Modal */}
-      <CreateMonitorModal
-        isOpen={isCreateModalOpen}
-        onClose={() => {
-          setIsCreateModalOpen(false);
-          setEditingMonitor(null);
-        }}
-        onSubmit={handleCreateMonitor}
-        isCreating={isCreatingMonitor}
-        projectKeywords={project.keywords.map((k) => k.keyword)}
-        editingMonitor={editingMonitor}
-        isEditing={!!editingMonitor}
-      />
+        {/* Create/Edit Monitor Modal */}
+        <CreateMonitorModal
+          isOpen={isCreateModalOpen}
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            setEditingMonitor(null);
+          }}
+          onSubmit={handleCreateMonitor}
+          isCreating={isCreatingMonitor}
+          projectKeywords={project.keywords.map((k) => k.keyword)}
+          editingMonitor={editingMonitor}
+          isEditing={!!editingMonitor}
+        />
+        </TabsContent>
+
+        {/* Historical Monitor Subtab */}
+        <HistoricalRedditMonitorTab project={project} />
+      </Tabs>
     </TabsContent>
   );
 }

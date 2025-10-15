@@ -16,7 +16,7 @@ export const submitUpvoteOrder = action({
     userId: v.id("users"),
     projectId: v.id("redditAutomationProjects"),
     targetType: v.union(v.literal("thread_comment"), v.literal("comment_reply"), v.literal("diy_post")),
-    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("diy_posts")),
+    dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("diy_posts"), v.literal("historical")),
     threadId: v.optional(v.id("redditThreads")),
     realtimePostId: v.optional(v.id("realtimeRedditPosts")),
     diyThreadId: v.optional(v.id("diyRedditThreads")),

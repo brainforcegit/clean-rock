@@ -9,7 +9,7 @@ interface SubmitCommentArgs {
   userId: Id<"users">;
   redditUrl: string;
   commentContent: string;
-  dataType: "serp" | "realtime" | "diy";
+  dataType: "serp" | "realtime" | "diy" | "historical";
 }
 
 export const useCrowdReplyIntegration = () => {

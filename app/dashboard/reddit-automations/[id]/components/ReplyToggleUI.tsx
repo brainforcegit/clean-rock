@@ -55,7 +55,7 @@ interface ReplyToggleUIProps {
   businessContext: any;
   testMode?: boolean;
   projectId?: Id<"redditAutomationProjects">;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "historical";
   saveAIReplyHook: any;
 }
 

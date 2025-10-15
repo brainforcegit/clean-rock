@@ -63,7 +63,7 @@ interface Thread {
 
 interface ThreadCardMainUIProps {
   thread: Thread;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "historical";
   businessContext?: {
     projectName: string;
     businessDescription: string;

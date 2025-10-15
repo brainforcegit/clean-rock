@@ -40,6 +40,7 @@ import type * as projectScans from "../projectScans.js";
 import type * as projects from "../projects.js";
 import type * as realtimeRedditMonitors from "../realtimeRedditMonitors.js";
 import type * as realtimeRedditPolling from "../realtimeRedditPolling.js";
+import type * as reddit_historicalSearch from "../reddit/historicalSearch.js";
 import type * as reddit_redditDiscoveryOrchestrator from "../reddit/redditDiscoveryOrchestrator.js";
 import type * as reddit_redditHydrator from "../reddit/redditHydrator.js";
 import type * as reddit_serpProcessor from "../reddit/serpProcessor.js";
@@ -94,6 +95,7 @@ declare const fullApi: ApiFromModules<{
   projects: typeof projects;
   realtimeRedditMonitors: typeof realtimeRedditMonitors;
   realtimeRedditPolling: typeof realtimeRedditPolling;
+  "reddit/historicalSearch": typeof reddit_historicalSearch;
   "reddit/redditDiscoveryOrchestrator": typeof reddit_redditDiscoveryOrchestrator;
   "reddit/redditHydrator": typeof reddit_redditHydrator;
   "reddit/serpProcessor": typeof reddit_serpProcessor;

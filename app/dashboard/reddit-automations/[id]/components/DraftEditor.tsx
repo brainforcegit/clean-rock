@@ -78,7 +78,7 @@ interface DraftEditorProps {
   };
   testMode?: boolean;
   projectId?: string;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "historical";
   saveAIReplyHook: any;
   markAsRepliedHook: any;
   isModalContext?: boolean;

@@ -375,15 +375,16 @@ export const redditThreadsTableFields = {
   updatedAt: v.optional(v.number()), // Last time we updated this record
 };
 
-// Reddit Comments — Top-level comments and replies from discovered threads (unified across all 3 tabs)
+// Reddit Comments — Top-level comments and replies from discovered threads (unified across all 4 tabs)
 export const redditCommentsTableFields = {
   userId: v.id("users"), // Comment owner
   projectId: v.id("redditAutomationProjects"), // Parent project
-  // UNIFIED: Support comments from all 3 data sources
+  // UNIFIED: Support comments from all 4 data sources
   threadId: v.optional(v.id("redditThreads")), // Parent SERP thread (if dataType=serp)
   realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Parent realtime post (if dataType=realtime)
   diyThreadId: v.optional(v.id("diyRedditThreads")), // Parent DIY thread (if dataType=diy)
-  dataType: v.optional(v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"))), // Source type for this comment (optional for backward compatibility)
+  historicalPostId: v.optional(v.id("historicalRedditPosts")), // Parent historical post (if dataType=historical)
+  dataType: v.optional(v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical"))), // Source type for this comment (optional for backward compatibility)
   // Reddit comment metadata
   redditId: v.string(), // Reddit comment ID (e.g., "n97qqmc")
   parentId: v.optional(v.string()), // Parent comment ID (null for top-level)
@@ -543,12 +544,126 @@ export const realtimeRedditPostsTableFields = {
   ),
 };
 
+// Historical Reddit Scans — User-initiated historical Reddit search scans
+export const historicalRedditScansTableFields = {
+  userId: v.id("users"), // Scan owner
+  projectId: v.id("redditAutomationProjects"), // Associated project
+  name: v.string(), // Scan name (e.g., "January 2025 Historical Scan")
+  keywords: v.array(v.string()), // Keywords used for this scan
+  searchSort: v.union(
+    v.literal("top"),
+    v.literal("relevance"),
+    v.literal("comments")
+  ), // Reddit sort parameter (default: "top")
+  searchWindow: v.union(
+    v.literal("all"),
+    v.literal("year"),
+    v.literal("month"),
+    v.literal("week")
+  ), // Time window (default: "all")
+  status: commonFields.status, // Scan processing state
+  progress: v.optional(v.number()), // Processing completion percentage (0-100)
+  progressMessage: v.optional(v.string()), // Current processing step description
+  totalPostsFound: v.optional(v.number()), // Count of discovered Reddit posts
+  totalCreditsCharged: v.optional(v.number()), // Total credits charged for this scan
+  estimatedMonthlyTraffic: v.optional(v.number()), // Combined estimated monthly traffic
+  createdAt: v.number(),
+  completedAt: v.optional(v.number()),
+  errorMessage: v.optional(v.string()),
+};
+
+// Historical Reddit Posts — Posts found by historical scans
+export const historicalRedditPostsTableFields = {
+  userId: v.id("users"), // Post owner
+  projectId: v.id("redditAutomationProjects"), // Associated project
+  scanId: v.id("historicalRedditScans"), // Parent scan that found this post
+  // Reddit post data (identical structure to realtimeRedditPosts)
+  redditId: v.string(), // Reddit post ID
+  url: v.string(), // Full Reddit URL
+  title: v.string(), // Post title
+  selftext: v.optional(v.string()), // Post body text
+  subreddit: v.string(), // Subreddit name without r/ prefix
+  subredditPrefixed: v.string(), // Subreddit with r/ prefix (e.g., "r/seo")
+  author: v.string(), // Post author username
+  // Post metrics
+  score: v.number(), // Upvotes minus downvotes
+  upvoteRatio: v.optional(v.number()), // Ratio of upvotes (0.0-1.0)
+  numComments: v.number(), // Total comment count
+  // Post status
+  isLocked: v.optional(v.boolean()), // Whether post is locked
+  isArchived: v.optional(v.boolean()), // Whether post is archived
+  over18: v.optional(v.boolean()), // NSFW status
+  // Discovery context (unique to historical)
+  sourceKeyword: v.string(), // Which keyword discovered this post
+  matchedKeywords: v.array(v.string()), // All matching keywords
+  searchSort: v.string(), // Sort used for discovery (e.g., "top")
+  searchWindow: v.string(), // Time window used (e.g., "all")
+  // Traffic data
+  estimatedTraffic: v.optional(v.number()), // Estimated monthly traffic from DataForSEO
+  // AI features (reuse same pattern as other thread types)
+  aiReply: v.optional(v.string()), // Generated AI reply content
+  aiReplyGeneratedAt: v.optional(v.number()), // When AI reply was generated
+  isReplied: v.optional(v.boolean()), // Whether user has marked as replied
+  repliedAt: v.optional(v.number()), // When user marked as replied
+  isArchivedByUser: v.optional(v.boolean()), // Whether user has archived this post
+  archivedByUserAt: v.optional(v.number()), // When user archived this post
+  // Comment submission tracking (unified for both manual and autopilot)
+  orderId: v.optional(v.string()), // BuyUpvotes or CrowdReply order/task ID for tracking
+  commentService: v.optional(v.union(v.literal("buyupvotes"), v.literal("crowdreply"))), // Which service was used to post the comment
+  commentStatus: v.optional(v.union(v.literal("pending"), v.literal("published"), v.literal("removed"), v.literal("failed"), v.literal("cancelled"))), // Unified comment status
+  autopilotStatus: v.optional(v.string()), // Legacy field for backward compatibility
+  commentSubmittedAt: v.optional(v.number()), // When comment was submitted to service
+  commentPublishedAt: v.optional(v.number()), // When comment was published on Reddit
+  lastStatusCheck: v.optional(v.number()), // Last time we checked status via API
+  crowdReplyTaskData: v.optional(v.any()), // Full CrowdReply API response for published comments
+  // Retry metadata for autopilot error retries
+  autopilotRetryAttempt: v.optional(v.number()),
+  autopilotNextRetryAt: v.optional(v.number()),
+  // Retry metadata for comment removal retries
+  removalRetryAttempt: v.optional(v.number()), // Number of times we've retried after removal (max 3)
+  removalRetryNextAt: v.optional(v.number()), // Next retry timestamp for removed comments
+  // Reddit comment monitoring (independent tracking via Reddit API)
+  submittedCommentText: v.optional(v.string()), // Exact text sent to BuyUpvotes/CrowdReply (for text matching)
+  redditCommentId: v.optional(v.string()), // Reddit ID of our posted comment (e.g., "abc123")
+  currentRank: v.optional(v.number()), // Current rank position in thread (1 = top comment)
+  currentScore: v.optional(v.number()), // Current upvote score from Reddit
+  topCommentScore: v.optional(v.number()), // Top comment's score (for competitive analysis)
+  rankHistory: v.optional(v.array(v.object({
+    rank: v.number(), // Rank position at this timestamp
+    score: v.number(), // Upvote score at this timestamp
+    topCommentScore: v.optional(v.number()), // Top comment's score at this timestamp
+    timestamp: v.number(), // When this was recorded
+  }))), // Historical rank tracking
+  removalHistory: v.optional(v.array(v.object({
+    removedAt: v.number(), // When comment was detected as removed
+    commentText: v.string(), // Text of removed comment
+    orderId: v.optional(v.string()), // Order ID of removed comment
+    commentService: v.optional(v.string()), // Service used (buyupvotes/crowdreply)
+  }))), // Track previous removal attempts for analytics
+  // Timestamps
+  redditCreatedUtc: v.number(), // Reddit post creation timestamp
+  discoveredAt: v.number(), // When we discovered this post
+  creditsCharged: v.number(), // Credits charged for this post (default: 10)
+  updatedAt: v.optional(v.number()), // Last update timestamp
+  // Lightweight cached comments for AI context
+  sampleComments: v.optional(
+    v.array(
+      v.object({
+        author: v.string(),
+        body: v.string(),
+        score: v.number(),
+      }),
+    ),
+  ),
+};
+
 // Autopilot Logs — Processing logs for autopilot operations
 export const autopilotLogsTableFields = {
   userId: v.id("users"), // Log owner
   projectId: v.optional(v.id("redditAutomationProjects")), // Related project (if applicable)
   threadId: v.optional(v.id("redditThreads")), // Related SERP thread (if applicable)
   realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Related realtime post (if applicable)
+  historicalPostId: v.optional(v.id("historicalRedditPosts")), // Related historical post (if applicable)
   // Log metadata
   step: v.string(), // Processing step (e.g., 'ai_generation', 'comment_submission', 'status_check', 'credit_charge')
   level: v.union(v.literal("info"), v.literal("warn"), v.literal("error")), // Log level
@@ -707,11 +822,12 @@ export const crowdReplyPostTasksTableFields = {
 export const commentRepliesTableFields = {
   userId: v.id("users"), // Reply owner
   projectId: v.id("redditAutomationProjects"), // Parent project
-  // UNIFIED: Support all 3 data sources
+  // UNIFIED: Support all 4 data sources
   threadId: v.optional(v.id("redditThreads")), // SERP thread (if dataType=serp)
   realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if dataType=realtime)
   diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if dataType=diy)
-  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy")), // Source type
+  historicalPostId: v.optional(v.id("historicalRedditPosts")), // Historical post (if dataType=historical)
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")), // Source type
   // Parent comment reference
   parentCommentId: v.id("redditComments"), // Comment being replied to
   parentCommentRedditId: v.string(), // Reddit ID of parent comment (e.g., "n97qqmc")
@@ -772,13 +888,14 @@ export const upvoteOrdersTableFields = {
     v.literal("comment_reply"), // Comment reply (user's published reply to another comment)
     v.literal("diy_post") // DIY post (CrowdReply published post)
   ), // Type of content being boosted
-  // UNIFIED: Support all 3 data sources + DIY posts
+  // UNIFIED: Support all 4 data sources + DIY posts
   threadId: v.optional(v.id("redditThreads")), // SERP thread (if applicable)
   realtimePostId: v.optional(v.id("realtimeRedditPosts")), // Realtime post (if applicable)
   diyThreadId: v.optional(v.id("diyRedditThreads")), // DIY thread (if applicable)
+  historicalPostId: v.optional(v.id("historicalRedditPosts")), // Historical post (if applicable)
   commentReplyId: v.optional(v.id("commentReplies")), // Comment reply being boosted (if targetType=comment_reply)
   crowdReplyPostTaskId: v.optional(v.id("crowdReplyPostTasks")), // DIY post being boosted (if targetType=diy_post)
-  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("diy_posts")), // Source type
+  dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical"), v.literal("diy_posts")), // Source type
   // Reddit target info
   redditCommentUrl: v.string(), // Full Reddit URL to the comment/reply/post being boosted
   redditCommentId: v.string(), // Reddit ID of the comment/reply/post (e.g., "n97qqmc" for comments, "1e3psy4" for posts)
@@ -893,18 +1010,21 @@ export default defineSchema({
     .index("by_thread", ["threadId"]) // SERP threads
     .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
     .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_historical_post", ["historicalPostId"]) // Historical posts
     .index("by_data_type", ["dataType"]) // Filter by source type
     .index("by_reddit_id", ["redditId"])
     .index("by_author", ["author"])
     .index("by_depth", ["depth"])
     .index("by_score", ["score"])
-    // Optimized indexes for comment analysis (UNIFIED - support all 3 data sources)
+    // Optimized indexes for comment analysis (UNIFIED - support all 4 data sources)
     .index("by_thread_score", ["threadId", "score"]) // For finding top SERP comments by score
     .index("by_thread_created", ["threadId", "createdUtc"]) // For chronological SERP comment ordering
     .index("by_realtime_score", ["realtimePostId", "score"]) // For finding top realtime comments by score
     .index("by_realtime_created", ["realtimePostId", "createdUtc"]) // For chronological realtime comment ordering
     .index("by_diy_score", ["diyThreadId", "score"]) // For finding top DIY comments by score
     .index("by_diy_created", ["diyThreadId", "createdUtc"]) // For chronological DIY comment ordering
+    .index("by_historical_score", ["historicalPostId", "score"]) // For finding top historical comments by score
+    .index("by_historical_created", ["historicalPostId", "createdUtc"]) // For chronological historical comment ordering
     .index("by_project_created", ["projectId", "createdUtc"]) // For project-wide comment timeline
     .index("by_user_thread_depth", ["userId", "threadId", "depth"]), // For user's SERP comments in thread by depth
   redditAutomationLogs: defineTable(redditAutomationLogsTableFields)
@@ -945,12 +1065,38 @@ export default defineSchema({
     .index("by_project", ["projectId"])
     .index("by_thread", ["threadId"])
     .index("by_realtime_post", ["realtimePostId"])
+    .index("by_historical_post", ["historicalPostId"])
     .index("by_order_id", ["orderId"])
     .index("by_step", ["step"])
     .index("by_level", ["level"])
     .index("by_created", ["createdAt"])
     .index("by_project_created", ["projectId", "createdAt"])
     .index("by_user_level_created", ["userId", "level", "createdAt"]),
+  // Historical Reddit Scans
+  historicalRedditScans: defineTable(historicalRedditScansTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_status", ["status"])
+    .index("by_created", ["createdAt"])
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_project_created", ["projectId", "createdAt"]),
+  // Historical Reddit Posts
+  historicalRedditPosts: defineTable(historicalRedditPostsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_project", ["projectId"])
+    .index("by_scan", ["scanId"])
+    .index("by_user_project", ["userId", "projectId"])
+    .index("by_user_project_discovered", ["userId", "projectId", "discoveredAt"]) // For sorted user queries
+    .index("by_reddit_id", ["redditId"]) // For deduplication across all sources
+    .index("by_discovered_at", ["discoveredAt"])
+    .index("by_scan_discovered", ["scanId", "discoveredAt"])
+    .index("by_subreddit", ["subreddit"])
+    .index("by_keywords", ["matchedKeywords"]) // For keyword-based queries
+    .index("by_archive_status", ["isArchivedByUser", "discoveredAt"]) // For filtering archived posts
+    .index("by_comment_status", ["commentStatus"]) // For autopilot queries
+    .index("by_project_comment_status", ["projectId", "commentStatus"]) // For project-specific autopilot queries
+    .index("by_service_status", ["commentService", "commentStatus"]), // For service-specific status queries
   // DIY Reddit Threads
   diyRedditThreads: defineTable(diyRedditThreadsTableFields)
     .index("by_user", ["userId"])
@@ -981,6 +1127,7 @@ export default defineSchema({
     .index("by_thread", ["threadId"]) // SERP threads
     .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
     .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_historical_post", ["historicalPostId"]) // Historical posts
     .index("by_data_type", ["dataType"])
     .index("by_parent_comment", ["parentCommentId"]) // For finding replies to specific comments
     .index("by_comment_status", ["commentStatus"]) // For status polling queries
@@ -995,6 +1142,7 @@ export default defineSchema({
     .index("by_thread", ["threadId"]) // SERP threads
     .index("by_realtime_post", ["realtimePostId"]) // Realtime posts
     .index("by_diy_thread", ["diyThreadId"]) // DIY threads
+    .index("by_historical_post", ["historicalPostId"]) // Historical posts
     .index("by_comment_reply", ["commentReplyId"]) // Comment replies
     .index("by_post_task", ["crowdReplyPostTaskId"]) // DIY posts (CrowdReply)
     .index("by_data_type", ["dataType"])

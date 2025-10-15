@@ -175,7 +175,7 @@ interface RedditThreadsGridProps {
   };
   testMode?: boolean;
   showTrafficSort?: boolean; // Whether to show traffic sorting option
-  dataType?: "serp" | "realtime" | "diy"; // Type of data for proper mutation handling
+  dataType?: "serp" | "realtime" | "diy" | "historical"; // Type of data for proper mutation handling
   project?: {
     _id: string;
     name: string;
@@ -228,7 +228,7 @@ interface ThreadCardProps {
     }>;
   };
   testMode?: boolean;
-  dataType?: "serp" | "realtime" | "diy";
+  dataType?: "serp" | "realtime" | "diy" | "historical";
   project?: {
     _id: string;
     name: string;
