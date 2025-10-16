@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { diyRedditThreadsTableFields } from "./schema";
 import {
   isThreadBodyUnavailable,
-  isThreadCommentable,
+  isThreadCommentableIgnoringSubreddit,
 } from "./reddit/threadAccessGuards";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -44,21 +44,6 @@ export const addDiyThread = mutation({
           updatedAt: Date.now(),
         });
         return existing._id;
-      }
-
-      // Check if thread cannot be commented on due to subreddit restrictions
-      const subredditType = existing.subredditType?.toLowerCase();
-      if (subredditType === "restricted") {
-        throw new Error("This subreddit is restricted (request to post only). You cannot add threads from restricted subreddits. Please choose a thread from a different subreddit.");
-      }
-      if (subredditType === "private") {
-        throw new Error("This subreddit is private. You cannot add threads from private subreddits. Please choose a thread from a different subreddit.");
-      }
-      if (subredditType === "gold_only" || subredditType === "gold_restricted") {
-        throw new Error("This subreddit requires Reddit Premium. You cannot add threads from premium-only subreddits. Please choose a thread from a different subreddit.");
-      }
-      if (subredditType === "employees_only") {
-        throw new Error("This subreddit is employees-only. You cannot add threads from employees-only subreddits. Please choose a thread from a different subreddit.");
       }
 
       // Check if thread is locked, archived, removed, or quarantined
@@ -140,7 +125,7 @@ export const getDiyThreads = query({
       .order("desc")
       .collect();
 
-    return threads.filter(isThreadCommentable);
+    return threads.filter(isThreadCommentableIgnoringSubreddit);
   },
 });
 

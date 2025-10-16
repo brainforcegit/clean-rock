@@ -66,12 +66,31 @@ type ThreadCommentabilityShape = {
   selftext?: string | null;
 };
 
+function hasThreadLevelAccessBlocks(thread: ThreadCommentabilityShape): boolean {
+  return !!(
+    thread.isArchived ||
+    thread.isLocked ||
+    thread.isRemoved ||
+    thread.isQuarantined
+  );
+}
+
 export function isThreadCommentable(thread: ThreadCommentabilityShape): boolean {
-  if (thread.isArchived || thread.isLocked || thread.isRemoved || thread.isQuarantined) {
+  if (hasThreadLevelAccessBlocks(thread)) {
     return false;
   }
 
   if (getSubredditAccessBlock(thread.subredditType)) {
+    return false;
+  }
+
+  return !isThreadBodyUnavailable(thread);
+}
+
+export function isThreadCommentableIgnoringSubreddit(
+  thread: ThreadCommentabilityShape,
+): boolean {
+  if (hasThreadLevelAccessBlocks(thread)) {
     return false;
   }
 
