@@ -89,7 +89,7 @@ export default function RedditTutorialModal({
               
               <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted">
                 <iframe
-                  src="https://www.youtube.com/embed/Yv4_SC8h7MI?controls=1&modestbranding=1&rel=0"
+                  src="https://www.youtube.com/embed/foGu33uS4No?si=7kqjc552GIEL3kwD&controls=1&modestbranding=1&rel=0"
                   title="Reddit Boost Tutorial"
                   className="h-full w-full"
                   allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
