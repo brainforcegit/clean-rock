@@ -18,7 +18,13 @@ const validateUpdateSubscriptionInput = (input: any) => {
       return { isValid: false, error: "currentCycleCreditsAvailable must be a non-negative number" };
     }
   }
-  
+
+  if (input.currentCycleCreditsConsumed !== undefined) {
+    if (typeof input.currentCycleCreditsConsumed !== 'number' || input.currentCycleCreditsConsumed < 0) {
+      return { isValid: false, error: "currentCycleCreditsConsumed must be a non-negative number" };
+    }
+  }
+
   if (input.subscriptionTier !== undefined) {
     if (typeof input.subscriptionTier !== 'string' || input.subscriptionTier.trim() === '') {
       return { isValid: false, error: "subscriptionTier must be a non-empty string" };
@@ -68,11 +74,12 @@ const formatSuccessResponse = (data: any, message?: string) => {
 /**
  * HTTP Action to update user credits, plan, and subscription interval
  * POST /api/user/update-subscription
- * 
+ *
  * @description Updates user subscription details including credits, tier, interval, and status
- * 
+ *
  * @param {string} djangoUserId - Required. The Django user ID from your auth system
  * @param {number} currentCycleCreditsAvailable - Optional. Number of credits available (must be >= 0)
+ * @param {number} currentCycleCreditsConsumed - Optional. Number of credits consumed this cycle (must be >= 0)
  * @param {string} subscriptionTier - Optional. One of: "free", "pro", "enterprise"
  * @param {string} subscriptionInterval - Optional. One of: "monthly", "annual"
  * @param {string} subscriptionStatus - Optional. One of: "active", "cancelled", "expired"
@@ -142,12 +149,12 @@ export const updateUserSubscription = httpAction(async (ctx, request) => {
       return formatErrorResponse(validation.error || "Invalid input", 400);
     }
 
-    const { djangoUserId, currentCycleCreditsAvailable, subscriptionTier, subscriptionInterval, subscriptionStatus } = validation.data;
+    const { djangoUserId, currentCycleCreditsAvailable, currentCycleCreditsConsumed, subscriptionTier, subscriptionInterval, subscriptionStatus } = validation.data;
 
     const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || undefined;
     logAudit("http.user.update_subscription.request", { djangoUserId }, {
       ip,
-      body: { currentCycleCreditsAvailable, subscriptionTier, subscriptionInterval, subscriptionStatus },
+      body: { currentCycleCreditsAvailable, currentCycleCreditsConsumed, subscriptionTier, subscriptionInterval, subscriptionStatus },
     });
 
     // Additional business logic validation
@@ -159,6 +166,7 @@ export const updateUserSubscription = httpAction(async (ctx, request) => {
     const result = await ctx.runMutation(api.users.updateUserSubscription, {
       djangoUserId,
       currentCycleCreditsAvailable,
+      currentCycleCreditsConsumed,
       subscriptionTier,
       subscriptionInterval,
       subscriptionStatus,

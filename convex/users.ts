@@ -203,6 +203,7 @@ export const updateUserSubscription = mutation({
   args: {
     djangoUserId: usersTableFields.djangoUserId,
     currentCycleCreditsAvailable: v.optional(usersTableFields.currentCycleCreditsAvailable),
+    currentCycleCreditsConsumed: v.optional(usersTableFields.currentCycleCreditsConsumed),
     subscriptionTier: v.optional(usersTableFields.subscriptionTier),
     subscriptionInterval: v.optional(usersTableFields.subscriptionInterval),
     subscriptionStatus: v.optional(usersTableFields.subscriptionStatus),
@@ -227,6 +228,9 @@ export const updateUserSubscription = mutation({
     if (args.currentCycleCreditsAvailable !== undefined) {
       updateFields.currentCycleCreditsAvailable = args.currentCycleCreditsAvailable;
     }
+    if (args.currentCycleCreditsConsumed !== undefined) {
+      updateFields.currentCycleCreditsConsumed = args.currentCycleCreditsConsumed;
+    }
     if (args.subscriptionTier !== undefined) {
       updateFields.subscriptionTier = args.subscriptionTier;
     }
@@ -239,7 +243,7 @@ export const updateUserSubscription = mutation({
 
     await ctx.db.patch(user._id, updateFields);
     logAudit("user.subscription.api_update", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, updateFields);
-    
+
     // Return updated user
     return await ctx.db.get(user._id);
   },
