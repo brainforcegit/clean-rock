@@ -264,7 +264,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
 
     if (!shouldHideSocialBoost) {
       items.splice(isAdmin ? 4 : 3, 0, {
-        title: "Social Boost (Reddit)",
+        title: "Social Boost",
         href: "/dashboard/reddit-automations",
         icon: FaRedditAlien as unknown as React.ComponentType<any>,
       });
