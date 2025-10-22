@@ -15,15 +15,8 @@ import { Id } from "../../../../../convex/_generated/dataModel";
 import RedditThreadsGrid from "./RedditThreadsGrid";
 import {
   Loader2,
-  CheckCircle,
-  AlertCircle,
-  Plus,
-  Clock,
   Search,
-  XCircle,
   History,
-  TrendingUp,
-  Package,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -33,7 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -239,42 +231,8 @@ export default function HistoricalRedditMonitorTab({
     );
   }
 
-  // Get status badge color and icon
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed":
-        return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-950/20 dark:text-green-400 dark:border-green-900">
-            <CheckCircle className="h-3 w-3 mr-1" />
-            Completed
-          </Badge>
-        );
-      case "running":
-        return (
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-900">
-            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-            Running
-          </Badge>
-        );
-      case "failed":
-        return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 dark:bg-red-950/20 dark:text-red-400 dark:border-red-900">
-            <XCircle className="h-3 w-3 mr-1" />
-            Failed
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-950/20 dark:text-gray-400 dark:border-gray-900">
-            <Clock className="h-3 w-3 mr-1" />
-            Pending
-          </Badge>
-        );
-    }
-  };
-
   return (
-    <TabsContent value="historical" className="mt-5 space-y-6">
+    <TabsContent value="historical" className="mt-5 space-y-3">
       {/* Scan Creation Form */}
       <Card>
         <CardHeader>
@@ -362,84 +320,6 @@ export default function HistoricalRedditMonitorTab({
           </Button>
         </CardContent>
       </Card>
-
-      {/* Scan History */}
-      {scans && scans.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium flex items-center gap-2">
-            <Package className="h-4 w-4" />
-            Recent Scans
-          </h3>
-          <div className="grid gap-3">
-            {scans.slice(0, 6).map((scan: any) => (
-              <div
-                key={scan._id}
-                className="p-4 border rounded-lg space-y-2 dark:border-white/15"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {getStatusBadge(scan.status)}
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {formatTimeAgo(scan.createdAt)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {scan.keywords.slice(0, 3).map((keyword: string, index: number) => (
-                    <Badge key={index} variant="outline" className="text-xs">
-                      {keyword}
-                    </Badge>
-                  ))}
-                  {scan.keywords.length > 3 && (
-                    <Badge variant="outline" className="text-xs">
-                      +{scan.keywords.length - 3} more
-                    </Badge>
-                  )}
-                </div>
-
-                {scan.status === "running" && scan.progress !== undefined && (
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{scan.progressMessage || "Processing..."}</span>
-                      <span>{scan.progress}%</span>
-                    </div>
-                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary transition-all duration-300"
-                        style={{ width: `${scan.progress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {scan.status === "completed" && (
-                  <div className="mt-2 pt-2 border-t border-border dark:border-white/15 flex items-center gap-4 text-xs text-muted-foreground">
-                    <span>
-                      <span className="font-medium">Posts Found:</span> {scan.totalPostsFound || 0}
-                    </span>
-                    <span>
-                      <span className="font-medium">Credits Used:</span> {scan.totalCreditsCharged || 0}
-                    </span>
-                    {scan.estimatedMonthlyTraffic && (
-                      <span className="flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3" />
-                        <span className="font-medium">Est. Traffic:</span> {scan.estimatedMonthlyTraffic.toLocaleString()}/mo
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {scan.errorMessage && (
-                  <p className="text-xs text-red-600 bg-red-50 dark:bg-red-950/20 px-2 py-1 rounded">
-                    Error: {scan.errorMessage}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
       {threads.length === 0 ? (
