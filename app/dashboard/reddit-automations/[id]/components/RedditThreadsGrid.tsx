@@ -273,6 +273,8 @@ function ThreadCard({
     isGenerating: boolean;
     isSubmitting: boolean;
     isCheckingStatus?: boolean;
+    replyAsOP?: boolean; // Toggle for "Reply as OP" (for DIY posts)
+    replyAsCommenter?: boolean; // Toggle for "Reply as Comment Poster" (for our CrowdReply comments)
     commentStatus?: "pending" | "published" | "removed" | "failed" | "cancelled";
     orderId?: string;
     commentService?: "crowdreply" | "buyupvotes";
@@ -725,12 +727,23 @@ function ThreadCard({
 
       if (network === "premium") {
         // CrowdReply - 1500 credits
-        const result = await submitCommentReplyToCrowdReply({
+        // Build request with appropriate parameter based on toggle state
+        const requestData: any = {
           userId: convexUser._id,
           commentReplyId: savedReply._id,
           parentCommentUrl: commentUrl,
           replyContent: commentReplies[comment._id].aiReply,
-        });
+        };
+
+        // Add appropriate parameter (only one can be set)
+        // Priority: shouldAssignOP > shouldAssignOriginalCommenter
+        if (commentReplies[comment._id].replyAsOP) {
+          requestData.shouldAssignOP = true;
+        } else if (commentReplies[comment._id].replyAsCommenter) {
+          requestData.shouldAssignOriginalCommenter = true;
+        }
+
+        const result = await submitCommentReplyToCrowdReply(requestData);
 
         if (result.success) {
           setCommentReplies(prev => ({
@@ -744,8 +757,16 @@ function ThreadCard({
             }
           }));
 
+          // Contextual toast message based on which toggle was used
+          let description = "High-karma accounts will post within 24-48 hours. (1500 credits)";
+          if (commentReplies[comment._id].replyAsOP) {
+            description = "Reply will be posted from the same account as the original post. Maintains OP continuity. (1500 credits)";
+          } else if (commentReplies[comment._id].replyAsCommenter) {
+            description = "Reply will be posted from the same account as your earlier comment. Builds conversation continuity. (1500 credits)";
+          }
+
           toast.success("Premium Reply Submitted!", {
-            description: "High-karma accounts will post within 24-48 hours. (1500 credits)",
+            description,
             duration: 8000,
           });
         }
@@ -1756,6 +1777,114 @@ function ThreadCard({
                                     <div className="text-xs text-foreground/90 whitespace-pre-wrap">
                                       {commentReplies[comment._id].aiReply}
                                     </div>
+
+                                    {/* Smart Toggle Logic - shows appropriate toggle based on context */}
+                                    {(() => {
+                                      // SCENARIO A: DIY post created via CrowdReply → Show "Reply as OP"
+                                      // Only show if post is published (has URL)
+                                      const isDIYCrowdReplyPost = dataType === "diy" &&
+                                                                  thread.crowdReplyPostTaskId &&
+                                                                  thread.url; // Must be published
+
+                                      // SCENARIO B: Replying to OUR comment posted via CrowdReply → Show "Reply as Comment Poster"
+                                      // Check if this comment is ours and was posted via CrowdReply
+                                      const isOurThreadComment =
+                                        comment.redditId === thread.redditCommentId &&
+                                        thread.commentService === "crowdreply" &&
+                                        thread.commentStatus === "published";
+
+                                      const isOurReply = savedCommentReplies?.find((r: any) =>
+                                        r.redditCommentId === comment.redditId &&
+                                        r.commentService === "crowdreply" &&
+                                        r.commentStatus === "published"
+                                      );
+
+                                      // Debug logging
+                                      if (isDIYCrowdReplyPost || isOurThreadComment || isOurReply) {
+                                        console.log("[Toggle Debug]", {
+                                          commentId: comment._id,
+                                          commentRedditId: comment.redditId,
+                                          isDIYCrowdReplyPost,
+                                          isOurThreadComment,
+                                          isOurReply: !!isOurReply,
+                                          threadData: {
+                                            dataType,
+                                            crowdReplyPostTaskId: thread.crowdReplyPostTaskId,
+                                            url: thread.url,
+                                            commentService: thread.commentService,
+                                            redditCommentId: thread.redditCommentId,
+                                          }
+                                        });
+                                      }
+
+                                      // Priority: DIY OP identity > Comment poster identity
+                                      if (isDIYCrowdReplyPost) {
+                                        return (
+                                          <div className="flex items-center gap-2 py-2 px-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg my-2">
+                                            <div className="flex items-center gap-2 flex-1">
+                                              <Crown className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                                              <span className="text-xs font-medium text-blue-800 dark:text-blue-300">
+                                                Reply as Original Poster
+                                              </span>
+                                              <span className="text-[10px] text-blue-600 dark:text-blue-400">
+                                                (maintains OP account continuity)
+                                              </span>
+                                            </div>
+                                            <button
+                                              onClick={() => setCommentReplies(prev => ({
+                                                ...prev,
+                                                [comment._id]: { ...prev[comment._id], replyAsOP: !prev[comment._id].replyAsOP }
+                                              }))}
+                                              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                                                commentReplies[comment._id].replyAsOP
+                                                  ? "bg-blue-600"
+                                                  : "bg-gray-200 dark:bg-gray-700"
+                                              }`}
+                                            >
+                                              <span
+                                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                                  commentReplies[comment._id].replyAsOP ? "translate-x-5" : "translate-x-0.5"
+                                                }`}
+                                              />
+                                            </button>
+                                          </div>
+                                        );
+                                      } else if (isOurThreadComment || isOurReply) {
+                                        // Only show if we're replying to OUR OWN comment
+                                        return (
+                                          <div className="flex items-center gap-2 py-2 px-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg my-2">
+                                            <div className="flex items-center gap-2 flex-1">
+                                              <Crown className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />
+                                              <span className="text-xs font-medium text-yellow-800 dark:text-yellow-300">
+                                                Reply as Comment Poster
+                                              </span>
+                                              <span className="text-[10px] text-yellow-600 dark:text-yellow-400">
+                                                (uses same account as this comment)
+                                              </span>
+                                            </div>
+                                            <button
+                                              onClick={() => setCommentReplies(prev => ({
+                                                ...prev,
+                                                [comment._id]: { ...prev[comment._id], replyAsCommenter: !prev[comment._id].replyAsCommenter }
+                                              }))}
+                                              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                                                commentReplies[comment._id].replyAsCommenter
+                                                  ? "bg-yellow-600"
+                                                  : "bg-gray-200 dark:bg-gray-700"
+                                              }`}
+                                            >
+                                              <span
+                                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                                  commentReplies[comment._id].replyAsCommenter ? "translate-x-5" : "translate-x-0.5"
+                                                }`}
+                                              />
+                                            </button>
+                                          </div>
+                                        );
+                                      }
+                                      return null;
+                                    })()}
+
                                     <div className="flex gap-2 flex-wrap">
                                       <Button
                                         variant="outline"

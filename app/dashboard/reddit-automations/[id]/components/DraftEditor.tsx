@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -100,6 +102,7 @@ export function DraftEditor({
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmittingToBuyUpvotes, setIsSubmittingToBuyUpvotes] = useState(false);
   const [isSubmittingToCrowdReply, setIsSubmittingToCrowdReply] = useState(false);
+  const [replyAsOP, setReplyAsOP] = useState(false); // Toggle for "Reply as OP"
   const { copyReplyToClipboard, generateAIReply } = useAIReplyGeneration();
   const { submitCommentToBuyUpvotes } = useBuyUpvotesIntegration();
   const { submitCommentToCrowdReply } = useCrowdReplyIntegration();
@@ -296,6 +299,7 @@ export function DraftEditor({
       aiReply: thread.aiReply,
       dataType,
       threadId: thread.id,
+      replyAsOP,
     });
 
     if (!convexUser || !thread.url || !thread.aiReply) {
@@ -308,7 +312,7 @@ export function DraftEditor({
     setIsSubmittingToCrowdReply(true);
 
     try {
-      const requestData = {
+      const requestData: any = {
         threadId: dataType === "serp" ? (thread.id as Id<"redditThreads">) : undefined,
         postId: dataType === "realtime" ? (thread.id as Id<"realtimeRedditPosts">) : undefined,
         diyThreadId: dataType === "diy" ? (thread.id as Id<"diyRedditThreads">) : undefined,
@@ -319,13 +323,22 @@ export function DraftEditor({
         dataType: dataType || "serp",
       };
 
+      // Add shouldAssignOP if toggle is enabled and thread was posted via CrowdReply
+      if (replyAsOP && thread.crowdReplyPostTaskId) {
+        requestData.shouldAssignOP = true;
+      }
+
       console.log("Submitting to CrowdReply with:", requestData);
 
       const result = await submitCommentToCrowdReply(requestData);
 
       if (result.success) {
+        const description = replyAsOP
+          ? "Your comment will be posted from the same account as the original post. (1500 credits)"
+          : "Your comment has been submitted for premium publishing. High-quality accounts will publish within 24-48 hours. (1500 credits)";
+
         toast.success("Premium Comment Task Submitted!", {
-          description: `Your comment has been submitted for premium publishing. High-quality accounts will publish within 24-48 hours.`,
+          description,
           duration: 8000,
         });
 
@@ -365,6 +378,25 @@ export function DraftEditor({
             <Clock className="h-3 w-3 flex-shrink-0" />
             <span>Draft created recently</span>
           </div>
+
+          {/* Reply as OP Toggle - only show for DIY posts created via CrowdReply */}
+          {dataType === "diy" && thread.crowdReplyPostTaskId && (
+            <div className="flex items-center gap-2 py-2 px-3 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+              <div className="flex items-center gap-2 flex-1">
+                <Crown className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400" />
+                <Label htmlFor="reply-as-op" className="text-xs font-medium text-yellow-800 dark:text-yellow-300 cursor-pointer">
+                  Reply as Original Poster
+                </Label>
+              </div>
+              <Switch
+                id="reply-as-op"
+                checked={replyAsOP}
+                onCheckedChange={setReplyAsOP}
+                className="data-[state=checked]:bg-yellow-600"
+              />
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
