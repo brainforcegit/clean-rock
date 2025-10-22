@@ -58,7 +58,7 @@ export default function BulkGenerateModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
@@ -130,8 +130,8 @@ export default function BulkGenerateModal({
               </div>
               <Progress value={progressPercent} className="h-2" />
               {progress.currentThread && (
-                <div className="w-full">
-                  <p className="text-xs text-muted-foreground truncate w-full">
+                <div className="w-full min-h-[2rem]">
+                  <p className="text-xs text-muted-foreground break-words">
                     Currently processing: {progress.currentThread}
                   </p>
                 </div>
