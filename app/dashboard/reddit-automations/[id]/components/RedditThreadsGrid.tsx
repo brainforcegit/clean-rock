@@ -2503,13 +2503,14 @@ export default function RedditThreadsGrid({
       <BusinessDescriptionModal
         isOpen={showBusinessModal}
         onClose={() => setShowBusinessModal(false)}
-        onSubmit={async (description: string) => {
+        onSave={async (data: { description: string; customWritingInstructions: string | undefined }) => {
           if (!project?._id || !convexUser) return;
           try {
             await updateBusinessDescription({
               projectId: project._id as Id<"redditAutomationProjects">,
               userId: convexUser._id,
-              description,
+              description: data.description,
+              customWritingInstructions: data.customWritingInstructions,
             });
             setShowBusinessModal(false);
             // After updating, open the bulk modal
@@ -2518,7 +2519,9 @@ export default function RedditThreadsGrid({
             console.error("Failed to update business description:", error);
           }
         }}
-        currentDescription={businessContext?.businessDescription || ""}
+        projectName={project?.name || ""}
+        initialDescription={businessContext?.businessDescription || ""}
+        initialCustomWritingInstructions={businessContext?.customWritingInstructions || ""}
       />
     </div>
   );
