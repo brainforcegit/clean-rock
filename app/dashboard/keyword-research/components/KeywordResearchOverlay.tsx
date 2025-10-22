@@ -5,10 +5,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search, ArrowUpRight } from "lucide-react";
+import { Search, ArrowUpRight, Clock } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -32,6 +33,8 @@ interface KeywordResearchOverlayProps {
   estimatedCredits: number;
   keywordCount: number;
   perKeywordCredits: number;
+  recentKeywords?: string[][];
+  recentDomains?: string[];
 }
 
 export default function KeywordResearchOverlay({
@@ -48,6 +51,8 @@ export default function KeywordResearchOverlay({
   estimatedCredits,
   keywordCount,
   perKeywordCredits,
+  recentKeywords = [],
+  recentDomains = [],
 }: KeywordResearchOverlayProps) {
   const convexUser = useCurrentConvexUser();
   const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
@@ -171,6 +176,30 @@ export default function KeywordResearchOverlay({
                     )}
                   </div>
                   {error && <p className="text-sm text-destructive">{error}</p>}
+
+                  {/* Recent keyword searches */}
+                  {recentKeywords && recentKeywords.length > 0 && !input && (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        <span>Recent searches:</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {recentKeywords.slice(0, 3).map((keywords, idx) => (
+                          <Badge
+                            key={idx}
+                            variant="outline"
+                            className="cursor-pointer hover:bg-primary/10"
+                            onClick={() => setInput(keywords.join(", "))}
+                          >
+                            {keywords.slice(0, 2).join(", ")}
+                            {keywords.length > 2 && ` +${keywords.length - 2}`}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {keywordCount > 0 ? (
                     <p className="text-sm font-medium text-muted-foreground/70">
                       {`${estimatedCredits} Credits (${perKeywordCredits} x ${keywordCount} keyword${keywordCount > 1 ? "s" : ""})`}
@@ -221,6 +250,29 @@ export default function KeywordResearchOverlay({
                       </Button>
                     )}
                   </div>
+
+                  {/* Recent domain searches */}
+                  {recentDomains && recentDomains.length > 0 && !domain && (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        <span>Recent domains:</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {recentDomains.slice(0, 3).map((domainItem, idx) => (
+                          <Badge
+                            key={idx}
+                            variant="outline"
+                            className="cursor-pointer hover:bg-primary/10"
+                            onClick={() => setDomain(domainItem)}
+                          >
+                            {domainItem}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <p className="font-medium text-sm text-muted-foreground/70">
                     Up to 10 keywords • up to {perKeywordCredits * 10} credits.
                     We only charge for keywords actually found.

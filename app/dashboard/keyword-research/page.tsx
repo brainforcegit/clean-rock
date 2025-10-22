@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, FolderPlus } from "lucide-react";
 import KeywordResultsTable from "./components/KeywordResultsTable";
 import KeywordHistory from "./components/KeywordHistory";
 import KeywordResearchOverlay from "./components/KeywordResearchOverlay";
@@ -25,6 +25,11 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 export default function KeywordResearchPage() {
   const {
@@ -54,6 +59,13 @@ export default function KeywordResearchPage() {
   const [showCreate, setShowCreate] = React.useState<boolean>(true);
   const [editOpen, setEditOpen] = React.useState(false);
   const [editText, setEditText] = React.useState("");
+  const [saveProjectOpen, setSaveProjectOpen] = React.useState(false);
+  const [projectName, setProjectName] = React.useState("");
+  const [projectWebsite, setProjectWebsite] = React.useState("");
+  const [isSaving, setIsSaving] = React.useState(false);
+  const router = useRouter();
+  const user = useCurrentConvexUser();
+  const createProject = useMutation(api.projects.createProject);
   const perKeywordCredits = 10; // UI indicator only; server enforces real deduction
   const keywordCount = input
     .split(",")
@@ -68,6 +80,47 @@ export default function KeywordResearchPage() {
       setEditText((selectedSession.keywords || []).join("\n"));
     }
   }, [selectedSession]);
+
+  const handleSaveToProject = async () => {
+    if (!user || !projectName.trim() || mappedResults.length === 0) {
+      toast.error("Please enter a project name");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const keywords = mappedResults.map(r => r.keyword);
+      const projectId = await createProject({
+        userId: user._id,
+        name: projectName.trim(),
+        website: projectWebsite.trim() || "https://example.com",
+        logo: undefined,
+        description: undefined,
+        keywords,
+        testMode: false,
+        country: "us",
+        city: undefined,
+      });
+
+      toast.success(`🎉 Project "${projectName}" created with ${keywords.length} keywords!`, {
+        description: "Redirecting to AI Rank Tracker...",
+        duration: 3000,
+      });
+
+      setSaveProjectOpen(false);
+      setProjectName("");
+      setProjectWebsite("");
+
+      // Redirect to the new project
+      setTimeout(() => {
+        router.push(`/dashboard/projects/${projectId}`);
+      }, 1000);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to create project");
+    } finally {
+      setIsSaving(false);
+    }
+  };
   const mappedResults = React.useMemo(
     () =>
       Array.isArray(results)
@@ -83,6 +136,21 @@ export default function KeywordResearchPage() {
         : [],
     [results],
   );
+
+  // Extract recent searches from history
+  const recentKeywords = React.useMemo(() => {
+    return history
+      .filter((s) => s.mode !== "domain" && s.keywords && s.keywords.length > 0)
+      .slice(0, 5)
+      .map((s) => s.keywords);
+  }, [history]);
+
+  const recentDomains = React.useMemo(() => {
+    return history
+      .filter((s) => s.mode === "domain" && s.seedDomain)
+      .slice(0, 5)
+      .map((s) => s.seedDomain as string);
+  }, [history]);
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 sm:space-y-8">
@@ -122,6 +190,8 @@ export default function KeywordResearchPage() {
               estimatedCredits={estimatedCredits}
               keywordCount={keywordCount}
               perKeywordCredits={perKeywordCredits}
+              recentKeywords={recentKeywords}
+              recentDomains={recentDomains}
             />
           ) : (
             <div className="flex items-center justify-between gap-x-10 py-5">
@@ -161,7 +231,7 @@ export default function KeywordResearchPage() {
                       <DialogHeader>
                         <DialogTitle>Edit Session Keywords</DialogTitle>
                       </DialogHeader>
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         <p className="text-sm text-muted-foreground">
                           One keyword per line. Max 20 keywords. Added keywords
                           will be scanned; removed ones will be deleted from
@@ -172,6 +242,37 @@ export default function KeywordResearchPage() {
                           onChange={(e) => setEditText(e.target.value)}
                           rows={10}
                         />
+                        {(() => {
+                          const newKeywords = editText
+                            .split(/\n|\r|,/)
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                          const unique = Array.from(new Set(newKeywords)).slice(0, 20);
+                          const currentKeywords = selectedSession?.keywords || [];
+                          const addedCount = unique.filter(k => !currentKeywords.includes(k)).length;
+                          const totalCredits = addedCount * perKeywordCredits;
+
+                          return (
+                            <div className="p-3 bg-muted/30 rounded-lg space-y-1">
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">Total keywords:</span>
+                                <span className="font-medium">{unique.length}</span>
+                              </div>
+                              {addedCount > 0 && (
+                                <>
+                                  <div className="flex items-center justify-between text-sm">
+                                    <span className="text-muted-foreground">New keywords:</span>
+                                    <span className="font-medium text-primary">{addedCount}</span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-sm font-medium">
+                                    <span>Credits required:</span>
+                                    <span className="text-primary">{totalCredits.toLocaleString()}</span>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <DialogFooter>
                         <Button
@@ -208,6 +309,65 @@ export default function KeywordResearchPage() {
                     </DialogContent>
                   </Dialog>
                 )}
+                <Dialog open={saveProjectOpen} onOpenChange={setSaveProjectOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={mappedResults.length === 0}
+                    >
+                      <FolderPlus className="h-4 w-4 mr-2" />
+                      Save to AI Rank Tracker
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                      <DialogTitle>Create Project from Keywords</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <p className="text-sm text-muted-foreground">
+                        Create a new AI Rank Tracker project with {mappedResults.length} keywords from this research session.
+                      </p>
+                      <div className="space-y-2">
+                        <Label>Project Name *</Label>
+                        <Input
+                          placeholder="e.g., SEO Campaign Q1"
+                          value={projectName}
+                          onChange={(e) => setProjectName(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Website (optional)</Label>
+                        <Input
+                          placeholder="https://example.com"
+                          value={projectWebsite}
+                          onChange={(e) => setProjectWebsite(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => setSaveProjectOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleSaveToProject}
+                        disabled={isSaving || !projectName.trim()}
+                      >
+                        {isSaving ? (
+                          <span className="inline-flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Creating...
+                          </span>
+                        ) : (
+                          <>Create Project ({mappedResults.length} keywords)</>
+                        )}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
                 <Button
                   variant="default"
                   size="sm"
