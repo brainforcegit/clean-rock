@@ -44,15 +44,15 @@ export default function SentimentAnalysisOverlay({
   return (
     <div className="relative">
       {/* Blurred background content */}
-      <Card className="relative overflow-hidden border-0 shadow-none pointer-events-none select-none">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/80 z-20" />
-        <div className="mb-3">
+      <Card className="relative overflow-hidden border-0 shadow-none pointer-events-none select-none p-4 sm:p-6">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/90 z-20" />
+        <div className="mb-4 relative z-10">
           <h2 className="text-lg font-semibold opacity-30">Sentiment results (preview)</h2>
           <p className="text-sm text-muted-foreground opacity-30">
             Engines, AI opinions, and citations will appear after your first scan
           </p>
         </div>
-        <div className="blur-[3px] opacity-80">
+        <div className="blur-[3px] opacity-80 relative z-10">
           <Table>
             <TableHeader>
               <TableRow>
@@ -79,8 +79,8 @@ export default function SentimentAnalysisOverlay({
       </Card>
 
       {/* Centered overlay with search controls */}
-      <div className="absolute inset-0 flex items-center justify-center z-30">
-        <Card className="p-6 bg-background/95 backdrop-blur-sm border border-dashed border-primary shadow-lg max-w-xl w-full mx-4">
+      <div className="absolute inset-0 flex items-center justify-center z-30 p-4">
+        <Card className="p-6 bg-background/95 backdrop-blur-sm border-2 border-dashed border-primary/60 shadow-xl max-w-xl w-full">
           <div className="space-y-4">
             <div className="text-center mb-6">
               <h3 className="text-lg font-semibold mb-2">Start Your Sentiment Analysis</h3>
