@@ -1914,6 +1914,7 @@ export default function RedditThreadsGrid({
   // Bulk generation state
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [isBulkGenerating, setIsBulkGenerating] = useState(false);
+  const [showBusinessModal, setShowBusinessModal] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({
     current: 0,
     total: 0,
@@ -1924,6 +1925,7 @@ export default function RedditThreadsGrid({
   const rescanProject = useRescanProject();
   const { generateAIReply } = useAIReplyGeneration();
   const chargeAIReplyCredits = useChargeAIReplyCredits();
+  const updateBusinessDescription = useUpdateBusinessDescription();
 
   // Use appropriate hooks based on data type
   const saveAIReplyHook =
@@ -1966,6 +1968,16 @@ export default function RedditThreadsGrid({
   }, [threads]);
 
   // Bulk generation functions
+  const handleBulkGenerateClick = () => {
+    // Check if business description is missing
+    if (!businessContext?.businessDescription || businessContext.businessDescription.trim() === '') {
+      setShowBusinessModal(true);
+      return;
+    }
+    // Open bulk modal if business description exists
+    setIsBulkModalOpen(true);
+  };
+
   const handleBulkGenerate = async () => {
     if (!convexUser || !businessContext || threadsNeedingReplies.length === 0) return;
 
@@ -2411,7 +2423,7 @@ export default function RedditThreadsGrid({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIsBulkModalOpen(true)}
+                onClick={handleBulkGenerateClick}
                 disabled={isBulkGenerating}
                 className="h-8 px-3 text-xs flex items-center gap-1"
               >
@@ -2486,6 +2498,27 @@ export default function RedditThreadsGrid({
         isTestMode={testMode || false}
         isGenerating={isBulkGenerating}
         progress={bulkProgress}
+      />
+
+      <BusinessDescriptionModal
+        isOpen={showBusinessModal}
+        onClose={() => setShowBusinessModal(false)}
+        onSubmit={async (description: string) => {
+          if (!project?._id || !convexUser) return;
+          try {
+            await updateBusinessDescription({
+              projectId: project._id as Id<"redditAutomationProjects">,
+              userId: convexUser._id,
+              description,
+            });
+            setShowBusinessModal(false);
+            // After updating, open the bulk modal
+            setIsBulkModalOpen(true);
+          } catch (error) {
+            console.error("Failed to update business description:", error);
+          }
+        }}
+        currentDescription={businessContext?.businessDescription || ""}
       />
     </div>
   );
