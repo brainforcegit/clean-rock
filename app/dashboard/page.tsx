@@ -386,10 +386,9 @@ export default function DashboardPage() {
       </div>
 
 
-      {/* Main Action Cards - Only show when onboarding is complete */}
-      {progress === 100 && (
-        <div>
-          <div className="flex flex-row justify-center items-center gap-5 max-w-4xl mx-auto">
+      {/* Main Action Cards */}
+      <div>
+        <div className="flex flex-row justify-center items-center gap-5 max-w-4xl mx-auto">
             {/* Create New Project */}
             <Link href="/dashboard/projects/new" className="block" data-tutorial="create-project">
               <div className="max-w-xs h-96 bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02] rounded-lg border border-border/50 p-4 flex flex-col items-center text-center">
@@ -603,7 +602,6 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      )}
 
       {/* Need help getting started section */}
       <div className="max-w-5xl mx-auto">
