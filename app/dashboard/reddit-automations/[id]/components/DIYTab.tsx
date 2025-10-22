@@ -768,22 +768,80 @@ export default function DIYTab({ project }: DIYTabProps) {
               </div>
             </div>
           ) : manualThreads.length === 0 ? (
-            <div className="flex h-[500px] flex-col items-center justify-center space-y-6 rounded-none border border-border bg-card p-8">
-              <Link className="h-16 w-16 text-muted-foreground/50" />
-              <div className="max-w-md space-y-3 text-center">
-                <h3 className="text-lg font-semibold text-card-foreground">No Manual Threads Added</h3>
-                <p className="text-sm text-muted-foreground">
-                  Add specific Reddit threads you want to track and reply to. Perfect for high-value discussions you&rsquo;ve found manually.
-                </p>
+            <div className="relative flex h-[500px] flex-col items-center justify-center rounded-none border border-border bg-card overflow-hidden">
+              {/* Blurred demo threads in background */}
+              <div className="absolute inset-0 blur-[1px] pointer-events-none">
+                <RedditThreadsGrid
+                  threads={[
+                    {
+                      id: "demo-1",
+                      title: "Best tools for automating Reddit engagement in 2025?",
+                      content: "Looking for recommendations on tools that can help manage multiple Reddit accounts and track conversations...",
+                      subreddit: "r/marketing",
+                      author: "u/marketingpro",
+                      timeAgo: "2h ago",
+                      upvotes: 47,
+                      comments: 23,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 2 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                    {
+                      id: "demo-2",
+                      title: "How do you find high-converting discussions on Reddit?",
+                      content: "Our team has been manually searching but it's time-consuming. What's your strategy?",
+                      subreddit: "r/Entrepreneur",
+                      author: "u/startupfounder",
+                      timeAgo: "5h ago",
+                      upvotes: 92,
+                      comments: 41,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 5 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                    {
+                      id: "demo-3",
+                      title: "Reddit marketing tips that actually work?",
+                      content: "Tried posting in various subs but getting shadowbanned. Any advice?",
+                      subreddit: "r/growthmarketing",
+                      author: "u/digitalmarketer",
+                      timeAgo: "1d ago",
+                      upvotes: 156,
+                      comments: 67,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 24 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                  ]}
+                  businessContext={businessContext}
+                  testMode={true}
+                  showTrafficSort={false}
+                  dataType="diy"
+                  project={project}
+                />
               </div>
-              <Button
-                onClick={() => setIsAddingThread(true)}
-                className="mt-4"
-                disabled={isAddingThread}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Your First Reddit Thread
-              </Button>
+
+              {/* Gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
+
+              {/* Create prompt */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center z-20 p-8">
+                <div className="text-center space-y-4">
+                  <Link className="h-16 w-16 mx-auto text-muted-foreground/50" />
+                  <h3 className="text-2xl font-semibold">Track High-Value Discussions</h3>
+                  <p className="text-muted-foreground max-w-md">
+                    Add specific Reddit threads you've found manually and want to engage with
+                  </p>
+                  <Button
+                    onClick={() => setIsAddingThread(true)}
+                    size="lg"
+                    disabled={isAddingThread}
+                  >
+                    <Plus className="mr-2 h-5 w-5" />
+                    Add Your First Thread
+                  </Button>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="h-[600px] max-h-[600px] overflow-hidden">
@@ -1005,7 +1063,7 @@ export default function DIYTab({ project }: DIYTabProps) {
           </div>
 
           {/* Published Posts Grid */}
-          {publishedPostThreads.length > 0 && (
+          {publishedPostThreads.length > 0 ? (
             <div>
               <h3 className="text-sm font-medium text-card-foreground mb-3">Published Posts</h3>
               <div className="h-[600px] max-h-[600px] overflow-hidden">
@@ -1017,6 +1075,82 @@ export default function DIYTab({ project }: DIYTabProps) {
                   dataType="diy"
                   project={project}
                 />
+              </div>
+            </div>
+          ) : pendingPostTasks.length === 0 && (
+            <div className="relative flex h-[500px] flex-col items-center justify-center rounded-none border border-border bg-card overflow-hidden">
+              {/* Blurred demo posts in background */}
+              <div className="absolute inset-0 blur-[1px] pointer-events-none">
+                <RedditThreadsGrid
+                  threads={[
+                    {
+                      id: "demo-post-1",
+                      title: "How we grew our SaaS to $50k MRR using Reddit marketing",
+                      content: "After 18 months of testing different strategies on Reddit, here's what actually worked for us. Starting with finding the right subreddits...",
+                      subreddit: "r/SaaS",
+                      author: "u/premiumaccount",
+                      timeAgo: "3h ago",
+                      upvotes: 234,
+                      comments: 87,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 3 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                    {
+                      id: "demo-post-2",
+                      title: "Free tool for tracking Reddit discussions (built this for my agency)",
+                      content: "Hey everyone! After spending years manually tracking Reddit threads for clients, I built a simple tool...",
+                      subreddit: "r/digitalnomad",
+                      author: "u/highkarma",
+                      timeAgo: "1d ago",
+                      upvotes: 412,
+                      comments: 156,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 24 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                    {
+                      id: "demo-post-3",
+                      title: "Reddit engagement strategy that tripled our signups",
+                      content: "Most companies get Reddit wrong. Here's how we approached it differently and saw 3x growth...",
+                      subreddit: "r/growthmarketing",
+                      author: "u/establisheduser",
+                      timeAgo: "2d ago",
+                      upvotes: 589,
+                      comments: 203,
+                      url: "#",
+                      redditCreatedUtc: Date.now() - 2 * 24 * 60 * 60 * 1000,
+                      sampleComments: [],
+                    },
+                  ]}
+                  businessContext={businessContext}
+                  testMode={true}
+                  showTrafficSort={false}
+                  dataType="diy"
+                  project={project}
+                />
+              </div>
+
+              {/* Gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
+
+              {/* Create prompt */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center z-20 p-8">
+                <div className="text-center space-y-4">
+                  <Megaphone className="h-16 w-16 mx-auto text-muted-foreground/50" />
+                  <h3 className="text-2xl font-semibold">Publish Premium Reddit Posts</h3>
+                  <p className="text-muted-foreground max-w-md">
+                    Submit full posts through our high-karma network for maximum visibility and engagement
+                  </p>
+                  <Button
+                    onClick={() => setShowPostForm(true)}
+                    size="lg"
+                    disabled={showPostForm}
+                  >
+                    <Plus className="mr-2 h-5 w-5" />
+                    Create Your First Post
+                  </Button>
+                </div>
               </div>
             </div>
           )}
