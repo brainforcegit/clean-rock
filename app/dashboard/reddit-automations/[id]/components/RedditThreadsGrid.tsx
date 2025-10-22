@@ -2274,15 +2274,8 @@ export default function RedditThreadsGrid({
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
       <div className="flex-shrink-0 my-2 space-y-2">
-        {/* Top Row: Thread Count and Rescan */}
+        {/* Top Row: Rescan and Thread Count */}
         <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            {filteredAndSortedThreads.length}
-            {typeof totalCount === "number" &&
-            totalCount > filteredAndSortedThreads.length
-              ? ` shown of ${totalCount}`
-              : " threads"}
-          </span>
           {dataType !== "diy" && dataType !== "realtime" && (
             <Button
               variant="ghost"
@@ -2294,6 +2287,13 @@ export default function RedditThreadsGrid({
               Rescan
             </Button>
           )}
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {filteredAndSortedThreads.length}
+            {typeof totalCount === "number" &&
+            totalCount > filteredAndSortedThreads.length
+              ? ` shown of ${totalCount}`
+              : " threads"}
+          </span>
         </div>
 
         {/* Bottom Row: Controls */}
