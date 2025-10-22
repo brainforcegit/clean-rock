@@ -232,7 +232,7 @@ export default function HistoricalRedditMonitorTab({
   }
 
   return (
-    <TabsContent value="historical" className="mt-5 space-y-3">
+    <TabsContent value="historical" className="mt-2 space-y-3">
       {/* Scan Creation Form */}
       <Card>
         <CardHeader>
