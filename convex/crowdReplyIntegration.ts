@@ -817,6 +817,13 @@ export const submitCommentReplyToCrowdReply = action({
     shouldAssignOriginalCommenter: v.optional(v.boolean()), // Assigns task to original commenter account
   },
   handler: async (ctx, args) => {
+    // Validate mutual exclusivity of parameters
+    if (args.shouldAssignOP && args.shouldAssignOriginalCommenter) {
+      throw new Error(
+        "Invalid parameters: Only one of shouldAssignOP or shouldAssignOriginalCommenter can be true, not both"
+      );
+    }
+
     // Get comment reply record
     const commentReply = await ctx.runQuery(internal.crowdReplyIntegration.getCommentReplyById, {
       commentReplyId: args.commentReplyId,
@@ -883,6 +890,8 @@ export const submitCommentReplyToCrowdReply = action({
         taskType: "reply",
         type: "RedditReplyTask",
         commentUrl: args.parentCommentUrl,
+        shouldAssignOP: args.shouldAssignOP || false,
+        shouldAssignOriginalCommenter: args.shouldAssignOriginalCommenter || false,
       });
 
       const response = await fetch("https://crowdreply.io/api/tasks", {
