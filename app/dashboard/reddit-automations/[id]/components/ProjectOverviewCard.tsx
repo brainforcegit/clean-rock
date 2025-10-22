@@ -7,7 +7,7 @@ import { Hash, TrendingUp, Globe, Activity, Star } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRedditThreads, useGetRedditProject } from "../../logic/useRedditAutomations";
 import { Id } from "../../../../../convex/_generated/dataModel";
-import KeywordsModal from "../../components/KeywordsModal";
+import EditKeywordsModal from "../../components/EditKeywordsModal";
 
 interface ProjectOverviewCardProps {
   project: {
@@ -32,7 +32,7 @@ export default function ProjectOverviewCard({
   project,
   variant = "serp",
 }: ProjectOverviewCardProps) {
-  const [isKeywordsModalOpen, setIsKeywordsModalOpen] = useState(false);
+  const [isEditKeywordsModalOpen, setIsEditKeywordsModalOpen] = useState(false);
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -40,7 +40,7 @@ export default function ProjectOverviewCard({
 
   const handleViewAllKeywords = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsKeywordsModalOpen(true);
+    setIsEditKeywordsModalOpen(true);
   };
 
   const convexUser = useCurrentConvexUser();
@@ -223,12 +223,14 @@ export default function ProjectOverviewCard({
         </div>
       </CardContent>
 
-      {/* Keywords Modal */}
-      <KeywordsModal
-        isOpen={isKeywordsModalOpen}
-        onClose={() => setIsKeywordsModalOpen(false)}
+      {/* Edit Keywords Modal */}
+      <EditKeywordsModal
+        isOpen={isEditKeywordsModalOpen}
+        onClose={() => setIsEditKeywordsModalOpen(false)}
         keywords={project.keywords || []}
+        projectId={project._id as Id<"redditAutomationProjects">}
         projectName={project.name}
+        onKeywordsUpdated={() => setIsEditKeywordsModalOpen(false)}
       />
     </Card>
   );

@@ -2364,11 +2364,11 @@ export default function RedditThreadsGrid({
             {/* Bulk Generate AI Replies Button - Show for all tabs */}
             {(dataType === "serp" || dataType === "realtime" || dataType === "diy") && threadsNeedingReplies.length > 0 && (
               <Button
-                variant="default"
+                variant="outline"
                 size="sm"
                 onClick={() => setIsBulkModalOpen(true)}
                 disabled={isBulkGenerating}
-                className="h-8 px-3 text-xs flex items-center gap-1 bg-primary hover:bg-primary/90"
+                className="h-8 px-3 text-xs flex items-center gap-1"
               >
                 {isBulkGenerating ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -2376,7 +2376,7 @@ export default function RedditThreadsGrid({
                   <Sparkles className="h-3 w-3" />
                 )}
                 Bulk Generate AI Replies
-                <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary-foreground/20 text-primary-foreground rounded">
+                <span className="ml-1 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded">
                   {threadsNeedingReplies.length}
                 </span>
               </Button>

@@ -130,7 +130,7 @@ export const getUserProjectsWithMetrics = query({
       .order("desc")
       .collect();
 
-    // Calculate median SERP rank for each project
+    // Calculate median SERP rank and replied threads count for each project
     const projectsWithMetrics = await Promise.all(
       projects.map(async (project) => {
         // Get all threads for this project
@@ -157,9 +157,13 @@ export const getUserProjectsWithMetrics = query({
           }
         }
 
+        // Count threads with replies
+        const threadsReplied = threads.filter(thread => thread.isReplied).length;
+
         return {
           ...project,
           medianSerpRank,
+          threadsReplied,
         };
       })
     );
@@ -917,6 +921,7 @@ export const updateProjectSettings = mutation({
     name: redditAutomationProjectsTableFields.name,
     description: v.string(),
     customWritingInstructions: v.optional(redditAutomationProjectsTableFields.customWritingInstructions),
+    autopilot: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     // Validate user exists
@@ -935,7 +940,7 @@ export const updateProjectSettings = mutation({
       throw new Error("Unauthorized");
     }
 
-    // Update the project name, description, and custom writing instructions
+    // Update the project name, description, custom writing instructions, and autopilot
     const projectPatch: any = {
       name: args.name,
       description: args.description,
@@ -943,7 +948,82 @@ export const updateProjectSettings = mutation({
     if (args.customWritingInstructions !== undefined) {
       projectPatch.customWritingInstructions = args.customWritingInstructions;
     }
+    if (args.autopilot !== undefined) {
+      projectPatch.autopilot = args.autopilot;
+    }
     await ctx.db.patch(args.projectId, projectPatch);
+
+    return { success: true };
+  },
+});
+
+// Toggle pause status for a project
+export const toggleProjectPause = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project and verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Toggle pause status
+    const newStatus = project.status === "paused" ? "completed" : "paused";
+    await ctx.db.patch(args.projectId, { status: newStatus });
+
+    return { success: true, status: newStatus };
+  },
+});
+
+// Update project keywords
+export const updateProjectKeywords = mutation({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    userId: v.id("users"),
+    keywords: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    // Validate user exists
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Get project and verify ownership
+    const project = await ctx.db.get(args.projectId);
+    if (!project) {
+      throw new Error("Project not found");
+    }
+
+    if (project.userId !== args.userId) {
+      throw new Error("Unauthorized");
+    }
+
+    // Convert string keywords to keyword objects (preserve search volume of 0)
+    const keywordObjects = args.keywords.map(keyword => ({
+      keyword: keyword.trim(),
+      searchVolume: 0,
+      source: "original" as const,
+    }));
+
+    // Update keywords
+    await ctx.db.patch(args.projectId, {
+      keywords: keywordObjects,
+      totalSearchVolume: 0, // Reset search volume for manual entries
+    });
 
     return { success: true };
   },

@@ -265,7 +265,14 @@ export const redditAutomationProjectsTableFields = {
   ), // Final curated keyword list with search volumes for Reddit discovery
   totalSearchVolume: v.optional(v.number()), // Combined search volume from original keywords only
   // Processing state
-  status: commonFields.status, // Project processing state
+  status: v.union(
+    v.literal("pending"),
+    v.literal("running"),
+    v.literal("completed"),
+    v.literal("failed"),
+    v.literal("scheduled"),
+    v.literal("paused"),
+  ), // Project processing state (includes paused for Reddit automations)
   progress: v.optional(v.number()), // Processing completion percentage (0-100)
   progressMessage: v.optional(v.string()), // Current processing step description
   // Results summary

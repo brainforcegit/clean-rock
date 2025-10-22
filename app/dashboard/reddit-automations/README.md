@@ -33,13 +33,22 @@
 - Two-step process: create project → start scan
 
 ### 2.3 Project List (`components/ProjectsInlineList.tsx`)
-**✅ IMPLEMENTED**
-- Grid view of existing projects
-- Project metrics: keywords tracked, estimated traffic, Reddit threads, median SERP rank
+**✅ IMPLEMENTED** (Updated February 2025)
+- Clean card-based grid matching AI scans theme
+- Project name with status badge (pending/running/completed/failed/scheduled/paused)
+- Sortable by: Most Recent, Est. Traffic, Thread Count, Median Rank, Status
+- Ascending/descending toggle
+- Three-dot menu in top-right with actions:
+  - Rescan
+  - Edit Keywords (opens modal)
+  - Toggle Autopilot
+  - Delete Project
+- Project metrics: Keywords, Est. Traffic, Threads, Median Rank
+- Keywords preview section with "View All" button (opens EditKeywordsModal)
 - Search functionality by project name
 - Expandable project details view
-- Delete functionality with confirmation
-- Test mode indicators
+- Test mode badge indicator
+- Uses unified EditKeywordsModal for viewing/editing keywords (replaces old KeywordsModal)
 
 ### 2.4 Project Detail View (`[id]/components/ProjectDetailsView.tsx`)
 **✅ IMPLEMENTED**
@@ -202,7 +211,7 @@
 #### Active Project Management
 - **`components/SimpleScanModal.tsx`** — Simple project creation modal (500 credits)
 - **`components/ProjectsInlineList.tsx`** — Main project list with search/expand functionality
-- **`components/KeywordsModal.tsx`** — Modal to view all project keywords
+- **`components/EditKeywordsModal.tsx`** — Unified modal to view and edit project keywords (also used for "View All" action)
 - **`components/BusinessDescriptionModal.tsx`** — Edit business context modal
 - **`components/ProjectSettingsModal.tsx`** — Project configuration modal
 

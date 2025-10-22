@@ -99,6 +99,14 @@ export const useUpdateProjectSettings = () => {
   return useMutation(api.redditAutomations.updateProjectSettings);
 };
 
+export const useToggleProjectPause = () => {
+  return useMutation(api.redditAutomations.toggleProjectPause);
+};
+
+export const useUpdateProjectKeywords = () => {
+  return useMutation(api.redditAutomations.updateProjectKeywords);
+};
+
 export const useToggleThreadArchive = () => {
   return useMutation(api.redditAutomations.toggleThreadArchive);
 };
