@@ -2273,30 +2273,8 @@ export default function RedditThreadsGrid({
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-2 space-y-2">
-        {/* Top Row: Rescan and Thread Count */}
-        <div className="flex items-center justify-between">
-          {dataType !== "diy" && dataType !== "realtime" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
-              onClick={() => setIsModalOpen(true)}
-            >
-              <RefreshCw className="h-3 w-3 mr-1" />
-              Rescan
-            </Button>
-          )}
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            {filteredAndSortedThreads.length}
-            {typeof totalCount === "number" &&
-            totalCount > filteredAndSortedThreads.length
-              ? ` shown of ${totalCount}`
-              : " threads"}
-          </span>
-        </div>
-
-        {/* Bottom Row: Controls */}
+      <div className="flex-shrink-0 my-2">
+        {/* Controls Row */}
         <div className="flex items-center gap-4 flex-wrap">
           {/* Search Input */}
           <div className="relative w-64">
@@ -2448,6 +2426,19 @@ export default function RedditThreadsGrid({
                 </span>
               </Button>
             )}
+
+          {/* Rescan Button */}
+          {dataType !== "diy" && dataType !== "realtime" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <RefreshCw className="h-3 w-3 mr-1" />
+              Rescan
+            </Button>
+          )}
         </div>
       </div>
 
