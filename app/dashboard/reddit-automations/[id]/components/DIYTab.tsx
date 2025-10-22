@@ -1023,14 +1023,15 @@ export default function DIYTab({ project }: DIYTabProps) {
                     setScheduleTime(getInitialTimeKey());
                   }}
                   variant="outline"
-                  size="sm"
                   disabled={isSubmittingPost}
+                  className="min-w-[120px]"
                 >
                   Cancel
                 </Button>
                 <Button
                   onClick={handleSubmitPost}
                   disabled={isSubmittingPost}
+                  className="min-w-[200px]"
                 >
                   {isSubmittingPost ? (
                     <>
@@ -1040,7 +1041,7 @@ export default function DIYTab({ project }: DIYTabProps) {
                   ) : (
                     <>
                       <Plus className="mr-2 h-4 w-4" />
-                      Submit Post
+                      Submit Post (2,000 Credits)
                     </>
                   )}
                 </Button>
