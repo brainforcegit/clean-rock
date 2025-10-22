@@ -29,7 +29,7 @@ const AI_ENGINE_CONFIGS = {
     supportsCity: true,
   },
   claude: {
-    model_name: "claude-sonnet-4-20250514" as const, // Claude Sonnet 4.0 (3.5 is retired)
+    model_name: "claude-3-7-sonnet-latest" as const, // Claude 3.7 Sonnet (post-3.5 retirement)
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,

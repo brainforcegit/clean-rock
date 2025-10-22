@@ -129,7 +129,7 @@ export const runReport = internalAction({
     });
     const engines = [
       { key: "chatgpt", path: "chat_gpt", model: "gpt-4o-mini" },
-      { key: "claude", path: "claude", model: "claude-sonnet-4-20250514" },
+      { key: "claude", path: "claude", model: "claude-3-7-sonnet-latest" },
       { key: "gemini", path: "gemini", model: "gemini-2.5-flash" },
       { key: "perplexity", path: "perplexity", model: "sonar-pro" },
     ] as const;
