@@ -39,6 +39,8 @@ We are using Next.js (w/ app router) so we will use Next.js best practices.
 
 6. Try to reuse types and components to keep DRY principles intact and don't create duplicate types or components or highly similar types or components.
 
+
+## ULTRA_IMPORTANT:
 Never create a file longer than 500 lines of code. If a file approaches this limit, break it down and names files (component, hooks, stores, utils, etc) according to their function.
 
 

@@ -2327,82 +2327,19 @@ export default function RedditThreadsGrid({
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-2 space-y-2">
-        {/* Search and Advanced Filters Row */}
-        <div className="flex items-center gap-2">
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search threads..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-8 text-sm"
-            />
-          </div>
-
-          {/* Upvote Filter */}
-          <Select value={upvoteFilter} onValueChange={(value: any) => setUpvoteFilter(value)}>
-            <SelectTrigger className="h-8 w-[120px] text-xs">
-              <SelectValue placeholder="Upvotes" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Upvotes</SelectItem>
-              <SelectItem value="10+">10+</SelectItem>
-              <SelectItem value="50+">50+</SelectItem>
-              <SelectItem value="100+">100+</SelectItem>
-              <SelectItem value="500+">500+</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Subreddit Filter */}
-          {uniqueSubreddits.length > 0 && (
-            <Select value={subredditFilter} onValueChange={(value: any) => setSubredditFilter(value)}>
-              <SelectTrigger className="h-8 w-[140px] text-xs">
-                <SelectValue placeholder="Subreddit" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Subreddits</SelectItem>
-                {uniqueSubreddits.map(subreddit => (
-                  <SelectItem key={subreddit} value={subreddit}>{subreddit}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* Recency Filter */}
-          <Select value={recencyFilter} onValueChange={(value: any) => setRecencyFilter(value)}>
-            <SelectTrigger className="h-8 w-[130px] text-xs">
-              <SelectValue placeholder="Recency" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Time</SelectItem>
-              <SelectItem value="24h">Last 24h</SelectItem>
-              <SelectItem value="7d">Last 7 days</SelectItem>
-              <SelectItem value="30d">Last 30 days</SelectItem>
-              <SelectItem value="90d">Last 90 days</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Keyword Filter */}
-          {uniqueKeywords.length > 0 && (
-            <Select value={keywordFilter} onValueChange={(value: any) => setKeywordFilter(value)}>
-              <SelectTrigger className="h-8 w-[140px] text-xs">
-                <SelectValue placeholder="Keyword" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Keywords</SelectItem>
-                {uniqueKeywords.map(keyword => (
-                  <SelectItem key={keyword} value={keyword}>{keyword}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-
-        {/* Sort, Filter, Archive, Bulk Generate Row */}
+      <div className="flex-shrink-0 my-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
+            {/* Search Input */}
+            <div className="relative w-64">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search threads..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 h-8 text-sm"
+              />
+            </div>
             {/* Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
