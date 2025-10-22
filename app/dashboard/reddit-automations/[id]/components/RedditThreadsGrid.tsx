@@ -2274,8 +2274,8 @@ export default function RedditThreadsGrid({
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
       <div className="flex-shrink-0 my-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap">
             {/* Search Input */}
             <div className="relative w-64">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -2428,8 +2428,8 @@ export default function RedditThreadsGrid({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex items-center gap-4 ml-auto">
+            <span className="text-sm text-gray-500 dark:text-gray-400 px-2">
               {filteredAndSortedThreads.length}
               {typeof totalCount === "number" &&
               totalCount > filteredAndSortedThreads.length
