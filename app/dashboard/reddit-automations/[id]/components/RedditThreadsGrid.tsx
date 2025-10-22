@@ -5,6 +5,8 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAction, useQuery, useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import { isCommentMatchingReply } from "../utils/smartReplyDetection";
@@ -63,6 +65,7 @@ import {
   Zap,
   RotateCcw,
   FileEdit,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
@@ -1892,7 +1895,7 @@ export default function RedditThreadsGrid({
 }: RedditThreadsGridProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortBy, setSortBy] = useState<
-    "traffic" | "upvotes" | "comments" | "recent"
+    "traffic" | "upvotes" | "comments" | "recent" | "ai-score"
   >(showTrafficSort ? "traffic" : "recent");
   const [statusFilters, setStatusFilters] = useState<{
     actionRequired: boolean;
@@ -1904,6 +1907,13 @@ export default function RedditThreadsGrid({
     replied: false,
   });
   const [showArchived, setShowArchived] = useState<boolean>(false);
+
+  // Enhanced filter state
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [upvoteFilter, setUpvoteFilter] = useState<"all" | "10+" | "50+" | "100+" | "500+">("all");
+  const [subredditFilter, setSubredditFilter] = useState<string>("all");
+  const [recencyFilter, setRecencyFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d">("all");
+  const [keywordFilter, setKeywordFilter] = useState<string>("all");
 
   // Bulk generation state
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -2167,6 +2177,48 @@ export default function RedditThreadsGrid({
           }
         }
 
+        // Search query filter
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          const matchesTitle = thread.title?.toLowerCase().includes(query);
+          const matchesSubreddit = thread.subreddit?.toLowerCase().includes(query);
+          const matchesContent = thread.content?.toLowerCase().includes(query);
+          if (!matchesTitle && !matchesSubreddit && !matchesContent) {
+            return false;
+          }
+        }
+
+        // Upvote filter
+        if (upvoteFilter !== "all") {
+          const minUpvotes = parseInt(upvoteFilter.replace("+", ""));
+          if (thread.upvotes < minUpvotes) return false;
+        }
+
+        // Subreddit filter
+        if (subredditFilter !== "all" && thread.subreddit !== subredditFilter) {
+          return false;
+        }
+
+        // Recency filter
+        if (recencyFilter !== "all") {
+          const now = Date.now();
+          const msMap: Record<string, number> = { 
+            "24h": 86400000, 
+            "7d": 604800000, 
+            "30d": 2592000000, 
+            "90d": 7776000000 
+          };
+          const cutoff = now - msMap[recencyFilter];
+          if (!thread.redditCreatedUtc || thread.redditCreatedUtc < cutoff) {
+            return false;
+          }
+        }
+
+        // Keyword filter
+        if (keywordFilter !== "all" && thread.keyword !== keywordFilter) {
+          return false;
+        }
+
         return true;
       })
       .sort((a, b) => {
@@ -2182,11 +2234,22 @@ export default function RedditThreadsGrid({
             const aTime = a.redditCreatedUtc || parseTimeAgo(a.timeAgo);
             const bTime = b.redditCreatedUtc || parseTimeAgo(b.timeAgo);
             return bTime - aTime; // More recent first (higher timestamp)
+          case "ai-score":
+            // Calculate engagement score based on upvotes, comments, age, and SERP position
+            const calculateEngagementScore = (thread: typeof a) => {
+              const age = thread.redditCreatedUtc ? Date.now() - thread.redditCreatedUtc : 0;
+              const ageScore = Math.max(0, 100 - (age / (90 * 24 * 60 * 60 * 1000)) * 50);
+              const upvoteScore = Math.min(50, Math.log10(thread.upvotes + 1) * 10);
+              const commentScore = Math.min(30, Math.log10(thread.comments + 1) * 5);
+              const serpScore = thread.ranking && thread.ranking > 0 ? (10 - thread.ranking) * 2 : 0;
+              return ageScore + upvoteScore + commentScore + serpScore;
+            };
+            return calculateEngagementScore(b) - calculateEngagementScore(a);
           default:
             return 0;
         }
       });
-  }, [threads, sortBy, statusFilters, showArchived, liveUpdateTrigger]); // Dependencies for live updates
+  }, [threads, sortBy, statusFilters, showArchived, liveUpdateTrigger, searchQuery, upvoteFilter, subredditFilter, recencyFilter, keywordFilter]); // Dependencies for live updates
 
   if (threads.length === 0) {
     return (
@@ -2240,10 +2303,104 @@ export default function RedditThreadsGrid({
     };
   }, [threads, showArchived, liveUpdateTrigger]); // Include live update trigger
 
+  // Extract unique subreddits and keywords for filter options
+  const uniqueSubreddits = React.useMemo(() => {
+    const subreddits = new Set<string>();
+    threads.forEach(thread => {
+      if (thread.subreddit) {
+        subreddits.add(thread.subreddit);
+      }
+    });
+    return Array.from(subreddits).sort();
+  }, [threads]);
+
+  const uniqueKeywords = React.useMemo(() => {
+    const keywords = new Set<string>();
+    threads.forEach(thread => {
+      if (thread.keyword) {
+        keywords.add(thread.keyword);
+      }
+    });
+    return Array.from(keywords).sort();
+  }, [threads]);
+
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-2">
+      <div className="flex-shrink-0 my-2 space-y-2">
+        {/* Search and Advanced Filters Row */}
+        <div className="flex items-center gap-2">
+          {/* Search Input */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search threads..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-8 text-sm"
+            />
+          </div>
+
+          {/* Upvote Filter */}
+          <Select value={upvoteFilter} onValueChange={(value: any) => setUpvoteFilter(value)}>
+            <SelectTrigger className="h-8 w-[120px] text-xs">
+              <SelectValue placeholder="Upvotes" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Upvotes</SelectItem>
+              <SelectItem value="10+">10+</SelectItem>
+              <SelectItem value="50+">50+</SelectItem>
+              <SelectItem value="100+">100+</SelectItem>
+              <SelectItem value="500+">500+</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Subreddit Filter */}
+          {uniqueSubreddits.length > 0 && (
+            <Select value={subredditFilter} onValueChange={(value: any) => setSubredditFilter(value)}>
+              <SelectTrigger className="h-8 w-[140px] text-xs">
+                <SelectValue placeholder="Subreddit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Subreddits</SelectItem>
+                {uniqueSubreddits.map(subreddit => (
+                  <SelectItem key={subreddit} value={subreddit}>{subreddit}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {/* Recency Filter */}
+          <Select value={recencyFilter} onValueChange={(value: any) => setRecencyFilter(value)}>
+            <SelectTrigger className="h-8 w-[130px] text-xs">
+              <SelectValue placeholder="Recency" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Time</SelectItem>
+              <SelectItem value="24h">Last 24h</SelectItem>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="90d">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Keyword Filter */}
+          {uniqueKeywords.length > 0 && (
+            <Select value={keywordFilter} onValueChange={(value: any) => setKeywordFilter(value)}>
+              <SelectTrigger className="h-8 w-[140px] text-xs">
+                <SelectValue placeholder="Keyword" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Keywords</SelectItem>
+                {uniqueKeywords.map(keyword => (
+                  <SelectItem key={keyword} value={keyword}>{keyword}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {/* Sort, Filter, Archive, Bulk Generate Row */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             {/* Sort Dropdown */}
@@ -2257,7 +2414,9 @@ export default function RedditThreadsGrid({
                       ? "Most Upvotes"
                       : sortBy === "comments"
                         ? "Most Comments"
-                        : "Most Recent"}
+                        : sortBy === "ai-score"
+                          ? "AI Score"
+                          : "Most Recent"}
                   <ChevronDown className="ml-2 h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
@@ -2281,6 +2440,9 @@ export default function RedditThreadsGrid({
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="recent">
                     Most Recent
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="ai-score">
+                    AI Score
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
