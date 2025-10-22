@@ -2273,66 +2273,66 @@ export default function RedditThreadsGrid({
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-2">
+      <div className="flex-shrink-0 my-2 space-y-2">
+        {/* Top Row: Controls */}
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-4 flex-wrap">
-            {/* Search Input */}
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search threads..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-8 text-sm"
-              />
-            </div>
-            {/* Sort Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-xs">
-                  Sort:{" "}
-                  {sortBy === "traffic" && showTrafficSort
-                    ? "Highest Traffic"
-                    : sortBy === "upvotes"
-                      ? "Most Upvotes"
-                      : sortBy === "comments"
-                        ? "Most Comments"
-                        : sortBy === "ai-score"
-                          ? "Top Opportunities"
-                          : "Most Recent"}
-                  <ChevronDown className="ml-2 h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-48">
-                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup
-                  value={sortBy}
-                  onValueChange={(value) => setSortBy(value as any)}
-                >
-                  {showTrafficSort && (
-                    <DropdownMenuRadioItem value="traffic">
-                      Highest Traffic
-                    </DropdownMenuRadioItem>
-                  )}
-                  <DropdownMenuRadioItem value="upvotes">
-                    Most Upvotes
+          {/* Search Input */}
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search threads..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-8 text-sm"
+            />
+          </div>
+          {/* Sort Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-xs">
+                Sort:{" "}
+                {sortBy === "traffic" && showTrafficSort
+                  ? "Highest Traffic"
+                  : sortBy === "upvotes"
+                    ? "Most Upvotes"
+                    : sortBy === "comments"
+                      ? "Most Comments"
+                      : sortBy === "ai-score"
+                        ? "Top Opportunities"
+                        : "Most Recent"}
+                <ChevronDown className="ml-2 h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-48">
+              <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={sortBy}
+                onValueChange={(value) => setSortBy(value as any)}
+              >
+                {showTrafficSort && (
+                  <DropdownMenuRadioItem value="traffic">
+                    Highest Traffic
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="comments">
-                    Most Comments
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="recent">
-                    Most Recent
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="ai-score">
-                    Top Opportunities
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                )}
+                <DropdownMenuRadioItem value="upvotes">
+                  Most Upvotes
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="comments">
+                  Most Comments
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="recent">
+                  Most Recent
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="ai-score">
+                  Top Opportunities
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-            {/* Filter Dropdown */}
-            <DropdownMenu>
+          {/* Filter Dropdown */}
+          <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-xs">
                   Filter:{" "}
@@ -2426,33 +2426,30 @@ export default function RedditThreadsGrid({
                 </span>
               </Button>
             )}
-          </div>
 
-          <div className="flex items-center gap-4 ml-auto">
-            <span className="text-sm text-gray-500 dark:text-gray-400 px-2">
-              {filteredAndSortedThreads.length}
-              {typeof totalCount === "number" &&
-              totalCount > filteredAndSortedThreads.length
-                ? ` shown of ${totalCount}`
-                : " threads"}
-            </span>
-            {dataType === "realtime" ? (
-              <div className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                <span>Live</span>
-              </div>
-            ) : dataType !== "diy" ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
-                onClick={() => setIsModalOpen(true)}
-              >
-                <RefreshCw className="h-3 w-3 mr-1" />
-                Rescan
-              </Button>
-            ) : null}
-          </div>
+          {/* Rescan Button */}
+          {dataType !== "diy" && dataType !== "realtime" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
+              onClick={() => setIsModalOpen(true)}
+            >
+              <RefreshCw className="h-3 w-3 mr-1" />
+              Rescan
+            </Button>
+          )}
+        </div>
+
+        {/* Bottom Row: Thread Count */}
+        <div className="flex items-center">
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {filteredAndSortedThreads.length}
+            {typeof totalCount === "number" &&
+            totalCount > filteredAndSortedThreads.length
+              ? ` shown of ${totalCount}`
+              : " threads"}
+          </span>
         </div>
       </div>
 
