@@ -2200,16 +2200,17 @@ export default function RedditThreadsGrid({
             const bTime = b.redditCreatedUtc || parseTimeAgo(b.timeAgo);
             return bTime - aTime; // More recent first (higher timestamp)
           case "ai-score":
-            // Calculate engagement score based on upvotes, comments, age, and SERP position
-            const calculateEngagementScore = (thread: typeof a) => {
+            // Calculates best reply opportunities by combining freshness, engagement, and SEO potential
+            // Weights: freshness (50%), upvotes (30%), comments (20%), SERP position (bonus)
+            const calculateBestOpportunityScore = (thread: typeof a) => {
               const age = thread.redditCreatedUtc ? Date.now() - thread.redditCreatedUtc : 0;
-              const ageScore = Math.max(0, 100 - (age / (90 * 24 * 60 * 60 * 1000)) * 50);
+              const freshnessScore = Math.max(0, 100 - (age / (90 * 24 * 60 * 60 * 1000)) * 50);
               const upvoteScore = Math.min(50, Math.log10(thread.upvotes + 1) * 10);
               const commentScore = Math.min(30, Math.log10(thread.comments + 1) * 5);
               const serpScore = thread.ranking && thread.ranking > 0 ? (10 - thread.ranking) * 2 : 0;
-              return ageScore + upvoteScore + commentScore + serpScore;
+              return freshnessScore + upvoteScore + commentScore + serpScore;
             };
-            return calculateEngagementScore(b) - calculateEngagementScore(a);
+            return calculateBestOpportunityScore(b) - calculateBestOpportunityScore(a);
           default:
             return 0;
         }
@@ -2297,7 +2298,7 @@ export default function RedditThreadsGrid({
                       : sortBy === "comments"
                         ? "Most Comments"
                         : sortBy === "ai-score"
-                          ? "AI Score"
+                          ? "Top Opportunities"
                           : "Most Recent"}
                   <ChevronDown className="ml-2 h-3 w-3" />
                 </Button>
@@ -2324,7 +2325,7 @@ export default function RedditThreadsGrid({
                     Most Recent
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="ai-score">
-                    AI Score
+                    Top Opportunities
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
