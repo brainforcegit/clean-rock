@@ -167,7 +167,7 @@ export default function CreateMonitorModal({
             <div className="p-4 bg-muted rounded-lg">
               <h4 className="font-medium mb-2">Cost Information</h4>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• Monitors run automatically every 1 minute (testing mode)</li>
+                <li>• Monitors run automatically every 15 minutes</li>
                 <li>• You are charged 10 credits per Reddit post found</li>
                 <li>• Monitoring stops if you run out of credits</li>
                 <li>• You can pause/resume monitors at any time</li>
