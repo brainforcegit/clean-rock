@@ -1908,12 +1908,8 @@ export default function RedditThreadsGrid({
   });
   const [showArchived, setShowArchived] = useState<boolean>(false);
 
-  // Enhanced filter state
+  // Search state
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [upvoteFilter, setUpvoteFilter] = useState<"all" | "10+" | "50+" | "100+" | "500+">("all");
-  const [subredditFilter, setSubredditFilter] = useState<string>("all");
-  const [recencyFilter, setRecencyFilter] = useState<"all" | "24h" | "7d" | "30d" | "90d">("all");
-  const [keywordFilter, setKeywordFilter] = useState<string>("all");
 
   // Bulk generation state
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -2188,37 +2184,6 @@ export default function RedditThreadsGrid({
           }
         }
 
-        // Upvote filter
-        if (upvoteFilter !== "all") {
-          const minUpvotes = parseInt(upvoteFilter.replace("+", ""));
-          if (thread.upvotes < minUpvotes) return false;
-        }
-
-        // Subreddit filter
-        if (subredditFilter !== "all" && thread.subreddit !== subredditFilter) {
-          return false;
-        }
-
-        // Recency filter
-        if (recencyFilter !== "all") {
-          const now = Date.now();
-          const msMap: Record<string, number> = { 
-            "24h": 86400000, 
-            "7d": 604800000, 
-            "30d": 2592000000, 
-            "90d": 7776000000 
-          };
-          const cutoff = now - msMap[recencyFilter];
-          if (!thread.redditCreatedUtc || thread.redditCreatedUtc < cutoff) {
-            return false;
-          }
-        }
-
-        // Keyword filter
-        if (keywordFilter !== "all" && thread.keyword !== keywordFilter) {
-          return false;
-        }
-
         return true;
       })
       .sort((a, b) => {
@@ -2249,7 +2214,7 @@ export default function RedditThreadsGrid({
             return 0;
         }
       });
-  }, [threads, sortBy, statusFilters, showArchived, liveUpdateTrigger, searchQuery, upvoteFilter, subredditFilter, recencyFilter, keywordFilter]); // Dependencies for live updates
+  }, [threads, sortBy, statusFilters, showArchived, liveUpdateTrigger, searchQuery]); // Dependencies for live updates
 
   if (threads.length === 0) {
     return (
@@ -2303,26 +2268,6 @@ export default function RedditThreadsGrid({
     };
   }, [threads, showArchived, liveUpdateTrigger]); // Include live update trigger
 
-  // Extract unique subreddits and keywords for filter options
-  const uniqueSubreddits = React.useMemo(() => {
-    const subreddits = new Set<string>();
-    threads.forEach(thread => {
-      if (thread.subreddit) {
-        subreddits.add(thread.subreddit);
-      }
-    });
-    return Array.from(subreddits).sort();
-  }, [threads]);
-
-  const uniqueKeywords = React.useMemo(() => {
-    const keywords = new Set<string>();
-    threads.forEach(thread => {
-      if (thread.keyword) {
-        keywords.add(thread.keyword);
-      }
-    });
-    return Array.from(keywords).sort();
-  }, [threads]);
 
   return (
     <div className="h-full flex flex-col">
