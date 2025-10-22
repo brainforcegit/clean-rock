@@ -1,11 +1,13 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Filter } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const engineLabel: Record<string, string> = {
   chatgpt: "ChatGPT",
@@ -34,23 +36,59 @@ interface ReviewStreamProps {
 }
 
 export function ReviewStream({ items }: ReviewStreamProps) {
-  const total = items.length;
+  const [filter, setFilter] = useState<"all" | "positive" | "neutral" | "negative">("all");
+
+  const filteredItems = useMemo(() => {
+    if (filter === "all") return items;
+    return items.filter(item => item.classification === filter);
+  }, [items, filter]);
+
+  const counts = useMemo(() => {
+    return {
+      all: items.length,
+      positive: items.filter(i => i.classification === "positive").length,
+      neutral: items.filter(i => i.classification === "neutral").length,
+      negative: items.filter(i => i.classification === "negative").length,
+    };
+  }, [items]);
+
   return (
     <Card className="p-4 sm:p-6 h-full">
-      <div className="mb-4 space-y-1">
-        <h3 className="text-md font-semibold">User reviews{total ? ` (${total})` : ""}</h3>
-        <p className="text-sm text-muted-foreground">
-          All snippets pulled from AI-sourced reviews for this scan.
-        </p>
+      <div className="mb-4 space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-md font-semibold">User reviews ({filteredItems.length})</h3>
+          <p className="text-sm text-muted-foreground">
+            All snippets pulled from AI-sourced reviews for this scan.
+          </p>
+        </div>
+
+        {items.length > 0 && (
+          <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="all" className="text-xs">
+                All ({counts.all})
+              </TabsTrigger>
+              <TabsTrigger value="positive" className="text-xs">
+                Positive ({counts.positive})
+              </TabsTrigger>
+              <TabsTrigger value="neutral" className="text-xs">
+                Neutral ({counts.neutral})
+              </TabsTrigger>
+              <TabsTrigger value="negative" className="text-xs">
+                Negative ({counts.negative})
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
       </div>
-      {items.length === 0 ? (
+      {filteredItems.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No customer reviews available.
+          {filter === "all" ? "No customer reviews available." : `No ${filter} reviews found.`}
         </p>
       ) : (
         <ScrollArea className="max-h-[350px] pr-3 overflow-y-scroll">
           <div className="space-y-4">
-            {items.map((item, idx) => (
+            {filteredItems.map((item, idx) => (
               <div key={item.id} className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
