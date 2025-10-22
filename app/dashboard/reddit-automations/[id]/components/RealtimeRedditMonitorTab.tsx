@@ -651,8 +651,89 @@ export default function RealtimeRedditMonitorTab({
 
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
       {threads.length === 0 ? (
-        <div className="border overflow-hidden h-[700px] max-h-[700px]">
-          <div className="flex flex-col items-center justify-center h-full space-y-4 p-8">
+        <div className="border overflow-hidden h-[700px] max-h-[700px] relative">
+          {/* Demo Threads with fade/blur effect */}
+          <div className="absolute inset-0 pointer-events-none opacity-40 blur-sm">
+            <div className="p-4 space-y-3 overflow-y-auto h-full">
+              {/* Demo Thread 1 */}
+              <div className="p-4 border rounded-lg hover:shadow-md transition-shadow bg-card">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>r/programming</span>
+                      <span>•</span>
+                      <span>u/AI_Enthusiast</span>
+                      <span>•</span>
+                      <span>2h ago</span>
+                    </div>
+                    <h3 className="font-medium text-sm line-clamp-2">
+                      Looking for the best AI coding assistant tools in 2024
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      Hey everyone! I've been trying out different AI coding assistants and wanted to share my experience...
+                    </p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>423 upvotes</span>
+                      <span>187 comments</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Demo Thread 2 */}
+              <div className="p-4 border rounded-lg hover:shadow-md transition-shadow bg-card">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>r/productivity</span>
+                      <span>•</span>
+                      <span>u/Auto_Master</span>
+                      <span>•</span>
+                      <span>5h ago</span>
+                    </div>
+                    <h3 className="font-medium text-sm line-clamp-2">
+                      What automation tools do you use for your workflow?
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      I'm trying to streamline my daily tasks and looking for recommendations...
+                    </p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>312 upvotes</span>
+                      <span>94 comments</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Demo Thread 3 */}
+              <div className="p-4 border rounded-lg hover:shadow-md transition-shadow bg-card">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>r/technology</span>
+                      <span>•</span>
+                      <span>u/TechPro</span>
+                      <span>•</span>
+                      <span>1d ago</span>
+                    </div>
+                    <h3 className="font-medium text-sm line-clamp-2">
+                      Need help choosing the right AI development tools
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      Starting a new project and overwhelmed by all the options...
+                    </p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>256 upvotes</span>
+                      <span>67 comments</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Empty State Message */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 p-8 z-10">
             <CheckCircle className="h-16 w-16 text-muted-foreground/50" />
             <div className="text-center space-y-2">
               <p className="text-lg font-medium">No Posts Found Yet</p>
