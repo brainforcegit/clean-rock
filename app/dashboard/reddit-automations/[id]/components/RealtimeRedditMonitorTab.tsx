@@ -587,6 +587,20 @@ export default function RealtimeRedditMonitorTab({
 
           {/* Gradient Overlay */}
           <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
+
+          {/* Create Monitor Prompt */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center z-20 p-8">
+            <div className="text-center space-y-4">
+              <h3 className="text-2xl font-semibold">Start Tracking Reddit Conversations</h3>
+              <p className="text-muted-foreground max-w-md">
+                Create your first monitor to track mentions, keywords, and discussions in real-time
+              </p>
+              <Button size="lg" onClick={() => setIsCreateModalOpen(true)}>
+                <Plus className="h-5 w-5 mr-2" />
+                Create Monitor
+              </Button>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">

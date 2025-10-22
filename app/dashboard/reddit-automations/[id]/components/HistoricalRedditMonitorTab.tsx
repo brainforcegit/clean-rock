@@ -397,6 +397,18 @@ export default function HistoricalRedditMonitorTab({
 
           {/* Gradient Overlay */}
           <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
+
+          {/* Create Scan Prompt - only show if no scans exist */}
+          {scans.length === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center z-20 p-8">
+              <div className="text-center space-y-4">
+                <h3 className="text-2xl font-semibold">Discover Historical Conversations</h3>
+                <p className="text-muted-foreground max-w-md">
+                  Search Reddit's past to find conversations about your keywords and topics
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">
