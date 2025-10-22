@@ -15,8 +15,8 @@ const DATAFORSEO_CONFIG = {
 // AI Engine configurations for DataForSEO
 // EXHAUSTIVE TESTING RESULTS (Documentation vs Reality):
 // - ChatGPT: ✅ DOCS + REALITY: Both web_search_country_iso_code AND web_search_city work perfectly
-// - Claude: ❌ DOCS LIE: ALL models fail (claude-3-5-sonnet-latest, claude-3-5-sonnet-20241022, claude-3-7-sonnet-latest, claude-sonnet-4-0)
-// - Gemini: ✅ DOCS + REALITY: Only basic web_search boolean (no country/city parameters)  
+// - Claude: ❌ DOCS LIE: Country/city parameters do not work despite documentation
+// - Gemini: ✅ DOCS + REALITY: Only basic web_search boolean (no country/city parameters)
 // - Perplexity: ✅ DOCS + REALITY: web_search_country_iso_code works, excellent localized results!
 const AI_ENGINE_CONFIGS = {
   chatgpt: {
@@ -29,7 +29,7 @@ const AI_ENGINE_CONFIGS = {
     supportsCity: true,
   },
   claude: {
-    model_name: "claude-3-5-sonnet-latest" as const, // Revert to stable model
+    model_name: "claude-sonnet-4-0" as const, // Updated to Sonnet 4.0 (3.5 retired)
     temperature: 0.1,
     max_output_tokens: 1000,
     web_search: true,
