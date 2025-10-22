@@ -17,6 +17,9 @@ import {
   Loader2,
   Search,
   History,
+  Zap,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -231,8 +234,150 @@ export default function HistoricalRedditMonitorTab({
     );
   }
 
+  // Mock thread preview data for suggestions
+  const mockThreads = [
+    {
+      id: "demo-1",
+      title: "Looking for the best AI coding assistant tools in 2024",
+      subreddit: "r/programming",
+      author: "u/AI_Enthusiast",
+      timeAgo: "2 days ago",
+      upvotes: 423,
+      comments: 187,
+      keyword: "ai tools",
+      content: "Hey everyone! I've been trying out different AI coding assistants and wanted to share my experience...",
+    },
+    {
+      id: "demo-2",
+      title: "What automation tools do you use for your workflow?",
+      subreddit: "r/productivity",
+      author: "u/Auto_Master",
+      timeAgo: "3 days ago",
+      upvotes: 312,
+      comments: 94,
+      keyword: "automation",
+      content: "I'm trying to streamline my daily tasks and looking for recommendations...",
+    },
+  ];
+
   return (
     <TabsContent value="historical" className="mt-1 space-y-2">
+      {/* Suggested Monitors */}
+      {scans.length === 0 && threads.length === 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-muted-foreground">Suggested Monitors</h3>
+          <div className="grid gap-3 md:grid-cols-3">
+            {/* Monitor All Mentions */}
+            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Monitor All Mentions</CardTitle>
+                </div>
+                <CardDescription className="text-xs">
+                  Track all mentions of your brand across Reddit
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="space-y-1">
+                  {mockThreads.slice(0, 1).map((thread) => (
+                    <div
+                      key={thread.id}
+                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
+                    >
+                      <p className="text-xs font-medium truncate">{thread.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {thread.subreddit} • {thread.upvotes} upvotes
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-xs"
+                  onClick={() => setKeywordInput(project.name)}
+                >
+                  Quick Setup
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Monitor Competitors */}
+            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Monitor Competitors</CardTitle>
+                </div>
+                <CardDescription className="text-xs">
+                  Track competitor mentions and discussions
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="space-y-1">
+                  {mockThreads.slice(0, 1).map((thread) => (
+                    <div
+                      key={thread.id}
+                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
+                    >
+                      <p className="text-xs font-medium truncate">{thread.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {thread.subreddit} • {thread.upvotes} upvotes
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-xs"
+                  onClick={() => toast.info("Coming soon! Add competitor names to keywords.")}
+                >
+                  Quick Setup
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Trending Subreddits */}
+            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Trending Topics</CardTitle>
+                </div>
+                <CardDescription className="text-xs">
+                  Track trending discussions for your keywords
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <div className="space-y-1">
+                  {mockThreads.slice(0, 1).map((thread) => (
+                    <div
+                      key={thread.id}
+                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
+                    >
+                      <p className="text-xs font-medium truncate">{thread.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {thread.subreddit} • {thread.upvotes} upvotes
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-xs"
+                  onClick={() => toast.info("Coming soon! Auto-detect trending subreddits.")}
+                >
+                  Quick Setup
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
       {/* Scan Creation Form */}
       <Card>
         <CardHeader>
