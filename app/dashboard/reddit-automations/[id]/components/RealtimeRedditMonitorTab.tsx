@@ -378,20 +378,7 @@ export default function RealtimeRedditMonitorTab({
         <TabsContent value="realtime" className="mt-0 space-y-6">
           {/* Monitors Management Section */}
           <div>
-          {monitors.length === 0 ? (
-            <div className="text-center py-8">
-              <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No Active Monitors</h3>
-              <p className="text-muted-foreground mb-4">
-                Create your first monitor to start tracking Reddit conversations
-                in real-time
-              </p>
-              <Button onClick={() => setIsCreateModalOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create Monitor
-              </Button>
-            </div>
-          ) : (
+          {monitors.length > 0 && (
             <div className="grid gap-4">
               {monitors.map((monitor: any) => (
                 <div
