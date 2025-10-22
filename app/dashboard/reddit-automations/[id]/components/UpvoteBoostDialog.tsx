@@ -55,6 +55,8 @@ const SPEED_OPTIONS = [
 ];
 
 const CREDITS_PER_UPVOTE = 2; // Our pricing (2 credits per upvote)
+const MIN_UPVOTE_QUANTITY = 5; // BuyUpvotes API minimum
+const MAX_UPVOTE_QUANTITY = 500; // BuyUpvotes API maximum
 
 export function UpvoteBoostDialog({
   open,
@@ -72,7 +74,7 @@ export function UpvoteBoostDialog({
   defaultQuantity,
   recommendedLabel,
 }: UpvoteBoostDialogProps) {
-  const recommendedQuantity = Math.min(Math.max(upvotesNeeded + 5, 10), 50);
+  const recommendedQuantity = Math.min(Math.max(upvotesNeeded + 5, MIN_UPVOTE_QUANTITY), 50);
   const [quantity, setQuantity] = useState(defaultQuantity ?? recommendedQuantity);
   const [speed, setSpeed] = useState(60); // Default to medium speed
 
@@ -95,7 +97,10 @@ export function UpvoteBoostDialog({
 
   const handleQuantityChange = (value: string) => {
     const num = parseInt(value);
-    if (!isNaN(num) && num >= 1 && num <= 500) {
+    if (!isNaN(num) && num >= MIN_UPVOTE_QUANTITY && num <= MAX_UPVOTE_QUANTITY) {
+      setQuantity(num);
+    } else if (!isNaN(num) && num >= 0) {
+      // Allow typing the value even if it's below minimum (for better UX while typing)
       setQuantity(num);
     }
   };
@@ -147,17 +152,24 @@ export function UpvoteBoostDialog({
             <Input
               id="quantity"
               type="number"
-              min={1}
-              max={500}
+              min={MIN_UPVOTE_QUANTITY}
+              max={MAX_UPVOTE_QUANTITY}
               value={quantity}
               onChange={(e) => handleQuantityChange(e.target.value)}
-              placeholder="Enter quantity (1-500)"
+              placeholder={`Enter quantity (${MIN_UPVOTE_QUANTITY}-${MAX_UPVOTE_QUANTITY})`}
+              className={quantity < MIN_UPVOTE_QUANTITY ? "border-destructive" : ""}
             />
-            <p className="text-xs text-muted-foreground">
-              {recommendedLabel
-                ? recommendedLabel
-                : `Recommended: ${upvotesNeeded + 5} votes (gap + buffer)`}
-            </p>
+            {quantity < MIN_UPVOTE_QUANTITY ? (
+              <p className="text-xs text-destructive">
+                Minimum {MIN_UPVOTE_QUANTITY} upvotes required
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {recommendedLabel
+                  ? recommendedLabel
+                  : `Recommended: ${Math.max(upvotesNeeded + 5, MIN_UPVOTE_QUANTITY)} votes (gap + buffer)`}
+              </p>
+            )}
           </div>
 
           {/* Speed Selection */}
@@ -213,7 +225,10 @@ export function UpvoteBoostDialog({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
+          <Button
+            onClick={handleSubmit}
+            disabled={isSubmitting || quantity < MIN_UPVOTE_QUANTITY || quantity > MAX_UPVOTE_QUANTITY}
+          >
             {isSubmitting ? (
               <>
                 <span className="animate-spin mr-2">⚡</span>
