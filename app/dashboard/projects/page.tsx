@@ -56,9 +56,9 @@ export default function ProjectsPage() {
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl ">Projects</h1>
+            <h1 className="text-2xl ">AI Rank Tracker</h1>
             <p className="text-sm text-muted-foreground ">
-              Manage and track your client projects
+              Monitor AI & Google rankings across models
             </p>
           </div>
           <Button variant={"default"} asChild className="h-9 text-sm ">

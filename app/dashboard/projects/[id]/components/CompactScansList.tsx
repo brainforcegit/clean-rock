@@ -74,7 +74,9 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
       
       const result = await deleteScan(user._id, scanId);
       if (result.success) {
-        toast.success("Scan deleted successfully!");
+        toast.success("🗑️ Scan deleted successfully", {
+          description: "The scan and all its data have been removed",
+        });
       } else {
         toast.error(result.error || "Failed to delete scan");
       }
@@ -111,7 +113,10 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
         });
         
         if (result.success) {
-          toast.success("New scan created and started successfully!");
+          toast.success("🔄 New scan started!", {
+            description: `Tracking ${failedScan.keywords.length} keyword${failedScan.keywords.length > 1 ? 's' : ''} across AI search engines`,
+            duration: 5000,
+          });
         } else {
           toast.error(result.error || "Failed to create new scan");
         }
@@ -119,7 +124,10 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
         // For recurring scans, just trigger another run
         const result = await triggerExistingScan(scanId);
         if (result.success) {
-          toast.success(result.message || "Scan retried successfully!");
+          toast.success("🔄 Scan restarted!", {
+            description: "Your scan is now running and will complete shortly",
+            duration: 4000,
+          });
         } else {
           toast.error(result.error || "Failed to retry scan");
         }

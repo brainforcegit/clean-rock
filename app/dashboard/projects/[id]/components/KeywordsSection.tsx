@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Edit3, Upload, AlertCircle, Clock, Download, CheckCircle } from "lucide-react";
+import { Edit3, Upload, AlertCircle, Clock, Download, CheckCircle, Hash } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import KeywordsTable from "./KeywordsTable";
 import { useProjectData } from "../logic/useProjectData";
@@ -417,21 +417,24 @@ digital transformation`}
             </Alert>
           )}
           {transformedKeywords.length === 0 ? (
-            <div className="text-center py-4">
-              <div className="text-muted-foreground space-y-2">
-                <p className="text-lg font-normal">No keywords added yet</p>
-                <p className="text-sm">Add keywords to start tracking your rankings across AI search engines</p>
-                {!isOverviewMode && (
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    onClick={handleOpenModal}
-                  >
-                    <Edit3 className="h-4 w-4 mr-2" />
-                    Add Your First Keywords
-                  </Button>
-                )}
+            <div className="text-center py-12 px-4">
+              <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                <Hash className="h-8 w-8 text-primary" />
               </div>
+              <h3 className="text-lg font-medium mb-2">No keywords added yet</h3>
+              <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                Add keywords to start tracking your AI search rankings across ChatGPT, Perplexity, Claude, Gemini, and more
+              </p>
+              {!isOverviewMode && (
+                <Button
+                  variant="default"
+                  className="mt-2"
+                  onClick={handleOpenModal}
+                >
+                  <Edit3 className="h-4 w-4 mr-2" />
+                  Add Your First Keywords
+                </Button>
+              )}
             </div>
           ) : (
             <KeywordsTable

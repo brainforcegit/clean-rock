@@ -96,10 +96,16 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
 
       if (result.success) {
         const creditsLeft = isTestMode ? availableCredits : availableCredits - finalScanCost;
-        toast.success(result.message || "Scan created successfully!");
-        if (!isTestMode) {
-          toast.success(`Credits remaining: ${formatNumber(creditsLeft)}`);
-        }
+
+        // Show enhanced success message with scan details
+        const scanTypeText = scanType === "recurring" ? `${recurringInterval} recurring scan` : "one-time scan";
+        toast.success(
+          `🚀 ${scanTypeText.charAt(0).toUpperCase() + scanTypeText.slice(1)} started!`,
+          {
+            description: `Tracking ${keywords.length} keyword${keywords.length > 1 ? 's' : ''} across 5 AI search engines${!isTestMode ? ` • ${formatNumber(creditsLeft)} credits remaining` : ' • Test mode (no credits used)'}`,
+            duration: 5000,
+          }
+        );
         onClose();
       } else {
         toast.error(result.error || "Failed to create scan");

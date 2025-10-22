@@ -347,10 +347,19 @@ export default function KeywordsTable({
                   
                   {showChangeColumn && (
                     <TableCell className="text-center">
-                      {item.positionChange !== undefined && change ? (
-                        <div className={`flex items-center justify-center gap-1 ${change.color}`}>
-                          {change.icon}
-                          <span className="text-xs font-normal">{change.text}</span>
+                      {item.positionChange !== undefined && change && change.text ? (
+                        <div className="flex items-center justify-center">
+                          <Badge
+                            variant="outline"
+                            className={`inline-flex items-center gap-1 text-xs font-medium border ${
+                              item.positionChange < 0
+                                ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-950 dark:border-green-800 dark:text-green-400'
+                                : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950 dark:border-red-800 dark:text-red-400'
+                            }`}
+                          >
+                            {change.icon}
+                            <span>{item.positionChange < 0 ? '+' : '-'}{change.text}</span>
+                          </Badge>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center">

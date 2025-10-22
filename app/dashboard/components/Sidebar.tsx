@@ -60,7 +60,7 @@ const sidebarItems: SidebarItem[] = [
   },
   // Reddit Automations item is inserted conditionally below based on admin email
   {
-    title: "Projects",
+    title: "AI Rank Tracker",
     href: "/dashboard/projects",
     icon: FolderOpen,
     children: [],
@@ -97,7 +97,7 @@ const SidebarItemComponent = memo(
       (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
     const isExpanded = expandedItems.includes(item.href);
     const hasChildren =
-      (item.children && item.children.length > 0) || item.title === "Projects";
+      (item.children && item.children.length > 0) || item.title === "AI Rank Tracker";
 
     return (
       <div key={item.href}>
@@ -114,9 +114,9 @@ const SidebarItemComponent = memo(
           >
             <item.icon className="h-4 w-4 shrink-0" />
             <span className="flex-1 truncate">
-              {item.title === "Projects" ? (
+              {item.title === "AI Rank Tracker" ? (
                 <>
-                  Projects{" "}
+                  AI Rank Tracker{" "}
                   <span className="text-xs">({projectCount || 0})</span>
                 </>
               ) : (
@@ -142,8 +142,8 @@ const SidebarItemComponent = memo(
 
         {hasChildren && isExpanded && (
           <div className="mt-1 space-y-1">
-            {/* Show projects list when Projects section is expanded */}
-            {item.title === "Projects" && (
+            {/* Show projects list when AI Rank Tracker section is expanded */}
+            {item.title === "AI Rank Tracker" && (
               <div className="space-y-1">
                 <div className="py-1">
                   <Input
