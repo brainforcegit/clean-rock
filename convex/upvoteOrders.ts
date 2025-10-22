@@ -7,6 +7,8 @@ import { upvoteOrdersTableFields } from "./schema";
 const BUYUPVOTES_API_KEY = process.env.BUYUPVOTES_API_KEY!;
 const BUYUPVOTES_API_URL = "https://api.buyupvotes.io";
 const CREDITS_PER_UPVOTE = 2;
+const MIN_UPVOTE_QUANTITY = 5; // BuyUpvotes API minimum
+const MAX_UPVOTE_QUANTITY = 500; // BuyUpvotes API maximum
 
 /**
  * Submit upvote order to BuyUpvotes API
@@ -35,6 +37,16 @@ export const submitUpvoteOrder = action({
       throw new Error("User not found");
     }
 
+    // 2. Validate quantity (skip in test mode for flexibility)
+    if (!args.testMode) {
+      if (args.quantity < MIN_UPVOTE_QUANTITY) {
+        throw new Error(`Minimum ${MIN_UPVOTE_QUANTITY} upvotes required`);
+      }
+      if (args.quantity > MAX_UPVOTE_QUANTITY) {
+        throw new Error(`Maximum ${MAX_UPVOTE_QUANTITY} upvotes allowed`);
+      }
+    }
+
     const creditsRequired = args.testMode ? 0 : args.quantity * CREDITS_PER_UPVOTE;
 
     if (!args.testMode && creditsRequired > user.currentCycleCreditsAvailable) {
@@ -43,7 +55,7 @@ export const submitUpvoteOrder = action({
       );
     }
 
-    // 2. Submit to BuyUpvotes API
+    // 3. Submit to BuyUpvotes API
     let buyUpvotesOrderId: string;
     let buyUpvotesResponse: any;
 
@@ -99,7 +111,7 @@ export const submitUpvoteOrder = action({
       }
     }
 
-    // 3. Create upvote order record in database
+    // 4. Create upvote order record in database
     const upvoteOrderId: Id<"upvoteOrders"> = await ctx.runMutation(internal.upvoteOrders.createUpvoteOrder, {
       userId: args.userId,
       projectId: args.projectId,
@@ -120,7 +132,7 @@ export const submitUpvoteOrder = action({
       buyUpvotesResponse,
     });
 
-    // 4. Deduct credits from user (only in production mode)
+    // 5. Deduct credits from user (only in production mode)
     if (!args.testMode && creditsRequired > 0) {
       await ctx.runMutation(internal.users.deductUserCredits, {
         userId: args.userId,

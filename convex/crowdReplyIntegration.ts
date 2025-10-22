@@ -106,6 +106,7 @@ export const submitCommentToCrowdReply = action({
     redditUrl: v.string(),
     commentContent: v.string(),
     dataType: v.union(v.literal("serp"), v.literal("realtime"), v.literal("diy"), v.literal("historical")),
+    shouldAssignOP: v.optional(v.boolean()), // For DIY posts created via CrowdReply - assigns task to OP account
   },
   handler: async (ctx, args) => {
     // Validate that one of threadId, postId, diyThreadId, or historicalPostId is provided
@@ -200,7 +201,7 @@ export const submitCommentToCrowdReply = action({
       const projectId = trackingsProject._id;
 
       // Create request body with only necessary fields
-      const requestBody = {
+      const requestBody: any = {
         taskData: {
           taskType: "comment",
           type: "RedditCommentTask",
@@ -210,6 +211,11 @@ export const submitCommentToCrowdReply = action({
           threadUrl: args.redditUrl,
         }
       };
+
+      // Add shouldAssignOP if provided (for DIY posts created via CrowdReply)
+      if (args.shouldAssignOP) {
+        requestBody.shouldAssignOP = true;
+      }
 
       console.log("Submitting to CrowdReply:", {
         url: "https://crowdreply.io/api/tasks",
@@ -807,6 +813,8 @@ export const submitCommentReplyToCrowdReply = action({
     commentReplyId: v.id("commentReplies"),
     parentCommentUrl: v.string(),
     replyContent: v.string(),
+    shouldAssignOP: v.optional(v.boolean()), // Assigns task to thread OP account (for DIY posts)
+    shouldAssignOriginalCommenter: v.optional(v.boolean()), // Assigns task to original commenter account
   },
   handler: async (ctx, args) => {
     // Get comment reply record
@@ -851,7 +859,7 @@ export const submitCommentReplyToCrowdReply = action({
       const projectId = trackingsProject._id;
 
       // Create request body for RedditReplyTask
-      const requestBody = {
+      const requestBody: any = {
         taskData: {
           taskType: "reply", // KEY: Use "reply" for comment replies
           type: "RedditReplyTask", // KEY: Use "RedditReplyTask" for comment replies
@@ -861,6 +869,14 @@ export const submitCommentReplyToCrowdReply = action({
           threadUrl: args.parentCommentUrl, // Pass the comment URL (not thread URL)
         }
       };
+
+      // Add appropriate assignment parameter (only one can be true)
+      // Priority: shouldAssignOP > shouldAssignOriginalCommenter
+      if (args.shouldAssignOP) {
+        requestBody.shouldAssignOP = true;
+      } else if (args.shouldAssignOriginalCommenter) {
+        requestBody.shouldAssignOriginalCommenter = true;
+      }
 
       console.log("Submitting comment reply to CrowdReply:", {
         url: "https://crowdreply.io/api/tasks",

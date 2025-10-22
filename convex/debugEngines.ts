@@ -36,7 +36,7 @@ export const testIndividualEngine = action({
         web_search_city: "New York",
       },
       claude: {
-        model_name: "claude-sonnet-4-0",
+        model_name: "claude-sonnet-4-20250514",
         temperature: 0.1,
         max_output_tokens: 1000,
         web_search: true,
@@ -168,7 +168,7 @@ export const testCountryCityCombinations = action({
         // Build config with current country/city
         const config = {
           model_name: engine === "chatgpt" ? "gpt-4o-mini" :
-                     engine === "claude" ? "claude-sonnet-4-0" :
+                     engine === "claude" ? "claude-sonnet-4-20250514" :
                      engine === "gemini" ? "gemini-2.5-flash" : "sonar-pro",
           temperature: 0.1,
           max_output_tokens: 500, // Reduced for testing
