@@ -95,7 +95,7 @@ export default function KeywordResearchPage() {
         name: projectName.trim(),
         website: projectWebsite.trim() || "https://example.com",
         logo: undefined,
-        description: undefined,
+        description: `AI Rank Tracker project created from ${keywords.length} keyword research results`,
         keywords,
         testMode: false,
         country: "us",
@@ -317,12 +317,12 @@ export default function KeywordResearchPage() {
                       disabled={mappedResults.length === 0}
                     >
                       <FolderPlus className="h-4 w-4 mr-2" />
-                      Save to AI Rank Tracker
+                      Create AI Rank Tracker Project
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                      <DialogTitle>Create Project from Keywords</DialogTitle>
+                      <DialogTitle>Create AI Rank Tracker Project</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
                       <p className="text-sm text-muted-foreground">
