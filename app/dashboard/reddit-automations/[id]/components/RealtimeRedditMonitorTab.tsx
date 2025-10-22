@@ -34,9 +34,6 @@ import {
   Edit,
   Radio,
   History,
-  Zap,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -379,107 +376,6 @@ export default function RealtimeRedditMonitorTab({
 
         {/* Realtime Monitor Subtab */}
         <TabsContent value="realtime" className="mt-0 space-y-6">
-          {/* Suggested Monitors */}
-          {monitors.length === 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium text-muted-foreground">Suggested Monitors</h3>
-              <div className="grid gap-3 md:grid-cols-3">
-                {/* Monitor All Mentions */}
-                <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <Zap className="h-4 w-4 text-primary" />
-                      <CardTitle className="text-sm">Monitor All Mentions</CardTitle>
-                    </div>
-                    <CardDescription className="text-xs">
-                      Track all mentions of your brand across Reddit
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <div className="space-y-1">
-                      <div className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm">
-                        <p className="text-xs font-medium truncate">Real-time tracking of brand mentions</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          r/entrepreneur • Live monitoring
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs"
-                      onClick={() => setIsCreateModalOpen(true)}
-                    >
-                      Quick Setup
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Monitor Competitors */}
-                <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4 text-primary" />
-                      <CardTitle className="text-sm">Monitor Competitors</CardTitle>
-                    </div>
-                    <CardDescription className="text-xs">
-                      Track competitor mentions and discussions
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <div className="space-y-1">
-                      <div className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm">
-                        <p className="text-xs font-medium truncate">Stay updated on competitor conversations</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          r/business • Live monitoring
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs"
-                      onClick={() => toast.info("Coming soon! Add competitor names to keywords.")}
-                    >
-                      Quick Setup
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Trending Subreddits */}
-                <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      <CardTitle className="text-sm">Trending Topics</CardTitle>
-                    </div>
-                    <CardDescription className="text-xs">
-                      Track trending discussions for your keywords
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <div className="space-y-1">
-                      <div className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm">
-                        <p className="text-xs font-medium truncate">Discover trending discussions</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          r/technology • Live monitoring
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs"
-                      onClick={() => toast.info("Coming soon! Auto-detect trending subreddits.")}
-                    >
-                      Quick Setup
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-
           {/* Monitors Management Section */}
           <div>
           {monitors.length === 0 ? (
@@ -652,8 +548,8 @@ export default function RealtimeRedditMonitorTab({
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
       {threads.length === 0 ? (
         <div className="border overflow-hidden h-[700px] max-h-[700px] relative">
-          {/* Demo Threads with fade/blur effect */}
-          <div className="absolute inset-0 pointer-events-none opacity-40 blur-sm">
+          {/* Demo Threads with less blur */}
+          <div className="absolute inset-0 pointer-events-none blur-[2px]">
             <div className="p-4 space-y-3 overflow-y-auto h-full">
               {/* Demo Thread 1 */}
               <div className="p-4 border rounded-lg hover:shadow-md transition-shadow bg-card">
@@ -732,18 +628,8 @@ export default function RealtimeRedditMonitorTab({
             </div>
           </div>
 
-          {/* Empty State Message */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 p-8 z-10">
-            <CheckCircle className="h-16 w-16 text-muted-foreground/50" />
-            <div className="text-center space-y-2">
-              <p className="text-lg font-medium">No Posts Found Yet</p>
-              <p className="text-sm text-muted-foreground max-w-md">
-                {monitors.length === 0
-                  ? "Create a monitor to start tracking Reddit conversations in real-time."
-                  : "Your monitors are running. New Reddit posts matching your keywords will appear here automatically."}
-              </p>
-            </div>
-          </div>
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">

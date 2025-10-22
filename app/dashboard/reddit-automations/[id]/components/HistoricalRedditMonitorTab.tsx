@@ -17,9 +17,6 @@ import {
   Loader2,
   Search,
   History,
-  Zap,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -262,122 +259,6 @@ export default function HistoricalRedditMonitorTab({
 
   return (
     <TabsContent value="historical" className="mt-1 space-y-2">
-      {/* Suggested Monitors */}
-      {scans.length === 0 && threads.length === 0 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground">Suggested Monitors</h3>
-          <div className="grid gap-3 md:grid-cols-3">
-            {/* Monitor All Mentions */}
-            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-sm">Monitor All Mentions</CardTitle>
-                </div>
-                <CardDescription className="text-xs">
-                  Track all mentions of your brand across Reddit
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="space-y-1">
-                  {mockThreads.slice(0, 1).map((thread) => (
-                    <div
-                      key={thread.id}
-                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
-                    >
-                      <p className="text-xs font-medium truncate">{thread.title}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {thread.subreddit} • {thread.upvotes} upvotes
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs"
-                  onClick={() => setKeywordInput(project.name)}
-                >
-                  Quick Setup
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Monitor Competitors */}
-            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-sm">Monitor Competitors</CardTitle>
-                </div>
-                <CardDescription className="text-xs">
-                  Track competitor mentions and discussions
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="space-y-1">
-                  {mockThreads.slice(0, 1).map((thread) => (
-                    <div
-                      key={thread.id}
-                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
-                    >
-                      <p className="text-xs font-medium truncate">{thread.title}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {thread.subreddit} • {thread.upvotes} upvotes
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs"
-                  onClick={() => toast.info("Coming soon! Add competitor names to keywords.")}
-                >
-                  Quick Setup
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Trending Subreddits */}
-            <Card className="cursor-pointer hover:border-primary/50 transition-colors">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-sm">Trending Topics</CardTitle>
-                </div>
-                <CardDescription className="text-xs">
-                  Track trending discussions for your keywords
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="space-y-1">
-                  {mockThreads.slice(0, 1).map((thread) => (
-                    <div
-                      key={thread.id}
-                      className="p-2 border rounded-md bg-muted/30 opacity-60 backdrop-blur-sm"
-                    >
-                      <p className="text-xs font-medium truncate">{thread.title}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {thread.subreddit} • {thread.upvotes} upvotes
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs"
-                  onClick={() => toast.info("Coming soon! Auto-detect trending subreddits.")}
-                >
-                  Quick Setup
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-
       {/* Scan Creation Form */}
       <Card>
         <CardHeader>
@@ -464,8 +345,8 @@ export default function HistoricalRedditMonitorTab({
       {/* Posts Display Section - Reuse existing RedditThreadsGrid */}
       {threads.length === 0 ? (
         <div className="border overflow-hidden h-[700px] max-h-[700px] relative">
-          {/* Demo Threads with fade/blur effect */}
-          <div className="absolute inset-0 pointer-events-none opacity-40 blur-sm">
+          {/* Demo Threads with less blur */}
+          <div className="absolute inset-0 pointer-events-none blur-[2px]">
             <div className="p-4 space-y-3 overflow-y-auto h-full">
               {/* Demo Thread 1 */}
               <div className="p-4 border rounded-lg hover:shadow-md transition-shadow bg-card">
@@ -544,18 +425,8 @@ export default function HistoricalRedditMonitorTab({
             </div>
           </div>
 
-          {/* Empty State Message */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 p-8 z-10">
-            <History className="h-16 w-16 text-muted-foreground/50" />
-            <div className="text-center space-y-2">
-              <p className="text-lg font-medium">No Historical Posts Yet</p>
-              <p className="text-sm text-muted-foreground max-w-md">
-                {scans.length === 0
-                  ? "Create your first historical scan to discover past Reddit conversations relevant to your business."
-                  : "Your scan is running. Historical posts will appear here once the scan completes."}
-              </p>
-            </div>
-          </div>
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background pointer-events-none z-10"></div>
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">
