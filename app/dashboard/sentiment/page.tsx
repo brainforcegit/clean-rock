@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Sparkles, Loader2, Play, ArrowUpRight } from "lucide-react";
+import { Sparkles, Loader2, Play, ArrowUpRight, Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { SentimentHistoryList } from "./components/SentimentHistoryList";
 import SentimentAnalysisOverlay from "./components/SentimentAnalysisOverlay";
 import Image from "next/image";
 import Link from "next/link";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function SentimentPage() {
   const router = useRouter();
@@ -53,7 +54,7 @@ export default function SentimentPage() {
               className="rounded-sm"
             />{" "}
             <h1 className="text-2xl sm:text-3xl font-bold">
-              Sentiment Anaylsis
+              Sentiment Analysis
             </h1>
           </div>
           <p className="max-w-2xl text-sm sm:text-base text-muted-foreground">
@@ -121,9 +122,23 @@ export default function SentimentPage() {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              200 Credits per report.
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-xs text-muted-foreground">
+                200 Credits per report
+              </p>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-xs">
+                    <p className="text-xs">
+                      Each report analyzes your brand across 4 AI engines (ChatGPT, Claude, Gemini, Perplexity) and includes sentiment summaries, confidence scores, and user review classifications.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </div>
         </Card>
       )}

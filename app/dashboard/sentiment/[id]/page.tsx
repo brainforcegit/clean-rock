@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -8,7 +8,8 @@ import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Activity, Loader2 } from "lucide-react";
+import { ArrowLeft, Activity, Loader2, Download } from "lucide-react";
+import { toast } from "sonner";
 import {
   SentimentEngineTable,
   EngineRow,
@@ -209,6 +210,63 @@ export default function SentimentDetailPage() {
     return entries;
   }, [reviews, sentiments]);
 
+  // Export to CSV function
+  const exportToCSV = () => {
+    if (!data?.report) {
+      toast.error("No data to export");
+      return;
+    }
+
+    const brandName = data.report.brand || "brand";
+    const timestamp = new Date().toISOString().split('T')[0];
+
+    // Create summary CSV
+    const summaryHeaders = ['Engine', 'Sentiment', 'Confidence', 'Summary'];
+    const summaryRows = engineRows.map(row => [
+      row.engine,
+      row.sentimentLabel,
+      `${Math.round(row.confidence * 100)}%`,
+      `"${(row.summaryText || '').replace(/"/g, '""')}"`,
+    ]);
+
+    // Create reviews CSV
+    const reviewHeaders = ['Engine', 'Review', 'Classification', 'Confidence', 'Source URL'];
+    const reviewRows = flattenedReviews.map(review => [
+      review.engine,
+      `"${review.review.replace(/"/g, '""')}"`,
+      review.classification,
+      review.confidence ? `${Math.round(review.confidence * 100)}%` : 'N/A',
+      review.citationUrl || 'N/A',
+    ]);
+
+    // Combine both into one CSV with sections
+    const csvData = [];
+    csvData.push(['Brand Sentiment Analysis Report']);
+    csvData.push([`Brand: ${brandName}`]);
+    csvData.push([`Date: ${new Date(data.report.createdAt).toLocaleDateString()}`]);
+    csvData.push([]);
+    csvData.push(['SENTIMENT SUMMARY']);
+    csvData.push(summaryHeaders);
+    summaryRows.forEach(row => csvData.push(row));
+    csvData.push([]);
+    csvData.push(['USER REVIEWS']);
+    csvData.push(reviewHeaders);
+    reviewRows.forEach(row => csvData.push(row));
+
+    const csvContent = csvData.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `sentiment-${brandName.replace(/\s+/g, '-')}-${timestamp}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast.success(`📊 Exported ${flattenedReviews.length} reviews and ${engineRows.length} sentiment summaries`);
+  };
+
   const status = data?.report?.status;
   const latestLog = Array.isArray(logs) && logs.length > 0 ? logs[0] : null;
 
@@ -271,6 +329,17 @@ export default function SentimentDetailPage() {
             </p>
           ) : null}
         </div>
+        {status === "completed" && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportToCSV}
+            className="self-start"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
+        )}
       </div>
 
       {data && status !== "completed" ? (
