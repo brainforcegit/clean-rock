@@ -56,6 +56,7 @@ export function OnboardingAgentOverlay() {
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [streamingContent, setStreamingContent] = useState("");
+  const [shouldAnimatePosition, setShouldAnimatePosition] = useState(false);
   const [sessionStartTime] = useState(Date.now()); // Track when agent was opened
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const logEvent = useMutation(api.onboardingAgentLogs.logEvent);
@@ -97,6 +98,12 @@ export function OnboardingAgentOverlay() {
       console.error("Failed to log event:", error);
     }
   }, [convexUser, logEvent, sessionStartTime]);
+
+  // Enable position animation after initial mount (prevent slide-in from top-left on hard refresh)
+  useEffect(() => {
+    const timer = setTimeout(() => setShouldAnimatePosition(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -692,7 +699,13 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
           maxHeight: isCompact ? "50vh" : "70vh",
         }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.5, ease: "easeInOut" }}
+        transition={{
+          opacity: { duration: 0.5, ease: "easeInOut" },
+          width: { duration: 0.5, ease: "easeInOut" },
+          maxHeight: { duration: 0.5, ease: "easeInOut" },
+          x: { duration: shouldAnimatePosition ? 0.5 : 0, ease: "easeInOut" },
+          y: { duration: shouldAnimatePosition ? 0.5 : 0, ease: "easeInOut" },
+        }}
         className="fixed z-[999999]"
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
