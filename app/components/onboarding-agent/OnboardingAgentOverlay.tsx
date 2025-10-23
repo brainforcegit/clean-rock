@@ -261,6 +261,7 @@ export function OnboardingAgentOverlay() {
             className="h-7 w-7 shrink-0 text-gray-300 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800 dark:hover:text-gray-300"
             onClick={(e) => {
               e.stopPropagation();
+              setCompact(false); // Always open in maximized mode, not compact
               toggleMinimize();
             }}
           >
