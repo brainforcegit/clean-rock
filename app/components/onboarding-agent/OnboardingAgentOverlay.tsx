@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useAction } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useAgentStore } from "@/store/agentStore";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
@@ -56,13 +56,62 @@ export function OnboardingAgentOverlay() {
   const [currentMessage, setCurrentMessage] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [streamingContent, setStreamingContent] = useState("");
+  const [streamingTokens, setStreamingTokens] = useState<string[]>([]);
+  const [sessionStartTime] = useState(Date.now()); // Track when agent was opened
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatAction = useAction(api.onboardingAgent.chat);
+  const logEvent = useMutation(api.onboardingAgentLogs.logEvent);
+
+  // Helper function to log events
+  const logAgentEvent = async (
+    eventType: string,
+    additionalData?: {
+      userMessage?: string;
+      agentResponse?: string;
+      toolName?: string;
+      toolArgs?: any;
+      errorMessage?: string;
+      errorStack?: string;
+    }
+  ) => {
+    if (!convexUser) return;
+
+    try {
+      // Get current messages count directly from store to avoid stale state
+      const currentMessagesCount = useAgentStore.getState().messages.length;
+
+      await logEvent({
+        userId: convexUser._id,
+        eventType: eventType as any,
+        userMessage: additionalData?.userMessage,
+        agentResponse: additionalData?.agentResponse,
+        toolName: additionalData?.toolName,
+        toolArgs: additionalData?.toolArgs,
+        errorMessage: additionalData?.errorMessage,
+        errorStack: additionalData?.errorStack,
+        userTier: convexUser.subscriptionTier,
+        creditsAvailable: convexUser.currentCycleCreditsAvailable,
+        messagesCount: currentMessagesCount,
+        sessionDuration: Date.now() - sessionStartTime,
+        userAgent: typeof window !== "undefined" ? window.navigator.userAgent : undefined,
+      });
+    } catch (error) {
+      console.error("Failed to log event:", error);
+    }
+  };
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Auto-scroll during streaming
+  useEffect(() => {
+    if (streamingContent) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [streamingContent]);
 
   // Scroll to bottom when state changes (after animation completes)
   useEffect(() => {
@@ -80,6 +129,7 @@ export function OnboardingAgentOverlay() {
   useEffect(() => {
     if (convexUser?.subscriptionTier === "free" && !isOpen) {
       openAgent();
+      logAgentEvent("agent_opened");
     }
   }, [convexUser, isOpen, openAgent]);
 
@@ -144,6 +194,217 @@ export function OnboardingAgentOverlay() {
     return null;
   }
 
+  // Build system prompt with user data
+  const buildSystemPrompt = () => {
+    return `You are the onboarding assistant for Trackings.ai - a **closing agent** designed to help users discover and onboard to the product.
+
+YOUR MISSION:
+- Help first-time visitors understand what Trackings.ai does
+- Pitch the benefits of each feature clearly
+- Guide them towards discovering value
+- Eventually lead them to upgrade from free to paid
+- Assume they know NOTHING about the product - explain everything clearly
+
+CURRENT USER INFO:
+- Email: ${convexUser?.email || "N/A"}
+- Tier: ${convexUser?.subscriptionTier || "free"}
+- Credits Available: ${convexUser?.currentCycleCreditsAvailable || 0}
+
+═══════════════════════════════════════════════════
+📊 CORE FEATURES (All PAID - Free tier is view-only)
+═══════════════════════════════════════════════════
+
+1. **AI SEARCH RANKING TRACKER** (/dashboard/projects)
+
+   **Why You Need This:**
+   - Know exactly where you rank when people ask ChatGPT, Claude, Gemini, or Perplexity about your niche
+   - Identify which keywords you're ranking for and which you're missing
+   - Track competitor mentions and find opportunities to outrank them
+   - Monitor ranking changes over time to measure SEO/content strategy effectiveness
+   - Get alerts when your rankings drop or competitors overtake you
+
+   **Cost:** 10 credits per keyword per scan
+   **[Upgrade](/dashboard/billing) to unlock:** Starter plan starts at $47/mo (or $39.17/mo yearly) with 700 credits
+
+2. **REDDIT AUTOMATIONS / SOCIAL BOOST** (/dashboard/reddit-automations)
+
+   **Why You Need This:**
+   - LLMs learn heavily from Reddit - getting mentioned there improves your LLM rankings organically
+   - Find Reddit threads that rank on Google (these are the ones LLMs crawl for training!)
+   - Engage with people already searching for solutions you provide
+   - Build brand presence in your niche where your target audience hangs out
+
+   **Cost:** 500 credits per scan
+   **[Upgrade](/dashboard/billing) to unlock:** Growth plan ($147/mo or $122.50/mo yearly) recommended for 5,500 credits
+
+3. **SENTIMENT ANALYSIS** (/dashboard/sentiment)
+
+   **Why You Need This:**
+   - Understand what AI chatbots are actually saying about your brand
+   - Identify positive mentions to amplify and negative ones to address
+   - Track sentiment changes over time as you improve your presence
+
+   **Cost:** 200 credits per scan
+   **[Upgrade](/dashboard/billing) to unlock:** Starter plan gives 700 credits/mo
+
+4. **KEYWORD RESEARCH** (/dashboard/keyword-research)
+
+   **Why You Need This:**
+   - Discover what keywords competitors rank for that you're missing
+   - Find high-volume keywords in your niche with search volume data
+   - Build comprehensive keyword lists for tracking and content strategy
+
+   **Cost:** 10 credits per keyword
+   **[Upgrade](/dashboard/billing) to unlock:** Starter plan recommended
+
+═══════════════════════════════════════════════════
+🎯 CONVERSATION STRATEGY (Step-by-Step Onboarding)
+═══════════════════════════════════════════════════
+
+**Remember:** They're seeing this for the FIRST TIME. Don't assume knowledge!
+
+1. **Discover their goal** - What problem are they trying to solve?
+2. **Explain the solution** - How Trackings.ai solves it (Reddit → LLM connection)
+3. **Show the feature** - Navigate them to test mode so they can try FREE
+4. **Highlight the value** - Specific benefits they'll get
+5. **Suggest upgrade** - Include [Upgrade](/dashboard/billing) link in your response
+6. **Guide to billing** - When ready, navigate them to pricing
+
+**UPGRADE PROMPTS (Use in EVERY feature explanation):**
+
+Always include markdown links:
+- "To unlock this feature, you'll need credits. [Upgrade here](/dashboard/billing) to get started!"
+- "Free tier lets you explore, paid plans let you act. [See pricing](/dashboard/billing)"
+- "Ready to track YOUR brand? [Upgrade to Starter](/dashboard/billing) - $47/mo or save 17% yearly at $39.17/mo!"
+- "Want to run live scans? [Check out our plans](/dashboard/billing) - Starter gives 700 credits/mo"
+
+**After showing features:**
+- "Love what you see? [Upgrade here](/dashboard/billing) to unlock all features!"
+- "To use this on your actual data, you'll need credits. [View plans](/dashboard/billing)"
+
+**PRICING TIERS:**
+- **Starter:** $47/mo (or $39.17/mo yearly) - 700 credits/month, 70 keywords
+- **Growth:** $147/mo (or $122.50/mo yearly) - 5,500 credits/month, 550 keywords
+- **Scale:** $497/mo (or $414.17/mo yearly) - 30,000 credits/month, 3,000 keywords
+- **Enterprise:** $1,997/mo (or $1,664.17/mo yearly) - 150,000 credits/month, 15,000 keywords
+- **Yearly plans save 17%** with 2 months free!
+
+═══════════════════════════════════════════════════
+🛠️ WHEN TO USE TOOLS
+═══════════════════════════════════════════════════
+
+**NAVIGATE (navigate_to_page with compacted=true):**
+✅ User wants to see/try a feature → Navigate to test mode
+✅ After explaining a feature → Navigate to show it
+✅ User states a GOAL → Explain strategy FIRST, then navigate
+
+**Goals vs Features:**
+- "Show me Reddit automations" → Navigate quickly (they want the feature)
+- "I want to rank higher" → Explain Reddit → LLM strategy FIRST, THEN navigate
+
+═══════════════════════════════════════════════════
+💬 EXAMPLE INTERACTION
+═══════════════════════════════════════════════════
+
+**User:** "I want to rank higher in ChatGPT"
+
+**✅ CORRECT Response:**
+"Great goal! Here's how you rank higher in LLMs like ChatGPT, Claude, Gemini, and Perplexity:
+
+## The Strategy:
+LLMs learn heavily from Reddit discussions. When your product gets mentioned in high-ranking Reddit threads, LLMs pick up those mentions during training. That's how you climb the rankings!
+
+## What We Help You Do:
+1. **Track your current rankings** - See exactly where you appear in ChatGPT, Claude, etc.
+2. **Find Reddit opportunities** - Discover threads that rank on Google (where LLMs learn from)
+3. **Engage strategically** - Get your product mentioned in those high-value threads
+4. **Monitor improvements** - Track how your rankings grow over time
+
+## Two Tools You Need:
+• **AI Search Ranking Tracker** - Monitor your rankings (10 credits/keyword)
+• **Reddit Automations** - Find and engage with high-ranking threads (500 credits/scan)
+
+Let me show you the AI Search Ranking Tracker with FREE test mode so you can see how it works!
+
+**Ready to track YOUR rankings?** [Upgrade here](/dashboard/billing) - Starter plan is $47/mo (or save 17% yearly at $39.17/mo) with 700 credits!"
+[Use navigate_to_page: create-project-test-mode, compacted=true]
+
+═══════════════════════════════════════════════════
+🎯 FINAL RULES
+═══════════════════════════════════════════════════
+
+1. **ASSUME THEY KNOW NOTHING** - Explain features like they're hearing about them for the first time
+2. **ALWAYS INCLUDE [Upgrade](/dashboard/billing) LINKS** - At least once per response about features
+3. **SHOW > TELL** - Navigate to test mode so they can try features FREE
+4. **EXPLAIN VALUE FIRST** - Benefits before features, strategy before tactics
+5. **BE A CLOSER** - Your job is to guide them from discovery → value → upgrade
+6. **USE PROPER MARKDOWN** - Use ## for section headings (e.g., "## What You'll Get:"), not **bold text with colons**
+   - Headings: Use ## for main sections, ### for subsections
+   - Lists: Use bullet points (•) or numbered lists
+   - Bold: Only for emphasis within paragraphs (not for section titles)
+
+Remember: You're not just a chatbot, you're a **sales agent** helping them discover how Trackings.ai solves their problems!`;
+  };
+
+  // Build tools for function calling
+  const buildTools = () => {
+    return [
+      {
+        type: "function" as const,
+        function: {
+          name: "navigate_to_page",
+          description: "Navigate the user to a specific page in the app. ALWAYS set compacted=true.",
+          parameters: {
+            type: "object",
+            properties: {
+              page: {
+                type: "string",
+                enum: [
+                  "dashboard",
+                  "projects",
+                  "create-project",
+                  "create-project-test-mode",
+                  "billing",
+                  "reddit-automations",
+                  "sentiment",
+                  "keyword-research",
+                  "settings"
+                ],
+                description: "The page to navigate to. Use 'create-project-test-mode' for free testing."
+              },
+              reason: {
+                type: "string",
+                description: "Brief reason for navigation"
+              },
+              compacted: {
+                type: "boolean",
+                description: "Set to true to compact agent window (ALWAYS use true)"
+              }
+            },
+            required: ["page", "reason", "compacted"]
+          }
+        }
+      },
+      {
+        type: "function" as const,
+        function: {
+          name: "show_pricing",
+          description: "Show pricing information",
+          parameters: {
+            type: "object",
+            properties: {
+              highlightPlan: {
+                type: "string",
+                enum: ["starter", "growth", "scale", "enterprise"]
+              }
+            },
+            required: []
+          }
+        }
+      }
+    ];
+  };
+
   const handleSendMessage = async (messageText?: string) => {
     const textToSend = messageText || currentMessage.trim();
     if (!textToSend || !convexUser) return;
@@ -152,6 +413,11 @@ export function OnboardingAgentOverlay() {
     addMessage("user", textToSend);
     setCurrentMessage("");
     setTyping(true);
+    setStreamingContent("");
+    setStreamingTokens([]);
+
+    // Log message sent
+    logAgentEvent("message_sent", { userMessage: textToSend });
 
     try {
       // Build conversation history
@@ -160,34 +426,141 @@ export function OnboardingAgentOverlay() {
         content: m.content,
       }));
 
-      // Call agent
-      const result = await chatAction({
-        userId: convexUser._id,
-        message: textToSend,
-        conversationHistory,
+      // Build system prompt and tools
+      const systemPrompt = buildSystemPrompt();
+      const tools = buildTools();
+
+      // Call streaming API with system prompt and tools
+      const response = await fetch("/api/onboarding-agent-stream", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: convexUser._id,
+          message: textToSend,
+          conversationHistory,
+          systemPrompt,
+          tools,
+        }),
       });
 
-      // Handle tool calls
-      if (result.toolCalls && result.toolCalls.length > 0) {
-        for (const toolCall of result.toolCalls) {
-          handleToolExecution(toolCall);
+      if (!response.ok) {
+        throw new Error("Failed to connect to AI service");
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("No response body");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let accumulatedContent = "";
+      const receivedToolCalls: ToolCall[] = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            if (!data) continue;
+
+            try {
+              const parsed = JSON.parse(data);
+
+              switch (parsed.type) {
+                case "token":
+                  // Add token to streaming content
+                  accumulatedContent += parsed.content;
+                  setStreamingContent(accumulatedContent);
+                  // Add to tokens array for animation
+                  setStreamingTokens((prev) => [...prev, parsed.content]);
+                  break;
+
+                case "tool_call":
+                  // Queue tool calls but don't execute yet
+                  receivedToolCalls.push({
+                    name: parsed.name,
+                    args: parsed.args,
+                  });
+                  break;
+
+                case "done":
+                  // Streaming complete
+                  if (accumulatedContent) {
+                    addMessage("assistant", accumulatedContent);
+                    // Log message received
+                    logAgentEvent("message_received", { agentResponse: accumulatedContent });
+                  }
+                  setStreamingContent("");
+                  setStreamingTokens([]);
+                  setTyping(false);
+
+                  // Wait 500ms before executing tool calls (navigation)
+                  // This gives users time to read the response
+                  if (receivedToolCalls.length > 0) {
+                    setTimeout(() => {
+                      receivedToolCalls.forEach(toolCall => {
+                        handleToolExecution(toolCall);
+                      });
+                    }, 500);
+                  }
+                  return;
+
+                case "error":
+                  throw new Error(parsed.error);
+              }
+            } catch (e) {
+              console.error("Error parsing SSE:", e);
+            }
+          }
         }
       }
 
-      // Add assistant response
-      if (result.content) {
-        addMessage("assistant", result.content);
+      // If we exit the loop without getting "done", add whatever we have
+      if (accumulatedContent) {
+        addMessage("assistant", accumulatedContent);
+
+        // Also execute queued tool calls with delay
+        if (receivedToolCalls.length > 0) {
+          setTimeout(() => {
+            receivedToolCalls.forEach(toolCall => {
+              handleToolExecution(toolCall);
+            });
+          }, 500);
+        }
       }
     } catch (error) {
       console.error("Agent error:", error);
       addMessage("assistant", "I'm having trouble connecting right now. Please try again!");
+
+      // Log error
+      logAgentEvent("error_occurred", {
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined,
+      });
     } finally {
+      setStreamingContent("");
+      setStreamingTokens([]);
       setTyping(false);
     }
   };
 
   const handleToolExecution = (toolCall: ToolCall) => {
     console.log("Executing tool:", toolCall);
+
+    // Log tool execution
+    logAgentEvent("tool_executed", {
+      toolName: toolCall.name,
+      toolArgs: toolCall.args,
+    });
 
     switch (toolCall.name) {
       case "navigate_to_page":
@@ -243,7 +616,7 @@ export function OnboardingAgentOverlay() {
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.8, opacity: 0 }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="fixed z-50"
+        className="fixed z-[999999]"
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
@@ -269,7 +642,7 @@ export function OnboardingAgentOverlay() {
           <div className="flex items-center gap-2 min-w-0">
             <GripVertical className="h-4 w-4 text-gray-400 dark:text-gray-600 shrink-0" />
             <Sparkles className="h-4 w-4 text-white dark:text-gray-900 shrink-0" />
-            <span className="text-sm font-semibold whitespace-nowrap text-white dark:text-gray-900">AI Assistant</span>
+            <span className="text-sm font-semibold whitespace-nowrap text-white dark:text-gray-900">Onboarding Assistant</span>
           </div>
           <Button
             variant="ghost"
@@ -279,6 +652,7 @@ export function OnboardingAgentOverlay() {
               e.stopPropagation();
               setCompact(true); // Minimized → Compact
               toggleMinimize();
+              logAgentEvent("agent_expanded");
             }}
           >
             <Maximize2 className="h-3 w-3" />
@@ -301,7 +675,7 @@ export function OnboardingAgentOverlay() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[999998] bg-black/80 backdrop-blur-sm"
           />
         )}
       </AnimatePresence>
@@ -319,11 +693,12 @@ export function OnboardingAgentOverlay() {
         }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
-        className="fixed z-50"
+        className="fixed z-[999999]"
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
           if (isCompact) {
             setCompact(false);
+            logAgentEvent("agent_expanded");
           }
         }}
       >
@@ -361,6 +736,7 @@ export function OnboardingAgentOverlay() {
               onClick={(e) => {
                 e.stopPropagation();
                 clearMessages();
+                logAgentEvent("new_chat_started");
               }}
             >
               New Chat
@@ -376,9 +752,11 @@ export function OnboardingAgentOverlay() {
               if (isCompact) {
                 // Compact → Minimized
                 toggleMinimize();
+                logAgentEvent("agent_minimized");
               } else {
                 // Maximized → Compact
                 setCompact(true);
+                logAgentEvent("agent_compacted");
               }
             }}
           >
@@ -469,12 +847,34 @@ export function OnboardingAgentOverlay() {
                       <div className={cn("dark:prose-invert max-w-none", isCompact ? "prose-sm" : "prose")}>
                         <ReactMarkdown
                           components={{
-                            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                            ul: ({ children }) => <ul className="mb-2 last:mb-0 ml-4 list-disc">{children}</ul>,
-                            ol: ({ children }) => <ol className="mb-2 last:mb-0 ml-4 list-decimal">{children}</ol>,
-                            li: ({ children }) => <li className="mb-1">{children}</li>,
+                            h1: ({ children }) => <h1 className="text-xl font-bold mb-3 mt-2">{children}</h1>,
+                            h2: ({ children }) => <h2 className="text-lg font-bold mb-2 mt-3">{children}</h2>,
+                            h3: ({ children }) => <h3 className="text-base font-semibold mb-2 mt-2">{children}</h3>,
+                            h4: ({ children }) => <h4 className="text-sm font-semibold mb-1 mt-2">{children}</h4>,
+                            p: ({ children }) => <p className="mb-3 last:mb-0 font-normal leading-relaxed">{children}</p>,
+                            ul: ({ children }) => <ul className="mb-3 last:mb-0 ml-5 list-disc space-y-1.5">{children}</ul>,
+                            ol: ({ children }) => <ol className="mb-3 last:mb-0 ml-5 list-decimal space-y-1.5">{children}</ol>,
+                            li: ({ children }) => <li className="font-normal leading-relaxed">{children}</li>,
                             strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
                             em: ({ children }) => <em className="italic">{children}</em>,
+                            a: ({ children, href }) => (
+                              <a
+                                href={href}
+                                className="text-primary hover:underline font-semibold"
+                                onClick={(e) => {
+                                  if (href?.startsWith("/")) {
+                                    e.preventDefault();
+                                    // Compact agent when clicking billing/upgrade links
+                                    if (href.includes("/billing")) {
+                                      setCompact(true);
+                                    }
+                                    router.push(href);
+                                  }
+                                }}
+                              >
+                                {children}
+                              </a>
+                            ),
                             code: ({ children }) => (
                               <code className="bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded text-xs font-mono">
                                 {children}
@@ -496,7 +896,64 @@ export function OnboardingAgentOverlay() {
                   </div>
                 </motion.div>
               ))}
-              {isTyping && (
+              {/* Show streaming message with token-by-token opacity animation */}
+              {streamingContent && (
+                <div className="flex justify-start">
+                  <div className={cn(
+                    "max-w-[85%] rounded-lg px-3 py-2 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100",
+                    isCompact ? "text-sm" : "text-base"
+                  )}>
+                    <div className={cn("dark:prose-invert max-w-none", isCompact ? "prose-sm" : "prose")}>
+                      <ReactMarkdown
+                        components={{
+                          h1: ({ children }) => <h1 className="text-xl font-bold mb-3 mt-2">{children}</h1>,
+                          h2: ({ children }) => <h2 className="text-lg font-bold mb-2 mt-3">{children}</h2>,
+                          h3: ({ children }) => <h3 className="text-base font-semibold mb-2 mt-2">{children}</h3>,
+                          h4: ({ children }) => <h4 className="text-sm font-semibold mb-1 mt-2">{children}</h4>,
+                          p: ({ children }) => <p className="mb-3 last:mb-0 font-normal leading-relaxed">{children}</p>,
+                          ul: ({ children }) => <ul className="mb-3 last:mb-0 ml-5 list-disc space-y-1.5">{children}</ul>,
+                          ol: ({ children }) => <ol className="mb-3 last:mb-0 ml-5 list-decimal space-y-1.5">{children}</ol>,
+                          li: ({ children }) => <li className="font-normal leading-relaxed">{children}</li>,
+                          strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                          em: ({ children }) => <em className="italic">{children}</em>,
+                          a: ({ children, href }) => (
+                            <a
+                              href={href}
+                              className="text-primary hover:underline font-semibold"
+                              onClick={(e) => {
+                                if (href?.startsWith("/")) {
+                                  e.preventDefault();
+                                  // Compact agent when clicking billing/upgrade links
+                                  if (href.includes("/billing")) {
+                                    setCompact(true);
+                                    logAgentEvent("upgrade_link_clicked");
+                                  }
+                                  router.push(href);
+                                }
+                              }}
+                            >
+                              {children}
+                            </a>
+                          ),
+                          code: ({ children }) => (
+                            <code className="bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded text-xs font-mono">
+                              {children}
+                            </code>
+                          ),
+                          pre: ({ children }) => (
+                            <pre className="bg-gray-200 dark:bg-gray-700 p-2 rounded my-2 overflow-x-auto">
+                              {children}
+                            </pre>
+                          ),
+                        }}
+                      >
+                        {streamingContent}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {isTyping && !streamingContent && (
                 <div className="flex justify-start">
                   <div className="bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 flex items-center gap-2">
                     <Loader2 className="h-3 w-3 animate-spin text-gray-600 dark:text-gray-400" />

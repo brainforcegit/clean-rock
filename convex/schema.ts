@@ -965,6 +965,41 @@ export const globalTopSourcesCacheTableFields = {
   updatedAt: v.number(), // Last update timestamp
 };
 
+// Onboarding Agent Logs — Tracks all user interactions with the onboarding agent for debugging
+export const onboardingAgentLogsTableFields = {
+  userId: v.id("users"), // User who performed the action
+  eventType: v.union(
+    v.literal("agent_opened"), // Agent was opened
+    v.literal("agent_closed"), // Agent was closed
+    v.literal("agent_minimized"), // Agent was minimized
+    v.literal("agent_maximized"), // Agent was maximized (from minimized)
+    v.literal("agent_compacted"), // Agent was compacted to corner
+    v.literal("agent_expanded"), // Agent was expanded from compact
+    v.literal("message_sent"), // User sent a message
+    v.literal("message_received"), // Agent sent a response
+    v.literal("tool_executed"), // Agent executed a tool (navigation, etc.)
+    v.literal("error_occurred"), // An error occurred
+    v.literal("new_chat_started"), // User started a new chat
+    v.literal("upgrade_link_clicked"), // User clicked an upgrade link
+  ), // Type of event
+  // Event context
+  userMessage: v.optional(v.string()), // User's message (for message_sent)
+  agentResponse: v.optional(v.string()), // Agent's response (for message_received)
+  toolName: v.optional(v.string()), // Tool name (for tool_executed)
+  toolArgs: v.optional(v.any()), // Tool arguments (for tool_executed)
+  errorMessage: v.optional(v.string()), // Error details (for error_occurred)
+  errorStack: v.optional(v.string()), // Error stack trace (for error_occurred)
+  // User context
+  userTier: v.optional(v.string()), // User's subscription tier at time of event
+  creditsAvailable: v.optional(v.number()), // Credits available at time of event
+  // Session context
+  messagesCount: v.optional(v.number()), // Number of messages in current conversation
+  sessionDuration: v.optional(v.number()), // Time since agent was opened (ms)
+  // Metadata
+  userAgent: v.optional(v.string()), // Browser user agent
+  timestamp: v.number(), // When event occurred
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -1179,4 +1214,10 @@ export default defineSchema({
   globalTopSourcesCache: defineTable(globalTopSourcesCacheTableFields)
     .index("by_engine", ["engine"]) // One record per engine for fast lookup
     .index("by_computed_at", ["computedAt"]), // For finding latest computation
+  // Onboarding Agent Logs
+  onboardingAgentLogs: defineTable(onboardingAgentLogsTableFields)
+    .index("by_user", ["userId"])
+    .index("by_event_type", ["eventType"])
+    .index("by_user_timestamp", ["userId", "timestamp"])
+    .index("by_timestamp", ["timestamp"]),
 });
