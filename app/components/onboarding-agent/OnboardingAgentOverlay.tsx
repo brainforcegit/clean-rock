@@ -365,21 +365,7 @@ export function OnboardingAgentOverlay() {
               New Chat
             </Button>
           )}
-          {/* Maximize button - only shown in Compact state */}
-          {isCompact && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCompact(false); // Compact → Maximized
-              }}
-            >
-              <Maximize2 className="h-3 w-3" />
-            </Button>
-          )}
-          {/* Minimize button - shown in Maximized and Compact states */}
+          {/* Minimize button - clicking agent window in compact mode expands it */}
           <Button
             variant="ghost"
             size="icon"

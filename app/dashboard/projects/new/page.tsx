@@ -356,21 +356,21 @@ export default function NewProjectPage() {
       <div className="p-4 sm:p-6 md:px-10 space-y-6">
         {/* Unified Banner - No Credits / Test Mode */}
         {user && user.currentCycleCreditsAvailable === 0 && (
-          <div className={`rounded-lg p-4 ${form.testMode ? 'test-mode-banner' : 'bg-warning/10 border border-warning/20'}`}>
+          <div className={`rounded-lg p-4 ${form.testMode ? 'test-mode-banner dark:border-white' : 'bg-warning/10 border border-warning/20'}`}>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${form.testMode ? 'bg-primary/10' : 'bg-warning/10'}`}>
                 {form.testMode ? (
-                  <Zap className="w-4 h-4 text-primary" />
+                  <Zap className="w-4 h-4 text-primary dark:text-white" />
                 ) : (
                   <AlertCircle className="w-4 h-4 text-warning" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className={`font-medium ${form.testMode ? 'text-primary' : 'text-warning-foreground'}`}>
+                <h3 className={`font-medium ${form.testMode ? 'text-primary dark:text-white' : 'text-warning-foreground'}`}>
                   {form.testMode ? "Test Mode Active" : "No credits available"}
                 </h3>
-                <p className={`text-xs md:text-sm break-words ${form.testMode ? 'text-primary/80' : 'text-warning-foreground/80'}`}>
+                <p className={`text-xs md:text-sm break-words ${form.testMode ? 'text-primary/80 dark:text-white' : 'text-warning-foreground/80'}`}>
                   {form.testMode 
                     ? "Using Ahrefs sample data - no credits will be used for scans" 
                     : "Enable Test Mode or upgrade to create projects"
@@ -380,7 +380,7 @@ export default function NewProjectPage() {
             </div>
              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                {/* Test Mode Toggle */}
-               <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary bg-primary/20' : 'border-border'} min-w-0`}>
+               <div className={`flex items-center space-x-2 p-3 rounded-lg shadow-sm bg-secondary/20 border ${form.testMode ? 'border-primary dark:border-white bg-primary/20' : 'border-border'} min-w-0`}>
                  <Switch
                    id="testModeToggle"
                    checked={form.testMode}
@@ -389,9 +389,9 @@ export default function NewProjectPage() {
                  />
                  <Label
                    htmlFor="testModeToggle"
-                   className="text-sm font-medium text-foreground whitespace-nowrap"
+                   className="text-sm font-medium text-foreground dark:text-white whitespace-nowrap"
                  >
-                   <Zap className="h-4 w-4 inline mr-1 text-primary" />
+                   <Zap className="h-4 w-4 inline mr-1 text-primary dark:text-white" />
                    Test Mode
                  </Label>
                </div>
