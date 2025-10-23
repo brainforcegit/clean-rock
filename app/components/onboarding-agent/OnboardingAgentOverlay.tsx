@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useAction, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useAgentStore } from "@/store/agentStore";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Send, Minimize2, Maximize2, X, GripVertical, Sparkles } from "lucide-react";
+import { Loader2, Send, Minimize2, Maximize2, GripVertical, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
@@ -22,7 +22,7 @@ interface Message {
 
 interface ToolCall {
   name: string;
-  args: any;
+  args: Record<string, unknown>;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -43,7 +43,6 @@ export function OnboardingAgentOverlay() {
     messages,
     isTyping,
     openAgent,
-    closeAgent,
     toggleMinimize,
     setCompact,
     setPosition,
@@ -57,20 +56,18 @@ export function OnboardingAgentOverlay() {
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [streamingContent, setStreamingContent] = useState("");
-  const [streamingTokens, setStreamingTokens] = useState<string[]>([]);
   const [sessionStartTime] = useState(Date.now()); // Track when agent was opened
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatAction = useAction(api.onboardingAgent.chat);
   const logEvent = useMutation(api.onboardingAgentLogs.logEvent);
 
   // Helper function to log events
-  const logAgentEvent = async (
-    eventType: string,
+  const logAgentEvent = useCallback(async (
+    eventType: "agent_opened" | "agent_closed" | "agent_minimized" | "agent_maximized" | "agent_compacted" | "agent_expanded" | "message_sent" | "message_received" | "tool_executed" | "error_occurred" | "new_chat_started" | "upgrade_link_clicked",
     additionalData?: {
       userMessage?: string;
       agentResponse?: string;
       toolName?: string;
-      toolArgs?: any;
+      toolArgs?: Record<string, unknown>;
       errorMessage?: string;
       errorStack?: string;
     }
@@ -83,7 +80,7 @@ export function OnboardingAgentOverlay() {
 
       await logEvent({
         userId: convexUser._id,
-        eventType: eventType as any,
+        eventType,
         userMessage: additionalData?.userMessage,
         agentResponse: additionalData?.agentResponse,
         toolName: additionalData?.toolName,
@@ -99,7 +96,7 @@ export function OnboardingAgentOverlay() {
     } catch (error) {
       console.error("Failed to log event:", error);
     }
-  };
+  }, [convexUser, logEvent, sessionStartTime]);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -131,7 +128,7 @@ export function OnboardingAgentOverlay() {
       openAgent();
       logAgentEvent("agent_opened");
     }
-  }, [convexUser, isOpen, openAgent]);
+  }, [convexUser, isOpen, openAgent, logAgentEvent]);
 
   // Position agent based on compact state and minimized state
   useEffect(() => {
@@ -414,7 +411,6 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
     setCurrentMessage("");
     setTyping(true);
     setStreamingContent("");
-    setStreamingTokens([]);
 
     // Log message sent
     logAgentEvent("message_sent", { userMessage: textToSend });
@@ -480,8 +476,6 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
                   // Add token to streaming content
                   accumulatedContent += parsed.content;
                   setStreamingContent(accumulatedContent);
-                  // Add to tokens array for animation
-                  setStreamingTokens((prev) => [...prev, parsed.content]);
                   break;
 
                 case "tool_call":
@@ -500,7 +494,6 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
                     logAgentEvent("message_received", { agentResponse: accumulatedContent });
                   }
                   setStreamingContent("");
-                  setStreamingTokens([]);
                   setTyping(false);
 
                   // Wait 500ms before executing tool calls (navigation)
@@ -548,7 +541,6 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
       });
     } finally {
       setStreamingContent("");
-      setStreamingTokens([]);
       setTyping(false);
     }
   };
@@ -778,8 +770,8 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
           <div className="flex-1 flex flex-col justify-center px-6 pb-6">
             {/* Greeting */}
             <h2 className="flex flex-col justify-start items-start mt-5 text-xl tracking-tight font-semibold text-gray-900 dark:text-white mb-6 text-start mr-5">
-              Welcome, I'm the onboarding assistant
-              <span className="text-lg opacity-60 font-medium"> I'll help you get setup with Trackings.ai👋</span>
+              Welcome, I&apos;m the onboarding assistant
+              <span className="text-lg opacity-60 font-medium"> I&apos;ll help you get setup with Trackings.ai👋</span>
             </h2>
 
             {/* Large Textarea with embedded send button */}
