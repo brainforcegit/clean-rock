@@ -70,9 +70,10 @@ export function OnboardingAgentOverlay() {
     }
   }, [convexUser, isOpen, openAgent]);
 
-  // Position agent based on compact state
+  // Position agent based on compact state and minimized state
   useEffect(() => {
-    if (isOpen && typeof window !== "undefined") {
+    // Only position when NOT minimized (minimized has its own draggable positioning)
+    if (isOpen && !isMinimized && typeof window !== "undefined") {
       if (isCompact) {
         // Bottom-right corner with padding
         const agentWidth = window.innerWidth * 0.3; // 30vw
@@ -83,7 +84,7 @@ export function OnboardingAgentOverlay() {
 
         setPosition({ x: bottomRightX, y: bottomRightY });
       } else {
-        // Center position
+        // Center position for maximized mode
         const agentWidth = window.innerWidth * 0.5; // 50vw
         const agentMaxHeight = window.innerHeight * 0.7; // 70vh
         const centeredX = (window.innerWidth - agentWidth) / 2;
@@ -92,7 +93,7 @@ export function OnboardingAgentOverlay() {
         setPosition({ x: centeredX, y: centeredY });
       }
     }
-  }, [isOpen, isCompact, setPosition]);
+  }, [isOpen, isMinimized, isCompact, setPosition]);
 
   // Handle drag listeners
   useEffect(() => {
