@@ -63,6 +63,18 @@ export function OnboardingAgentOverlay() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Scroll to bottom when state changes (after animation completes)
+  useEffect(() => {
+    if (!isMinimized && messages.length > 0) {
+      // Delay to allow animation to complete
+      const timer = setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 600); // 600ms = 500ms animation + 100ms buffer
+
+      return () => clearTimeout(timer);
+    }
+  }, [isMinimized, isCompact, messages.length]);
+
   // Auto-open agent for free users - always open on load
   useEffect(() => {
     if (convexUser?.subscriptionTier === "free" && !isOpen) {
