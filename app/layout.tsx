@@ -3,7 +3,6 @@ import "./globals.css";
 import { ConvexClientProvider } from "./providers/ConvexClientProvider";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./components/theme-provider";
-import { GlobalGuide } from "./components/layout/GlobalGuide";
 import { CharlaWidget } from "./components/ui/charla-widget";
 import { DiscountBanner } from "./components/DiscountBanner";
 
@@ -55,9 +54,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
             <ConvexClientProvider>
               <DiscountBanner />
-              <GlobalGuide>
-                {children}
-              </GlobalGuide>
+              {children}
               <CharlaWidget />
             </ConvexClientProvider>
           </GoogleOAuthProvider>

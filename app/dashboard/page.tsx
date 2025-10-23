@@ -9,7 +9,6 @@ import { useAuth } from "../contexts/AuthContext";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCurrentConvexUser } from "../hooks/useCurrentConvexUser";
-import { usePersistentGuide } from "../hooks/usePersistentGuide";
 import {
   MapPin,
   History,
@@ -141,10 +140,6 @@ export default function DashboardPage() {
   ]);
 
   const [showVideoModal, setShowVideoModal] = useState(false);
-  
-  // Persistent guide
-  const { openGuide } = usePersistentGuide();
-  
 
   // Calculate progress
   const completedSteps = onboardingSteps.filter(step => step.completed).length;
