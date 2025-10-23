@@ -97,7 +97,7 @@ export function DiscountBanner() {
 
   return (
     <div
-      className="fixed top-0 inset-x-0 z-50 bg-muted text-muted-foreground dark:bg-gray-900 dark:text-gray-100"
+      className="fixed top-0 inset-x-0 z-50 bg-black/80 text-gray-100 dark:bg-gray-200 dark:text-gray-900"
       style={{ height: 'var(--banner-height)' }}
     >
       <div className="w-full h-full max-w-7xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6">
@@ -106,7 +106,7 @@ export function DiscountBanner() {
           <span className="text-xs sm:text-sm font-medium">
             🎉 <strong>Limited Time:</strong> <span className="hidden sm:inline">30% off your first month!</span><span className="sm:hidden">30% off first month!</span>
           </span>
-          <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white dark:text-primary text-secondary-foreground font-medium rounded px-2 py-1">
+          <div className="flex items-center gap-1 text-xs sm:text-sm bg-primary-foreground dark:bg-white dark:text-gray-900 text-secondary-foreground font-medium rounded px-2 py-1">
             <span>⏰</span>
             <span>{String(timeLeft.days).padStart(2, '0')}d</span>
             <span>:</span>
@@ -123,7 +123,7 @@ export function DiscountBanner() {
           <div
             onClick={copyCode}
             onMouseEnter={() => router.prefetch('/dashboard/billing')}
-            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-primary dark:hover:bg-white/70 transition-colors rounded-full text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 sm:py-1.5 cursor-pointer min-h-[32px] touch-manipulation"
+            className="flex items-center gap-1 bg-primary-foreground text-primary hover:bg-primary-foreground/90 dark:bg-white dark:text-gray-900 dark:hover:bg-white/70 transition-colors rounded-full text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 sm:py-1.5 cursor-pointer min-h-[32px] touch-manipulation"
           >
             <span className="font-mono font-bold">TRACKINGS30</span>
             {copied ? (

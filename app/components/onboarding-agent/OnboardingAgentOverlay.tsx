@@ -25,10 +25,10 @@ interface ToolCall {
 }
 
 const SUGGESTED_PROMPTS = [
-  "I want people to find my product when they ask ChatGPT",
-  "I need to get more visibility on Reddit in my niche",
-  "How can I track what AI chatbots say about my brand?",
-  "I want to find keywords my competitors rank for",
+  "I want to check my ranking in ChatGPT and Claude",
+  "I want to rank higher in AI search results",
+  "Find Reddit threads mentioning my product",
+  "How can I improve my visibility in LLMs?",
 ];
 
 export function OnboardingAgentOverlay() {
