@@ -262,7 +262,7 @@ export function OnboardingAgentOverlay() {
             className="h-7 w-7 shrink-0 text-gray-300 dark:text-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800 dark:hover:text-gray-300"
             onClick={(e) => {
               e.stopPropagation();
-              setCompact(false); // Always open in maximized mode, not compact
+              setCompact(true); // Minimized → Compact
               toggleMinimize();
             }}
           >
@@ -338,18 +338,6 @@ export function OnboardingAgentOverlay() {
       >
         <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Onboarding Assistant</span>
         <div className="flex items-center gap-2">
-          {/* Testing: Compact mode toggle */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
-            onClick={(e) => {
-              e.stopPropagation();
-              setCompact(!isCompact);
-            }}
-          >
-            {isCompact ? "Expand" : "Compact"}
-          </Button>
           {messages.length > 0 && (
             <Button
               variant="ghost"
@@ -363,13 +351,34 @@ export function OnboardingAgentOverlay() {
               New Chat
             </Button>
           )}
+          {/* Maximize button - only shown in Compact state */}
+          {isCompact && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCompact(false); // Compact → Maximized
+              }}
+            >
+              <Maximize2 className="h-3 w-3" />
+            </Button>
+          )}
+          {/* Minimize button - shown in Maximized and Compact states */}
           <Button
             variant="ghost"
             size="icon"
             className="h-6 w-6 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
             onClick={(e) => {
               e.stopPropagation();
-              toggleMinimize();
+              if (isCompact) {
+                // Compact → Minimized
+                toggleMinimize();
+              } else {
+                // Maximized → Compact
+                setCompact(true);
+              }
             }}
           >
             <Minimize2 className="h-3 w-3" />
