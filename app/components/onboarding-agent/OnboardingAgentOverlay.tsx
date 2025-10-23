@@ -275,31 +275,40 @@ export function OnboardingAgentOverlay() {
 
   return (
     <>
-      {/* Full-screen backdrop blur with dimming - only when maximized and not compact */}
-      {!isCompact && (
-        <motion.div
-          key="backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-        />
-      )}
+      {/* Full-screen backdrop blur with dimming - animated */}
+      <AnimatePresence>
+        {!isCompact && (
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, ease: "easeInOut" }}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+          />
+        )}
+      </AnimatePresence>
 
       {/* Agent window */}
       <motion.div
         key="maximized"
         initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="fixed z-50 "
-        style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
+        animate={{
+          scale: 1,
+          opacity: 1,
+          left: position.x,
+          top: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "30vh" : "70vh",
+        }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ duration: 0.5, ease: "easeInOut" }}
+        className="fixed z-50"
+        onClick={() => {
+          // Exit compact mode when user clicks inside the agent
+          if (isCompact) {
+            setCompact(false);
+          }
         }}
       >
         <div
@@ -308,10 +317,19 @@ export function OnboardingAgentOverlay() {
             !isDragging && "transition-all duration-300 ease-in-out "
           )}
         >
-          {/* Shimmer glow effect - only when not compact */}
-          {!isCompact && (
-            <div className="absolute inset-[-80px] rounded-lg animate-border-shimmer blur-[100px] opacity-15" />
-          )}
+          {/* Shimmer glow effect - animated */}
+          <AnimatePresence>
+            {!isCompact && (
+              <motion.div
+                key="shimmer"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.15 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5, ease: "easeInOut" }}
+                className="absolute inset-[-80px] rounded-lg animate-border-shimmer blur-[100px]"
+              />
+            )}
+          </AnimatePresence>
 
         {/* Main content - Theme inverted */}
         <div className={cn(
