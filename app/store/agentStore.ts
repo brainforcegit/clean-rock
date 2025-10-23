@@ -11,6 +11,7 @@ interface AgentStore {
   // UI State
   isOpen: boolean;
   isMinimized: boolean;
+  isCompact: boolean;
   position: { x: number; y: number };
 
   // Conversation State
@@ -21,6 +22,7 @@ interface AgentStore {
   openAgent: () => void;
   closeAgent: () => void;
   toggleMinimize: () => void;
+  setCompact: (isCompact: boolean) => void;
   setPosition: (position: { x: number; y: number }) => void;
   addMessage: (role: "user" | "assistant", content: string) => void;
   setTyping: (isTyping: boolean) => void;
@@ -36,6 +38,7 @@ export const useAgentStore = create<AgentStore>()(
       // Initial State
       isOpen: false,
       isMinimized: false,
+      isCompact: false,
       position: { x: 0, y: 0 }, // Will be calculated in component
       messages: [],
       isTyping: false,
@@ -46,6 +49,8 @@ export const useAgentStore = create<AgentStore>()(
       closeAgent: () => set({ isOpen: false }),
 
       toggleMinimize: () => set((state) => ({ isMinimized: !state.isMinimized })),
+
+      setCompact: (isCompact) => set({ isCompact }),
 
       setPosition: (position) => set({ position }),
 
@@ -94,6 +99,7 @@ if (typeof window !== "undefined") {
     useAgentStore.setState({
       isOpen: false,
       isMinimized: false,
+      isCompact: false,
       position: { x: 0, y: 0 },
       messages: [],
       isTyping: false,

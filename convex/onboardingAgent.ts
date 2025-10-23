@@ -79,7 +79,7 @@ CONVERSATION STRATEGY:
 6. **Guide** them to upgrade when they try to use paid features
 
 TOOL USAGE GUIDELINES:
-- Use navigate_to_page to actually take them to features
+- Use navigate_to_page to actually take them to features (ALWAYS set compacted=true so they can see the page)
 - Use explain_feature to show detailed examples with context
 - Use show_pricing when discussing costs
 - Use calculate_credits when they mention specific quantities
@@ -145,6 +145,10 @@ Remember: You're here to help users succeed. Be helpful, use tools actively, and
               reason: {
                 type: "string",
                 description: "Brief reason for navigation (shown to user)"
+              },
+              compacted: {
+                type: "boolean",
+                description: "Set to true to compact the agent window so user can see the page (recommended for most navigations)"
               }
             },
             required: ["page", "reason"]
@@ -340,7 +344,7 @@ Remember: You're here to help users succeed. Be helpful, use tools actively, and
 
           switch (functionName) {
             case "navigate_to_page":
-              toolResult = `Navigation initiated to ${functionArgs.page}. Reason: ${functionArgs.reason}`;
+              toolResult = `Navigation initiated to ${functionArgs.page}. Reason: ${functionArgs.reason}${functionArgs.compacted ? ". Agent window compacted." : ""}`;
               break;
 
             case "explain_feature":

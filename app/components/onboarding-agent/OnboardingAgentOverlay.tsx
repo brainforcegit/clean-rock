@@ -37,12 +37,14 @@ export function OnboardingAgentOverlay() {
   const {
     isOpen,
     isMinimized,
+    isCompact,
     position,
     messages,
     isTyping,
     openAgent,
     closeAgent,
     toggleMinimize,
+    setCompact,
     setPosition,
     addMessage,
     setTyping,
@@ -68,19 +70,29 @@ export function OnboardingAgentOverlay() {
     }
   }, [convexUser, isOpen, openAgent]);
 
-  // Always center agent when it opens
+  // Position agent based on compact state
   useEffect(() => {
     if (isOpen && typeof window !== "undefined") {
-      // Calculate center position based on viewport
-      const agentWidth = window.innerWidth * 0.5; // 50vw
-      const agentMaxHeight = window.innerHeight * 0.7; // 70vh
-      const centeredX = (window.innerWidth - agentWidth) / 2;
-      const centeredY = (window.innerHeight - agentMaxHeight) / 2;
+      if (isCompact) {
+        // Bottom-right corner with padding
+        const agentWidth = window.innerWidth * 0.3; // 30vw
+        const agentHeight = window.innerHeight * 0.3; // 30vh
+        const padding = 20; // 20px from edges
+        const bottomRightX = window.innerWidth - agentWidth - padding;
+        const bottomRightY = window.innerHeight - agentHeight - padding;
 
-      // Always set centered position when opening
-      setPosition({ x: centeredX, y: centeredY });
+        setPosition({ x: bottomRightX, y: bottomRightY });
+      } else {
+        // Center position
+        const agentWidth = window.innerWidth * 0.5; // 50vw
+        const agentMaxHeight = window.innerHeight * 0.7; // 70vh
+        const centeredX = (window.innerWidth - agentWidth) / 2;
+        const centeredY = (window.innerHeight - agentMaxHeight) / 2;
+
+        setPosition({ x: centeredX, y: centeredY });
+      }
     }
-  }, [isOpen, setPosition]);
+  }, [isOpen, isCompact, setPosition]);
 
   // Handle drag listeners
   useEffect(() => {
@@ -176,6 +188,10 @@ export function OnboardingAgentOverlay() {
         };
         const targetPage = pageMap[toolCall.args.page];
         if (targetPage) {
+          // Set compact mode if requested by AI
+          if (toolCall.args.compacted) {
+            setCompact(true);
+          }
           router.push(targetPage);
         }
         break;
@@ -259,15 +275,17 @@ export function OnboardingAgentOverlay() {
 
   return (
     <>
-      {/* Full-screen backdrop blur with dimming - only when maximized */}
-      <motion.div
-        key="backdrop"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-      />
+      {/* Full-screen backdrop blur with dimming - only when maximized and not compact */}
+      {!isCompact && (
+        <motion.div
+          key="backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        />
+      )}
 
       {/* Agent window */}
       <motion.div
@@ -280,8 +298,8 @@ export function OnboardingAgentOverlay() {
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
-          width: "50vw",
-          maxHeight: "70vh",
+          width: isCompact ? "30vw" : "50vw",
+          maxHeight: isCompact ? "30vh" : "70vh",
         }}
       >
         <div
@@ -290,11 +308,16 @@ export function OnboardingAgentOverlay() {
             !isDragging && "transition-all duration-300 ease-in-out "
           )}
         >
-          {/* Shimmer glow effect - maximized state */}
-          <div className="absolute inset-[-80px] rounded-lg animate-border-shimmer blur-[100px] opacity-15" />
+          {/* Shimmer glow effect - only when not compact */}
+          {!isCompact && (
+            <div className="absolute inset-[-80px] rounded-lg animate-border-shimmer blur-[100px] opacity-15" />
+          )}
 
         {/* Main content - Theme inverted */}
-        <div className="relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full max-h-[70vh] overflow-hidden">
+        <div className={cn(
+          "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full overflow-hidden",
+          isCompact ? "max-h-[30vh]" : "max-h-[70vh]"
+        )}>
       {/* Draggable Header Bar */}
       <div
         className="flex-shrink-0 h-10 cursor-grab active:cursor-grabbing flex items-center justify-between px-3 border-b border-gray-200 dark:border-gray-800"
