@@ -861,12 +861,13 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
                               <a
                                 href={href}
                                 className="text-primary hover:underline font-semibold"
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   if (href?.startsWith("/")) {
                                     e.preventDefault();
                                     // Compact agent when clicking billing/upgrade links
                                     if (href.includes("/billing")) {
                                       setCompact(true);
+                                      await logAgentEvent("upgrade_link_clicked");
                                     }
                                     router.push(href);
                                   }
@@ -920,13 +921,13 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
                             <a
                               href={href}
                               className="text-primary hover:underline font-semibold"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 if (href?.startsWith("/")) {
                                   e.preventDefault();
                                   // Compact agent when clicking billing/upgrade links
                                   if (href.includes("/billing")) {
                                     setCompact(true);
-                                    logAgentEvent("upgrade_link_clicked");
+                                    await logAgentEvent("upgrade_link_clicked");
                                   }
                                   router.push(href);
                                 }
