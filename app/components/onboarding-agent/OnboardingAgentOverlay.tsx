@@ -332,11 +332,11 @@ export function OnboardingAgentOverlay() {
           "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full overflow-hidden",
           isCompact ? "max-h-[50vh]" : "max-h-[70vh]"
         )}>
-      {/* Header Bar - only draggable when minimized */}
+      {/* Header Bar */}
       <div
         className="flex-shrink-0 h-10 flex items-center justify-between px-3 border-b border-gray-200 dark:border-gray-800"
       >
-        <GripVertical className="h-4 w-4 text-gray-400 dark:text-gray-600" />
+        <div className="h-4 w-4" /> {/* Spacer to balance layout */}
         <div className="flex items-center gap-2">
           {/* Testing: Compact mode toggle */}
           <Button
