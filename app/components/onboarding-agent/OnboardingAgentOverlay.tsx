@@ -294,16 +294,15 @@ export function OnboardingAgentOverlay() {
       {/* Agent window */}
       <motion.div
         key="maximized"
-        initial={{ scale: 0.9, opacity: 0 }}
+        initial={{ opacity: 0 }}
         animate={{
-          scale: 1,
           opacity: 1,
           left: position.x,
           top: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "50vh" : "70vh",
         }}
-        exit={{ scale: 0.9, opacity: 0 }}
+        exit={{ opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-50"
         onClick={() => {
