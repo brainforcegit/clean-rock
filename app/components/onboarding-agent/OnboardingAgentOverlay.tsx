@@ -55,6 +55,7 @@ export function OnboardingAgentOverlay() {
   const [currentMessage, setCurrentMessage] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [justFinishedDragging, setJustFinishedDragging] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatAction = useAction(api.onboardingAgent.chat);
 
@@ -113,6 +114,9 @@ export function OnboardingAgentOverlay() {
 
     const handleDragEnd = () => {
       setIsDragging(false);
+      setJustFinishedDragging(true);
+      // Reset after a short delay
+      setTimeout(() => setJustFinishedDragging(false), 100);
     };
 
     if (isDragging) {
@@ -296,7 +300,7 @@ export function OnboardingAgentOverlay() {
         animate={{
           scale: 1,
           opacity: 1,
-          ...(isDragging ? {} : {
+          ...(isDragging || justFinishedDragging ? {} : {
             left: position.x,
             top: position.y,
           }),
@@ -307,7 +311,7 @@ export function OnboardingAgentOverlay() {
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-50"
         style={{
-          ...(isDragging ? {
+          ...(isDragging || justFinishedDragging ? {
             left: `${position.x}px`,
             top: `${position.y}px`,
           } : {}),
