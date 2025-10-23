@@ -683,17 +683,23 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
       {/* Agent window */}
       <motion.div
         key="maximized"
-        initial={{ opacity: 0, width: "50vw", maxHeight: "70vh",left: position.x, top: position.y }}
+        initial={{
+          opacity: 0,
+          width: isCompact ? "30vw" : "50vw",
+          maxHeight: isCompact ? "50vh" : "70vh",
+        }}
         animate={{
           opacity: 1,
-          left: position.x,
-          top: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "50vh" : "70vh",
         }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-[999999]"
+        style={{
+          left: `${position.x}px`,
+          top: `${position.y}px`,
+        }}
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
           if (isCompact) {
