@@ -25,10 +25,10 @@ interface ToolCall {
 }
 
 const SUGGESTED_PROMPTS = [
-  "How can I track my brand in ChatGPT and Claude?",
-  "Show me the Reddit automation features",
-  "Let me try test mode for free",
-  "What are the pricing options?",
+  "I want people to find my product when they ask ChatGPT",
+  "I need to get more visibility on Reddit in my niche",
+  "How can I track what AI chatbots say about my brand?",
+  "I want to find keywords my competitors rank for",
 ];
 
 export function OnboardingAgentOverlay() {
