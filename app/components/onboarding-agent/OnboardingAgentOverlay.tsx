@@ -76,7 +76,7 @@ export function OnboardingAgentOverlay() {
       if (isCompact) {
         // Bottom-right corner with padding
         const agentWidth = window.innerWidth * 0.3; // 30vw
-        const agentHeight = window.innerHeight * 0.3; // 30vh
+        const agentHeight = window.innerHeight * 0.5; // 50vh
         const padding = 20; // 20px from edges
         const bottomRightX = window.innerWidth - agentWidth - padding;
         const bottomRightY = window.innerHeight - agentHeight - padding;
@@ -300,7 +300,7 @@ export function OnboardingAgentOverlay() {
           left: position.x,
           top: position.y,
           width: isCompact ? "30vw" : "50vw",
-          maxHeight: isCompact ? "30vh" : "70vh",
+          maxHeight: isCompact ? "50vh" : "70vh",
         }}
         exit={{ scale: 0.9, opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
@@ -330,7 +330,7 @@ export function OnboardingAgentOverlay() {
         {/* Main content - Theme inverted */}
         <div className={cn(
           "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full overflow-hidden",
-          isCompact ? "max-h-[30vh]" : "max-h-[70vh]"
+          isCompact ? "max-h-[50vh]" : "max-h-[70vh]"
         )}>
       {/* Header Bar - only draggable when minimized */}
       <div
