@@ -26,9 +26,9 @@ interface ToolCall {
 
 const SUGGESTED_PROMPTS = [
   "How can I track my brand in ChatGPT and Claude?",
-  "What's the difference between brand and URL tracking?",
-  "Help me calculate how many credits I need",
-  "Show me how to set up Reddit automation",
+  "Show me the Reddit automation features",
+  "Let me try test mode for free",
+  "What are the pricing options?",
 ];
 
 export function OnboardingAgentOverlay() {
@@ -194,10 +194,12 @@ export function OnboardingAgentOverlay() {
           dashboard: "/dashboard",
           projects: "/dashboard/projects",
           "create-project": "/dashboard/projects/new",
+          "create-project-test-mode": "/dashboard/projects/new?test_mode=2",
           billing: "/dashboard/billing",
           "reddit-automations": "/dashboard/reddit-automations",
           sentiment: "/dashboard/sentiment",
           "keyword-research": "/dashboard/keyword-research",
+          settings: "/dashboard/settings",
         };
         const targetPage = pageMap[toolCall.args.page];
         if (targetPage) {
