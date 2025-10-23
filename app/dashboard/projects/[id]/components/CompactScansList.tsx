@@ -14,6 +14,7 @@ interface CompactScansListProps {
   scans: Array<{
     _id: Id<"projectScans">;
     type: "recurring" | "one-time";
+    scanType?: "broad_mention" | "exact_url";
     status: "completed" | "running" | "failed" | "scheduled" | "paused" | "pending";
     keywords: string[];
     createdAt: number;

@@ -76,7 +76,7 @@ export const createProject = mutation({
   },
   handler: async (ctx, args): Promise<Id<"projects">> => {
     const currentTime = Date.now();
-    
+
     const projectId = await ctx.db.insert("projects", {
       userId: args.userId,
       name: args.name,

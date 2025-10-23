@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Globe, ExternalLink, Play, Settings, Loader2, Trash2, Zap, Share2 } from "lucide-react";
+import { ArrowLeft, Globe, Play, Settings, Loader2, Trash2, Zap, Share2 } from "lucide-react";
 import CreateScanForm from "./CreateScanForm";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { api } from "../../../../../convex/_generated/api";
@@ -158,15 +158,14 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             {project.website && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground font-normal">
                 <Globe className="h-3 w-3 shrink-0" />
-                <a 
-                  href={project.website.startsWith('http') ? project.website : `https://${project.website}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <a
+                  href={project.website.startsWith('http') ? project.website : `https://${project.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-foreground truncate"
                 >
                   {project.website.replace(/^https?:\/\//, '')}
                 </a>
-                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
               </div>
             )}
           </div>
@@ -255,15 +254,14 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             {project.website && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground font-normal">
                 <Globe className="h-4 w-4" />
-                <a 
-                  href={project.website.startsWith('http') ? project.website : `https://${project.website}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
+                <a
+                  href={project.website.startsWith('http') ? project.website : `https://${project.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="hover:text-foreground"
                 >
                   {project.website.replace(/^https?:\/\//, '')}
                 </a>
-                <ExternalLink className="h-3 w-3" />
               </div>
             )}
             {project.description && (
@@ -317,25 +315,28 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
 
       {/* Create Scan Dialog */}
       <Dialog open={isCreateScanOpen} onOpenChange={setIsCreateScanOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
+          <DialogHeader className="shrink-0">
             <DialogTitle>Create New Scan</DialogTitle>
           </DialogHeader>
-          <CreateScanForm 
-            projectId={project._id as Id<"projects">}
-            userId={user?._id as Id<"users">}
-            onClose={() => setIsCreateScanOpen(false)}
-          />
+          <div className="overflow-y-auto pr-2 -mr-2">
+            <CreateScanForm
+              projectId={project._id as Id<"projects">}
+              userId={user?._id as Id<"users">}
+              onClose={() => setIsCreateScanOpen(false)}
+            />
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Edit Project Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
+          <DialogHeader className="shrink-0">
             <DialogTitle>Edit Project Details</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4">
+          <div className="overflow-y-auto pr-2 -mr-2">
+            <form onSubmit={handleEditSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Project Name</Label>
               <Input
@@ -348,16 +349,19 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="website">Website</Label>
+              <Label htmlFor="website">Website URL</Label>
               <Input
                 id="website"
                 value={editForm.website}
                 onChange={(e) => setEditForm(prev => ({ ...prev, website: e.target.value }))}
-                placeholder="https://example.com"
+                placeholder="example.com OR example.com/specific-page"
                 type="url"
               />
+              <p className="text-xs text-muted-foreground">
+                For brand tracking: use domain (e.g., ahrefs.com). For URL tracking: use exact URL (e.g., amazon.com/dp/B08XYZ123)
+              </p>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -417,6 +421,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
               <Trash2 className="h-4 w-4 mr-2" />
               Delete Project
             </Button>
+          </div>
           </div>
         </DialogContent>
       </Dialog>

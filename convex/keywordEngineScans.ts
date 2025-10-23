@@ -15,7 +15,15 @@ export const createKeywordEngineScan = internalMutation({
     projectScanRunId: keywordEngineScansTableFields.projectScanRunId,
     keyword: keywordEngineScansTableFields.keyword,
     engine: keywordEngineScansTableFields.engine,
-    rankings: v.array(v.string()),
+    rankings: v.union(
+      v.array(v.string()), // Broad mention: ["Ahrefs", "Semrush"]
+      v.array(v.object({   // Exact URL: [{position, company, url, title}]
+        position: v.number(),
+        company: v.string(),
+        url: v.optional(v.string()),
+        title: v.optional(v.string()),
+      }))
+    ),
     projectRank: v.optional(v.number()),
     sources: v.array(v.object({
       title: v.string(),
@@ -32,7 +40,7 @@ export const createKeywordEngineScan = internalMutation({
   },
   handler: async (ctx, args): Promise<Id<"keywordEngineScans">> => {
     const currentTime = Date.now();
-    
+
     // Simple insert - no complex merging logic needed!
     const keywordEngineId = await ctx.db.insert("keywordEngineScans", {
       userId: args.userId,
@@ -136,7 +144,7 @@ export const getConsolidatedKeywordResults = query({
     const keywordMap = new Map<string, {
       keyword: string;
       engines: Record<AIEngine, {
-        rankings: string[];
+        rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
         projectRank?: number;
         sources: Array<{ title: string; url: string }>;
         status: string;
@@ -236,7 +244,10 @@ export const getKeywordHistory = query({
     const scanRunMap = new Map<string, {
       scanRunId: Id<"projectScanRuns">;
       scanDate: number;
-      engines: Record<AIEngine, { projectRank?: number; rankings: string[] }>;
+      engines: Record<AIEngine, {
+        projectRank?: number;
+        rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>
+      }>;
     }>();
 
     engineResults.forEach(result => {
@@ -304,7 +315,7 @@ export const getProjectKeywordResults = query({
     const keywordMap = new Map<string, {
       keyword: string;
       engines: Record<AIEngine, {
-        rankings: string[];
+        rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
         projectRank?: number;
         sources: Array<{ title: string; url: string }>;
         status: string;
@@ -448,25 +459,60 @@ export const getKeywordCompetitorAnalysis = query({
       // Process company rankings without injecting the project name.
       // Instead, if projectRank is known, skip the item at that exact index
       // to preserve original positions for competitors (e.g., 4 stays 4).
-      result.rankings.forEach((company, index) => {
-        if (result.projectRank && index === result.projectRank - 1) {
-          // Skip the slot reserved for the user's project
-          return;
-        }
-        if (!competitorMap.has(company)) {
-          competitorMap.set(company, {
-            company,
-      engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null, google_organic: null },
-            averageRank: 0,
-            appearances: 0,
-            competitiveScore: 999,
+
+      // Handle both broad_mention (string[]) and exact_url (object[]) formats
+      if (Array.isArray(result.rankings) && result.rankings.length > 0) {
+        const firstItem = result.rankings[0];
+        const isBroadMention = typeof firstItem === 'string';
+
+        if (isBroadMention) {
+          // Broad mention: rankings is string[]
+          (result.rankings as string[]).forEach((company, index) => {
+            if (result.projectRank && index === result.projectRank - 1) {
+              // Skip the slot reserved for the user's project
+              return;
+            }
+            if (!competitorMap.has(company)) {
+              competitorMap.set(company, {
+                company,
+                engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null, google_organic: null },
+                averageRank: 0,
+                appearances: 0,
+                competitiveScore: 999,
+              });
+            }
+
+            const competitor = competitorMap.get(company)!;
+            competitor.engines[result.engine] = index + 1; // 1-based ranking
+            competitor.appearances += 1;
+          });
+        } else {
+          // Exact URL: rankings is object[] - extract company names
+          (result.rankings as Array<{position: number, company: string, url?: string, title?: string}>).forEach((item) => {
+            const company = item.company;
+            const rank = item.position;
+
+            // Skip the position where the user's project ranks (if any)
+            if (result.projectRank && rank === result.projectRank) {
+              return;
+            }
+
+            if (!competitorMap.has(company)) {
+              competitorMap.set(company, {
+                company,
+                engines: { chatgpt: null, claude: null, gemini: null, perplexity: null, google_ai_overview: null, google_organic: null },
+                averageRank: 0,
+                appearances: 0,
+                competitiveScore: 999,
+              });
+            }
+
+            const competitor = competitorMap.get(company)!;
+            competitor.engines[result.engine] = rank;
+            competitor.appearances += 1;
           });
         }
-        
-        const competitor = competitorMap.get(company)!;
-        competitor.engines[result.engine] = index + 1; // 1-based ranking
-        competitor.appearances += 1;
-      });
+      }
     });
 
     // Remove the user's own project from the competitor map BEFORE deduplication
@@ -657,7 +703,7 @@ export const getKeywordCompetitorAnalysis = query({
       enginesData: latestEngineResults.reduce((acc, result) => {
         acc[result.engine] = result.rankings;
         return acc;
-      }, {} as Record<AIEngine, string[]>),
+      }, {} as Record<AIEngine, string[] | Array<{position: number, company: string, url?: string, title?: string}>>),
     };
   },
 });

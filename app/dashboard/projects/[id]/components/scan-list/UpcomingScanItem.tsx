@@ -1,13 +1,15 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Zap, Clock, History } from "lucide-react";
+import { Zap, Clock, History, Building2, Link2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 
 interface UpcomingScanItemProps {
   scan: {
     _id: Id<"projectScans">;
     type: "recurring" | "one-time";
+    scanType?: "broad_mention" | "exact_url";
     keywords: string[];
     recurringInterval?: "daily" | "weekly" | "monthly";
     nextRunAt: number;
@@ -78,7 +80,34 @@ export function UpcomingScanItem({ scan, projectId }: UpcomingScanItemProps) {
           <Badge variant="secondary" className="text-xs">
             {scan.recurringInterval} schedule
           </Badge>
-          
+
+          {/* Scan Type Badge */}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {scan.scanType === "exact_url" ? (
+                  <Badge variant="outline" className="text-xs flex items-center gap-1 cursor-help">
+                    <Link2 className="h-3 w-3" />
+                    URL Tracking
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-xs flex items-center gap-1 cursor-help">
+                    <Building2 className="h-3 w-3" />
+                    Brand Tracking
+                  </Badge>
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs max-w-xs">
+                  {scan.scanType === "exact_url"
+                    ? "Tracking a specific URL (e.g., amazon.com/dp/B08XYZ123) - perfect for product pages, articles, or specific landing pages"
+                    : "Tracking brand/company mentions (e.g., 'Ahrefs' anywhere in results) - tracks your brand presence across AI engines"
+                  }
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
           {scan.testMode && (
             <Badge variant="outline" className="test-mode text-xs flex items-center gap-1">
               <Zap className="h-3 w-3" />

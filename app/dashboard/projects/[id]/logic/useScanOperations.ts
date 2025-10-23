@@ -5,11 +5,13 @@ import type { Id } from "../../../../../convex/_generated/dataModel";
 
 type ScanType = "one-time" | "recurring";
 type RecurringSchedule = "daily" | "weekly" | "monthly";
+type ScanTrackingType = "broad_mention" | "exact_url";
 
 interface CreateScanData {
   projectId: Id<"projects">;
   keywords: string[];
   type: ScanType;
+  scanType?: ScanTrackingType;
   recurringInterval?: RecurringSchedule;
   testMode?: boolean;
 }
@@ -39,6 +41,7 @@ export const useScanOperations = () => {
         projectId: scanData.projectId,
         keywords: scanData.keywords,
         type: scanData.type,
+        scanType: scanData.scanType,
         recurringInterval: scanData.recurringInterval,
         testMode: scanData.testMode,
       });

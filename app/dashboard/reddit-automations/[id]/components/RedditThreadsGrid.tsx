@@ -2414,10 +2414,9 @@ export default function RedditThreadsGrid({
   return (
     <div className="h-full flex flex-col">
       {/* Filter Bar */}
-      <div className="flex-shrink-0 my-2">
-        {/* Controls Row */}
-        <div className="flex items-center gap-4 flex-wrap">
-          {/* Search Input */}
+      <div className="flex-shrink-0 my-2 space-y-2">
+        {/* Search Row */}
+        <div className="flex items-center">
           <div className="relative w-64">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -2427,10 +2426,14 @@ export default function RedditThreadsGrid({
               className="pl-10 h-8 text-sm"
             />
           </div>
+        </div>
+
+        {/* Controls Row */}
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Sort Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-8 text-xs">
+              <Button variant="outline" size="sm" className="h-7 text-xs px-2">
                 Sort:{" "}
                 {sortBy === "traffic" && showTrafficSort
                   ? "Highest Traffic"
@@ -2475,7 +2478,7 @@ export default function RedditThreadsGrid({
           {/* Filter Dropdown */}
           <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-xs">
+                <Button variant="outline" size="sm" className="h-7 text-xs px-2">
                   Filter:{" "}
                   {Object.values(statusFilters).some((v) => v)
                     ? Object.entries(statusFilters)
@@ -2536,7 +2539,7 @@ export default function RedditThreadsGrid({
               variant={showArchived ? "default" : "outline"}
               size="sm"
               onClick={() => setShowArchived(!showArchived)}
-              className="h-8 px-3 text-xs flex items-center gap-1"
+              className="h-7 px-2 text-xs flex items-center gap-1"
             >
               <Archive className="h-3 w-3" />
               {showArchived ? "Archived" : "Show Archived"}
@@ -2554,7 +2557,7 @@ export default function RedditThreadsGrid({
                 size="sm"
                 onClick={handleBulkGenerateClick}
                 disabled={isBulkGenerating}
-                className="h-8 px-3 text-xs flex items-center gap-1"
+                className="h-7 px-2 text-xs flex items-center gap-1"
               >
                 {isBulkGenerating ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -2573,7 +2576,7 @@ export default function RedditThreadsGrid({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 px-2 text-xs font-medium text-primary hover:text-primary/80"
+              className="h-7 px-2 text-xs font-medium text-primary hover:text-primary/80"
               onClick={() => setIsModalOpen(true)}
             >
               <RefreshCw className="h-3 w-3 mr-1" />

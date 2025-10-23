@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RotateCcw, ExternalLink, Zap, Trash2 } from "lucide-react";
+import { RotateCcw, ExternalLink, Zap, Trash2, Building2, Link2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Id } from "../../../../../../convex/_generated/dataModel";
 import { ScanStatusBadge } from "./ScanStatusBadge";
 import { ScanTypeBadge } from "./ScanTypeBadge";
@@ -26,6 +27,7 @@ interface ScanRunItemProps {
     parentScan?: {
       _id: Id<"projectScans">;
       type: "recurring" | "one-time";
+      scanType?: "broad_mention" | "exact_url";
       keywords: string[];
       recurringInterval?: "daily" | "weekly" | "monthly";
       testMode?: boolean;
@@ -194,6 +196,34 @@ export function ScanRunItem({ scanRun, projectId, onRetry, onDelete }: ScanRunIt
         <div className="flex items-center gap-2 flex-wrap">
           <ScanStatusBadge status={scanRun.status} />
           <ScanTypeBadge type={parentScan.type} recurringInterval={parentScan.recurringInterval} />
+
+          {/* Scan Type Badge */}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {parentScan.scanType === "exact_url" ? (
+                  <Badge variant="outline" className="text-xs flex items-center gap-1 cursor-help">
+                    <Link2 className="h-3 w-3" />
+                    URL Tracking
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-xs flex items-center gap-1 cursor-help">
+                    <Building2 className="h-3 w-3" />
+                    Brand Tracking
+                  </Badge>
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs max-w-xs">
+                  {parentScan.scanType === "exact_url"
+                    ? "Tracking a specific URL (e.g., amazon.com/dp/B08XYZ123) - perfect for product pages, articles, or specific landing pages"
+                    : "Tracking brand/company mentions (e.g., 'Ahrefs' anywhere in results) - tracks your brand presence across AI engines"
+                  }
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
           {errorSummary.failedEngines > 0 && (
             <Badge variant="outline" className="text-xs text-destructive border-destructive/40">
               {errorSummary.affectedKeywords} keywords with failures

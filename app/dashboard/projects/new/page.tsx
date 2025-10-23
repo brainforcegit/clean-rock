@@ -67,7 +67,7 @@ export default function NewProjectPage() {
       setWebsiteInput("https://ahrefs.com");
       setForm({
         name: "Ahrefs",
-        website: "https://ahrefs.com",
+        website: "ahrefs.com/seo-tools",
         logo: "https://ahrefs.com/favicon.ico",
         description: "Ahrefs is a comprehensive SEO toolset that helps marketers grow their search traffic, research their competitors and dominate their niche.",
         keywords: ["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"],
@@ -211,14 +211,14 @@ export default function NewProjectPage() {
 
   const handleTestModeToggle = (enabled: boolean) => {
     setForm(prev => ({ ...prev, testMode: enabled }));
-    
+
     if (enabled) {
       // Auto-fill with Ahrefs.com test data
       setWebsiteInput("https://ahrefs.com");
       setForm(prev => ({
         ...prev,
         name: "Ahrefs",
-        website: "https://ahrefs.com",
+        website: "ahrefs.com/seo-tools",
         logo: "https://ahrefs.com/favicon.ico",
         description: "Ahrefs is a comprehensive SEO toolset that helps marketers grow their search traffic, research their competitors and dominate their niche.",
         keywords: ["SEO tools", "backlink analysis", "keyword research", "competitor analysis", "site audit"],
@@ -458,6 +458,9 @@ export default function NewProjectPage() {
                     </Button>
                   )}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  For brand tracking: enter domain (e.g., ahrefs.com). For URL tracking: enter full URL (e.g., amazon.com/dp/B08XYZ123)
+                </p>
               </div>
 
               {/* Keywords Section - Second field */}

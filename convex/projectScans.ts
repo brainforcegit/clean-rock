@@ -12,12 +12,13 @@ export const createProjectScan = mutation({
     projectId: projectScanTableFields.projectId,
     keywords: projectScanTableFields.keywords,
     type: projectScanTableFields.type,
+    scanType: projectScanTableFields.scanType,
     recurringInterval: projectScanTableFields.recurringInterval,
     testMode: projectScanTableFields.testMode,
   },
   handler: async (ctx, args): Promise<Id<"projectScans">> => {
     const currentTime = Date.now();
-    
+
     // Calculate next run time for recurring scans
     const nextRunAt = args.type === "recurring" && args.recurringInterval
       ? calculateNextRunTime(args.recurringInterval, currentTime)
@@ -29,6 +30,7 @@ export const createProjectScan = mutation({
       status: "pending",
       keywords: args.keywords,
       type: args.type,
+      scanType: args.scanType || "broad_mention", // Default to broad_mention for backward compatibility
       recurringInterval: args.recurringInterval,
       testMode: args.testMode,
       createdAt: currentTime,

@@ -42,12 +42,12 @@ interface KeywordTableData {
   };
   // Raw rankings data for tooltips when brand not found
   rawRankings?: {
-    chatgpt?: string[];
-    perplexity?: string[];
-    claude?: string[];
-    gemini?: string[];
-    google_ai_overview?: string[];
-    google_organic?: string[];
+    chatgpt?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+    perplexity?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+    claude?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+    gemini?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+    google_ai_overview?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+    google_organic?: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
   };
   lastUpdated: string;
   hasRankingData: boolean;
@@ -95,20 +95,41 @@ export default function KeywordsTable({
   };
 
   // Helper function to remove project name from rankings list and return with correct positions
-  const getFilteredRankings = (rankings: string[], projectName?: string, currentRank?: number) => {
-    if (!projectName || !currentRank) return rankings.map((company, idx) => ({ company, position: idx + 1 }));
-    
-    // Create a copy and remove the project at the specified position (1-based index)
-    const filtered = [...rankings];
-    filtered.splice(currentRank - 1, 1);
-    
-    // Map to include correct positions (accounting for the skipped user project)
-    return filtered.map((company, idx) => {
-      const position = idx + 1;
-      // If the position is >= currentRank, add 1 to account for the skipped user project
-      const adjustedPosition = position >= currentRank ? position + 1 : position;
-      return { company, position: adjustedPosition };
-    });
+  const getFilteredRankings = (
+    rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>,
+    projectName?: string,
+    currentRank?: number
+  ): Array<{position: number, company: string, url?: string, title?: string}> => {
+    if (!rankings || rankings.length === 0) return [];
+
+    // Check if this is exact_url format (object[]) or broad_mention format (string[])
+    const firstItem = rankings[0];
+    const isExactUrl = typeof firstItem === 'object' && 'position' in firstItem;
+
+    if (isExactUrl) {
+      // Exact URL format - already has positions
+      const urlRankings = rankings as Array<{position: number, company: string, url?: string, title?: string}>;
+      if (!projectName || !currentRank) return urlRankings;
+
+      // Filter out the project's position
+      return urlRankings.filter(item => item.position !== currentRank);
+    } else {
+      // Broad mention format - string[]
+      const stringRankings = rankings as string[];
+      if (!projectName || !currentRank) return stringRankings.map((company, idx) => ({ company, position: idx + 1, url: undefined, title: undefined }));
+
+      // Create a copy and remove the project at the specified position (1-based index)
+      const filtered = [...stringRankings];
+      filtered.splice(currentRank - 1, 1);
+
+      // Map to include correct positions (accounting for the skipped user project)
+      return filtered.map((company, idx) => {
+        const position = idx + 1;
+        // If the position is >= currentRank, add 1 to account for the skipped user project
+        const adjustedPosition = position >= currentRank ? position + 1 : position;
+        return { company, position: adjustedPosition, url: undefined, title: undefined };
+      });
+    }
   };
 
   // CSV export functionality
@@ -389,9 +410,16 @@ export default function KeywordsTable({
                                   <p className="text-white/80 dark:text-black/80 mb-1">Other ChatGPT rankings for "{item.keyword}":</p>
                                   <div className="space-y-0.5 text-white/70 dark:text-black/70 text-[10px]">
                                     {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).slice(0, 5).map((rankingItem, idx) => (
-                                      <div key={idx} className="flex gap-1">
-                                        <span className="text-white/50 dark:text-black/50">{rankingItem.position}.</span>
-                                        <span className="truncate">{rankingItem.company}</span>
+                                      <div key={idx} className="flex flex-col gap-0.5">
+                                        <div className="flex gap-1">
+                                          <span className="text-white/50 dark:text-black/50">{rankingItem.position}.</span>
+                                          <span className="truncate">{rankingItem.company}</span>
+                                        </div>
+                                        {rankingItem.url && (
+                                          <div className="text-[9px] text-white/50 dark:text-black/50 pl-4 truncate max-w-[200px]">
+                                            {rankingItem.url}
+                                          </div>
+                                        )}
                                       </div>
                                     ))}
                                     {getFilteredRankings(item.rawRankings.chatgpt, projectName, item.rankings.chatgpt).length > 5 && (

@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Play, Clock, Repeat, Zap, CreditCard, AlertCircle } from "lucide-react";
+import { Loader2, Play, Clock, Repeat, Zap, CreditCard, AlertCircle, Building2, Link2, HelpCircle } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useScanOperations } from "../logic/useScanOperations";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -24,9 +25,11 @@ interface CreateScanFormProps {
 
 type ScanType = "one-time" | "recurring";
 type RecurringInterval = "daily" | "weekly" | "monthly";
+type ScanTrackingType = "broad_mention" | "exact_url";
 
 export default function CreateScanForm({ projectId, userId, onClose }: CreateScanFormProps) {
   const [scanType, setScanType] = useState<ScanType>("one-time");
+  const [scanTrackingType, setScanTrackingType] = useState<ScanTrackingType>("broad_mention");
   const [recurringInterval, setRecurringInterval] = useState<RecurringInterval>("daily");
   const [customKeywords, setCustomKeywords] = useState("");
   const [useProjectKeywords, setUseProjectKeywords] = useState(true);
@@ -66,10 +69,18 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
   const handleSubmit = async () => {
     if (!project || !userId) return;
 
+    // Validate exact_url scans require website URL
+    if (scanTrackingType === "exact_url" && !project.website) {
+      toast.error("Website URL required", {
+        description: "Please set a Website URL in project settings before creating a URL tracking scan"
+      });
+      return;
+    }
+
     // Use finalKeywords for consistency
     const keywords = finalKeywords;
     const finalScanCost = keywords.length * CREDITS_PER_KEYWORD;
-    
+
     // Check credits first (unless in test mode)
     if (!isTestMode && availableCredits < finalScanCost) {
       toast.error(`Insufficient credits. You need ${finalScanCost} credits (${keywords.length} keywords × ${CREDITS_PER_KEYWORD}) but only have ${availableCredits}.`);
@@ -90,6 +101,7 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         projectId,
         keywords,
         type: scanType,
+        scanType: scanTrackingType,
         recurringInterval: scanType === "recurring" ? recurringInterval : undefined,
         testMode: isTestMode,
       });
@@ -186,6 +198,78 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
           </Select>
         </div>
       )}
+
+      {/* Scan Tracking Type Selection */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Label className="text-sm font-medium">Scan Type</Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger>
+                <HelpCircle className="h-4 w-4 text-muted-foreground" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p className="text-xs"><strong>Brand Tracking:</strong> Tracks your company/brand name across results (e.g., "Ahrefs" mentioned anywhere)</p>
+                <p className="text-xs mt-1"><strong>URL Tracking:</strong> Tracks a specific exact URL (e.g., "amazon.com/dp/B08XYZ123" - perfect for product pages, articles, or specific landing pages)</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <RadioGroup value={scanTrackingType} onValueChange={(value) => setScanTrackingType(value as ScanTrackingType)}>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="broad_mention" id="broad-mention" />
+            <Label htmlFor="broad-mention" className="cursor-pointer">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4" />
+                <div>
+                  <div className="font-medium">Brand Tracking</div>
+                  <div className="text-xs text-muted-foreground">Track when your company/brand is mentioned</div>
+                </div>
+              </div>
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="exact_url" id="exact-url" />
+            <Label htmlFor="exact-url" className="cursor-pointer">
+              <div className="flex items-center gap-2">
+                <Link2 className="h-4 w-4" />
+                <div>
+                  <div className="font-medium">URL Tracking</div>
+                  <div className="text-xs text-muted-foreground">Track a specific URL/page (set in Website field)</div>
+                </div>
+              </div>
+            </Label>
+          </div>
+        </RadioGroup>
+
+        {/* Informative message based on selected scan type */}
+        {scanTrackingType === "exact_url" ? (
+          <div className="p-3 bg-primary/5 border border-primary/20 rounded-md">
+            <p className="text-sm text-foreground">
+              Will check if <strong>{project?.website || "your specific URL"}</strong> appears in results across all AI engines
+            </p>
+          </div>
+        ) : (
+          <div className="p-3 bg-primary/5 border border-primary/20 rounded-md">
+            <p className="text-sm text-foreground">
+              Will check if your brand/company name is mentioned anywhere in results across all AI engines
+            </p>
+          </div>
+        )}
+
+        {/* Warning when exact_url selected but no website */}
+        {scanTrackingType === "exact_url" && !project?.website && (
+          <div className="p-3 bg-warning/10 border border-warning/20 rounded-md">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-warning" />
+              <div className="text-sm">
+                <span className="font-medium text-warning">No website URL set.</span>
+                <span className="text-warning/80"> Please add a specific URL in project settings to use URL tracking.</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Keywords Selection */}
       <div className="space-y-3">
@@ -314,7 +398,12 @@ export default function CreateScanForm({ projectId, userId, onClose }: CreateSca
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={isCreating || finalKeywords.length === 0 || (!isTestMode && finalKeywords.length > 0 && availableCredits < SCAN_COST)}
+          disabled={
+            isCreating ||
+            finalKeywords.length === 0 ||
+            (!isTestMode && finalKeywords.length > 0 && availableCredits < SCAN_COST) ||
+            (scanTrackingType === "exact_url" && !project?.website)
+          }
         >
           {isCreating ? (
             <>

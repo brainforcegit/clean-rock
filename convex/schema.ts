@@ -34,7 +34,7 @@ export const usersTableFields = {
 export const projectsTableFields = {
   userId: v.id("users"), // Owner of this project
   name: v.string(), // Project/company name
-  website: v.optional(v.string()), // Company website URL
+  website: v.optional(v.string()), // Website URL - used as domain for brand tracking OR exact URL for URL tracking
   logo: v.optional(v.string()), // Logo image URL for UI
   description: v.string(), // Business description for LLM context
   keywords: v.array(v.string()), // Keywords to monitor across LLM platforms
@@ -53,6 +53,10 @@ export const projectScanTableFields = {
   keywords: v.array(v.string()), // Keywords to search across LLM platforms
   runs: v.optional(v.array(v.id("projectScanRuns"))), // Historical scan executions
   type: v.union(v.literal("one-time"), v.literal("recurring")), // One-time or recurring scan
+  scanType: v.optional(v.union(
+    v.literal("broad_mention"), // Track company/brand mentions (default, current behavior)
+    v.literal("exact_url")       // Track specific URLs/pages for sub-URL level tracking
+  )), // Scan tracking granularity
   recurringInterval: v.optional(
     v.union(v.literal("daily"), v.literal("weekly"), v.literal("monthly")),
   ), // Frequency for recurring scans
@@ -67,6 +71,10 @@ export const projectScanRunsTableFields = {
   userId: v.id("users"), // Run owner
   projectId: v.id("projects"), // Project being scanned
   projectScanId: v.id("projectScans"), // Parent scan configuration
+  scanType: v.optional(v.union(
+    v.literal("broad_mention"), // Inherited from parent scan
+    v.literal("exact_url")
+  )), // Scan tracking granularity
   runNumber: v.number(), // Sequential run number (1, 2, 3, etc.)
   progress: v.optional(v.number()), // Completion percentage (0-100)
   status: commonFields.status, // Run execution state
@@ -91,8 +99,16 @@ export const keywordEngineScansTableFields = {
     v.literal("google_ai_overview"),
     v.literal("google_organic"),
   ), // AI engine used
-  rankings: v.array(v.string()), // Ordered company names from this engine (up to 20)
-  projectRank: v.optional(v.number()), // Project position in results (1-based, null if not mentioned)
+  rankings: v.union(
+    v.array(v.string()), // Broad mention: ["Ahrefs", "Semrush", "Moz"] (legacy/default)
+    v.array(v.object({   // Exact URL: [{position, company, url, title}]
+      position: v.number(),
+      company: v.string(),
+      url: v.optional(v.string()),
+      title: v.optional(v.string()),
+    }))
+  ), // Ordered ranking results (format depends on scanType)
+  projectRank: v.optional(v.number()), // Project position in results (1-based, null if not found) - for broad_mention checks company name, for exact_url checks specific URL
   sources: v.array(
     v.object({
       title: v.string(), // Source title

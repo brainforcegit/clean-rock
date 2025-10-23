@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, Users, Globe, Download } from "lucide-react";
 import { getRankingColor } from "@/lib/ranking-utils";
 import { useKeywordDrawerStore } from "@/store/keywordDrawerStore";
@@ -19,12 +21,19 @@ import Image from "next/image";
 
 
 export default function KeywordCompetitorAnalysisModal() {
+  const [engineFilter, setEngineFilter] = useState<string>("all");
   const params = useParams();
   const projectId = params.id as Id<"projects">;
   const scanId = params.scanId as Id<"projectScans"> | undefined;
   const runId = params.runId as Id<"projectScanRuns"> | undefined;
   const user = useCurrentConvexUser();
   const { isOpen, selectedKeyword, competitors, closeDrawer } = useKeywordDrawerStore();
+
+  // Reset filter when keyword changes or modal closes
+  const handleCloseDrawer = () => {
+    setEngineFilter("all");
+    closeDrawer();
+  };
 
   // Fetch live competitor analysis from Convex
   const competitorAnalysis = useQuery(
@@ -124,9 +133,12 @@ export default function KeywordCompetitorAnalysisModal() {
       }
     };
 
-    // Deduplicate sources by URL across all engines
+    // Deduplicate sources by URL across all engines, applying engine filter
     const uniqueSources = new Map();
     competitorAnalysis.sources.forEach((source: any) => {
+      // Apply engine filter
+      if (engineFilter !== "all" && source.engine !== engineFilter) return;
+
       if (source.url && !uniqueSources.has(source.url)) {
         uniqueSources.set(source.url, {
           url: source.url,
@@ -163,7 +175,8 @@ export default function KeywordCompetitorAnalysisModal() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', `keyword-sources-${selectedKeyword}-${new Date().toISOString().split('T')[0]}.csv`);
+    const filterSuffix = engineFilter !== "all" ? `-${engineFilter}` : "";
+    link.setAttribute('download', `keyword-sources-${selectedKeyword}${filterSuffix}-${new Date().toISOString().split('T')[0]}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -171,7 +184,7 @@ export default function KeywordCompetitorAnalysisModal() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={closeDrawer}>
+    <Dialog open={isOpen} onOpenChange={handleCloseDrawer}>
       <DialogContent className="!w-[80vw] !h-[80vh] !max-w-[80vw] px-4 sm:px-6 overflow-auto">
         <DialogHeader className="px-0 pb-3 sm:pb-4 border-b">
           <DialogTitle className="text-sm sm:text-base font-medium flex items-center gap-2">
@@ -363,33 +376,56 @@ export default function KeywordCompetitorAnalysisModal() {
                     <div className="text-xs sm:text-sm text-muted-foreground font-normal flex items-center gap-2">
                       <Globe className="h-3 w-3 sm:h-4 sm:w-4" />
                       Data Sources ({(() => {
-                        // Deduplicate sources across all engines
+                        // Deduplicate sources across all engines and filter by selected engine
                         const uniqueSources = new Set();
                         competitorAnalysis.sources.forEach((source: any) => {
                           if (source.url) {
-                            uniqueSources.add(source.url);
+                            // Apply engine filter
+                            if (engineFilter === "all" || source.engine === engineFilter) {
+                              uniqueSources.add(source.url);
+                            }
                           }
                         });
                         return uniqueSources.size;
                       })()})
                     </div>
-                    
-                    <Button
-                      onClick={exportSourcesToCSV}
-                      variant="outline"
-                      size="sm"
-                      className="text-xs h-6 px-2"
-                    >
-                      <Download className="h-3 w-3 mr-1" />
-                      Export CSV
-                    </Button>
+
+                    <div className="flex items-center gap-2">
+                      <Select value={engineFilter} onValueChange={setEngineFilter}>
+                        <SelectTrigger className="h-6 text-xs w-[140px]">
+                          <SelectValue placeholder="All Engines" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Engines</SelectItem>
+                          <SelectItem value="chatgpt">ChatGPT</SelectItem>
+                          <SelectItem value="perplexity">Perplexity</SelectItem>
+                          <SelectItem value="claude">Claude</SelectItem>
+                          <SelectItem value="gemini">Gemini</SelectItem>
+                          <SelectItem value="google_ai_overview">Google AI Overview</SelectItem>
+                          <SelectItem value="google_organic">Google Organic</SelectItem>
+                        </SelectContent>
+                      </Select>
+
+                      <Button
+                        onClick={exportSourcesToCSV}
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-6 px-2"
+                      >
+                        <Download className="h-3 w-3 mr-1" />
+                        Export CSV
+                      </Button>
+                    </div>
                   </div>
                   
                   <div className="overflow-auto rounded-md border">
                     {(() => {
-                      // Deduplicate to unique sources with domain and engines list
+                      // Deduplicate to unique sources with domain and engines list, applying engine filter
                       const unique = new Map();
                       competitorAnalysis.sources.forEach((s: any) => {
+                        // Apply engine filter
+                        if (engineFilter !== "all" && s.engine !== engineFilter) return;
+
                         if (s.url && !unique.has(s.url)) {
                           const domain = (() => { try { return new URL(s.url).hostname.replace('www.', ''); } catch { return s.url; }})();
                           unique.set(s.url, { url: s.url, title: s.title || s.url, domain, engines: [s.engine], lastScanned: s.lastScanned || s.timestamp });
@@ -399,6 +435,16 @@ export default function KeywordCompetitorAnalysisModal() {
                         }
                       });
                       const rows = Array.from(unique.values());
+
+                      if (rows.length === 0) {
+                        return (
+                          <div className="text-center py-8">
+                            <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                            <p className="text-sm text-muted-foreground">No sources found for the selected engine</p>
+                          </div>
+                        );
+                      }
+
                       return (
                         <Table>
                           <TableHeader>

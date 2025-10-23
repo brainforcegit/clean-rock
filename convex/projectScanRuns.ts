@@ -144,6 +144,12 @@ export const createScanRunInternal = internalMutation({
     keywords: v.array(v.string()),
   },
   handler: async (ctx, args): Promise<Id<"projectScanRuns">> => {
+    // Get the parent scan to inherit scanType
+    const parentScan = await ctx.db.get(args.projectScanId);
+    if (!parentScan) {
+      throw new Error(`Parent scan ${args.projectScanId} not found`);
+    }
+
     // Get the next run number for this scan
     const latestRun = await ctx.db
       .query("projectScanRuns")
@@ -158,6 +164,7 @@ export const createScanRunInternal = internalMutation({
       userId: args.userId,
       projectId: args.projectId,
       projectScanId: args.projectScanId,
+      scanType: parentScan.scanType || "broad_mention", // Inherit from parent scan
       runNumber,
       progress: 0,
       status: "pending",
@@ -166,13 +173,10 @@ export const createScanRunInternal = internalMutation({
     });
 
     // Update parent scan to add this run to the runs array
-    const parentScan = await ctx.db.get(args.projectScanId);
-    if (parentScan) {
-      const currentRuns = parentScan.runs || [];
-      await ctx.db.patch(args.projectScanId, {
-        runs: [...currentRuns, runId],
-      });
-    }
+    const currentRuns = parentScan.runs || [];
+    await ctx.db.patch(args.projectScanId, {
+      runs: [...currentRuns, runId],
+    });
 
     return runId;
   },
@@ -482,8 +486,12 @@ export const processKeywordForEngine = internalAction({
         const { supportsCountry, supportsCity, ...rest } = baseConfig as any;
         apiConfig = rest;
       }
-      
-      let rankings: string[] = [];
+
+      // Determine scan type from scan run (defaults to broad_mention for backward compatibility)
+      const scanType = scanRunDetails.scanType || "broad_mention";
+
+      // Rankings can be either string[] (broad_mention) or object[] (exact_url)
+      let rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}> = [];
       let sources: Array<{title: string, url: string}> = [];
       let aiOverviewData: any = undefined;
       let apiCost = 0;
@@ -496,8 +504,22 @@ export const processKeywordForEngine = internalAction({
 
         // Always attempt to extract Google Organic first (even if AI Overview missing)
         try {
-          const organic = await extractGoogleOrganicData(serpResponse.data);
-          const organicRankResult = await findProjectRank(organic.rankings, projectName, project.website);
+          const organic = await extractGoogleOrganicData(serpResponse.data, scanType);
+
+          // Determine project rank based on scanType
+          let organicProjectRank: number | undefined = undefined;
+          let organicRankError: string | undefined = undefined;
+
+          if (scanType === "exact_url") {
+            const urlRankings = organic.rankings as Array<{position: number, company: string, url?: string, title?: string}>;
+            const exactRank = findProjectExactURLRank(urlRankings, project.website);
+            organicProjectRank = exactRank ?? undefined;
+          } else {
+            const companyRankings = organic.rankings as string[];
+            const organicRankResult = await findProjectRank(companyRankings, projectName, project.website);
+            organicProjectRank = organicRankResult.position ?? undefined;
+            organicRankError = organicRankResult.error;
+          }
 
           const organicId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
             userId: scanRunDetails.userId,
@@ -507,11 +529,11 @@ export const processKeywordForEngine = internalAction({
             keyword,
             engine: "google_organic" as AIEngine,
             rankings: organic.rankings,
-            projectRank: organicRankResult.position ?? undefined,
+            projectRank: organicProjectRank,
             sources: organic.sources,
             cost: apiCost,
             status: "completed",
-            error: organicRankResult.error,
+            error: organicRankError,
           });
 
           await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
@@ -542,7 +564,7 @@ export const processKeywordForEngine = internalAction({
 
         // Then try to extract AI Overview (may not exist)
         try {
-          const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website);
+          const overviewResult = await extractAIOverviewData(serpResponse.data, projectName, project.website, scanType);
           rankings = overviewResult.rankings;
           sources = overviewResult.sources;
           aiOverviewData = overviewResult.aiOverviewData;
@@ -572,25 +594,45 @@ export const processKeywordForEngine = internalAction({
           throw new Error("google_organic should not call DataForSEO API directly");
         }
         const apiResponse = await callDataForSEOAPI(aiEngine as RegularAIEngine, prompt, apiConfig);
-        
+
         if (!apiResponse.success) {
           throw new Error(`DataForSEO API failed: ${apiResponse.error}`);
         }
-        
-        // Parse company rankings from response (with inline URL resolution)
-        const parseResult = await parseCompanyRankings(apiResponse.data);
-        rankings = parseResult.rankings;
-        sources = parseResult.sources;
+
+        // Conditional parsing based on scanType
+        if (scanType === "exact_url") {
+          // Parse URL-level rankings
+          const parseResult = await parseCompanyRankings(apiResponse.data);
+          sources = parseResult.sources;
+          // Convert string[] rankings to URL format
+          const urlRankings = await parseURLRankings(apiResponse.data, sources);
+          rankings = urlRankings;
+        } else {
+          // Parse company rankings (default/legacy behavior)
+          const parseResult = await parseCompanyRankings(apiResponse.data);
+          rankings = parseResult.rankings;
+          sources = parseResult.sources;
+        }
         apiCost = apiResponse.cost || 0;
       }
-      
-      // Determine project's rank only when we have rankings; otherwise leave undefined
+
+      // Determine project's rank - conditional based on scanType
       let projectRankValue: number | undefined = undefined;
       let projectRankError: string | undefined = undefined;
+
       if (rankings && rankings.length > 0) {
-        const rankResult = await findProjectRank(rankings, projectName, project.website);
-        projectRankValue = rankResult.position ?? undefined;
-        projectRankError = rankResult.error;
+        if (scanType === "exact_url") {
+          // Find exact URL match
+          const urlRankings = rankings as Array<{position: number, company: string, url?: string, title?: string}>;
+          const exactRank = findProjectExactURLRank(urlRankings, project.website);
+          projectRankValue = exactRank ?? undefined;
+        } else {
+          // Find single broad mention rank (legacy behavior)
+          const companyRankings = rankings as string[];
+          const rankResult = await findProjectRank(companyRankings, projectName, project.website);
+          projectRankValue = rankResult.position ?? undefined;
+          projectRankError = rankResult.error;
+        }
       }
 
       // Create keyword engine scan result - SIMPLE INSERT, NO MERGING
@@ -602,7 +644,7 @@ export const processKeywordForEngine = internalAction({
         keyword,
         engine: aiEngine,
         rankings: rankings,
-        projectRank: projectRankValue,
+        projectRank: projectRankValue, // Works for both broad_mention and exact_url
         sources,
         aiOverviewData,
         cost: apiCost,
@@ -1243,13 +1285,225 @@ const cleanCompanyName = (name: string): string => {
     .trim();
 };
 
+// Extract root domain from a URL string
+const extractRootDomain = (url: string): string => {
+  try {
+    const cleanUrl = url.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+    return cleanUrl.split('/')[0];
+  } catch {
+    return url;
+  }
+};
+
+// Parse URL-level rankings from DataForSEO response using LLM with URL extraction
+const parseURLRankings = async (
+  apiResponse: any,
+  sources: Array<{ title: string; url: string }>
+): Promise<Array<{position: number, company: string, url?: string, title?: string}>> => {
+  const rawSections = apiResponse?.tasks?.[0]?.result?.[0]?.items?.[0]?.sections;
+  const sections = Array.isArray(rawSections) ? rawSections : [];
+
+  const responseText = sections
+    .map((section: any) => section?.text || '')
+    .join('');
+
+  // Use LLM to extract URL-level rankings
+  try {
+    const llmExtraction = await callOpenRouterForURLRankings(responseText, sources);
+    if (llmExtraction.success && llmExtraction.rankings && llmExtraction.rankings.length > 0) {
+      return llmExtraction.rankings.slice(0, 20); // Limit to top 20
+    }
+  } catch (error) {
+    console.error('URL extraction LLM failed:', error);
+  }
+
+  // Fallback: return empty array if extraction fails
+  return [];
+};
+
+// OpenRouter LLM extraction for URL-level rankings using function calling
+const callOpenRouterForURLRankings = async (
+  responseText: string,
+  sources: Array<{ title: string; url: string }>
+): Promise<{ success: boolean; rankings?: Array<{position: number, company: string, url?: string, title?: string}>; error?: string }> => {
+  try {
+    const sourcesText = sources
+      .map((s, i) => `${i + 1}. "${s.title}" - ${s.url}`)
+      .join('\n');
+
+    const prompt = `You are extracting a RANKED LIST of specific URLs/pages from an AI search response.
+
+GOAL: For each result mentioned, extract:
+1. Position (1, 2, 3...) in ranked order
+2. Company/brand name
+3. Specific URL or page path (if mentioned)
+4. Page title or description (if mentioned)
+
+AI RESPONSE:
+"""
+${responseText}
+"""
+
+AVAILABLE SOURCES (for URL reference):
+${sourcesText}
+
+INSTRUCTIONS:
+- Extract ALL URLs mentioned in ranked order
+- If the same domain appears multiple times with different pages, list them separately
+- If URL is not explicit, try to infer from context or sources
+- Use the sources list to match companies to their URLs
+- Position must be sequential (1, 2, 3, 4...)
+
+EXAMPLES:
+Input: "1. Ahrefs SEO Tools (ahrefs.com/tools) 2. Semrush Features 3. Ahrefs Backlink Checker (ahrefs.com/backlinks)"
+Output: [
+  {position: 1, company: "Ahrefs", url: "ahrefs.com/tools", title: "SEO Tools"},
+  {position: 2, company: "Semrush", url: "semrush.com/features", title: "Features"},
+  {position: 3, company: "Ahrefs", url: "ahrefs.com/backlinks", title: "Backlink Checker"}
+]
+
+Extract the URL rankings now.`;
+
+    const apiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: 'You extract ranked URL lists and respond only via the specified function call.' },
+          { role: 'user', content: prompt },
+        ],
+        tools: [
+          {
+            type: 'function',
+            function: {
+              name: 'report_url_rankings',
+              description: 'Report ranked list of URLs with positions',
+              parameters: {
+                type: 'object',
+                properties: {
+                  results: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        position: { type: 'number', description: '1-indexed rank position' },
+                        company: { type: 'string', description: 'Company or brand name' },
+                        url: { type: 'string', description: 'URL or domain path' },
+                        title: { type: 'string', description: 'Page title or description' }
+                      },
+                      required: ['position', 'company']
+                    }
+                  }
+                },
+                required: ['results']
+              }
+            }
+          }
+        ],
+        tool_choice: { type: 'function', function: { name: 'report_url_rankings' } },
+        temperature: 0,
+      }),
+    });
+
+    if (!apiResponse.ok) {
+      const errorText = await apiResponse.text().catch(() => 'Unknown response error');
+      return { success: false, error: `OpenRouter API Error: ${apiResponse.status} ${apiResponse.statusText} - ${errorText}` };
+    }
+
+    const data = await apiResponse.json();
+    const message = data?.choices?.[0]?.message;
+    const argsStr = message?.tool_calls?.[0]?.function?.arguments;
+    if (!argsStr) {
+      return { success: false, error: 'OpenRouter did not return expected function call' };
+    }
+
+    let args: any;
+    try {
+      args = JSON.parse(argsStr);
+    } catch (e) {
+      return { success: false, error: 'Failed to parse function call arguments' };
+    }
+
+    const results: Array<{position: number, company: string, url?: string, title?: string}> | undefined =
+      Array.isArray(args?.results) ? args.results : undefined;
+
+    if (!results || results.length === 0) {
+      return { success: false, error: 'Empty or invalid results from function call' };
+    }
+
+    return { success: true, rankings: results };
+  } catch (error) {
+    return { success: false, error: `Network or request error: ${error instanceof Error ? error.message : 'Unknown error'}` };
+  }
+};
+
+// Find project's exact URL rank in URL-level rankings
+const findProjectExactURLRank = (
+  rankings: Array<{position: number, company: string, url?: string, title?: string}>,
+  website: string | undefined
+): number | null => {
+  if (!website) return null;
+
+  // Normalize the website URL for comparison - includes full path for sub-route matching
+  const normalizedWebsite = normalizeUrl(website);
+
+  for (const result of rankings) {
+    if (!result.url) continue;
+
+    const normalizedResultUrl = normalizeUrl(result.url);
+
+    // Exact URL match - compares down to sub-URL level route
+    if (normalizedResultUrl === normalizedWebsite) {
+      return result.position;
+    }
+  }
+
+  return null;
+};
+
+// Normalize URL for comparison (remove protocol, www, trailing slashes, query params, hash)
+const normalizeUrl = (url: string): string => {
+  try {
+    let normalized = url.toLowerCase().trim();
+
+    // Add protocol if missing for URL parsing
+    if (!normalized.match(/^https?:\/\//)) {
+      normalized = `https://${normalized}`;
+    }
+
+    const urlObj = new URL(normalized);
+
+    // Combine hostname (without www) and pathname (without trailing slash)
+    // This excludes query params, hash, and port
+    const hostname = urlObj.hostname.replace(/^www\./, '');
+    const pathname = urlObj.pathname.replace(/\/$/, '');
+
+    return hostname + pathname;
+  } catch (error) {
+    // Fallback to simple normalization if URL parsing fails
+    return url
+      .toLowerCase()
+      .trim()
+      .replace(/^https?:\/\//, '') // Remove protocol
+      .replace(/^www\./, '') // Remove www
+      .replace(/\/$/, '') // Remove trailing slash
+      .split('?')[0] // Remove query params
+      .split('#')[0]; // Remove hash
+  }
+};
+
 // Extract AI Overview data and companies using OpenRouter
 const extractAIOverviewData = async (
   serpData: any,
   projectName: string,
-  projectWebsite?: string
+  projectWebsite?: string,
+  scanType: "broad_mention" | "exact_url" = "broad_mention"
 ): Promise<{
-  rankings: string[];
+  rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
   sources: Array<{title: string, url: string}>;
   aiOverviewData: {
     summaryText: string;
@@ -1285,20 +1539,6 @@ const extractAIOverviewData = async (
       }
     });
 
-    // Use OpenRouter to extract company list from the summary text
-    const companyExtraction = await callOpenRouterForCompanyList(summaryText);
-    
-    let rankings: string[] = [];
-    if (companyExtraction.success && companyExtraction.rankings) {
-      rankings = companyExtraction.rankings.slice(0, 20); // Limit to 20
-    } else {
-      // Fallback: use reference sources as companies
-      rankings = references
-        .map(ref => cleanCompanyName(ref.source))
-        .filter(Boolean)
-        .slice(0, 20);
-    }
-
     // Convert references to sources format
     const sources = references.map(ref => ({
       title: ref.title,
@@ -1311,11 +1551,50 @@ const extractAIOverviewData = async (
       referenceCount: references.length
     };
 
-    return {
-      rankings,
-      sources,
-      aiOverviewData
-    };
+    if (scanType === "exact_url") {
+      // For exact_url mode, return URL-based rankings
+      const urlRankings: Array<{position: number, company: string, url?: string, title?: string}> = [];
+
+      for (let i = 0; i < Math.min(references.length, 20); i++) {
+        const ref = references[i];
+        const company = cleanCompanyName(ref.source) || ref.source || "";
+
+        if (company) {
+          urlRankings.push({
+            position: i + 1,
+            company: company,
+            url: ref.url || undefined,
+            title: ref.title || undefined
+          });
+        }
+      }
+
+      return {
+        rankings: urlRankings,
+        sources,
+        aiOverviewData
+      };
+    } else {
+      // For broad_mention mode, extract company names
+      const companyExtraction = await callOpenRouterForCompanyList(summaryText);
+
+      let rankings: string[] = [];
+      if (companyExtraction.success && companyExtraction.rankings) {
+        rankings = companyExtraction.rankings.slice(0, 20); // Limit to 20
+      } else {
+        // Fallback: use reference sources as companies
+        rankings = references
+          .map(ref => cleanCompanyName(ref.source))
+          .filter(Boolean)
+          .slice(0, 20);
+      }
+
+      return {
+        rankings,
+        sources,
+        aiOverviewData
+      };
+    }
 
   } catch (error) {
     console.error("Error extracting AI Overview data:", error);
@@ -1334,8 +1613,9 @@ const extractAIOverviewData = async (
 // Extract Google Organic results from SERP data
 const extractGoogleOrganicData = async (
   serpData: any,
+  scanType: "broad_mention" | "exact_url" = "broad_mention"
 ): Promise<{
-  rankings: string[];
+  rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
   sources: Array<{ title: string; url: string }>;
 }> => {
   const items = serpData?.tasks?.[0]?.result?.[0]?.items || [];
@@ -1368,29 +1648,53 @@ const extractGoogleOrganicData = async (
     })
     .join('\n');
 
-  let rankings: string[] = [];
-  try {
-    const llm = await callOpenRouterForCompanyList(responseText);
-    if (llm.success && llm.rankings && llm.rankings.length > 0) {
-      rankings = llm.rankings.slice(0, 20);
-    }
-  } catch {}
-
-  // Fallback to domain/title extraction preserving sorted order
-  if (rankings.length === 0) {
-    rankings = organicItems
-      .map((it: any) => toDomain(it.url) || (typeof it.title === "string" ? it.title : ""))
-      .map((name: string) => name?.trim())
-      .filter((name: string) => !!name)
-      .slice(0, 20);
-  }
-
   const sources = organicItems.slice(0, 20).map((it: any) => ({
     title: typeof it.title === "string" ? it.title : (toDomain(it.url) || ""),
     url: typeof it.url === "string" ? it.url : "",
   }));
 
-  return { rankings, sources };
+  if (scanType === "exact_url") {
+    // Return URL-based rankings with position, company, url, title
+    const urlRankings: Array<{position: number, company: string, url?: string, title?: string}> = [];
+
+    for (let i = 0; i < Math.min(organicItems.length, 20); i++) {
+      const item = organicItems[i];
+      const domain = toDomain(item.url);
+      const title = typeof item.title === "string" ? item.title : "";
+      const url = typeof item.url === "string" ? item.url : "";
+
+      if (domain || title) {
+        urlRankings.push({
+          position: i + 1,
+          company: domain || title,
+          url: url || undefined,
+          title: title || undefined
+        });
+      }
+    }
+
+    return { rankings: urlRankings, sources };
+  } else {
+    // Return company name rankings (broad_mention mode)
+    let rankings: string[] = [];
+    try {
+      const llm = await callOpenRouterForCompanyList(responseText);
+      if (llm.success && llm.rankings && llm.rankings.length > 0) {
+        rankings = llm.rankings.slice(0, 20);
+      }
+    } catch {}
+
+    // Fallback to domain/title extraction preserving sorted order
+    if (rankings.length === 0) {
+      rankings = organicItems
+        .map((it: any) => toDomain(it.url) || (typeof it.title === "string" ? it.title : ""))
+        .map((name: string) => name?.trim())
+        .filter((name: string) => !!name)
+        .slice(0, 20);
+    }
+
+    return { rankings, sources };
+  }
 };
 
 // Find project's rank using LLM detection (unchanged from original)
@@ -1587,19 +1891,28 @@ export const populateTestModeData = internalMutation({
   },
   handler: async (ctx, { scanRunId, keywords, projectName, totalOperations }) => {
     const now = Date.now();
-    
+
     // Get scan run details once at the beginning
     const scanRunDetails = await ctx.db.get(scanRunId);
     if (!scanRunDetails) {
       throw new Error("Scan run not found");
     }
-    
+
+    // Determine scan type (defaults to broad_mention for backward compatibility)
+    const scanType = scanRunDetails.scanType || "broad_mention";
+
     // Sample company rankings that rotate based on keyword
     const sampleCompanies = [
       "OpenAI", "Anthropic", "Google", "Microsoft", "Meta",
       "DeepMind", "Hugging Face", "Cohere", "Perplexity AI", "Scale AI",
       "Pinecone", "Weaviate", "LangChain", "Replicate", "Together AI",
       "Mistral AI", "Stability AI", "Runway ML", "DataBricks", "Snowflake"
+    ];
+
+    // Sample URLs for exact_url mode
+    const sampleUrls = [
+      "/platform", "/docs", "/api", "/pricing", "/blog", "/about",
+      "/features", "/tools", "/solutions", "/products", "/enterprise"
     ];
 
     const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview", "google_organic"];
@@ -1609,19 +1922,66 @@ export const populateTestModeData = internalMutation({
     // Create keyword engine scan records for each keyword and engine
     for (let i = 0; i < keywords.length; i++) {
       const keyword = keywords[i];
-      
+
       for (const engine of engines) {
         // Create realistic rankings by shuffling companies and selecting a subset
         const shuffled = [...sampleCompanies].sort(() => Math.random() - 0.5);
-        const rankings = shuffled.slice(0, 15 + Math.floor(Math.random() * 5)); // 15-20 companies
-        
-        // Determine if the project (Ahrefs for test mode) should appear in results
-        const shouldIncludeProject = Math.random() > 0.3; // 70% chance to appear
-        const projectRank = shouldIncludeProject ? 
-          Math.floor(Math.random() * 8) + 1 : // Random rank 1-8
-          undefined;
+        const numResults = 15 + Math.floor(Math.random() * 5); // 15-20 companies
 
-        // Do not inject the project name; just record projectRank for analysis
+        // Determine if the project should appear in results
+        const shouldIncludeProject = Math.random() > 0.3; // 70% chance to appear
+
+        let rankings: string[] | Array<{position: number, company: string, url?: string, title?: string}>;
+        let projectRank: number | undefined;
+
+        if (scanType === "exact_url") {
+          // Generate URL-format rankings
+          const urlRankings: Array<{position: number, company: string, url?: string, title?: string}> = [];
+
+          // Get project details to check website URL
+          const project = await ctx.db.get(scanRunDetails.projectId);
+          const websiteUrl = project?.website;
+
+          for (let j = 0; j < numResults; j++) {
+            const company = shuffled[j];
+            const domain = company.toLowerCase().replace(/\s+/g, '') + '.com';
+            const path = sampleUrls[Math.floor(Math.random() * sampleUrls.length)];
+            urlRankings.push({
+              position: j + 1,
+              company,
+              url: `${domain}${path}`,
+              title: `${company} - ${path.slice(1).charAt(0).toUpperCase() + path.slice(2)}`
+            });
+          }
+
+          // Insert exact website URL at random position if it should appear and website is set
+          if (shouldIncludeProject && websiteUrl) {
+            const position = Math.floor(Math.random() * 8) + 1; // Random rank 1-8
+
+            // Insert the exact website URL at this position
+            urlRankings.splice(position - 1, 0, {
+              position,
+              company: projectName,
+              url: websiteUrl,
+              title: `${projectName} - Tracked URL`
+            });
+
+            // Adjust positions for items after insertion
+            for (let j = position; j < urlRankings.length; j++) {
+              urlRankings[j].position = j + 1;
+            }
+
+            projectRank = position;
+          }
+
+          rankings = urlRankings;
+        } else {
+          // Generate broad_mention format (string array)
+          rankings = shuffled.slice(0, numResults);
+          projectRank = shouldIncludeProject ? Math.floor(Math.random() * 8) + 1 : undefined;
+        }
+
+        // Do not inject the project name; just record projectRank/projectRanks for analysis
 
         // Create sample sources
         const sources = [
