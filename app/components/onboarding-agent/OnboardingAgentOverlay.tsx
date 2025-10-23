@@ -567,10 +567,12 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
           "keyword-research": "/dashboard/keyword-research",
           settings: "/dashboard/settings",
         };
-        const targetPage = pageMap[toolCall.args.page];
+        const page = toolCall.args.page as string;
+        const targetPage = pageMap[page];
         if (targetPage) {
           // Set compact mode if requested by AI
-          if (toolCall.args.compacted) {
+          const compacted = toolCall.args.compacted as boolean;
+          if (compacted) {
             setCompact(true);
           }
           router.push(targetPage);
@@ -677,21 +679,21 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
         key="maximized"
         initial={{
           opacity: 0,
+          x: position.x,
+          y: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "50vh" : "70vh",
         }}
         animate={{
           opacity: 1,
+          x: position.x,
+          y: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "50vh" : "70vh",
         }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-[999999]"
-        style={{
-          left: `${position.x}px`,
-          top: `${position.y}px`,
-        }}
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
           if (isCompact) {
