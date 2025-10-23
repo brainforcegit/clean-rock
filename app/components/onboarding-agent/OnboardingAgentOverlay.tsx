@@ -55,7 +55,6 @@ export function OnboardingAgentOverlay() {
   const [currentMessage, setCurrentMessage] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [justFinishedDragging, setJustFinishedDragging] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatAction = useAction(api.onboardingAgent.chat);
 
@@ -114,9 +113,6 @@ export function OnboardingAgentOverlay() {
 
     const handleDragEnd = () => {
       setIsDragging(false);
-      setJustFinishedDragging(true);
-      // Reset after a short delay
-      setTimeout(() => setJustFinishedDragging(false), 100);
     };
 
     if (isDragging) {
@@ -300,22 +296,14 @@ export function OnboardingAgentOverlay() {
         animate={{
           scale: 1,
           opacity: 1,
-          ...(isDragging || justFinishedDragging ? {} : {
-            left: position.x,
-            top: position.y,
-          }),
+          left: position.x,
+          top: position.y,
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "30vh" : "70vh",
         }}
         exit={{ scale: 0.9, opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-50"
-        style={{
-          ...(isDragging || justFinishedDragging ? {
-            left: `${position.x}px`,
-            top: `${position.y}px`,
-          } : {}),
-        }}
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
           if (isCompact) {
@@ -323,12 +311,7 @@ export function OnboardingAgentOverlay() {
           }
         }}
       >
-        <div
-          className={cn(
-            "relative rounded-lg w-full h-full",
-            !isDragging && "transition-all duration-300 ease-in-out "
-          )}
-        >
+        <div className="relative rounded-lg w-full h-full">
           {/* Shimmer glow effect - animated */}
           <AnimatePresence>
             {!isCompact && (
@@ -348,16 +331,24 @@ export function OnboardingAgentOverlay() {
           "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full overflow-hidden",
           isCompact ? "max-h-[30vh]" : "max-h-[70vh]"
         )}>
-      {/* Draggable Header Bar */}
+      {/* Header Bar - only draggable when minimized */}
       <div
-        className="flex-shrink-0 h-10 cursor-grab active:cursor-grabbing flex items-center justify-between px-3 border-b border-gray-200 dark:border-gray-800"
-        style={{
-          cursor: isDragging ? "grabbing" : "grab"
-        }}
-        onMouseDown={handleDragStart}
+        className="flex-shrink-0 h-10 flex items-center justify-between px-3 border-b border-gray-200 dark:border-gray-800"
       >
         <GripVertical className="h-4 w-4 text-gray-400 dark:text-gray-600" />
         <div className="flex items-center gap-2">
+          {/* Testing: Compact mode toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCompact(!isCompact);
+            }}
+          >
+            {isCompact ? "Expand" : "Compact"}
+          </Button>
           {messages.length > 0 && (
             <Button
               variant="ghost"
