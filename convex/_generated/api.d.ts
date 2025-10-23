@@ -35,6 +35,7 @@ import type * as keywordEngineScans from "../keywordEngineScans.js";
 import type * as keywordResearch from "../keywordResearch.js";
 import type * as listUsers from "../listUsers.js";
 import type * as migrations from "../migrations.js";
+import type * as onboardingAgent from "../onboardingAgent.js";
 import type * as projectScanRuns from "../projectScanRuns.js";
 import type * as projectScans from "../projectScans.js";
 import type * as projects from "../projects.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   keywordResearch: typeof keywordResearch;
   listUsers: typeof listUsers;
   migrations: typeof migrations;
+  onboardingAgent: typeof onboardingAgent;
   projectScanRuns: typeof projectScanRuns;
   projectScans: typeof projectScans;
   projects: typeof projects;

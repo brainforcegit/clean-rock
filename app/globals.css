@@ -535,3 +535,52 @@
     min-width: 100% !important;
   }
 }
+
+/* Border shimmer animation for onboarding agent */
+@keyframes border-shimmer {
+  0% {
+    background-position: 0% 100%;
+  }
+  25% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 0%;
+  }
+  75% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 100%;
+  }
+}
+
+.animate-border-shimmer {
+  background: linear-gradient(
+    45deg,
+    transparent 0%,
+    rgba(251, 191, 36, 0.8) 10%,
+    #ff9b00 15%,
+    #ffe100 20%,
+    transparent 25%,
+    transparent 30%,
+    rgba(251, 191, 36, 0.8) 40%,
+    #ff9b00 45%,
+    #ffe100 50%,
+    transparent 55%,
+    transparent 60%,
+    rgba(251, 191, 36, 0.8) 70%,
+    #ff9b00 75%,
+    #ffe100 80%,
+    transparent 85%,
+    transparent 100%
+  );
+  background-size: 400% 400%;
+  animation: border-shimmer 7s linear infinite;
+  /* Hardware acceleration for smoother rendering */
+  will-change: background-position;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: subpixel-antialiased;
+}

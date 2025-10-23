@@ -7,6 +7,7 @@ import { UserVerification } from "@/components/UserVerification";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
+import { OnboardingAgentOverlay } from "@/components/onboarding-agent/OnboardingAgentOverlay";
 
 export default function DashboardLayout({
   children,
@@ -58,6 +59,9 @@ export default function DashboardLayout({
           <main className="flex-1 overflow-auto lg:ml-0 pt-14 lg:pt-0">
             {children}
           </main>
+
+          {/* Onboarding Agent - Only shows for free users */}
+          <OnboardingAgentOverlay />
         </div>
       </UserVerification>
     </ProtectedRoute>
