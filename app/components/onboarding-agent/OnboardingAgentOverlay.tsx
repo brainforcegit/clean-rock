@@ -286,7 +286,7 @@ export function OnboardingAgentOverlay() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
           />
         )}
       </AnimatePresence>
@@ -294,7 +294,7 @@ export function OnboardingAgentOverlay() {
       {/* Agent window */}
       <motion.div
         key="maximized"
-        initial={{ opacity: 0 }}
+        initial={{ opacity: 0, width: "50vw", maxHeight: "70vh",left: position.x, top: position.y }}
         animate={{
           opacity: 1,
           left: position.x,
@@ -319,8 +319,8 @@ export function OnboardingAgentOverlay() {
               <motion.div
                 key="shimmer"
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 0.15 }}
-                exit={{ opacity: 0 }}
+                animate={{ opacity: 0.1 }}
+                exit={{ opacity: 0.1}}
                 transition={{ duration: 0.5, ease: "easeInOut" }}
                 className="absolute inset-[-80px] rounded-lg animate-border-shimmer blur-[100px]"
               />
@@ -336,7 +336,7 @@ export function OnboardingAgentOverlay() {
       <div
         className="flex-shrink-0 h-10 flex items-center justify-between px-3 border-b border-gray-200 dark:border-gray-800"
       >
-        <div className="h-4 w-4" /> {/* Spacer to balance layout */}
+        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Onboarding Assistant</span>
         <div className="flex items-center gap-2">
           {/* Testing: Compact mode toggle */}
           <Button
