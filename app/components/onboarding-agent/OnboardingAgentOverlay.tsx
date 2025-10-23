@@ -296,14 +296,22 @@ export function OnboardingAgentOverlay() {
         animate={{
           scale: 1,
           opacity: 1,
-          left: position.x,
-          top: position.y,
+          ...(isDragging ? {} : {
+            left: position.x,
+            top: position.y,
+          }),
           width: isCompact ? "30vw" : "50vw",
           maxHeight: isCompact ? "30vh" : "70vh",
         }}
         exit={{ scale: 0.9, opacity: 0 }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
         className="fixed z-50"
+        style={{
+          ...(isDragging ? {
+            left: `${position.x}px`,
+            top: `${position.y}px`,
+          } : {}),
+        }}
         onClick={() => {
           // Exit compact mode when user clicks inside the agent
           if (isCompact) {
