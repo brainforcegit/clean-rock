@@ -17,6 +17,7 @@ interface Message {
   role: "user" | "assistant";
   content: string;
   timestamp: number;
+  isStreaming?: boolean;
 }
 
 interface ToolCall {
@@ -443,10 +444,13 @@ export function OnboardingAgentOverlay() {
         ) : (
           /* Conversation State - Messages */
           <>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0 scrollbar-none">
               {messages.map((message: Message, index: number) => (
-                <div
+                <motion.div
                   key={index}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
                   className={cn(
                     "flex",
                     message.role === "user" ? "justify-end" : "justify-start"
@@ -454,14 +458,15 @@ export function OnboardingAgentOverlay() {
                 >
                   <div
                     className={cn(
-                      "max-w-[85%] rounded-lg px-3 py-2 text-base",
+                      "max-w-[85%] rounded-lg px-3 py-2",
+                      isCompact ? "text-sm" : "text-base",
                       message.role === "user"
                         ? "bg-primary text-primary-foreground"
                         : "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                     )}
                   >
                     {message.role === "assistant" ? (
-                      <div className="prose dark:prose-invert max-w-none">
+                      <div className={cn("dark:prose-invert max-w-none", isCompact ? "prose-sm" : "prose")}>
                         <ReactMarkdown
                           components={{
                             p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
@@ -489,7 +494,7 @@ export function OnboardingAgentOverlay() {
                       message.content
                     )}
                   </div>
-                </div>
+                </motion.div>
               ))}
               {isTyping && (
                 <div className="flex justify-start">
