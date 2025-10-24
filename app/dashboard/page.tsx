@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -53,7 +52,6 @@ import { VerifiedPill } from "./sentiment/components/VerifiedPill";
 
 export default function DashboardPage() {
   const { isLoading: isAuthLoading } = useAuth();
-  const router = useRouter();
 
   // Helper function to normalize URLs for safe linking
   const normalizeUrl = (rawUrl: string) => {
@@ -102,17 +100,6 @@ export default function DashboardPage() {
       }
     }
   }, [citedSourcesByEngine, triggerCacheComputation]);
-
-  // Redirect free users to billing page only once
-  useEffect(() => {
-    if (convexUser && convexUser.subscriptionTier === "free") {
-      const hasRedirected = localStorage.getItem('dashboard-billing-redirect');
-      if (!hasRedirected) {
-        localStorage.setItem('dashboard-billing-redirect', 'true');
-        router.push("/dashboard/billing");
-      }
-    }
-  }, [convexUser, router]);
 
   // State for onboarding checklist
   const [onboardingSteps, setOnboardingSteps] = useState([
