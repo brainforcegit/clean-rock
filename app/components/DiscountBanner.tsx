@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import { Copy, Check } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 
 export function DiscountBanner() {
   const convexUser = useCurrentConvexUser();
   const router = useRouter();
+  const pathname = usePathname();
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [copied, setCopied] = useState(false);
 
@@ -83,14 +84,19 @@ export function DiscountBanner() {
     }
   };
 
+  // Don't show banner on auth page
+  if (pathname === '/auth') {
+    return null;
+  }
+
   // Only show banner for free tier users
   const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
-  
+
   // Update CSS custom property based on banner visibility
   useEffect(() => {
     document.documentElement.style.setProperty('--banner-height', isFreeTier ? '44px' : '0px');
   }, [isFreeTier]);
-  
+
   if (!isFreeTier) {
     return null;
   }

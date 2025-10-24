@@ -631,7 +631,7 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
           <div className="absolute inset-0 rounded-lg opacity-0" />
 
           {/* Main content - Theme inverted (Minimized) */}
-          <div className="relative z-10 rounded-lg border-2 border-gray-700 dark:border-gray-300 bg-black/80 dark:bg-white/95 backdrop-blur shadow-xl">
+          <div className="relative z-10 rounded-lg border-2 border-gray-700 dark:border-gray-300 bg-black/80 dark:bg-white/95 shadow-xl">
         <div className="p-3 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
             <GripVertical className="h-4 w-4 text-gray-400 dark:text-gray-600 shrink-0" />
@@ -660,7 +660,7 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
 
   return (
     <>
-      {/* Full-screen backdrop blur with dimming - animated */}
+      {/* Full-screen backdrop with dimming - animated */}
       <AnimatePresence>
         {!isCompact && (
           <motion.div
@@ -669,7 +669,7 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
-            className="fixed inset-0 z-[999998] bg-black/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[999998] bg-black/80"
           />
         )}
       </AnimatePresence>
@@ -719,7 +719,7 @@ Remember: You're not just a chatbot, you're a **sales agent** helping them disco
 
         {/* Main content - Theme inverted */}
         <div className={cn(
-          "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 backdrop-blur flex flex-col h-full overflow-hidden",
+          "relative z-10 rounded-lg border-2 border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 flex flex-col h-full overflow-hidden",
           isCompact ? "max-h-[50vh]" : "max-h-[70vh]"
         )}>
       {/* Header Bar */}
