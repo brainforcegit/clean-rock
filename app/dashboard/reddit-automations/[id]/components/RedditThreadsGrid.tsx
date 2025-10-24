@@ -12,6 +12,7 @@ import { api } from "../../../../../convex/_generated/api";
 import { isCommentMatchingReply } from "../utils/smartReplyDetection";
 import { UpvoteBoostDialog, type UpvoteBoostConfig } from "./UpvoteBoostDialog";
 import { useUpvoteBoost } from "../hooks/useUpvoteBoost";
+import { isPlanTier } from "@/utils/subscriptionUtils";
 import {
   Tooltip,
   TooltipContent,
@@ -312,8 +313,8 @@ function ThreadCard({
     testMode,
   });
 
-  // Check if user has access to view all comments
-  const hasCommentsAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
+  // Check if user has access to view all comments (Scale or Enterprise tier only)
+  const hasCommentsAccess = isPlanTier(convexUser?.subscriptionTier, "Scale") || isPlanTier(convexUser?.subscriptionTier, "Enterprise");
 
   // UNIFIED: Fetch comments from database when modal is opened (works for all 4 tabs)
   const threadComments = useQuery(

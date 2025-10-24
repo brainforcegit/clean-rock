@@ -23,6 +23,7 @@ import {
   RefreshCw,
   FileEdit,
 } from "lucide-react";
+import { isPlanTier } from "@/utils/subscriptionUtils";
 import { toast } from "sonner";
 import { useMutation } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
@@ -468,7 +469,7 @@ export function ThreadStatusDisplays({
 
               {/* Independent verification metrics */}
               {(() => {
-                const hasAccess = convexUser?.subscriptionTier === "Scale" || convexUser?.subscriptionTier === "Enterprise";
+                const hasAccess = isPlanTier(convexUser?.subscriptionTier, "Scale") || isPlanTier(convexUser?.subscriptionTier, "Enterprise");
                 const hasRankData = thread.currentRank !== undefined || thread.currentScore !== undefined;
 
                 if (hasAccess && hasRankData) {
