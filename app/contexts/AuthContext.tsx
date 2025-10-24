@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter as useNextRouter } from 'next/navigation';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useDjangoUserId } from '@/store/djangoUserIdStore';
@@ -86,7 +86,7 @@ const extractErrorMessage = (errorResponse: any): string => {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const router = useRouter();
+  const router = useNextRouter();
 
   const { setDjangoUserId, clearDjangoUserId } = useDjangoUserId();
   const createUserFromDjango = useMutation(api.users.createUserFromDjango);
@@ -183,13 +183,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store djangoUserId in Zustand - buildfast-core returns user.id instead of user.djangoUserId
       setDjangoUserId(data.user.id.toString());
       setIsAuthenticated(true);
-      
-      // Note: We don't create users on login. 
-      // If they can login to Django but don't exist in Convex, 
+
+      // Note: We don't create users on login.
+      // If they can login to Django but don't exist in Convex,
       // they need to sign up properly through our system.
-      
-      // Hard refresh to ensure localStorage changes are picked up
-      window.location.href = '/dashboard';
+
+      // Navigate to dashboard (client-side navigation, no hard refresh)
+      router.push('/dashboard');
     } catch (error: any) {
       console.error('Login error:', error);
       // Handle network errors
@@ -230,15 +230,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store djangoUserId in Zustand - buildfast-core returns user.id instead of user.djangoUserId
       setDjangoUserId(data.user.id.toString());
       setIsAuthenticated(true);
-      
+
       // Create user in Convex (only on signup)
       await createUserFromDjango({
         djangoUserId: data.user.id.toString(),
         email: data.user.email,
       });
-      
-      // Hard refresh to ensure localStorage changes are picked up
-      window.location.href = '/dashboard';
+
+      // Navigate to dashboard (client-side navigation, no hard refresh)
+      router.push('/dashboard');
     } catch (error: any) {
       console.error('Signup error:', error);
       // Handle network errors
@@ -276,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Store djangoUserId in Zustand
       setDjangoUserId(data.user.id.toString());
       setIsAuthenticated(true);
-      
+
       // Create user in Convex if this is a new user
       try {
         await createUserFromDjango({
@@ -289,9 +289,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error('Failed to create user in Convex:', convexError);
         }
       }
-      
-      // Hard refresh to ensure localStorage changes are picked up
-      window.location.href = '/dashboard';
+
+      // Navigate to dashboard (client-side navigation, no hard refresh)
+      router.push('/dashboard');
     } catch (error: any) {
       console.error('Google login error:', error);
       // Handle network errors
@@ -306,8 +306,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('authToken');
     clearDjangoUserId();
     setIsAuthenticated(false);
-    // Hard refresh to ensure all state is cleared
-    window.location.href = '/auth';
+    // Navigate to auth page (client-side navigation)
+    router.push('/auth');
   };
 
   return (
