@@ -7,18 +7,19 @@ import { Progress } from "@/components/ui/progress";
 import { CreditCard, ArrowUpRight } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import Link from "next/link";
+import { isFreeTier } from "@/utils/subscriptionUtils";
 
 export function CreditCardComponent() {
   const convexUser = useCurrentConvexUser();
-  
+
   if (!convexUser) return null;
 
   const creditsUsed = convexUser.currentCycleCreditsConsumed || 0;
   const creditsAvailable = convexUser.currentCycleCreditsAvailable || 0;
   const totalCredits = creditsUsed + creditsAvailable;
   const progressPercentage = totalCredits > 0 ? (creditsUsed / totalCredits) * 100 : 0;
-  
-  const isFreeTier = !convexUser.subscriptionTier || convexUser.subscriptionTier === "free";
+
+  const isFreeTierUser = isFreeTier(convexUser.subscriptionTier);
 
   const formatNumber = (n: number) => new Intl.NumberFormat("en-US").format(n);
 
@@ -47,7 +48,7 @@ export function CreditCardComponent() {
         </div>
 
         {/* CTA Button */}
-        {isFreeTier ? (
+        {isFreeTierUser ? (
           <Link href="/dashboard/billing" className="block">
             <Button size="sm" className="w-full">
               Upgrade Plan

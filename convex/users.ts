@@ -3,6 +3,18 @@ import { v } from "convex/values";
 import { usersTableFields } from "./schema";
 import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
 
+/**
+ * Normalize subscription tier names to uppercase for consistent comparisons.
+ * Supports both legacy title case ("Starter") and new all-caps ("STARTER") formats.
+ *
+ * @param tier - Subscription tier (e.g., "Starter", "STARTER", "Growth", "GROWTH")
+ * @returns Normalized uppercase tier (e.g., "STARTER", "GROWTH")
+ */
+export function normalizeSubscriptionTier(tier: string | undefined): string {
+  if (!tier) return "FREE";
+  return tier.toUpperCase();
+}
+
 // Query user by email
 export const findByEmail = query({
   args: { email: v.string() },
@@ -232,7 +244,8 @@ export const updateUserSubscription = mutation({
       updateFields.currentCycleCreditsConsumed = args.currentCycleCreditsConsumed;
     }
     if (args.subscriptionTier !== undefined) {
-      updateFields.subscriptionTier = args.subscriptionTier;
+      // Normalize tier to uppercase for consistency (supports both "Starter" and "STARTER")
+      updateFields.subscriptionTier = normalizeSubscriptionTier(args.subscriptionTier);
     }
     if (args.subscriptionInterval !== undefined) {
       updateFields.subscriptionInterval = args.subscriptionInterval;
