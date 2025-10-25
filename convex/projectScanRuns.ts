@@ -2045,3 +2045,60 @@ export const populateTestModeData = internalMutation({
     console.log(`Test mode: Created ${completedOperations} sample keyword engine scans for scan run ${scanRunId}`);
   },
 });
+
+// Get stale scan runs (running for more than specified hours)
+export const getStaleScanRuns = internalQuery({
+  args: {
+    staleThresholdHours: v.optional(v.number()), // Default: 24 hours
+  },
+  handler: async (ctx, { staleThresholdHours = 24 }) => {
+    const staleThresholdMs = staleThresholdHours * 60 * 60 * 1000;
+    const cutoffTime = Date.now() - staleThresholdMs;
+
+    // Find all scan runs that are "running" and started before the cutoff time
+    const staleScanRuns = await ctx.db
+      .query("projectScanRuns")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("status"), "running"),
+          q.lt(q.field("startedAt"), cutoffTime)
+        )
+      )
+      .collect();
+
+    return staleScanRuns;
+  },
+});
+
+// Mark stale scan runs as failed
+export const markStaleScanRunsAsFailed = internalMutation({
+  args: {
+    scanRunIds: v.array(v.id("projectScanRuns")),
+  },
+  handler: async (ctx, { scanRunIds }) => {
+    let markedCount = 0;
+
+    for (const scanRunId of scanRunIds) {
+      try {
+        const scanRun = await ctx.db.get(scanRunId);
+        if (!scanRun) continue;
+
+        // Mark as failed
+        await ctx.db.patch(scanRunId, {
+          status: "failed",
+          completedAt: Date.now(),
+          errorMessage: "Scan timed out after exceeding maximum runtime",
+        });
+
+        // Update parent scan status
+        await updateParentScanStatus(ctx, scanRun.projectScanId);
+
+        markedCount++;
+      } catch (error) {
+        console.error(`Failed to mark scan run ${scanRunId} as failed:`, error);
+      }
+    }
+
+    return markedCount;
+  },
+});

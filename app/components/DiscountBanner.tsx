@@ -84,11 +84,6 @@ export function DiscountBanner() {
     }
   };
 
-  // Don't show banner on auth page
-  if (pathname === '/auth') {
-    return null;
-  }
-
   // Only show banner for free tier users
   const isFreeTier = !convexUser?.subscriptionTier || convexUser.subscriptionTier === "free";
 
@@ -96,6 +91,11 @@ export function DiscountBanner() {
   useEffect(() => {
     document.documentElement.style.setProperty('--banner-height', isFreeTier ? '44px' : '0px');
   }, [isFreeTier]);
+
+  // Don't show banner on auth page
+  if (pathname === '/auth') {
+    return null;
+  }
 
   if (!isFreeTier) {
     return null;

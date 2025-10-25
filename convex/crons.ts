@@ -132,22 +132,34 @@ export const processRecurringScansAction = internalAction({
   },
 });
 
-// Internal action for cleanup (placeholder for now)
+// Internal action for cleanup - runs daily at 2 AM UTC
 export const cleanupStaleScansAction = internalAction({
   args: {},
-  handler: async () => {
+  handler: async (ctx) => {
     try {
       logInfo("cron.cleanup.start");
-      
-      // For now, we'll skip the cleanup as it requires dedicated query functions
-      // In the future, this would clean up:
-      // 1. Scan runs that have been "running" for more than 24 hours
-      // 2. Archive old completed scan runs
-      // 3. Clean up orphaned keyword scan results
-      
-      logInfo("cron.cleanup.skipped");
-      logInfo("cron.cleanup.complete");
-      
+
+      // 1. Find and mark stale scan runs as failed (running for more than 24 hours)
+      const staleScanRuns = await ctx.runQuery(internal.projectScanRuns.getStaleScanRuns, {
+        staleThresholdHours: 24, // Scans running for more than 24 hours are considered stale
+      });
+
+      logInfo("cron.cleanup.stale_scans_found", undefined, { count: staleScanRuns.length });
+
+      if (staleScanRuns.length > 0) {
+        const scanRunIds = staleScanRuns.map(sr => sr._id);
+        const markedCount = await ctx.runMutation(internal.projectScanRuns.markStaleScanRunsAsFailed, {
+          scanRunIds,
+        });
+
+        logInfo("cron.cleanup.stale_scans_marked", undefined, {
+          markedCount,
+          scanIds: staleScanRuns.map(sr => sr._id)
+        });
+      }
+
+      logInfo("cron.cleanup.complete", undefined, { staleScansCleaned: staleScanRuns.length });
+
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       logError("cron.cleanup.error", undefined, { error: errorMessage });

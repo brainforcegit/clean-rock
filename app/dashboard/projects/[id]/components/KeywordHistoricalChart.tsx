@@ -189,6 +189,13 @@ export default function KeywordHistoricalChart({ keyword, projectId, isShareMode
               </div>
             </CardHeader>
             <CardContent className="pt-0 space-y-4">
+              {/* Data Source Notice */}
+              <div className="flex items-center justify-center py-2 px-3 bg-muted/30 rounded-md border border-muted">
+                <p className="text-xs text-muted-foreground text-center break-words">
+                  <span className="font-medium">Note:</span> Stats below show comprehensive averages across all scans, not just the latest scan
+                </p>
+              </div>
+
               {/* Loading State */}
               {keywordMetrics === undefined && (
                 <div className="text-center py-6">

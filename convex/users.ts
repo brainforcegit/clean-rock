@@ -210,6 +210,45 @@ export const deductUserCredits = internalMutation({
   },
 });
 
+// Manage credits for user account (localhost dev only)
+export const manageCredits = mutation({
+  args: {
+    userId: v.id("users"),
+    currentCycleCreditsAvailable: v.optional(v.number()),
+    currentCycleCreditsConsumed: v.optional(v.number()),
+  },
+  handler: async (ctx, { userId, currentCycleCreditsAvailable, currentCycleCreditsConsumed }) => {
+    const user = await ctx.db.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const updates: any = {
+      updatedAt: Date.now(),
+    };
+
+    if (currentCycleCreditsAvailable !== undefined) {
+      updates.currentCycleCreditsAvailable = currentCycleCreditsAvailable;
+    }
+
+    if (currentCycleCreditsConsumed !== undefined) {
+      updates.currentCycleCreditsConsumed = currentCycleCreditsConsumed;
+    }
+
+    await ctx.db.patch(userId, updates);
+
+    logAudit("credits.manage_dev", { convexUserId: user._id, djangoUserId: user.djangoUserId, email: user.email }, {
+      updates,
+    });
+
+    return {
+      success: true,
+      currentCycleCreditsAvailable: currentCycleCreditsAvailable ?? user.currentCycleCreditsAvailable,
+      currentCycleCreditsConsumed: currentCycleCreditsConsumed ?? user.currentCycleCreditsConsumed,
+    };
+  },
+});
+
 // Update user subscription - for API endpoint use
 export const updateUserSubscription = mutation({
   args: {

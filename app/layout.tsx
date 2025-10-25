@@ -5,6 +5,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./components/theme-provider";
 import { CharlaWidget } from "./components/ui/charla-widget";
 import { DiscountBanner } from "./components/DiscountBanner";
+import DevCreditsOverlay from "./components/DevCreditsOverlay";
 
 export const metadata: Metadata = {
   title: "trackings.ai",
@@ -56,6 +57,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
               <DiscountBanner />
               {children}
               <CharlaWidget />
+              <DevCreditsOverlay />
             </ConvexClientProvider>
           </GoogleOAuthProvider>
         </ThemeProvider>
