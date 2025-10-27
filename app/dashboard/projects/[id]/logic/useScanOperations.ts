@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useMutation, useAction, useQuery } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { extractConvexError } from "@/lib/convex-error-utils";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 
 type ScanType = "one-time" | "recurring";
@@ -56,7 +57,7 @@ export const useScanOperations = () => {
         message: `${scanData.type === "recurring" ? "Recurring scan" : "One-time scan"} started successfully!`,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      const errorMessage = extractConvexError(error, "Unknown error occurred");
       return {
         success: false,
         error: errorMessage,
@@ -75,7 +76,7 @@ export const useScanOperations = () => {
         message: "Scan triggered successfully!",
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      const errorMessage = extractConvexError(error, "Unknown error occurred");
       return {
         success: false,
         error: errorMessage,
@@ -95,7 +96,7 @@ export const useScanOperations = () => {
         message: "Scan deleted successfully!",
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      const errorMessage = extractConvexError(error, "Unknown error occurred");
       return {
         success: false,
         error: errorMessage,
@@ -115,7 +116,7 @@ export const useScanOperations = () => {
         message: "Scan paused successfully!",
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      const errorMessage = extractConvexError(error, "Unknown error occurred");
       return {
         success: false,
         error: errorMessage,
@@ -136,7 +137,7 @@ export const useScanOperations = () => {
         message: "Scan resumed successfully!",
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+      const errorMessage = extractConvexError(error, "Unknown error occurred");
       return {
         success: false,
         error: errorMessage,
