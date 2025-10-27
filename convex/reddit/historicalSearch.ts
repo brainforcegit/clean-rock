@@ -37,7 +37,7 @@ export const createHistoricalScan = mutation({
     // Validate user
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Validate project
@@ -83,7 +83,7 @@ export const getProjectHistoricalScans = query({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const scans = await ctx.db
@@ -152,7 +152,7 @@ export const getProjectHistoricalPosts = query({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const posts = await ctx.db
@@ -336,7 +336,7 @@ export const chargeCreditsForScan = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Check if user has enough credits
@@ -497,7 +497,7 @@ export const runHistoricalScanInternal = internalAction({
       // Step 3: Get user and charge credits upfront (300 per keyword)
       const user = await ctx.runQuery(api.users.getUserById, { id: scan.userId });
       if (!user) {
-        throw new Error("User not found");
+        throw new Error("Your session has expired. Please refresh the page and try again.");
       }
 
       // Calculate credits needed (300 per keyword)

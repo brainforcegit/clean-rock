@@ -22,7 +22,7 @@ export const createProject = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Project creation is now free - credits are only charged when starting the scan
@@ -99,7 +99,7 @@ export const getUserProjects = query({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const projects = await ctx.db
@@ -121,7 +121,7 @@ export const getUserProjectsWithMetrics = query({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const projects = await ctx.db
@@ -192,7 +192,7 @@ export const getProject = query({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -358,7 +358,7 @@ export const updateProjectProgress = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
-      throw new Error("Not authenticated");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -417,7 +417,7 @@ export const getProjectLogs = query({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -450,7 +450,7 @@ export const getProjectThreads = query({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project to verify ownership
@@ -492,13 +492,13 @@ export const getThreadComments = query({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread to verify user access
     const thread = await ctx.db.get(args.threadId);
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     if (thread.userId !== args.userId) {
@@ -605,7 +605,7 @@ export const storeThreadComments = internalMutation({
     // Get thread to get userId and projectId
     const thread = await ctx.db.get(args.threadId);
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     // Delete existing comments for this thread
@@ -767,7 +767,7 @@ export const rescanProject = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project to verify ownership
@@ -888,7 +888,7 @@ export const updateBusinessDescription = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project and verify ownership
@@ -898,7 +898,7 @@ export const updateBusinessDescription = mutation({
     }
 
     if (project.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Update the project description and custom writing instructions
@@ -927,7 +927,7 @@ export const updateProjectSettings = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project and verify ownership
@@ -937,7 +937,7 @@ export const updateProjectSettings = mutation({
     }
 
     if (project.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Update the project name, description, custom writing instructions, and autopilot
@@ -967,7 +967,7 @@ export const toggleProjectPause = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project and verify ownership
@@ -977,7 +977,7 @@ export const toggleProjectPause = mutation({
     }
 
     if (project.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Toggle pause status
@@ -999,7 +999,7 @@ export const updateProjectKeywords = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project and verify ownership
@@ -1009,7 +1009,7 @@ export const updateProjectKeywords = mutation({
     }
 
     if (project.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Convert string keywords to keyword objects (preserve search volume of 0)
@@ -1040,17 +1040,17 @@ export const toggleThreadArchive = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread and verify ownership
     const thread = await ctx.db.get(args.threadId);
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     if (thread.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Update the thread archive status
@@ -1079,7 +1079,7 @@ export const chargeAIReplyCredits = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Check if user has enough credits
@@ -1111,7 +1111,7 @@ export const deleteProject = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -1429,7 +1429,7 @@ export const saveAIReply = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Determine which table to update based on dataType
@@ -1487,7 +1487,7 @@ export const resetCommentState = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Determine which table to update based on dataType
@@ -1552,13 +1552,13 @@ export const markAsReplied = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get and validate thread
     const thread = await ctx.db.get(args.threadId);
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     // Verify ownership
@@ -1604,7 +1604,7 @@ export const fetchAllCommentsUnified = action({
     // Validate user exists
     const user = await ctx.runQuery(internal.redditAutomations.getUserById, { userId: args.userId });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread data based on type
@@ -1615,7 +1615,7 @@ export const fetchAllCommentsUnified = action({
     if (args.dataType === "serp" && args.threadId) {
       const thread: any = await ctx.runQuery(internal.redditAutomations.getSerpThread, { threadId: args.threadId });
       if (!thread || thread.userId !== args.userId) {
-        throw new Error("Thread not found or unauthorized");
+        throw new Error("Thread not found or you don't have permission to access it.");
       }
       redditId = thread.redditId;
       projectId = thread.projectId;
@@ -1623,7 +1623,7 @@ export const fetchAllCommentsUnified = action({
     } else if (args.dataType === "realtime" && args.realtimePostId) {
       const post: any = await ctx.runQuery(internal.redditAutomations.getRealtimePost, { postId: args.realtimePostId });
       if (!post || post.userId !== args.userId) {
-        throw new Error("Post not found or unauthorized");
+        throw new Error("Post not found or you don't have permission to access it.");
       }
       redditId = post.redditId;
       projectId = post.projectId;
@@ -1631,7 +1631,7 @@ export const fetchAllCommentsUnified = action({
     } else if (args.dataType === "diy" && args.diyThreadId) {
       const diyThread: any = await ctx.runQuery(internal.redditAutomations.getDiyThread, { diyThreadId: args.diyThreadId });
       if (!diyThread || diyThread.userId !== args.userId) {
-        throw new Error("DIY thread not found or unauthorized");
+        throw new Error("DIY thread not found or you don't have permission to access it.");
       }
       redditId = diyThread.redditId;
       projectId = diyThread.projectId;
@@ -1645,7 +1645,7 @@ export const fetchAllCommentsUnified = action({
     } else if (args.dataType === "historical" && args.historicalPostId) {
       const historicalPost: any = await ctx.runQuery(internal.redditAutomations.getHistoricalPost, { historicalPostId: args.historicalPostId });
       if (!historicalPost || historicalPost.userId !== args.userId) {
-        throw new Error("Historical post not found or unauthorized");
+        throw new Error("Historical post not found or you don't have permission to access it.");
       }
       redditId = historicalPost.redditId;
       projectId = historicalPost.projectId;
@@ -1814,7 +1814,7 @@ export const getCommentsUnified = query({
     // Validate user
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Query comments based on type
@@ -1986,7 +1986,7 @@ export const exportProjectDataToCSV = query({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const project = await ctx.db.get(args.projectId);
@@ -2102,7 +2102,7 @@ export const recalculateProjectTraffic = mutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get project and verify ownership
@@ -2157,7 +2157,7 @@ export const generateBusinessDescription = action({
       userId: args.userId,
     });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Use OpenRouter web search to research the project name

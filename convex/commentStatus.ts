@@ -316,7 +316,7 @@ export const manualCheckCommentStatus = action({
     // Validate user exists
     const user = await ctx.runQuery(internal.commentStatus.validateUser, { userId: args.userId });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get the comment details

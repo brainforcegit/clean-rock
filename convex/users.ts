@@ -106,7 +106,7 @@ export const updateUserSubscriptionTier = mutation({
 
     if (!user) {
       logError("user.subscription.update.not_found", { djangoUserId: args.djangoUserId });
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Update subscription tier and related fields
@@ -179,7 +179,7 @@ export const deductUserCredits = internalMutation({
     const user = await ctx.db.get(userId);
     if (!user) {
       logError("credits.deduct.user_not_found", { convexUserId: userId });
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     if (user.currentCycleCreditsAvailable < creditsToDeduct) {
@@ -220,7 +220,7 @@ export const manageCredits = mutation({
   handler: async (ctx, { userId, currentCycleCreditsAvailable, currentCycleCreditsConsumed }) => {
     const user = await ctx.db.get(userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const updates: any = {
@@ -268,7 +268,7 @@ export const updateUserSubscription = mutation({
 
     if (!user) {
       logError("user.subscription.api_update.not_found", { djangoUserId: args.djangoUserId });
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Build update object with only provided fields

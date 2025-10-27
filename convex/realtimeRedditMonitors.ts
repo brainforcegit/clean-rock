@@ -18,7 +18,7 @@ export const createMonitor = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Verify project exists and user owns it
@@ -66,7 +66,7 @@ export const getProjectMonitors = query({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     return await ctx.db
@@ -130,7 +130,7 @@ export const getProjectRealtimePosts = query({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const posts = await ctx.db
@@ -393,7 +393,7 @@ export const chargeCreditsForPosts = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Check if user has enough credits

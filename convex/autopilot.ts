@@ -996,7 +996,7 @@ export const chargeUserCreditsInternal = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     if (user.currentCycleCreditsAvailable < args.amount) {
@@ -2383,7 +2383,7 @@ export const checkThreadStatusInternal = internalAction({
     // Get thread data for logging
     const thread = await ctx.runQuery(internal.autopilot.getThreadDataInternal, { threadId: args.threadId });
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
@@ -2550,7 +2550,7 @@ export const checkPostStatusInternal = internalAction({
     // Get post data for logging
     const post = await ctx.runQuery(internal.autopilot.getPostDataInternal, { postId: args.postId });
     if (!post) {
-      throw new Error("Post not found");
+      throw new Error("Reddit post not found. It may have been deleted or is no longer accessible.");
     }
 
     await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
@@ -2716,7 +2716,7 @@ export const toggleProjectAutopilot = mutation({
     // Validate user
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Validate project ownership

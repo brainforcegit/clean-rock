@@ -312,7 +312,7 @@ export const manualCheckCrowdReplyPostStatus = action({
       userId: args.userId,
     });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const task: Doc<"crowdReplyPostTasks"> | null = await ctx.runQuery(

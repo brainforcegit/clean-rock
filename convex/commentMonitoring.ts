@@ -65,7 +65,16 @@ async function fetchAllRedditComments(redditThreadId: string, token: string): Pr
   );
 
   if (!response.ok) {
-    throw new Error(`Reddit API request failed: ${response.status}`);
+    if (response.status === 429) {
+      throw new Error("Reddit rate limit exceeded. Please wait a few minutes and try again.");
+    }
+    if (response.status === 503 || response.status === 502) {
+      throw new Error("Reddit is temporarily unavailable. Your request will be retried automatically.");
+    }
+    if (response.status === 404) {
+      throw new Error("Reddit thread not found. It may have been deleted.");
+    }
+    throw new Error(`Unable to fetch comments from Reddit. Please try again later. (Status: ${response.status})`);
   }
 
   const data = await response.json();

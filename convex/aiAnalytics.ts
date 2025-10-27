@@ -30,7 +30,7 @@ export const runDynamicQuery = internalQuery({
   handler: async (ctx, args) => {
     // Validate user exists
     const user = await ctx.db.get(args.userId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new Error("Your session has expired. Please refresh the page and try again.");
 
     try {
       // Start with base query
@@ -105,7 +105,7 @@ export const getSchemaInfo = internalQuery({
   handler: async (ctx, args) => {
     // Validate user
     const user = await ctx.db.get(args.userId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new Error("Your session has expired. Please refresh the page and try again.");
 
     // Return comprehensive schema for AI understanding
     return {

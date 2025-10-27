@@ -59,7 +59,7 @@ export const pollRedditForMonitor = internalAction({
       // Check user credits before polling
       const user = await ctx.runQuery(api.users.getUserById, { id: monitor.userId });
       if (!user) {
-        throw new Error("User not found");
+        throw new Error("Your session has expired. Please refresh the page and try again.");
       }
 
       // Get Reddit OAuth access token

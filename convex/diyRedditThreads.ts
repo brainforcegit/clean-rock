@@ -19,13 +19,16 @@ export const addDiyThread = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Validate project exists and belongs to user
     const project = await ctx.db.get(args.projectId);
-    if (!project || project.userId !== args.userId) {
-      throw new Error("Project not found or unauthorized");
+    if (!project) {
+      throw new Error("Project not found. It may have been deleted.");
+    }
+    if (project.userId !== args.userId) {
+      throw new Error("You don't have permission to access this project.");
     }
 
     // Check if URL already exists for this project
@@ -121,13 +124,16 @@ export const getDiyThreads = query({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Validate project exists and belongs to user
     const project = await ctx.db.get(args.projectId);
-    if (!project || project.userId !== args.userId) {
-      throw new Error("Project not found or unauthorized");
+    if (!project) {
+      throw new Error("Project not found. It may have been deleted.");
+    }
+    if (project.userId !== args.userId) {
+      throw new Error("You don't have permission to access this project.");
     }
 
     // Get DIY threads for this project
@@ -156,7 +162,7 @@ export const saveDiyAIReply = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Support both old and new parameter names
@@ -167,8 +173,11 @@ export const saveDiyAIReply = mutation({
 
     // Get thread and validate ownership
     const thread = await ctx.db.get(threadId);
-    if (!thread || thread.userId !== args.userId) {
-      throw new Error("Thread not found or unauthorized");
+    if (!thread) {
+      throw new Error("Thread not found. It may have been deleted.");
+    }
+    if (thread.userId !== args.userId) {
+      throw new Error("You don't have permission to access this thread.");
     }
 
     // Update thread with AI reply
@@ -192,13 +201,16 @@ export const markDiyAsReplied = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread and validate ownership
     const thread = await ctx.db.get(args.threadId);
-    if (!thread || thread.userId !== args.userId) {
-      throw new Error("Thread not found or unauthorized");
+    if (!thread) {
+      throw new Error("Thread not found. It may have been deleted.");
+    }
+    if (thread.userId !== args.userId) {
+      throw new Error("You don't have permission to access this thread.");
     }
 
     // Update thread status
@@ -223,13 +235,16 @@ export const toggleDiyThreadArchive = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread and validate ownership
     const thread = await ctx.db.get(args.threadId);
-    if (!thread || thread.userId !== args.userId) {
-      throw new Error("Thread not found or unauthorized");
+    if (!thread) {
+      throw new Error("Thread not found. It may have been deleted.");
+    }
+    if (thread.userId !== args.userId) {
+      throw new Error("You don't have permission to access this thread.");
     }
 
     // Update archive status
@@ -253,13 +268,16 @@ export const deleteDiyThread = mutation({
     // Get user record by ID
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get thread and validate ownership
     const thread = await ctx.db.get(args.threadId);
-    if (!thread || thread.userId !== args.userId) {
-      throw new Error("Thread not found or unauthorized");
+    if (!thread) {
+      throw new Error("Thread not found. It may have been deleted.");
+    }
+    if (thread.userId !== args.userId) {
+      throw new Error("You don't have permission to access this thread.");
     }
 
     // Delete the thread
@@ -413,7 +431,7 @@ export const hydrateDiyThread = internalAction({
       // Extract Reddit ID from URL
       const redditId = extractRedditIdFromUrl(thread.url);
       if (!redditId) {
-        throw new Error("Invalid Reddit URL format");
+        throw new Error("Invalid Reddit URL. Expected format: https://www.reddit.com/r/subreddit/comments/abc123/");
       }
 
       // Get Reddit access token

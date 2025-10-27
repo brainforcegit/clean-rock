@@ -34,7 +34,7 @@ export const submitUpvoteOrder = action({
     // 1. Validate user and check credits
     const user = await ctx.runQuery(api.users.getUserById, { id: args.userId });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // 2. Validate quantity (skip in test mode for flexibility)
@@ -328,7 +328,7 @@ export const checkUpvoteOrderStatus = action({
     }
 
     if (order.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     // Skip API call for test orders
@@ -464,7 +464,7 @@ export const cancelUpvoteOrder = action({
     }
 
     if (order.userId !== args.userId) {
-      throw new Error("Unauthorized");
+      throw new Error("You don't have permission to perform this action.");
     }
 
     if (order.status !== "pending") {

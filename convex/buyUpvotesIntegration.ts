@@ -28,7 +28,7 @@ export const submitCommentToBuyUpvotes = action({
         userId: args.userId,
       });
       if (!isAuthorized) {
-        throw new Error("Thread not found or unauthorized");
+        throw new Error("Thread not found or you don't have permission to access it.");
       }
     } else if (args.dataType === "realtime" && args.postId) {
       const isAuthorized = await ctx.runQuery(internal.buyUpvotesIntegration.validateRealtimePostAccess, {
@@ -36,7 +36,7 @@ export const submitCommentToBuyUpvotes = action({
         userId: args.userId,
       });
       if (!isAuthorized) {
-        throw new Error("Post not found or unauthorized");
+        throw new Error("Post not found or you don't have permission to access it.");
       }
     } else if (args.dataType === "diy" && args.diyThreadId) {
       const isAuthorized = await ctx.runQuery(internal.buyUpvotesIntegration.validateDiyThreadAccess, {
@@ -44,7 +44,7 @@ export const submitCommentToBuyUpvotes = action({
         userId: args.userId,
       });
       if (!isAuthorized) {
-        throw new Error("DIY thread not found or unauthorized");
+        throw new Error("DIY thread not found or you don't have permission to access it.");
       }
     } else if (args.dataType === "historical" && args.historicalPostId) {
       const isAuthorized = await ctx.runQuery(internal.buyUpvotesIntegration.validateHistoricalPostAccess, {
@@ -52,14 +52,14 @@ export const submitCommentToBuyUpvotes = action({
         userId: args.userId,
       });
       if (!isAuthorized) {
-        throw new Error("Historical post not found or unauthorized");
+        throw new Error("Historical post not found or you don't have permission to access it.");
       }
     }
 
     // Get user for credit checking
     const user = await ctx.runQuery(internal.buyUpvotesIntegration.getUserById, { userId: args.userId });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Credit cost for BuyUpvotes comment submission
@@ -79,7 +79,7 @@ export const submitCommentToBuyUpvotes = action({
 
     // Validate comment content
     if (!args.commentContent || args.commentContent.trim().length === 0) {
-      throw new Error("Comment content cannot be empty");
+      throw new Error("Comment text is required and cannot be empty.");
     }
 
     // Make API call to BuyUpvotes
@@ -240,13 +240,13 @@ export const markSerpThreadAsReplied = internalMutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get and validate thread
     const thread = await ctx.db.get(args.threadId);
     if (!thread) {
-      throw new Error("Thread not found");
+      throw new Error("Reddit thread not found. It may have been deleted or is no longer accessible.");
     }
 
     // Verify ownership
@@ -279,13 +279,13 @@ export const markRealtimePostAsReplied = internalMutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get and validate post
     const post = await ctx.db.get(args.postId);
     if (!post) {
-      throw new Error("Post not found");
+      throw new Error("Reddit post not found. It may have been deleted or is no longer accessible.");
     }
 
     // Verify ownership
@@ -317,7 +317,7 @@ export const deductCredits = internalMutation({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Deduct credits
@@ -359,7 +359,7 @@ export const markDiyThreadAsReplied = internalMutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get and validate DIY thread
@@ -415,7 +415,7 @@ export const markHistoricalPostAsReplied = internalMutation({
     // Validate user exists
     const user = await ctx.db.get(args.userId);
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Get and validate historical post
@@ -464,7 +464,7 @@ export const submitCommentReplyToBuyUpvotes = action({
     // Get user for credit checking
     const user = await ctx.runQuery(internal.buyUpvotesIntegration.getUserById, { userId: args.userId });
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     // Credit cost for BuyUpvotes comment reply submission
@@ -479,7 +479,7 @@ export const submitCommentReplyToBuyUpvotes = action({
 
     // Validate reply content
     if (!args.replyContent || args.replyContent.trim().length === 0) {
-      throw new Error("Reply content cannot be empty");
+      throw new Error("Reply text is required and cannot be empty.");
     }
 
     // Make API call to BuyUpvotes

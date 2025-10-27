@@ -29,7 +29,7 @@ export const chat = action({
     const user = await ctx.runQuery(api.users.getUserById, { id: args.userId });
 
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
     const systemPrompt = `You are the onboarding assistant for Trackings.ai, an AI search ranking tracker and Reddit automation platform.
