@@ -351,3 +351,54 @@ export const ensureDevUser = mutation({
     return userId;
   },
 });
+
+// Create or update user with Django ID 89 for live mode emulation - idempotent
+export const ensureLiveUser89 = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const LIVE_DJANGO_ID = "89";
+    const LIVE_EMAIL = "liveuser89@example.com";
+
+    // Check if user already exists
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_django_user_id", (q) => q.eq("djangoUserId", LIVE_DJANGO_ID))
+      .first();
+
+    if (existingUser) {
+      // User exists, just ensure they have credits
+      await ctx.db.patch(existingUser._id, {
+        subscriptionTier: "Enterprise",
+        subscriptionInterval: "annual",
+        subscriptionStatus: "active",
+        currentCycleCreditsAvailable: 200000, // 200k credits for testing
+        updatedAt: Date.now(),
+      });
+      logInfo("live_user_89.ensure.updated", { convexUserId: existingUser._id });
+      return existingUser._id;
+    }
+
+    // Create new user with enterprise tier for testing
+    const now = Date.now();
+    const userId = await ctx.db.insert("users", {
+      djangoUserId: LIVE_DJANGO_ID,
+      email: LIVE_EMAIL,
+      subscriptionTier: "Enterprise",
+      subscriptionInterval: "annual",
+      subscriptionStatus: "active",
+      currentCycleCreditsAvailable: 200000, // 200k credits for testing
+      currentCycleCreditsConsumed: 0,
+      lifetimeCreditsUsed: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    logAudit("live_user_89.create", { convexUserId: userId }, {
+      djangoUserId: LIVE_DJANGO_ID,
+      email: LIVE_EMAIL,
+      tier: "Enterprise",
+      credits: 200000,
+    });
+
+    return userId;
+  },
+});

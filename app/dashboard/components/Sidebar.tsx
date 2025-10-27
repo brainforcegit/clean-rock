@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useCallback, useMemo, memo } from "react";
+import { useState, useMemo, memo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
   FolderOpen,
   ChevronDown,
@@ -22,17 +20,9 @@ import {
 import { FaRedditAlien } from "react-icons/fa";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
-import { useQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
 import Image from "next/image";
 import { CreditCardComponent } from "./CreditCard";
 import { UserDropdown } from "./UserDropdown";
-
-interface Project {
-  _id: string;
-  name: string;
-  href: string;
-}
 
 interface SidebarItem {
   title: string;
@@ -67,7 +57,6 @@ const sidebarItems: SidebarItem[] = [
   },
 ];
 
-const bottomItems: SidebarItem[] = [];
 interface SidebarItemComponentProps {
   item: SidebarItem;
   pathname: string;
@@ -75,7 +64,7 @@ interface SidebarItemComponentProps {
   toggleExpanded: (href: string) => void;
   searchQuery: string;
   handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  filteredProjects: Project[];
+  filteredProjects: any[];
   projectCount?: number;
   onLinkClick?: () => void;
 }
@@ -95,9 +84,7 @@ const SidebarItemComponent = memo(
     const isActive =
       pathname === item.href ||
       (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
-    const isExpanded = expandedItems.includes(item.href);
-    const hasChildren =
-      (item.children && item.children.length > 0) || item.title === "AI Rank Tracker";
+    const hasChildren = item.children && item.children.length > 0;
 
     return (
       <div key={item.href}>
@@ -113,16 +100,7 @@ const SidebarItemComponent = memo(
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" />
-            <span className="flex-1 truncate">
-              {item.title === "AI Rank Tracker" ? (
-                <>
-                  AI Rank Tracker{" "}
-                  <span className="text-xs">({projectCount || 0})</span>
-                </>
-              ) : (
-                item.title
-              )}
-            </span>
+            <span className="flex-1 truncate">{item.title}</span>
           </Link>
           {hasChildren && (
             <Button
@@ -131,7 +109,7 @@ const SidebarItemComponent = memo(
               onClick={() => toggleExpanded(item.href)}
               className="h-8 w-8 p-0"
             >
-              {isExpanded ? (
+              {expandedItems.includes(item.href) ? (
                 <ChevronDown className="h-3 w-3" />
               ) : (
                 <ChevronRight className="h-3 w-3" />
@@ -140,45 +118,24 @@ const SidebarItemComponent = memo(
           )}
         </div>
 
-        {hasChildren && isExpanded && (
+        {hasChildren && expandedItems.includes(item.href) && (
           <div className="mt-1 space-y-1">
-            {/* Show projects list when AI Rank Tracker section is expanded */}
-            {item.title === "AI Rank Tracker" && (
-              <div className="space-y-1">
-                <div className="py-1">
-                  <Input
-                    placeholder="Search projects..."
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    className="h-7 text-xs"
-                    autoComplete="off"
-                  />
-                </div>
-                <div className="overflow-y-auto space-y-1 custom-scrollbar">
-                  {filteredProjects.map((project) => (
-                    <Link
-                      key={project._id}
-                      href={project.href}
-                      onClick={onLinkClick}
-                      className={cn(
-                        "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200 min-w-0",
-                        pathname === project.href
-                          ? "sidebar-item-selected"
-                          : "text-foreground/60 hover:text-foreground sidebar-item-hover",
-                      )}
-                    >
-                      <FolderOpen className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{project.name}</span>
-                    </Link>
-                  ))}
-                  {filteredProjects.length === 0 && searchQuery && (
-                    <div className="px-3 py-2 text-xs text-muted-foreground">
-                      No projects found
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            {item.children?.map((child) => (
+              <Link
+                key={child.href}
+                href={child.href}
+                onClick={onLinkClick}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-2 text-xs transition-all duration-200 min-w-0",
+                  pathname === child.href
+                    ? "sidebar-item-selected"
+                    : "text-foreground/60 hover:text-foreground sidebar-item-hover",
+                )}
+              >
+                <child.icon className="h-3 w-3 shrink-0" />
+                <span className="truncate">{child.title}</span>
+              </Link>
+            ))}
           </div>
         )}
       </div>
@@ -194,10 +151,7 @@ interface SidebarProps {
 
 export function Sidebar({ onClose }: SidebarProps = {}) {
   const pathname = usePathname();
-  const [expandedItems, setExpandedItems] = useState<string[]>([
-    "/dashboard/projects",
-  ]); // Auto-expand Projects section
-  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const { logout } = useAuth();
   const convexUser = useCurrentConvexUser(); // Real-time user data from Convex
   const ADMIN_EMAILS = [
@@ -213,12 +167,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
   const shouldHideSocialBoost =
     normalizedEmail.includes("reddit") || normalizedEmail.includes("stripe");
 
-  // Get real projects data from Convex
-  const projects = useQuery(
-    api.projects.getUserProjects,
-    convexUser?._id ? { userId: convexUser._id } : "skip",
-  );
-
   const toggleExpanded = (href: string) => {
     setExpandedItems((prev) =>
       prev.includes(href)
@@ -226,28 +174,6 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
         : [...prev, href],
     );
   };
-
-  // Convert Convex projects to sidebar format and filter
-  const filteredProjects = useMemo(() => {
-    if (!projects) return [];
-
-    const convertedProjects = projects.map((project) => ({
-      _id: project._id,
-      name: project.name,
-      href: `/dashboard/projects/${project._id}`,
-    }));
-
-    return convertedProjects.filter((project) =>
-      project.name.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
-  }, [projects, searchQuery]);
-
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setSearchQuery(e.target.value);
-    },
-    [],
-  );
 
   // Compose items
   const sidebarItemsFinal = useMemo(() => {
@@ -343,10 +269,9 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
               pathname={pathname}
               expandedItems={expandedItems}
               toggleExpanded={toggleExpanded}
-              searchQuery={searchQuery}
-              handleSearchChange={handleSearchChange}
-              filteredProjects={filteredProjects}
-              projectCount={projects?.length || 0}
+              searchQuery=""
+              handleSearchChange={() => {}}
+              filteredProjects={[]}
               onLinkClick={handleLinkClick}
             />
           ))}
