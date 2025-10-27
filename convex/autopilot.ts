@@ -113,6 +113,15 @@ export const retryErroredPostsInternal = internalAction({
 
     const now = Date.now();
 
+    // Fetch project to determine userId for actions (must be first!)
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
+    const projectUserId = project?.userId;
+
+    if (!projectUserId) {
+      console.error("Cannot retry posts for project without userId:", args.projectId);
+      return;
+    }
+
     // Use an internal query to fetch errored items eligible for retry
     const posts = await ctx.runQuery(internal.autopilot.getErroredPostsInternal, {
       projectId: args.projectId,
@@ -126,7 +135,7 @@ export const retryErroredPostsInternal = internalAction({
 
     if (items.length === 0) {
       await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-        userId: undefined as any,
+        userId: projectUserId,
         projectId: args.projectId,
         step: "retry_no_items",
         level: "info",
@@ -136,14 +145,10 @@ export const retryErroredPostsInternal = internalAction({
       return;
     }
 
-    // Fetch project to determine userId for actions
-    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
-    const projectUserId = project?.userId;
-
     for (const item of items) {
       try {
         await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-          userId: undefined as any,
+          userId: projectUserId,
           projectId: args.projectId,
           step: "retry_item_start",
           level: "info",
@@ -160,7 +165,7 @@ export const retryErroredPostsInternal = internalAction({
         if (!full) {
           // cannot fetch record, skip
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-            userId: undefined as any,
+            userId: projectUserId,
             projectId: args.projectId,
             step: "retry_skip_missing_record",
             level: "warn",
@@ -297,7 +302,7 @@ export const retryErroredPostsInternal = internalAction({
           }
 
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-            userId: undefined as any,
+            userId: projectUserId,
             projectId: args.projectId,
             step: "retry_item_failed",
             level: "error",
@@ -309,7 +314,7 @@ export const retryErroredPostsInternal = internalAction({
           if (attempts >= MAX_AUTOPILOT_RETRY_ATTEMPTS) {
             // Give up after max attempts - leave status as error but log a warning
             await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-              userId: undefined as any,
+              userId: projectUserId,
               projectId: args.projectId,
               step: "retry_giveup",
               level: "warn",
@@ -506,6 +511,15 @@ export const retryRemovedCommentsInternal = internalAction({
   handler: async (ctx, args) => {
     const now = Date.now();
 
+    // Fetch project to determine userId (must be first!)
+    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
+    const projectUserId = project?.userId;
+
+    if (!projectUserId) {
+      console.error("Cannot retry removed comments for project without userId:", args.projectId);
+      return;
+    }
+
     // Fetch removed items eligible for retry
     const items = await ctx.runQuery(internal.autopilot.getRemovedCommentsForRetry, {
       projectId: args.projectId,
@@ -520,7 +534,7 @@ export const retryRemovedCommentsInternal = internalAction({
 
     if (allItems.length === 0) {
       await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-        userId: undefined as any,
+        userId: projectUserId,
         projectId: args.projectId,
         step: "removal_retry_no_items",
         level: "info",
@@ -529,10 +543,6 @@ export const retryRemovedCommentsInternal = internalAction({
       });
       return;
     }
-
-    // Fetch project to determine userId
-    const project = await ctx.runQuery(internal.redditAutomations.getProjectInternal, { projectId: args.projectId }).catch(() => null as any);
-    const projectUserId = project?.userId;
 
     for (const item of allItems) {
       try {
@@ -545,7 +555,7 @@ export const retryRemovedCommentsInternal = internalAction({
 
         if (!full) {
           await ctx.runMutation(internal.autopilot.createAutopilotLogInternal, {
-            userId: undefined as any,
+            userId: projectUserId,
             projectId: args.projectId,
             step: "removal_retry_skip_missing",
             level: "warn",
