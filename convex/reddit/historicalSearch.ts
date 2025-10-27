@@ -332,6 +332,8 @@ export const chargeCreditsForScan = internalMutation({
   args: {
     userId: v.id("users"),
     creditsToCharge: v.number(),
+    scanId: v.optional(v.id("historicalRedditScans")),
+    keywordCount: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -346,11 +348,37 @@ export const chargeCreditsForScan = internalMutation({
       );
     }
 
+    const balanceAfter = user.currentCycleCreditsAvailable - args.creditsToCharge;
+
     // Charge credits
     await ctx.db.patch(args.userId, {
-      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToCharge,
+      currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToCharge,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToCharge,
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("../creditLedger");
+    const description = generateCreditDescription("historical_reddit_search", {
+      keywordCount: args.keywordCount || 1,
+    });
+
+    const metadata = args.scanId ? JSON.stringify({
+      scanId: args.scanId,
+      keywordCount: args.keywordCount || 1,
+      creditsPerKeyword: 300,
+    }) : undefined;
+
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.creditsToCharge,
+      transactionType: "charge",
+      operation: "historical_reddit_search",
+      description,
+      resourceId: args.scanId,
+      resourceType: "historicalRedditScan",
+      metadata,
+      balanceAfter,
     });
   },
 });
@@ -520,6 +548,8 @@ export const runHistoricalScanInternal = internalAction({
       await ctx.runMutation(internal.reddit.historicalSearch.chargeCreditsForScan, {
         userId: scan.userId,
         creditsToCharge: creditsRequired,
+        scanId: args.scanId,
+        keywordCount: scan.keywords.length,
       });
       console.log(`Charged ${creditsRequired} credits upfront (${scan.keywords.length} keywords × ${CREDITS_PER_KEYWORD} credits)`);
 

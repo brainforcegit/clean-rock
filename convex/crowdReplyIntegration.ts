@@ -288,6 +288,10 @@ export const submitCommentToCrowdReply = action({
       await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
         userId: args.userId,
         creditsToDeduct: CREDITS_PER_COMMENT,
+        threadId: args.threadId,
+        postId: args.postId,
+        diyThreadId: args.diyThreadId,
+        operationType: "comment",
       });
 
       // Mark as replied and store task ID + service type based on data type
@@ -455,11 +459,7 @@ export const submitPostToCrowdReply = action({
         );
       }
 
-      await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
-        userId: args.userId,
-        creditsToDeduct: totalCreditsRequired,
-      });
-
+      // Create post task first to get the ID
       const creationResult: { success: boolean; id: Id<"crowdReplyPostTasks"> } = await ctx.runMutation(
         internal.crowdReplyIntegration.createCrowdReplyPostTask,
         {
@@ -477,6 +477,14 @@ export const submitPostToCrowdReply = action({
           crowdReplyTaskData: responseData,
         }
       );
+
+      // Deduct credits after successful creation
+      await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
+        userId: args.userId,
+        creditsToDeduct: totalCreditsRequired,
+        postTaskId: creationResult.id,
+        operationType: "post",
+      });
 
       return {
         success: true,
@@ -635,6 +643,12 @@ export const deductCredits = internalMutation({
   args: {
     userId: v.id("users"),
     creditsToDeduct: v.number(),
+    threadId: v.optional(v.id("redditThreads")),
+    postId: v.optional(v.id("realtimeRedditPosts")),
+    diyThreadId: v.optional(v.id("diyRedditThreads")),
+    commentReplyId: v.optional(v.id("commentReplies")),
+    postTaskId: v.optional(v.id("crowdReplyPostTasks")),
+    operationType: v.optional(v.string()), // "comment", "reply", or "post"
   },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -642,12 +656,49 @@ export const deductCredits = internalMutation({
       throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
+    const balanceAfter = user.currentCycleCreditsAvailable - args.creditsToDeduct;
+
     // Deduct credits
     await ctx.db.patch(args.userId, {
-      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToDeduct,
+      currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToDeduct,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToDeduct,
       updatedAt: Date.now(),
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("./creditLedger");
+    const operationType = args.operationType || "comment";
+    const description = generateCreditDescription(`reddit_${operationType}`, {
+      serviceName: "CrowdReply",
+    });
+
+    // Determine resourceId based on available data
+    const resourceId = args.threadId || args.postId || args.diyThreadId || args.commentReplyId || args.postTaskId;
+    const resourceType = args.threadId ? "redditThread" : args.postId ? "realtimeRedditPost" :
+                        args.diyThreadId ? "diyRedditThread" : args.commentReplyId ? "commentReply" :
+                        args.postTaskId ? "crowdReplyPostTask" : "crowdReplyOperation";
+
+    const metadata = {
+      threadId: args.threadId,
+      postId: args.postId,
+      diyThreadId: args.diyThreadId,
+      commentReplyId: args.commentReplyId,
+      postTaskId: args.postTaskId,
+      operationType,
+      service: "crowdreply",
+    };
+
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.creditsToDeduct,
+      transactionType: "charge",
+      operation: `reddit_${operationType}`,
+      description,
+      resourceId,
+      resourceType,
+      metadata: JSON.stringify(metadata),
+      balanceAfter,
     });
 
     return { success: true, creditsDeducted: args.creditsToDeduct };
@@ -921,6 +972,8 @@ export const submitCommentReplyToCrowdReply = action({
       await ctx.runMutation(internal.crowdReplyIntegration.deductCredits, {
         userId: args.userId,
         creditsToDeduct: CREDITS_PER_REPLY,
+        commentReplyId: args.commentReplyId,
+        operationType: "reply",
       });
 
       // Update comment reply with submission details

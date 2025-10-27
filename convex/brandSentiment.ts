@@ -126,6 +126,7 @@ export const runReport = internalAction({
     await ctx.runMutation(internalApi.brandSentiment.deductCredits, {
       userId,
       credits: BRAND_SENTIMENT_FLAT_CREDITS,
+      reportId,
     });
     const engines = [
       { key: "chatgpt", path: "chat_gpt", model: "gpt-4o-mini" },
@@ -615,18 +616,45 @@ export const logStep = internalMutation({
 });
 
 export const deductCredits = internalMutation({
-  args: { userId: v.id("users"), credits: v.number() },
-  handler: async (ctx, { userId, credits }) => {
+  args: {
+    userId: v.id("users"),
+    credits: v.number(),
+    reportId: v.optional(v.id("brandSentimentReports")),
+  },
+  handler: async (ctx, { userId, credits, reportId }) => {
     const user = await ctx.db.get(userId);
     if (!user) return;
+
+    const balanceAfter = Math.max(
+      0,
+      (user.currentCycleCreditsAvailable || 0) - credits,
+    );
+
     await ctx.db.patch(userId, {
       currentCycleCreditsConsumed:
         (user.currentCycleCreditsConsumed || 0) + credits,
-      currentCycleCreditsAvailable: Math.max(
-        0,
-        (user.currentCycleCreditsAvailable || 0) - credits,
-      ),
+      currentCycleCreditsAvailable: balanceAfter,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + credits,
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("./creditLedger");
+    const description = generateCreditDescription("brand_sentiment", {});
+
+    const metadata = reportId ? JSON.stringify({
+      reportId,
+    }) : undefined;
+
+    await ctx.runMutation(internalApi.creditLedger.recordCreditTransactionInternal, {
+      userId,
+      amount: -credits,
+      transactionType: "charge",
+      operation: "brand_sentiment",
+      description,
+      resourceId: reportId,
+      resourceType: "brandSentimentReport",
+      metadata,
+      balanceAfter,
     });
   },
 });

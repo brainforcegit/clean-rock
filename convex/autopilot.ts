@@ -992,6 +992,8 @@ export const chargeUserCreditsInternal = internalMutation({
   args: {
     userId: v.id("users"),
     amount: v.number(),
+    threadId: v.optional(v.id("redditThreads")),
+    realtimePostId: v.optional(v.id("realtimeRedditPosts")),
   },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -1003,10 +1005,37 @@ export const chargeUserCreditsInternal = internalMutation({
       return { success: false, message: "Insufficient credits" };
     }
 
+    const balanceAfter = user.currentCycleCreditsAvailable - args.amount;
+
     await ctx.db.patch(args.userId, {
-      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.amount,
+      currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.amount,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.amount,
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("./creditLedger");
+    const description = generateCreditDescription("autopilot", {});
+
+    const resourceId = args.threadId || args.realtimePostId;
+    const resourceType = args.threadId ? "redditThread" : args.realtimePostId ? "realtimeRedditPost" : "autopilotOperation";
+
+    const metadata = {
+      threadId: args.threadId,
+      realtimePostId: args.realtimePostId,
+      operation: "autopilot_submission",
+    };
+
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.amount,
+      transactionType: "charge",
+      operation: "autopilot_submission",
+      description,
+      resourceId,
+      resourceType,
+      metadata: JSON.stringify(metadata),
+      balanceAfter,
     });
 
     return { success: true };
@@ -2910,6 +2939,8 @@ export const chargeCreditsInternal = internalAction({
       const result = await ctx.runMutation(internal.autopilot.chargeUserCreditsInternal, {
         userId: args.userId,
         amount: args.amount,
+        threadId: args.threadId,
+        realtimePostId: args.realtimePostId,
       });
 
       if (!result.success) {
