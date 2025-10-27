@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { format, formatDistanceToNowStrict, set } from "date-fns";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
+import { extractConvexError } from "@/lib/convex-error-utils";
 import {
   useDiyThreads,
   useAddDiyThread,
@@ -410,25 +411,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       setIsAddingThread(false);
     } catch (error) {
       console.error("Failed to add DIY thread:", error);
-
-      // Extract clean error message from Convex error wrapper
-      let errorMessage = "Failed to add thread";
-      if (error instanceof Error) {
-        const msg = error.message;
-
-        // Try to extract from "[CONVEX M(...)] [Request ID: ...] Server Error <message>" format
-        const convexMatch = msg.match(/\[CONVEX[^\]]*\]\s*\[Request ID:[^\]]*\]\s*(?:Server Error\s*)?(?:Called by client\s*)?(.*?)(?:\s+at\s+|$)/s);
-        if (convexMatch && convexMatch[1].trim()) {
-          errorMessage = convexMatch[1].trim();
-        }
-        // Try to extract from "Uncaught Error: <message>" format
-        else {
-          const uncaughtMatch = msg.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
-          errorMessage = uncaughtMatch ? uncaughtMatch[1].trim() : msg;
-        }
-      }
-
-      toast.error(errorMessage);
+      toast.error(extractConvexError(error, "Failed to add thread"));
     } finally {
       setIsSubmittingThread(false);
     }
@@ -482,25 +465,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       setScheduleTime(resetTime);
     } catch (error) {
       console.error("Failed to submit premium post:", error);
-
-      // Extract clean error message from Convex error wrapper
-      let errorMessage = "Failed to submit post";
-      if (error instanceof Error) {
-        const msg = error.message;
-
-        // Try to extract from "[CONVEX M(...)] [Request ID: ...] Server Error <message>" format
-        const convexMatch = msg.match(/\[CONVEX[^\]]*\]\s*\[Request ID:[^\]]*\]\s*(?:Server Error\s*)?(?:Called by client\s*)?(.*?)(?:\s+at\s+|$)/s);
-        if (convexMatch && convexMatch[1].trim()) {
-          errorMessage = convexMatch[1].trim();
-        }
-        // Try to extract from "Uncaught Error: <message>" format
-        else {
-          const uncaughtMatch = msg.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
-          errorMessage = uncaughtMatch ? uncaughtMatch[1].trim() : msg;
-        }
-      }
-
-      toast.error(errorMessage);
+      toast.error(extractConvexError(error, "Failed to submit post"));
     } finally {
       setIsSubmittingPost(false);
     }
@@ -521,25 +486,7 @@ export default function DIYTab({ project }: DIYTabProps) {
       );
     } catch (error) {
       console.error("Failed to refresh post status:", error);
-
-      // Extract clean error message from Convex error wrapper
-      let errorMessage = "Failed to refresh status";
-      if (error instanceof Error) {
-        const msg = error.message;
-
-        // Try to extract from "[CONVEX M(...)] [Request ID: ...] Server Error <message>" format
-        const convexMatch = msg.match(/\[CONVEX[^\]]*\]\s*\[Request ID:[^\]]*\]\s*(?:Server Error\s*)?(?:Called by client\s*)?(.*?)(?:\s+at\s+|$)/s);
-        if (convexMatch && convexMatch[1].trim()) {
-          errorMessage = convexMatch[1].trim();
-        }
-        // Try to extract from "Uncaught Error: <message>" format
-        else {
-          const uncaughtMatch = msg.match(/Uncaught Error:\s*(.+?)(?:\s+at\s+handler|$)/s);
-          errorMessage = uncaughtMatch ? uncaughtMatch[1].trim() : msg;
-        }
-      }
-
-      toast.error(errorMessage);
+      toast.error(extractConvexError(error, "Failed to refresh status"));
     } finally {
       setCheckingTaskId(null);
     }

@@ -5,6 +5,7 @@ import { useAction } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import { toast } from "sonner";
+import { extractConvexError } from "@/lib/convex-error-utils";
 import type { UpvoteBoostConfig } from "../components/UpvoteBoostDialog";
 
 interface UseUpvoteBoostProps {
@@ -68,7 +69,7 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
     } catch (error) {
       console.error("Error submitting upvote boost:", error);
       toast.error("Failed to submit boost", {
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        description: extractConvexError(error, "Unknown error occurred"),
       });
       return null;
     } finally {
@@ -98,7 +99,7 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
     } catch (error) {
       console.error("Error checking status:", error);
       toast.error("Failed to check status", {
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        description: extractConvexError(error, "Unknown error occurred"),
       });
       return null;
     } finally {
@@ -126,7 +127,7 @@ export function useUpvoteBoost({ userId, projectId, testMode = false }: UseUpvot
     } catch (error) {
       console.error("Error cancelling order:", error);
       toast.error("Failed to cancel order", {
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        description: extractConvexError(error, "Unknown error occurred"),
       });
       return false;
     }

@@ -69,6 +69,7 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractConvexError } from "@/lib/convex-error-utils";
 import { useAIReplyGeneration } from "../../hooks/useAIReplyGeneration";
 import { useBuyUpvotesIntegration } from "../../hooks/useBuyUpvotesIntegration";
 import { useCrowdReplyIntegration } from "../../hooks/useCrowdReplyIntegration";
@@ -799,11 +800,11 @@ function ThreadCard({
         }
       }
     } catch (error: any) {
-      toast.error("Submission Failed", { description: error.message });
+      toast.error("Submission Failed", { description: extractConvexError(error) });
       setCommentReplies(prev => ({
         ...prev,
-        [comment._id]: { 
-          ...prev[comment._id], 
+        [comment._id]: {
+          ...prev[comment._id],
           isSubmitting: false,
           commentStatus: undefined // Clear status on error
         }
@@ -841,7 +842,7 @@ function ThreadCard({
       });
     } catch (error: any) {
       toast.error("Status check failed", {
-        description: error.message,
+        description: extractConvexError(error),
       });
     } finally {
       // Clear checking status
@@ -889,7 +890,7 @@ function ThreadCard({
     } catch (error: any) {
       console.error("Failed to save edited reply:", error);
       toast.error("Failed to save reply", {
-        description: error.message,
+        description: extractConvexError(error),
       });
     }
   };
