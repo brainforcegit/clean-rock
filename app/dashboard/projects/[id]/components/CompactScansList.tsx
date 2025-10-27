@@ -55,13 +55,14 @@ export default function CompactScansList({ scans, scanRuns, projectId }: Compact
   
   // Sort scan runs by most recent first
   const sortedScanRuns = enrichedScanRuns.sort((a, b) => {
-    // Prioritize by status: running > failed > completed > pending  
-    const statusOrder = { running: 0, failed: 1, completed: 2, pending: 3 };
+    // Prioritize by status: running > completed > pending > failed
+    // Failed scans should appear at the bottom to avoid old failures dominating recent activity
+    const statusOrder = { running: 0, completed: 1, pending: 2, failed: 3 };
     const aOrder = statusOrder[a.status as keyof typeof statusOrder] ?? 4;
     const bOrder = statusOrder[b.status as keyof typeof statusOrder] ?? 4;
-    
+
     if (aOrder !== bOrder) return aOrder - bOrder;
-    
+
     // Then by time (most recent first)
     return (b.completedAt || b.startedAt) - (a.completedAt || a.startedAt);
   });
