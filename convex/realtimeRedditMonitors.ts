@@ -389,6 +389,9 @@ export const chargeCreditsForPosts = internalMutation({
   args: {
     userId: v.id("users"),
     creditsToCharge: v.number(),
+    monitorId: v.optional(v.id("realtimeRedditMonitors")), // For ledger context
+    monitorName: v.optional(v.string()), // For ledger description
+    postCount: v.optional(v.number()), // For ledger description
   },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -401,11 +404,39 @@ export const chargeCreditsForPosts = internalMutation({
       throw new Error(`Insufficient credits. Required: ${args.creditsToCharge}, Available: ${user.currentCycleCreditsAvailable}`);
     }
 
+    // Calculate balance after deduction
+    const balanceAfter = user.currentCycleCreditsAvailable - args.creditsToCharge;
+
     // Charge credits
     await ctx.db.patch(args.userId, {
-      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToCharge,
+      currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToCharge,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToCharge,
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("./creditLedger");
+    const description = generateCreditDescription("reddit_realtime_monitor", {
+      monitorName: args.monitorName || "Monitor",
+    });
+
+    const metadata = args.monitorId ? JSON.stringify({
+      monitorId: args.monitorId,
+      monitorName: args.monitorName,
+      postCount: args.postCount || 1,
+      creditsPerPost: 10, // Standard rate
+    }) : undefined;
+
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.creditsToCharge,
+      transactionType: "charge" as const,
+      operation: "reddit_realtime_monitor",
+      description,
+      resourceId: args.monitorId,
+      resourceType: "realtimeRedditMonitor",
+      metadata,
+      balanceAfter,
     });
   },
 });

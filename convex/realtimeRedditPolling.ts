@@ -256,6 +256,9 @@ export const pollRedditForMonitor = internalAction({
         await ctx.runMutation(internal.realtimeRedditMonitors.chargeCreditsForPosts, {
           userId: monitor.userId,
           creditsToCharge: totalCreditsToCharge,
+          monitorId: monitor._id,
+          monitorName: monitor.name,
+          postCount: newPostsCount,
         });
         console.log(`Charged ${totalCreditsToCharge} credits for ${newPostsCount} new posts`);
       }

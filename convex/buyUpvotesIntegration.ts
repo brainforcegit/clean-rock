@@ -140,10 +140,26 @@ export const submitCommentToBuyUpvotes = action({
         throw new Error(`BuyUpvotes API error (${response.status}): ${errorMessage}`);
       }
 
-      // Deduct credits after successful submission
+      // Extract subreddit from Reddit URL for context
+      const subredditMatch = args.redditUrl.match(/\/r\/([^\/]+)/);
+      const subreddit = subredditMatch ? subredditMatch[1] : undefined;
+
+      // Get resource ID based on data type
+      const resourceId = args.threadId || args.postId || args.diyThreadId || args.historicalPostId;
+      const resourceType = args.dataType === "serp" ? "redditThread"
+        : args.dataType === "realtime" ? "realtimeRedditPost"
+        : args.dataType === "diy" ? "diyRedditThread"
+        : "historicalRedditPost";
+
+      // Deduct credits after successful submission and record in ledger
       await ctx.runMutation(internal.buyUpvotesIntegration.deductCredits, {
         userId: args.userId,
         creditsToDeduct: CREDITS_PER_COMMENT,
+        operation: "reddit_comment",
+        redditUrl: args.redditUrl,
+        resourceId,
+        resourceType,
+        subreddit,
       });
 
       // Mark as replied and store order ID + service type based on data type
@@ -308,11 +324,16 @@ export const markRealtimePostAsReplied = internalMutation({
   },
 });
 
-// Internal credit deduction
+// Internal credit deduction with ledger recording
 export const deductCredits = internalMutation({
   args: {
     userId: v.id("users"),
     creditsToDeduct: v.number(),
+    operation: v.string(), // "reddit_comment" or "reddit_reply"
+    redditUrl: v.optional(v.string()),
+    resourceId: v.optional(v.string()),
+    resourceType: v.optional(v.string()),
+    subreddit: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -320,12 +341,41 @@ export const deductCredits = internalMutation({
       throw new Error("Your session has expired. Please refresh the page and try again.");
     }
 
+    // Calculate balance after deduction
+    const balanceAfter = user.currentCycleCreditsAvailable - args.creditsToDeduct;
+
     // Deduct credits
     await ctx.db.patch(args.userId, {
-      currentCycleCreditsAvailable: user.currentCycleCreditsAvailable - args.creditsToDeduct,
+      currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: user.currentCycleCreditsConsumed + args.creditsToDeduct,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + args.creditsToDeduct,
       updatedAt: Date.now(),
+    });
+
+    // Record transaction in credit ledger
+    const { generateCreditDescription } = await import("./creditLedger");
+    const description = generateCreditDescription(args.operation, {
+      serviceName: "BuyUpvotes",
+      subreddit: args.subreddit,
+    });
+
+    const metadata = JSON.stringify({
+      redditUrl: args.redditUrl,
+      subreddit: args.subreddit,
+      serviceName: "buyupvotes",
+    });
+
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.creditsToDeduct,
+      transactionType: "charge" as const,
+      operation: args.operation,
+      operationDetails: "buyupvotes",
+      description,
+      resourceId: args.resourceId,
+      resourceType: args.resourceType,
+      metadata,
+      balanceAfter,
     });
 
     return { success: true, creditsDeducted: args.creditsToDeduct };
@@ -521,10 +571,19 @@ export const submitCommentReplyToBuyUpvotes = action({
         throw new Error(`BuyUpvotes API error (${response.status}): ${errorMessage}`);
       }
 
-      // Deduct credits after successful submission
+      // Extract subreddit from comment URL for context
+      const subredditMatch = args.parentCommentUrl.match(/\/r\/([^\/]+)/);
+      const subreddit = subredditMatch ? subredditMatch[1] : undefined;
+
+      // Deduct credits after successful submission and record in ledger
       await ctx.runMutation(internal.buyUpvotesIntegration.deductCredits, {
         userId: args.userId,
         creditsToDeduct: CREDITS_PER_REPLY,
+        operation: "reddit_reply",
+        redditUrl: args.parentCommentUrl,
+        resourceId: args.commentReplyId,
+        resourceType: "commentReply",
+        subreddit,
       });
 
       // Update comment reply with submission details

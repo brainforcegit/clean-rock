@@ -3,6 +3,7 @@ import { action, internalMutation, internalQuery, mutation, query } from "./_gen
 import { api, internal } from "./_generated/api";
 import { Id, type Doc } from "./_generated/dataModel";
 import { upvoteOrdersTableFields } from "./schema";
+import { generateCreditDescription } from "./creditLedger";
 
 const BUYUPVOTES_API_KEY = process.env.BUYUPVOTES_API_KEY!;
 const BUYUPVOTES_API_URL = "https://api.buyupvotes.io";
@@ -132,11 +133,35 @@ export const submitUpvoteOrder = action({
       buyUpvotesResponse,
     });
 
-    // 5. Deduct credits from user (only in production mode)
+    // 5. Deduct credits from user and record in ledger (only in production mode)
     if (!args.testMode && creditsRequired > 0) {
-      await ctx.runMutation(internal.users.deductUserCredits, {
+      // Generate user-friendly description
+      const description = generateCreditDescription("upvote_order", {
+        quantity: args.quantity,
+        serviceName: "BuyUpvotes",
+      });
+
+      // Create metadata with order details
+      const metadata = JSON.stringify({
+        targetType: args.targetType,
+        dataType: args.dataType,
+        redditCommentUrl: args.redditCommentUrl,
+        redditCommentId: args.redditCommentId,
+        quantity: args.quantity,
+        speed: args.speed,
+        buyUpvotesOrderId,
+        projectId: args.projectId,
+      });
+
+      await ctx.runMutation(internal.users.deductUserCreditsAndRecord, {
         userId: args.userId,
         creditsToDeduct: creditsRequired,
+        operation: "upvote_order",
+        operationDetails: "buyupvotes",
+        description,
+        resourceId: upvoteOrderId,
+        resourceType: "upvoteOrder",
+        metadata,
       });
     }
 
