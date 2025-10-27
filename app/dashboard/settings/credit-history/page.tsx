@@ -8,13 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -26,16 +19,12 @@ import {
   Receipt,
   TrendingDown,
   TrendingUp,
-  ChevronLeft,
-  Filter,
-  X
+  ChevronLeft
 } from "lucide-react";
 import Link from "next/link";
 
 export default function CreditHistoryPage() {
   const convexUser = useCurrentConvexUser();
-  const [transactionTypeFilter, setTransactionTypeFilter] = useState<string | undefined>();
-  const [operationFilter, setOperationFilter] = useState<string | undefined>();
   const [cursor, setCursor] = useState<number | undefined>();
 
   // Fetch credit history
@@ -44,17 +33,8 @@ export default function CreditHistoryPage() {
     convexUser?._id
       ? {
           userId: convexUser._id,
-          transactionType: transactionTypeFilter as any,
-          operation: operationFilter,
-          cursor,
         }
       : "skip"
-  );
-
-  // Fetch available operation types for filter
-  const operationTypes = useQuery(
-    api.creditLedger.getOperationTypes,
-    convexUser?._id ? { userId: convexUser._id } : "skip"
   );
 
   // Fetch summary statistics
@@ -82,14 +62,6 @@ export default function CreditHistoryPage() {
       setCursor(history.nextCursor);
     }
   };
-
-  const clearFilters = () => {
-    setTransactionTypeFilter(undefined);
-    setOperationFilter(undefined);
-    setCursor(undefined);
-  };
-
-  const hasActiveFilters = transactionTypeFilter || operationFilter;
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
@@ -162,80 +134,6 @@ export default function CreditHistoryPage() {
           </Card>
         </div>
       )}
-
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Filter className="h-5 w-5" />
-              <CardTitle className="text-lg">Filters</CardTitle>
-            </div>
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearFilters}
-                className="gap-1 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-                Clear Filters
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <label className="text-sm font-medium mb-1.5 block">
-              Transaction Type
-            </label>
-            <Select
-              value={transactionTypeFilter}
-              onValueChange={(value) => {
-                setTransactionTypeFilter(value === "all" ? undefined : value);
-                setCursor(undefined);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="All types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All types</SelectItem>
-                <SelectItem value="charge">Charges</SelectItem>
-                <SelectItem value="refund">Refunds</SelectItem>
-                <SelectItem value="purchase">Purchases</SelectItem>
-                <SelectItem value="subscription_renewal">Renewals</SelectItem>
-                <SelectItem value="bonus">Bonuses</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex-1 min-w-[200px]">
-            <label className="text-sm font-medium mb-1.5 block">
-              Operation
-            </label>
-            <Select
-              value={operationFilter}
-              onValueChange={(value) => {
-                setOperationFilter(value === "all" ? undefined : value);
-                setCursor(undefined);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="All operations" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All operations</SelectItem>
-                {operationTypes?.map((op) => (
-                  <SelectItem key={op} value={op}>
-                    {op.replace(/_/g, " ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Transaction History Table */}
       <Card>
