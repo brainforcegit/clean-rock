@@ -5,6 +5,7 @@ import { projectScanRunsTableFields } from "./schema";
 import type { Doc, Id } from "./_generated/dataModel";
 import { CREDITS_PER_KEYWORD } from "./const";
 import { logAudit, logError, logInfo } from "./utils/logger";
+import { generateCreditDescription } from "./creditLedger";
 
 // DataForSEO API configuration
 const DATAFORSEO_CONFIG = {
@@ -805,11 +806,41 @@ export const checkScanRunCompletion = internalMutation({
             logInfo("scan.credits.skip_no_success", { convexUserId: scanRun.userId }, { scanRunId });
           } else {
             const creditsToDeduct = successfulCount * CREDITS_PER_KEYWORD;
-            
-            await ctx.runMutation(internal.users.deductUserCredits, {
+
+            // Count unique engines used in successful scans
+            const successfulEngines = new Set<string>();
+            for (const r of engineResults) {
+              if (r.status === "completed") {
+                successfulEngines.add(r.engine);
+              }
+            }
+
+            // Generate user-friendly description
+            const description = generateCreditDescription("ai_rank_tracker_scan", {
+              keywordCount: successfulCount,
+              engineCount: successfulEngines.size,
+            });
+
+            // Create metadata with keyword list
+            const keywordList = Array.from(successfulKeywords);
+            const metadata = JSON.stringify({
+              keywords: keywordList,
+              engines: Array.from(successfulEngines),
+              projectId: scanRun.projectId,
+              scanId: scanRun.projectScanId,
+            });
+
+            // Deduct credits and record in ledger
+            await ctx.runMutation(internal.users.deductUserCreditsAndRecord, {
               userId: scanRun.userId,
               creditsToDeduct,
+              operation: "ai_rank_tracker_scan",
+              description,
+              resourceId: scanRunId,
+              resourceType: "projectScanRun",
+              metadata,
             });
+
             logAudit("scan.credits.deduct", { convexUserId: scanRun.userId }, {
               scanRunId,
               creditsToDeduct,

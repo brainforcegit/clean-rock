@@ -10,16 +10,17 @@ import {
 } from "../../components/ui/dropdown-menu";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
-import { 
-  ChevronDown, 
+import {
+  ChevronDown,
   ChevronUp,
-  CreditCard, 
+  CreditCard,
   LogOut,
   Crown,
   Settings as SettingsIcon,
   Sun,
   Moon,
-  FileText
+  FileText,
+  Receipt
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCurrentConvexUser } from "../../hooks/useCurrentConvexUser";
@@ -104,7 +105,14 @@ export function UserDropdown({ onClose }: UserDropdownProps) {
             <span>Invoices</span>
           </Link>
         </DropdownMenuItem>
-        
+
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/settings/credit-history" className="flex items-center gap-2" onClick={handleMenuClick}>
+            <Receipt className="h-4 w-4" />
+            <span>Credit History</span>
+          </Link>
+        </DropdownMenuItem>
+
         <DropdownMenuSeparator />
         {!isFreeTier && (
           <DropdownMenuItem asChild>

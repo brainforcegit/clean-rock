@@ -4,6 +4,7 @@ import { internal as internalApi } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { keywordResearchSessionsTableFields, keywordResearchResultsTableFields } from "./schema";
 import { CREDITS_PER_KEYWORD } from "./const";
+import { generateCreditDescription } from "./creditLedger";
 
 // Create a new keyword research session and kick off async processing
 export const startSession: any = mutation({
@@ -184,7 +185,14 @@ export const processSession = internalAction({
         // Deduct credits only for successfully populated keywords
         const successCount = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').length;
         if (successCount > 0) {
-          await ctx.runMutation(internalApi.keywordResearch.deductCredits, { userId, keywordsCount: successCount, perKeyword: CREDITS_PER_KEYWORD });
+          const successfulKeywords = merged.filter(m => typeof m.volume === 'number' || typeof m.googleVolume === 'number').map(m => m.keyword);
+          await ctx.runMutation(internalApi.keywordResearch.deductCredits, {
+            userId,
+            keywordsCount: successCount,
+            perKeyword: CREDITS_PER_KEYWORD,
+            sessionId,
+            keywords: successfulKeywords,
+          });
         }
         await ctx.runMutation(internalApi.keywordResearch.completeSession, { sessionId });
       } catch (e) {
@@ -585,16 +593,51 @@ export const saveResults = internalMutation({
 });
 
 export const deductCredits = internalMutation({
-  args: { userId: v.id("users"), keywordsCount: v.number(), perKeyword: v.optional(v.number()) },
-  handler: async (ctx, { userId, keywordsCount, perKeyword }) => {
+  args: {
+    userId: v.id("users"),
+    keywordsCount: v.number(),
+    perKeyword: v.optional(v.number()),
+    // Optional ledger parameters for transaction tracking
+    sessionId: v.optional(v.id("keywordResearchSessions")),
+    keywords: v.optional(v.array(v.string())), // List of keywords for metadata
+  },
+  handler: async (ctx, { userId, keywordsCount, perKeyword, sessionId, keywords }) => {
     const user = await ctx.db.get(userId);
     if (!user) return;
     const per = typeof perKeyword === 'number' ? perKeyword : CREDITS_PER_KEYWORD;
     const delta = keywordsCount * per;
+
+    // Calculate balance after deduction
+    const balanceAfter = Math.max(0, (user.currentCycleCreditsAvailable || 0) - delta);
+
+    // Deduct credits from user account
     await ctx.db.patch(userId, {
       currentCycleCreditsConsumed: (user.currentCycleCreditsConsumed || 0) + delta,
-      currentCycleCreditsAvailable: Math.max(0, (user.currentCycleCreditsAvailable || 0) - delta),
+      currentCycleCreditsAvailable: balanceAfter,
       lifetimeCreditsUsed: (user.lifetimeCreditsUsed || 0) + delta,
+    });
+
+    // Record transaction in credit ledger
+    const description = generateCreditDescription("keyword_research", {
+      keywordCount: keywordsCount,
+    });
+
+    const metadata = sessionId ? JSON.stringify({
+      sessionId,
+      keywords: keywords?.slice(0, 20) || [], // Limit to first 20 keywords to avoid huge metadata
+      totalKeywords: keywordsCount,
+    }) : undefined;
+
+    await ctx.runMutation(internalApi.creditLedger.recordCreditTransactionInternal, {
+      userId,
+      amount: -delta,
+      transactionType: "charge",
+      operation: "keyword_research",
+      description,
+      resourceId: sessionId,
+      resourceType: "keywordResearchSession",
+      metadata,
+      balanceAfter,
     });
   },
 });

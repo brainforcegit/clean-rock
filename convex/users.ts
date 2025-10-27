@@ -2,6 +2,7 @@ import { mutation, query, internalMutation, internalQuery } from "./_generated/s
 import { v } from "convex/values";
 import { usersTableFields } from "./schema";
 import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
+import { internal } from "./_generated/api";
 
 /**
  * Normalize subscription tier names to uppercase for consistent comparisons.
@@ -207,6 +208,58 @@ export const deductUserCredits = internalMutation({
       remainingCredits: user.currentCycleCreditsAvailable - creditsToDeduct,
       creditsDeducted: creditsToDeduct,
     };
+  },
+});
+
+/**
+ * Internal function to deduct credits AND record transaction in credit ledger
+ * This is the preferred method for all new credit charges - provides full transparency
+ *
+ * @param userId - User to deduct credits from
+ * @param creditsToDeduct - Number of credits to deduct
+ * @param operation - Operation type (e.g., "ai_rank_tracker_scan", "reddit_comment")
+ * @param operationDetails - Optional sub-operation details (e.g., "chatgpt_scan", "buyupvotes_comment")
+ * @param description - User-friendly description (e.g., "AI Rank Tracker scan: 5 keywords × 6 engines")
+ * @param resourceId - Optional ID of related resource (e.g., scan run ID, order ID)
+ * @param resourceType - Optional resource type (e.g., "projectScanRun", "upvoteOrder")
+ * @param metadata - Optional JSON string with additional context (keywords, URLs, etc.)
+ */
+export const deductUserCreditsAndRecord = internalMutation({
+  args: {
+    userId: v.id("users"),
+    creditsToDeduct: v.number(),
+    operation: v.string(),
+    operationDetails: v.optional(v.string()),
+    description: v.string(),
+    resourceId: v.optional(v.string()),
+    resourceType: v.optional(v.string()),
+    metadata: v.optional(v.string()),
+  },
+  handler: async (
+    ctx,
+    args
+  ): Promise<{ success: boolean; remainingCredits: number; creditsDeducted: number }> => {
+    // 1. Deduct credits (this includes validation)
+    const result = await ctx.runMutation(internal.users.deductUserCredits, {
+      userId: args.userId,
+      creditsToDeduct: args.creditsToDeduct,
+    });
+
+    // 2. Record transaction in credit ledger for transparency
+    await ctx.runMutation(internal.creditLedger.recordCreditTransactionInternal, {
+      userId: args.userId,
+      amount: -args.creditsToDeduct, // Negative for charges
+      transactionType: "charge" as const,
+      operation: args.operation,
+      operationDetails: args.operationDetails,
+      description: args.description,
+      resourceId: args.resourceId,
+      resourceType: args.resourceType,
+      metadata: args.metadata,
+      balanceAfter: result.remainingCredits,
+    });
+
+    return result;
   },
 });
 

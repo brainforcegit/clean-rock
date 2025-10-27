@@ -22,6 +22,7 @@ import type * as cleanup from "../cleanup.js";
 import type * as commentMonitoring from "../commentMonitoring.js";
 import type * as commentStatus from "../commentStatus.js";
 import type * as const_ from "../const.js";
+import type * as creditLedger from "../creditLedger.js";
 import type * as crons from "../crons.js";
 import type * as crowdReplyIntegration from "../crowdReplyIntegration.js";
 import type * as crowdReplyPostStatus from "../crowdReplyPostStatus.js";
@@ -79,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   commentMonitoring: typeof commentMonitoring;
   commentStatus: typeof commentStatus;
   const: typeof const_;
+  creditLedger: typeof creditLedger;
   crons: typeof crons;
   crowdReplyIntegration: typeof crowdReplyIntegration;
   crowdReplyPostStatus: typeof crowdReplyPostStatus;

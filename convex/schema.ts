@@ -1000,6 +1000,34 @@ export const onboardingAgentLogsTableFields = {
   timestamp: v.number(), // When event occurred
 };
 
+// Credit Ledger — Comprehensive credit transaction tracking for user transparency and debugging
+export const creditLedgerTableFields = {
+  userId: v.id("users"), // User who performed the transaction
+  // Transaction details
+  amount: v.number(), // Credits amount (negative for charges, positive for additions/refunds)
+  transactionType: v.union(
+    v.literal("charge"), // Credit deduction for a service
+    v.literal("refund"), // Credit refund for failed/cancelled operations
+    v.literal("purchase"), // Credit purchase/top-up
+    v.literal("subscription_renewal"), // Credits added via subscription renewal
+    v.literal("bonus"), // Bonus credits (promotions, etc.)
+    v.literal("adjustment"), // Manual adjustment by admin
+  ), // Type of transaction
+  // Operation context
+  operation: v.string(), // High-level operation (e.g., "ai_rank_tracker_scan", "keyword_research", "reddit_comment", "upvote_order")
+  operationDetails: v.optional(v.string()), // Sub-operation details (e.g., "chatgpt_scan", "buyupvotes_comment", "crowdreply_post")
+  description: v.string(), // User-friendly description (e.g., "AI Rank Tracker scan: 5 keywords × 6 engines")
+  // Resource linkage (for detailed tracking)
+  resourceId: v.optional(v.string()), // ID of related resource (flexible string to support various ID types)
+  resourceType: v.optional(v.string()), // Type of resource (e.g., "projectScanRun", "upvoteOrder", "redditThread", "realtimeRedditPost")
+  // Additional context
+  metadata: v.optional(v.string()), // JSON string with additional context (keywords, URLs, etc.)
+  // Balance tracking
+  balanceAfter: v.number(), // User's credit balance after this transaction (for reconciliation)
+  // Timestamps
+  createdAt: v.number(), // When transaction occurred
+};
+
 export default defineSchema({
   users: defineTable(usersTableFields)
     .index("by_email", ["email"])
@@ -1220,4 +1248,13 @@ export default defineSchema({
     .index("by_event_type", ["eventType"])
     .index("by_user_timestamp", ["userId", "timestamp"])
     .index("by_timestamp", ["timestamp"]),
+  // Credit Ledger
+  creditLedger: defineTable(creditLedgerTableFields)
+    .index("by_user", ["userId"])
+    .index("by_user_created", ["userId", "createdAt"]) // For chronological user transaction history
+    .index("by_operation", ["operation"]) // For filtering by operation type
+    .index("by_transaction_type", ["transactionType"]) // For filtering by transaction type
+    .index("by_resource", ["resourceType", "resourceId"]) // For finding transactions related to specific resources
+    .index("by_user_operation", ["userId", "operation"]) // For user-specific operation queries
+    .index("by_created", ["createdAt"]), // For global chronological queries
 });
