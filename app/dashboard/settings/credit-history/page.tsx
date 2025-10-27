@@ -92,23 +92,23 @@ export default function CreditHistoryPage() {
   const hasActiveFilters = transactionTypeFilter || operationFilter;
 
   return (
-    <div className="container max-w-6xl py-6 space-y-6">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Link href="/dashboard/settings">
-              <Button variant="ghost" size="sm" className="gap-1">
+              <Button variant="ghost" size="sm" className="gap-1 -ml-2">
                 <ChevronLeft className="h-4 w-4" />
                 Back to Settings
               </Button>
             </Link>
           </div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Receipt className="h-8 w-8" />
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <Receipt className="h-7 w-7 md:h-8 md:w-8" />
             Credit History
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm md:text-base text-muted-foreground mt-1">
             View your complete credit transaction history
           </p>
         </div>
