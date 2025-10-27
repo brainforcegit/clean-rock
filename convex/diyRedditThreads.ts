@@ -71,6 +71,20 @@ export const addDiyThread = mutation({
         throw new Error("This thread is still being loaded. Please wait a few seconds and try again.");
       }
 
+      // Check if subreddit is restricted or requires special permissions
+      if (existing.subredditType) {
+        const normalized = existing.subredditType.toLowerCase();
+        if (normalized === "restricted") {
+          throw new Error("Cannot access this thread: Subreddit requires posting permissions");
+        } else if (normalized === "private") {
+          throw new Error("Cannot access this thread: Subreddit is private");
+        } else if (normalized === "gold_only" || normalized === "gold_restricted") {
+          throw new Error("Cannot access this thread: Subreddit requires Reddit Premium");
+        } else if (normalized === "employees_only") {
+          throw new Error("Cannot access this thread: Subreddit is employees only");
+        }
+      }
+
       // Thread exists and should be visible - ask user to refresh
       throw new Error("This thread has already been added to your project. Please refresh the page to see it.");
     }
