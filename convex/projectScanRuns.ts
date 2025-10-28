@@ -70,10 +70,13 @@ const AI_ENGINE_CONFIGS = {
 };
 
 // Rate limiting configuration
+// These limits are enforced through batch-based scheduling in processScanRun
+// maxConcurrent: Maximum number of requests allowed in-flight simultaneously per engine
+// delayMs: Milliseconds to wait between requests within the same batch (anti-thundering herd)
 const RATE_LIMITS = {
   chatgpt: { maxConcurrent: 5, delayMs: 1000 },
   claude: { maxConcurrent: 3, delayMs: 2000 },
-  gemini: { maxConcurrent: 8, delayMs: 500 },
+  gemini: { maxConcurrent: 4, delayMs: 1000 }, // Reduced from 8/500ms due to rate limiting issues
   perplexity: { maxConcurrent: 5, delayMs: 1000 },
   google_ai_overview: { maxConcurrent: 3, delayMs: 1500 }, // More conservative due to SERP API
   google_organic: { maxConcurrent: 3, delayMs: 1500 },
@@ -396,15 +399,35 @@ export const processScanRun = internalAction({
         });
       } else {
         // Schedule all keyword-engine processing tasks asynchronously for real scans
+        // with proper concurrent request limiting per engine
+
+        // Conservative estimate of maximum request duration (in milliseconds)
+        // This should be longer than the typical request to ensure batches don't overlap
+        const ESTIMATED_REQUEST_DURATION = 6000; // 6 seconds
+
         for (let i = 0; i < keywords.length; i++) {
           const keyword = keywords[i];
-          
-          // Schedule all AI engines for this keyword with staggered delays
+
+          // Schedule all AI engines for this keyword with proper rate limiting
           const engines: AIEngine[] = ["chatgpt", "claude", "gemini", "perplexity", "google_ai_overview"];
           for (let j = 0; j < engines.length; j++) {
             const engine = engines[j];
-            const delay = RATE_LIMITS[engine].delayMs * i + (j * 500); // Stagger by keyword and engine
-            
+            const { maxConcurrent, delayMs } = RATE_LIMITS[engine];
+
+            // Calculate which batch this keyword belongs to for this engine
+            // Batches ensure we never exceed maxConcurrent requests in-flight
+            const batchIndex = Math.floor(i / maxConcurrent);
+            const positionInBatch = i % maxConcurrent;
+
+            // Calculate delay with proper batching:
+            // 1. Each batch waits for the previous batch to complete (batchIndex * duration)
+            // 2. Within a batch, requests are staggered by delayMs to avoid thundering herd
+            // 3. Across engines, add small stagger to spread load (j * 500ms)
+            const delay =
+              (batchIndex * ESTIMATED_REQUEST_DURATION) +  // Wait for previous batches
+              (positionInBatch * delayMs) +                // Stagger within batch
+              (j * 500);                                   // Stagger across engines
+
             await ctx.scheduler.runAfter(
               delay,
               internal.projectScanRuns.processKeywordForEngine,
@@ -462,9 +485,68 @@ export const processKeywordForEngine = internalAction({
     totalOperations: v.number(),
   },
   handler: async (ctx, { scanRunId, keyword, engine, projectName, totalOperations }) => {
+    const aiEngine = engine as AIEngine;
+
+    // GLOBAL RATE LIMITING: Try to acquire a slot for this engine
+    // If at capacity, retry after a delay with jitter to prevent thundering herd
+    const MAX_RETRIES = 5;
+    const RETRY_DELAY_BASE_MS = 2000; // 2 seconds base delay
+
+    let acquired = false;
+    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      acquired = await ctx.runMutation(internal.projectScanRuns.tryAcquireEngineSlot, {
+        engine: aiEngine,
+        scanRunId,
+        keyword,
+      });
+
+      if (acquired) {
+        break; // Got a slot!
+      }
+
+      // At capacity, wait and retry with exponential backoff + jitter
+      if (attempt < MAX_RETRIES - 1) {
+        const exponentialDelay = RETRY_DELAY_BASE_MS * Math.pow(1.5, attempt);
+        const jitter = Math.random() * 1000; // 0-1000ms random jitter
+        const totalDelay = exponentialDelay + jitter;
+        await new Promise(resolve => setTimeout(resolve, totalDelay));
+      }
+    }
+
+    if (!acquired) {
+      // Failed to acquire after all retries - treat as failed
+      console.error(`Failed to acquire slot for ${aiEngine} after ${MAX_RETRIES} attempts (keyword: "${keyword}")`);
+      const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
+        runId: scanRunId,
+      });
+      if (scanRunDetails) {
+        const failedEngineId = await ctx.runMutation(internal.keywordEngineScans.createKeywordEngineScan, {
+          userId: scanRunDetails.userId,
+          projectId: scanRunDetails.projectId,
+          projectScanId: scanRunDetails.projectScanId,
+          projectScanRunId: scanRunId,
+          keyword,
+          engine: aiEngine,
+          rankings: [],
+          projectRank: undefined,
+          sources: [],
+          cost: 0,
+          status: "failed",
+          error: "Global rate limit: Could not acquire slot after retries",
+        });
+        await ctx.runMutation(internal.projectScanRuns.addEngineResultToRun, {
+          scanRunId,
+          keywordEngineId: failedEngineId,
+        });
+        await ctx.runMutation(internal.projectScanRuns.checkScanRunCompletion, {
+          scanRunId,
+          totalOperations,
+        });
+      }
+      return; // Exit early
+    }
+
     try {
-      const aiEngine = engine as AIEngine;
-      
       // Get scan run and project details to access country/city settings
       const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
         runId: scanRunId,
@@ -665,6 +747,22 @@ export const processKeywordForEngine = internalAction({
         totalOperations,
       });
 
+      // GLOBAL RATE LIMITING: Release the slot (success)
+      try {
+        await ctx.runMutation(internal.projectScanRuns.releaseEngineSlot, {
+          engine: aiEngine,
+          scanRunId,
+          keyword,
+          success: true,
+        });
+      } catch (releaseError) {
+        console.error(
+          `⚠️ Failed to release slot for ${aiEngine} (keyword: "${keyword}"):`,
+          releaseError
+        );
+        // Continue despite release failure - cleanup will handle orphaned slot
+      }
+
     } catch (error) {
       // Get scan run details for the error case
       const scanRunDetails = await ctx.runQuery(internal.projectScanRuns.getScanRunInternal, {
@@ -720,6 +818,22 @@ export const processKeywordForEngine = internalAction({
           scanRunId,
           totalOperations,
         });
+      }
+
+      // GLOBAL RATE LIMITING: Release the slot (failure)
+      try {
+        await ctx.runMutation(internal.projectScanRuns.releaseEngineSlot, {
+          engine: aiEngine,
+          scanRunId,
+          keyword,
+          success: false,
+        });
+      } catch (releaseError) {
+        console.error(
+          `⚠️ Failed to release slot for ${aiEngine} (keyword: "${keyword}") after error:`,
+          releaseError
+        );
+        // Continue despite release failure - cleanup will handle orphaned slot
       }
     }
   },
@@ -857,6 +971,171 @@ export const checkScanRunCompletion = internalMutation({
       // Update parent scan status - SIMPLIFIED
       await updateParentScanStatus(ctx, scanRun.projectScanId);
     }
+  },
+});
+
+// ===== GLOBAL RATE LIMITING FUNCTIONS =====
+// These functions enforce rate limits across ALL scans running simultaneously
+
+// Try to acquire a slot for an engine request (returns true if acquired, false if at limit)
+export const tryAcquireEngineSlot = internalMutation({
+  args: {
+    engine: v.union(
+      v.literal("chatgpt"),
+      v.literal("claude"),
+      v.literal("gemini"),
+      v.literal("perplexity"),
+      v.literal("google_ai_overview"),
+      v.literal("google_organic"),
+    ),
+    scanRunId: v.id("projectScanRuns"),
+    keyword: v.string(),
+  },
+  handler: async (ctx, { engine, scanRunId, keyword }): Promise<boolean> => {
+    const now = Date.now();
+    const ORPHAN_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+    const orphanThreshold = now - ORPHAN_TIMEOUT_MS;
+
+    // Count ONLY current in-flight requests that are NOT orphaned
+    // Orphaned = started > 10 minutes ago (likely crashed/timed out)
+    const inFlightRequests = await ctx.db
+      .query("engineRequestTracker")
+      .withIndex("by_engine_status", (q) =>
+        q.eq("engine", engine).eq("status", "in_flight")
+      )
+      .collect();
+
+    // Filter out orphaned requests (auto-cleanup)
+    const activeRequests = inFlightRequests.filter(
+      (r) => r.startedAt >= orphanThreshold
+    );
+
+    const currentCount = activeRequests.length;
+    const maxConcurrent = RATE_LIMITS[engine].maxConcurrent;
+
+    // Check if we've hit the limit (excluding orphans)
+    if (currentCount >= maxConcurrent) {
+      return false; // At capacity, cannot acquire
+    }
+
+    // Optimistic insert: Try to acquire slot
+    await ctx.db.insert("engineRequestTracker", {
+      engine,
+      scanRunId,
+      keyword,
+      status: "in_flight",
+      startedAt: now,
+    });
+
+    // RACE CONDITION MITIGATION: Re-check count after insert
+    // If we exceeded due to concurrent inserts, we accept it (minor overrun)
+    // DataForSEO rate limits have some buffer, and this is rare
+    // Perfect atomicity would require distributed locks (too complex)
+
+    // Log potential race condition for monitoring
+    const afterInsertCount = await ctx.db
+      .query("engineRequestTracker")
+      .withIndex("by_engine_status", (q) =>
+        q.eq("engine", engine).eq("status", "in_flight")
+      )
+      .collect();
+
+    const activeAfterInsert = afterInsertCount.filter(
+      (r) => r.startedAt >= orphanThreshold
+    );
+
+    if (activeAfterInsert.length > maxConcurrent) {
+      console.warn(
+        `⚠️ Race condition detected: ${engine} has ${activeAfterInsert.length} in-flight ` +
+        `(limit: ${maxConcurrent}). Minor overrun accepted.`
+      );
+    }
+
+    return true; // Successfully acquired
+  },
+});
+
+// Release a slot after engine request completes
+export const releaseEngineSlot = internalMutation({
+  args: {
+    engine: v.union(
+      v.literal("chatgpt"),
+      v.literal("claude"),
+      v.literal("gemini"),
+      v.literal("perplexity"),
+      v.literal("google_ai_overview"),
+      v.literal("google_organic"),
+    ),
+    scanRunId: v.id("projectScanRuns"),
+    keyword: v.string(),
+    success: v.boolean(),
+  },
+  handler: async (ctx, { engine, scanRunId, keyword, success }) => {
+    // Find the tracking record
+    const trackingRecords = await ctx.db
+      .query("engineRequestTracker")
+      .withIndex("by_scan_run", (q) => q.eq("scanRunId", scanRunId))
+      .collect();
+
+    const record = trackingRecords.find(
+      (r) => r.engine === engine && r.keyword === keyword && r.status === "in_flight"
+    );
+
+    if (record) {
+      // Mark as completed or failed
+      await ctx.db.patch(record._id, {
+        status: success ? "completed" : "failed",
+        completedAt: Date.now(),
+      });
+    }
+  },
+});
+
+// Cleanup old tracking records (called periodically to prevent table bloat)
+// CRITICAL: Also removes orphaned "in_flight" records to prevent deadlock
+export const cleanupOldTrackingRecords = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const oneHourAgo = now - 60 * 60 * 1000; // 1 hour for completed/failed
+    const tenMinutesAgo = now - 10 * 60 * 1000; // 10 minutes for in-flight (orphaned)
+
+    // Find all records
+    const allRecords = await ctx.db
+      .query("engineRequestTracker")
+      .collect();
+
+    const toDelete = allRecords.filter((r) => {
+      // Delete completed/failed records older than 1 hour
+      if ((r.status === "completed" || r.status === "failed") && r.completedAt) {
+        return r.completedAt < oneHourAgo;
+      }
+
+      // Delete ORPHANED in-flight records older than 10 minutes
+      // These are requests that crashed/timed out without releasing
+      if (r.status === "in_flight") {
+        return r.startedAt < tenMinutesAgo;
+      }
+
+      return false;
+    });
+
+    // Delete old/orphaned records
+    let deleted = 0;
+    let orphanedCleaned = 0;
+    for (const record of toDelete) {
+      await ctx.db.delete(record._id);
+      deleted++;
+      if (record.status === "in_flight") {
+        orphanedCleaned++;
+        console.warn(
+          `🧹 Cleaned orphaned slot: ${record.engine} (keyword: "${record.keyword}", ` +
+          `started: ${new Date(record.startedAt).toISOString()})`
+        );
+      }
+    }
+
+    return { deleted, orphanedCleaned };
   },
 });
 

@@ -19,6 +19,14 @@ crons.daily(
   internal.crons.cleanupStaleScansAction
 );
 
+// Cleanup orphaned engine request tracking records - runs every 15 minutes
+// CRITICAL: Prevents slot deadlock by removing crashed/timed-out requests
+crons.cron(
+  "cleanupOrphanedEngineSlots",
+  "*/15 * * * *", // Every 15 minutes
+  internal.crons.cleanupOrphanedEngineSlotsAction
+);
+
 // Generate daily stats - runs daily at 1 AM
 crons.daily(
   "generateDailyStats",
@@ -250,6 +258,27 @@ export const processAutopilotAction = internalAction({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       logError("cron.autopilot.fatal", undefined, { error: errorMessage });
+    }
+  },
+});
+
+// Cleanup orphaned engine request tracking records
+// CRITICAL: Prevents slot deadlock by removing crashed/timed-out requests
+export const cleanupOrphanedEngineSlotsAction = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      const result = await ctx.runMutation(internal.projectScanRuns.cleanupOldTrackingRecords);
+
+      if (result.orphanedCleaned > 0) {
+        logInfo("cron.cleanup.orphaned_slots", undefined, {
+          totalDeleted: result.deleted,
+          orphanedCleaned: result.orphanedCleaned,
+        });
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      logError("cron.cleanup.orphaned_slots_error", undefined, { error: errorMessage });
     }
   },
 });

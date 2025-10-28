@@ -129,6 +129,28 @@ export const keywordEngineScansTableFields = {
   completedAt: v.optional(v.number()), // Engine scan completion timestamp
 };
 
+// Global engine request tracking - for enforcing rate limits across ALL scans
+// Each record represents one in-flight request to a specific engine
+export const engineRequestTrackerTableFields = {
+  engine: v.union(
+    v.literal("chatgpt"),
+    v.literal("claude"),
+    v.literal("gemini"),
+    v.literal("perplexity"),
+    v.literal("google_ai_overview"),
+    v.literal("google_organic"),
+  ), // Which AI engine this request is for
+  scanRunId: v.id("projectScanRuns"), // Which scan run owns this request
+  keyword: v.string(), // Which keyword is being processed
+  status: v.union(
+    v.literal("in_flight"), // Request is currently executing
+    v.literal("completed"),  // Request finished successfully
+    v.literal("failed"),     // Request failed
+  ),
+  startedAt: v.number(), // When this request started
+  completedAt: v.optional(v.number()), // When this request finished
+};
+
 // Keyword Research sessions and results
 export const keywordResearchSessionsTableFields = {
   userId: v.id("users"),
@@ -1048,6 +1070,10 @@ export default defineSchema({
     .index("by_keyword", ["keyword"])
     .index("by_keyword_engine", ["keyword", "engine"])
     .index("by_project_keyword", ["projectId", "keyword"]),
+  engineRequestTracker: defineTable(engineRequestTrackerTableFields)
+    .index("by_engine", ["engine"])
+    .index("by_engine_status", ["engine", "status"])
+    .index("by_scan_run", ["scanRunId"]),
   keywordResearchSessions: defineTable(keywordResearchSessionsTableFields)
     .index("by_user", ["userId"])
     .index("by_user_created", ["userId", "createdAt"]),
