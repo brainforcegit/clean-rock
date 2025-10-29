@@ -3,6 +3,7 @@ import { mutation, query, action, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { realtimeRedditMonitorsTableFields, realtimeRedditPostsTableFields } from "./schema";
 import type { Id } from "./_generated/dataModel";
+import { generateCreditDescription } from "./creditLedger";
 
 // Create a new realtime Reddit monitor
 export const createMonitor = mutation({
@@ -415,7 +416,6 @@ export const chargeCreditsForPosts = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("./creditLedger");
     const description = generateCreditDescription("reddit_realtime_monitor", {
       monitorName: args.monitorName || "Monitor",
     });

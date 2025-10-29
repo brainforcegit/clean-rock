@@ -17,6 +17,7 @@ import { api } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { historicalRedditScansTableFields, historicalRedditPostsTableFields } from "../schema";
 import { isThreadCommentable } from "./threadAccessGuards";
+import { generateCreditDescription } from "../creditLedger";
 
 // CREDITS Configuration
 const CREDITS_PER_KEYWORD = 300;
@@ -358,7 +359,6 @@ export const chargeCreditsForScan = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("../creditLedger");
     const description = generateCreditDescription("historical_reddit_search", {
       keywordCount: args.keywordCount || 1,
     });

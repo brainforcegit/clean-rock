@@ -3,6 +3,7 @@ import { internalQuery, internalAction, internalMutation, query, mutation, actio
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { logInfo, logError, logWarn } from "./utils/logger";
+import { generateCreditDescription } from "./creditLedger";
 
 // Get projects with autopilot enabled
 export const getAutopilotProjectsInternal = internalQuery({
@@ -1014,7 +1015,6 @@ export const chargeUserCreditsInternal = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("./creditLedger");
     const description = generateCreditDescription("autopilot", {});
 
     const resourceId = args.threadId || args.realtimePostId;
