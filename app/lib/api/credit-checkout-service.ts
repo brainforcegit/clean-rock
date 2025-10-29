@@ -1,5 +1,6 @@
 export interface CreditCheckoutParams {
   priceId: string;
+  email: string; // Add email as required parameter
   couponId?: string;
 }
 
@@ -9,43 +10,29 @@ export interface CreditCheckoutResponse {
 }
 
 class CreditCheckoutService {
-  private getBaseUrl(): string {
-    return process.env.NEXT_PUBLIC_BUILDFAST_API_URL || "https://buildfastlabs.com";
-  }
-
-  private getAuthToken(): string {
-    if (typeof window === "undefined") {
-      throw new Error("Checkout requires a browser environment");
-    }
-
-    const token = localStorage.getItem("authToken");
-    if (!token) {
-      throw new Error("Authentication required");
-    }
-
-    return token;
+  private getConvexUrl(): string {
+    const deploymentUrl = process.env.NEXT_PUBLIC_CONVEX_URL || "https://brave-chinchilla-40.convex.cloud";
+    // Convert .convex.cloud to .convex.site for HTTP actions
+    return deploymentUrl.replace('.convex.cloud', '.convex.site');
   }
 
   async createCheckoutSession(params: CreditCheckoutParams): Promise<CreditCheckoutResponse> {
-    const token = this.getAuthToken();
-    const baseUrl = this.getBaseUrl();
+    const convexUrl = this.getConvexUrl();
 
-    const endpoint = new URL('/subscriptions/stripe/api/create-checkout-session/', baseUrl).toString();
+    // Call Convex HTTP action
+    const endpoint = `${convexUrl}/stripe/createCheckoutSession`;
 
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json",
         "Accept": "application/json",
       },
       body: JSON.stringify({
         priceId: params.priceId,
-        price_id: params.priceId,
-        mode: "payment",
-        ...(params.couponId
-          ? { couponId: params.couponId, coupon_id: params.couponId }
-          : {}),
+        mode: "payment", // One-time payment for credit packs
+        email: params.email,
+        ...(params.couponId ? { couponId: params.couponId } : {}),
       }),
     });
 

@@ -90,6 +90,13 @@ crons.cron(
   internal.keywordEngineScans.computeGlobalTopSourcesCache
 );
 
+// Yearly subscription credit drip - runs daily at 3 AM to drip monthly credits to annual subscribers
+crons.daily(
+  "yearlySubscriptionCreditDrip",
+  { hourUTC: 3, minuteUTC: 0 }, // 3:00 AM UTC
+  internal.crons.yearlySubscriptionCreditDripAction
+);
+
 export default crons;
 
 // Internal action to process recurring scans
@@ -279,6 +286,30 @@ export const cleanupOrphanedEngineSlotsAction = internalAction({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       logError("cron.cleanup.orphaned_slots_error", undefined, { error: errorMessage });
+    }
+  },
+});
+
+// Yearly subscription credit drip - adds monthly credits to annual subscribers
+// Runs daily at 3 AM UTC to check if any annual subscribers need their monthly credit allotment
+export const yearlySubscriptionCreditDripAction = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      logInfo("cron.yearly_drip.start");
+
+      // Process yearly subscription drips
+      const result = await ctx.runMutation(internal.stripeBilling.processYearlyCreditDrip);
+
+      logInfo("cron.yearly_drip.complete", undefined, {
+        processed: result.processed,
+        credited: result.credited,
+        skipped: result.skipped,
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      logError("cron.yearly_drip.error", undefined, { error: errorMessage });
     }
   },
 });

@@ -123,7 +123,14 @@ export default function BillingPage() {
   const handleCreditPackPurchase = useCallback(
     async (pack: CreditPack) => {
       try {
-        const checkoutUrl = await createCreditCheckoutSession({ priceId: pack.priceId });
+        if (!convexUser?.email) {
+          toast.error('User email not found. Please log in again.');
+          return;
+        }
+        const checkoutUrl = await createCreditCheckoutSession({
+          priceId: pack.priceId,
+          email: convexUser.email,
+        });
         window.open(checkoutUrl, "_blank", "noopener");
         toast.success(`${pack.name} checkout opened in a new tab.`);
       } catch (purchaseError) {
@@ -134,25 +141,31 @@ export default function BillingPage() {
         toast.error(message);
       }
     },
-    [createCreditCheckoutSession]
+    [createCreditCheckoutSession, convexUser?.email]
   );
 
   // Mutation to update user subscription tier  
   const updateUserSubscriptionTier = useMutation(api.users.updateUserSubscriptionTier);
 
-  // Load dynamic pricing data from Django BE with caching
+  // Load dynamic pricing data from Convex with caching
   useEffect(() => {
     const loadPricingData = async () => {
       try {
         setLoading(true);
         setError(null);
-        
+
+        // Wait for convexUser to be available
+        if (!convexUser || !convexUser.email) {
+          console.warn('User not loaded yet, waiting...');
+          return;
+        }
+
         // Check cache first (valid for 5 minutes)
         const cacheKey = 'billing-pricing-data';
         const cacheTimestamp = 'billing-pricing-timestamp';
         const cachedData = localStorage.getItem(cacheKey);
         const cachedTime = localStorage.getItem(cacheTimestamp);
-        
+
         if (cachedData && cachedTime) {
           const timeDiff = Date.now() - parseInt(cachedTime);
           if (timeDiff < 5 * 60 * 1000) { // 5 minutes
@@ -161,21 +174,13 @@ export default function BillingPage() {
             return;
           }
         }
-        
-        // Set auth token - only check the specific key used by AuthContext
-        const token = localStorage.getItem('authToken');
 
-        if (!token) {
-          console.warn('No auth token found. User might not be logged in.');
-          setError('Authentication required. Please log in again.');
-          return;
-        }
-        
-        dynamicPricingService.setAuthToken(token);
-        
+        // Set user email for Convex requests
+        dynamicPricingService.setUserEmail(convexUser.email);
+
         const processedPlans = await dynamicPricingService.getProcessedPlans();
         setPlans(processedPlans);
-        
+
         // Cache the data
         localStorage.setItem(cacheKey, JSON.stringify(processedPlans));
         localStorage.setItem(cacheTimestamp, Date.now().toString());
@@ -187,7 +192,7 @@ export default function BillingPage() {
       }
     };
 
-    // Wait a bit to ensure user and auth token are available
+    // Wait a bit to ensure user is available
     const timeoutId = setTimeout(loadPricingData, 500);
     return () => clearTimeout(timeoutId);
   }, [convexUser]);
@@ -196,7 +201,7 @@ export default function BillingPage() {
   const handleSubscribe = async (plan: ProcessedPlan, intervalType: 'monthly' | 'annual') => {
     try {
       const planData = intervalType === 'annual' ? plan.yearly : plan.monthly;
-      
+
       if (!planData) {
         toast.error('Selected plan is not available for this interval.');
         return;
@@ -205,14 +210,46 @@ export default function BillingPage() {
       const planKey = `${plan.productName}-${intervalType}`;
       setSubscribingPlan(planKey);
 
-      // Open Stripe checkout in new tab instead of redirecting
-      window.open(planData.checkoutUrl, '_blank');
-      
-      // Reset loading state after a short delay (since we're opening in new tab)
+      // Create checkout session via Convex
+      const deploymentUrl = process.env.NEXT_PUBLIC_CONVEX_URL || 'https://brave-chinchilla-40.convex.cloud';
+      // Convert .convex.cloud to .convex.site for HTTP actions
+      const convexUrl = deploymentUrl.replace('.convex.cloud', '.convex.site');
+      const email = convexUser?.email;
+
+      if (!email) {
+        toast.error('User email not found. Please log in again.');
+        setSubscribingPlan(null);
+        return;
+      }
+
+      const response = await fetch(`${convexUrl}/stripe/createCheckoutSession`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          priceId: planData.priceId,
+          mode: 'subscription',
+          email,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create checkout session');
+      }
+
+      const { url } = await response.json();
+
+      // Open Stripe checkout in new tab
+      window.open(url, '_blank');
+      toast.success('Checkout opened in a new tab.');
+
+      // Reset loading state after a short delay
       setTimeout(() => setSubscribingPlan(null), 2000);
     } catch (error: any) {
       console.error('Subscription error:', error);
-      toast.error('Failed to initiate checkout. Please try again.');
+      toast.error(error.message || 'Failed to initiate checkout. Please try again.');
       setSubscribingPlan(null);
     }
   };

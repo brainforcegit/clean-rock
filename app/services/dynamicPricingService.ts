@@ -54,47 +54,48 @@ export interface ProcessedPlan {
 }
 
 class DynamicPricingService {
-  private baseUrl: string;
-  private authToken: string | null = null;
+  private convexUrl: string;
+  private userEmail: string | null = null;
 
   constructor() {
-    // Use the same environment variable as AuthContext for consistency
-    this.baseUrl = process.env.NEXT_PUBLIC_BUILDFAST_API_URL || (
-      process.env.NODE_ENV === 'production'
-        ? 'https://buildfastlabs.com'  // Production BuildFast server
-        : 'http://localhost:8000'      // Local development
-    );
+    const deploymentUrl = process.env.NEXT_PUBLIC_CONVEX_URL || 'https://brave-chinchilla-40.convex.cloud';
+    // Convert .convex.cloud to .convex.site for HTTP actions
+    this.convexUrl = deploymentUrl.replace('.convex.cloud', '.convex.site');
   }
 
   /**
-   * Set JWT authentication token
+   * Set JWT authentication token (kept for compatibility, but not used with Convex)
    */
   setAuthToken(token: string) {
-    this.authToken = token;
+    // No-op: Convex doesn't use JWT tokens
   }
 
   /**
-   * Get authentication headers
+   * Set user email for pricing requests
    */
-  private getAuthHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (this.authToken) {
-      headers['Authorization'] = `Bearer ${this.authToken}`;
-    }
-
-    return headers;
+  setUserEmail(email: string) {
+    this.userEmail = email;
   }
 
   /**
-   * Fetch raw pricing data from Django BE
+   * Fetch raw pricing data from Convex
    */
   async fetchRawPricingData(): Promise<V2SubscriptionResponse> {
-    const response = await fetch(`${this.baseUrl}/articles/api/v2/subscriptions/status/`, {
-      method: 'GET',
-      headers: this.getAuthHeaders(),
+    const email = this.userEmail;
+
+    if (!email) {
+      throw new Error("User email not set. Call setUserEmail first.");
+    }
+
+    // Call Convex HTTP action
+    const response = await fetch(`${this.convexUrl}/stripe/plans`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email,
+      }),
     });
 
     if (!response.ok) {

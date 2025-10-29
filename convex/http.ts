@@ -2,8 +2,18 @@ import { httpRouter } from "convex/server";
 import { updateUserSubscription, getUserInfo } from "./userApi";
 import { getApiDocs, getSwaggerUI } from "./apiDocs";
 import { sendComment, checkStatus, upvoteSubmit, upvoteStatus } from "./emulator/buyUpvotesEmulator";
+import { handleStripeWebhook, createCheckoutSession } from "./stripe";
+import { httpAction } from "./_generated/server";
+import { api } from "./_generated/api";
 
 const http = httpRouter();
+
+// CORS headers helper
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
 
 // User management endpoints
 http.route({
@@ -13,9 +23,98 @@ http.route({
 });
 
 http.route({
-  path: "/api/user/info", 
+  path: "/api/user/info",
   method: "GET",
   handler: getUserInfo,
+});
+
+// Stripe webhook endpoint
+http.route({
+  path: "/stripe/webhook",
+  method: "POST",
+  handler: handleStripeWebhook,
+});
+
+// Stripe checkout session creation
+http.route({
+  path: "/stripe/createCheckoutSession",
+  method: "POST",
+  handler: createCheckoutSession,
+});
+
+// OPTIONS handler for CORS preflight (checkout session)
+http.route({
+  path: "/stripe/createCheckoutSession",
+  method: "OPTIONS",
+  handler: httpAction(async () => {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }),
+});
+
+// Stripe pricing/plans endpoint
+http.route({
+  path: "/stripe/plans",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const body = await request.json();
+    const { email } = body;
+
+    if (!email) {
+      return new Response(
+        JSON.stringify({ error: "Missing email" }),
+        {
+          status: 400,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          }
+        }
+      );
+    }
+
+    try {
+      const plans = await ctx.runAction(api.stripeBilling.getAvailablePlans, { email });
+      return new Response(
+        JSON.stringify(plans),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          }
+        }
+      );
+    } catch (error) {
+      return new Response(
+        JSON.stringify({
+          error: "Failed to fetch plans",
+          details: error instanceof Error ? error.message : String(error),
+        }),
+        {
+          status: 500,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          }
+        }
+      );
+    }
+  }),
+});
+
+// OPTIONS handler for CORS preflight
+http.route({
+  path: "/stripe/plans",
+  method: "OPTIONS",
+  handler: httpAction(async () => {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }),
 });
 
 // API documentation endpoints

@@ -5,15 +5,29 @@ import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
 import { internal } from "./_generated/api";
 
 /**
- * Normalize subscription tier names to uppercase for consistent comparisons.
- * Supports both legacy title case ("Starter") and new all-caps ("STARTER") formats.
+ * Normalize subscription tier to consistent format (title case).
+ * Django V2 backend uses title case format ("Enterprise", "Starter", "Growth", "Scale").
+ * Supports both title case and all-caps formats for compatibility.
  *
  * @param tier - Subscription tier (e.g., "Starter", "STARTER", "Growth", "GROWTH")
- * @returns Normalized uppercase tier (e.g., "STARTER", "GROWTH")
+ * @returns Normalized title case tier (e.g., "Starter", "Growth", "Scale", "Enterprise")
  */
 export function normalizeSubscriptionTier(tier: string | undefined): string {
-  if (!tier) return "FREE";
-  return tier.toUpperCase();
+  if (!tier) return "Free";
+
+  // Convert to title case: "STARTER" -> "Starter", "starter" -> "Starter"
+  const normalized = tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase();
+
+  // Map legacy/alternate names to standard V2 backend names
+  const tierMap: Record<string, string> = {
+    "Free": "Free",
+    "Starter": "Starter",
+    "Growth": "Growth",
+    "Scale": "Scale",
+    "Enterprise": "Enterprise",
+  };
+
+  return tierMap[normalized] || normalized;
 }
 
 // Query user by email
@@ -311,6 +325,7 @@ export const updateUserSubscription = mutation({
     subscriptionTier: v.optional(usersTableFields.subscriptionTier),
     subscriptionInterval: v.optional(usersTableFields.subscriptionInterval),
     subscriptionStatus: v.optional(usersTableFields.subscriptionStatus),
+    stripeCustomerId: v.optional(usersTableFields.stripeCustomerId),
   },
   handler: async (ctx, args) => {
     // Find user by Django ID
@@ -344,6 +359,9 @@ export const updateUserSubscription = mutation({
     }
     if (args.subscriptionStatus !== undefined) {
       updateFields.subscriptionStatus = args.subscriptionStatus;
+    }
+    if (args.stripeCustomerId !== undefined) {
+      updateFields.stripeCustomerId = args.stripeCustomerId;
     }
 
     await ctx.db.patch(user._id, updateFields);
