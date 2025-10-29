@@ -261,9 +261,10 @@ export const processYearlyCreditDrip = internalMutation({
       }
       const balanceAfter = user.currentCycleCreditsAvailable + monthlyCredits;
 
-      // Update user credits
+      // Update user credits - CRITICAL: Reset consumed to 0 for new cycle
       await ctx.db.patch(user._id, {
         currentCycleCreditsAvailable: balanceAfter,
+        currentCycleCreditsConsumed: 0, // Reset consumed credits for new monthly cycle
         lastCreditDripAt: now,
         updatedAt: now,
       });
@@ -282,6 +283,7 @@ export const processYearlyCreditDrip = internalMutation({
           interval: "annual",
           lastDripAt: user.lastCreditDripAt,
           daysElapsed: Math.floor(daysSinceLastDrip),
+          consumedLastCycle: user.currentCycleCreditsConsumed,
         }),
         createdAt: now,
       });
