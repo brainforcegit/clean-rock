@@ -25,6 +25,7 @@ import {
   safeParseJSON,
 } from "./utils/openrouter";
 import { sleep, mergeCitations, monthYearLabel, normalizeCitations } from "./utils/misc";
+import { generateCreditDescription } from "./creditLedger";
 
 // Create a report and schedule processing
 export const createReport: any = mutation({
@@ -638,7 +639,6 @@ export const deductCredits = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("./creditLedger");
     const description = generateCreditDescription("brand_sentiment", {});
 
     const metadata = reportId ? JSON.stringify({
