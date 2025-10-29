@@ -3,8 +3,9 @@
  * DO NOT USE IN PRODUCTION
  */
 
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { normalizeSubscriptionTier } from "./users";
 
 /**
  * Manually set lastCreditDripAt for testing yearly drip
@@ -79,6 +80,47 @@ export const simulateCreditPackPurchase = mutation({
       credits: args.credits,
       balanceBefore,
       balanceAfter,
+    };
+  },
+});
+
+/**
+ * Test normalization function with all case variations
+ */
+export const testNormalization = query({
+  args: {},
+  handler: async () => {
+    const testCases = [
+      "STARTER",
+      "Starter",
+      "starter",
+      "StArTeR",
+      "GROWTH",
+      "Growth",
+      "growth",
+      "SCALE",
+      "Scale",
+      "scale",
+      "ENTERPRISE",
+      "Enterprise",
+      "enterprise",
+      "FREE",
+      "Free",
+      "free",
+      "MID", // Legacy
+      "mid",
+    ];
+
+    const results = testCases.map((input) => ({
+      input,
+      output: normalizeSubscriptionTier(input),
+    }));
+
+    return {
+      testCases: results,
+      allNormalized: results.every((r) =>
+        ["starter", "growth", "scale", "enterprise", "free"].includes(r.output)
+      ),
     };
   },
 });

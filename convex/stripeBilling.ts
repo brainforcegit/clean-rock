@@ -11,6 +11,7 @@ import Stripe from "stripe";
 import { SUBSCRIPTION_PRODUCTS, PlanConfig, getPlanConfig } from "./stripeConfig";
 import { api } from "./_generated/api";
 import { logAudit, logInfo, logError } from "./utils/logger";
+import { normalizeSubscriptionTier } from "./users";
 
 /**
  * Initialize Stripe client
@@ -242,19 +243,22 @@ export const processYearlyCreditDrip = internalMutation({
         continue;
       }
 
-      // Get monthly credit amount based on tier name
-      const tierName = user.subscriptionTier || "";
+      // Get monthly credit amount based on tier name (normalize to handle all case variations)
+      const rawTierName = user.subscriptionTier || "";
+      const tierName = normalizeSubscriptionTier(rawTierName); // Normalize: "STARTER" → "starter", "Starter" → "starter"
+
       const TIER_CREDITS: Record<string, number> = {
-        "Starter": 700,
-        "Growth": 5500,
-        "Scale": 30000,
-        "Enterprise": 150000,
+        "starter": 700,
+        "growth": 5500,
+        "scale": 30000,
+        "enterprise": 150000,
       };
 
       const monthlyCredits = TIER_CREDITS[tierName];
       if (!monthlyCredits) {
         logError("yearly_drip.invalid_tier", { convexUserId: user._id }, {
-          tier: tierName,
+          rawTier: rawTierName,
+          normalizedTier: tierName,
         });
         skipped++;
         continue;

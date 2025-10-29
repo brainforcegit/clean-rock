@@ -26,6 +26,7 @@ import {
   isValidForCurrentEnvironment,
 } from "./stripeConfig";
 import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
+import { normalizeSubscriptionTier } from "./users";
 
 /**
  * Initialize Stripe with secret key
@@ -432,7 +433,7 @@ async function handleSubscriptionCreated(
   // IMPORTANT: For yearly plans, we always use monthly credits initially
   // The yearly total is dripped monthly via a cron job
   const credits = planConfig.creditsMonthly;
-  const subscriptionTier = planConfig.planName;
+  const subscriptionTier = normalizeSubscriptionTier(planConfig.planName); // Normalize to lowercase
   const subscriptionInterval = interval === "year" ? "annual" : "monthly";
 
   // OVERWRITE credits to new plan (no banking)
@@ -550,13 +551,15 @@ async function handleSubscriptionUpdated(
     return { error: "Plan config not found" };
   }
 
-  const newTier = planConfig.planName;
+  // Normalize tier to lowercase to handle all case variations (STARTER → starter, Starter → starter)
+  const newTier = normalizeSubscriptionTier(planConfig.planName);
   const newInterval = interval === "year" ? "annual" : "monthly";
   const newCredits = planConfig.creditsMonthly;
 
-  // Check if this is a plan change
+  // Check if this is a plan change (normalize existing tier for comparison)
+  const currentTier = normalizeSubscriptionTier(user.subscriptionTier);
   const isPlanChange =
-    user.subscriptionTier !== newTier ||
+    currentTier !== newTier ||
     user.subscriptionInterval !== newInterval;
 
   if (isPlanChange) {
@@ -779,7 +782,7 @@ async function handleInvoicePaid(
 
   // Monthly credits allocation (same for both monthly and yearly plans)
   const credits = planConfig.creditsMonthly;
-  const subscriptionTier = planConfig.planName;
+  const subscriptionTier = normalizeSubscriptionTier(planConfig.planName); // Normalize to lowercase
   const subscriptionInterval = interval === "year" ? "annual" : "monthly";
 
   // CRITICAL: Reset consumed credits to 0 for new billing cycle

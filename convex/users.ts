@@ -5,26 +5,27 @@ import { logAudit, logError, logInfo, logWarn } from "./utils/logger";
 import { internal } from "./_generated/api";
 
 /**
- * Normalize subscription tier to consistent format (title case).
- * Django V2 backend uses title case format ("Enterprise", "Starter", "Growth", "Scale").
- * Supports both title case and all-caps formats for compatibility.
+ * Normalize subscription tier to consistent lowercase format.
+ * Handles all case variations: "STARTER", "Starter", "starter", "StArTeR" → "starter"
  *
- * @param tier - Subscription tier (e.g., "Starter", "STARTER", "Growth", "GROWTH")
- * @returns Normalized title case tier (e.g., "Starter", "Growth", "Scale", "Enterprise")
+ * @param tier - Subscription tier in any case format
+ * @returns Normalized lowercase tier ("starter", "growth", "scale", "enterprise", "free")
  */
 export function normalizeSubscriptionTier(tier: string | undefined): string {
-  if (!tier) return "Free";
+  if (!tier) return "free";
 
-  // Convert to title case: "STARTER" -> "Starter", "starter" -> "Starter"
-  const normalized = tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase();
+  // Convert to lowercase: "STARTER" -> "starter", "Starter" -> "starter"
+  const normalized = tier.toLowerCase();
 
-  // Map legacy/alternate names to standard V2 backend names
+  // Map legacy/alternate names to standard names
   const tierMap: Record<string, string> = {
-    "Free": "Free",
-    "Starter": "Starter",
-    "Growth": "Growth",
-    "Scale": "Scale",
-    "Enterprise": "Enterprise",
+    "free": "free",
+    "starter": "starter",
+    "growth": "growth",
+    "scale": "scale",
+    "enterprise": "enterprise",
+    "mid": "scale", // Legacy MID plan maps to scale
+    "daily": "enterprise", // Legacy DAILY plan maps to enterprise
   };
 
   return tierMap[normalized] || normalized;
