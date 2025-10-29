@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { action, mutation, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { generateCreditDescription } from "./creditLedger";
 
 // Submit comment to BuyUpvotes service
 export const submitCommentToBuyUpvotes = action({
@@ -353,7 +354,6 @@ export const deductCredits = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("./creditLedger");
     const description = generateCreditDescription(args.operation, {
       serviceName: "BuyUpvotes",
       subreddit: args.subreddit,

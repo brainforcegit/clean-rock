@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { action, internalMutation, internalQuery, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { generateCreditDescription } from "./creditLedger";
 
 const normalizeSubredditName = (value: string): string => {
   let input = value.trim();
@@ -667,7 +668,6 @@ export const deductCredits = internalMutation({
     });
 
     // Record transaction in credit ledger
-    const { generateCreditDescription } = await import("./creditLedger");
     const operationType = args.operationType || "comment";
     const description = generateCreditDescription(`reddit_${operationType}`, {
       serviceName: "CrowdReply",
