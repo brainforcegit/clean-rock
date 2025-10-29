@@ -85,6 +85,35 @@ export const simulateCreditPackPurchase = mutation({
 });
 
 /**
+ * Clear lastCreditDripAt to simulate migration scenario
+ * This tests the Stripe calculation logic for users without drip timestamps
+ */
+export const clearLastCreditDripAt = mutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(args.userId, {
+      lastCreditDripAt: undefined,
+      updatedAt: now,
+    });
+
+    return {
+      success: true,
+      userId: args.userId,
+      previousLastCreditDripAt: user.lastCreditDripAt,
+      stripeCustomerId: user.stripeCustomerId,
+    };
+  },
+});
+
+/**
  * Test normalization function with all case variations
  */
 export const testNormalization = query({

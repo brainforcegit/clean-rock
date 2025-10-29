@@ -5,11 +5,11 @@
  * Fetches live pricing from Stripe API and combines with plan configuration.
  */
 
-import { action, query, mutation, internalMutation } from "./_generated/server";
+import { action, query, mutation, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import Stripe from "stripe";
 import { SUBSCRIPTION_PRODUCTS, PlanConfig, getPlanConfig } from "./stripeConfig";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { logAudit, logInfo, logError } from "./utils/logger";
 import { normalizeSubscriptionTier } from "./users";
 
@@ -207,6 +207,97 @@ export const getAvailablePlans = action({
 });
 
 /**
+ * Internal query: Get all active annual subscribers
+ */
+export const getAnnualSubscribers = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db
+      .query("users")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("subscriptionInterval"), "annual"),
+          q.eq(q.field("subscriptionStatus"), "active")
+        )
+      )
+      .collect();
+  },
+});
+
+/**
+ * Internal mutation: Update lastCreditDripAt after Stripe calculation
+ */
+export const updateLastCreditDripAt = internalMutation({
+  args: {
+    userId: v.id("users"),
+    lastCreditDripAt: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.userId, {
+      lastCreditDripAt: args.lastCreditDripAt,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/**
+ * Internal mutation: Credit yearly drip to user
+ */
+export const creditYearlyDrip = internalMutation({
+  args: {
+    userId: v.id("users"),
+    tierName: v.string(),
+    monthlyCredits: v.number(),
+    daysSinceLastDrip: v.number(),
+    consumedLastCycle: v.number(),
+    lastDripAt: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) throw new Error("User not found");
+
+    const now = Date.now();
+    const balanceAfter = user.currentCycleCreditsAvailable + args.monthlyCredits;
+
+    // Update user credits - CRITICAL: Reset consumed to 0 for new cycle
+    await ctx.db.patch(args.userId, {
+      currentCycleCreditsAvailable: balanceAfter,
+      currentCycleCreditsConsumed: 0, // Reset consumed credits for new monthly cycle
+      lastCreditDripAt: now,
+      updatedAt: now,
+    });
+
+    // Record ledger entry
+    await ctx.db.insert("creditLedger", {
+      userId: args.userId,
+      amount: args.monthlyCredits,
+      transactionType: "subscription_yearly_drip",
+      operation: "subscription_yearly_drip",
+      operationDetails: "cron_monthly_drip",
+      description: `Monthly credit drip: ${args.tierName} Annual (${args.monthlyCredits} credits)`,
+      balanceAfter,
+      metadata: JSON.stringify({
+        tier: args.tierName,
+        interval: "annual",
+        lastDripAt: args.lastDripAt,
+        daysElapsed: Math.floor(args.daysSinceLastDrip),
+        consumedLastCycle: args.consumedLastCycle,
+      }),
+      createdAt: now,
+    });
+
+    logAudit("yearly_drip.credited", { convexUserId: args.userId }, {
+      tier: args.tierName,
+      credits: args.monthlyCredits,
+      balanceAfter,
+      daysSinceLastDrip: Math.floor(args.daysSinceLastDrip),
+    });
+
+    return { balanceAfter };
+  },
+});
+
+/**
  * Process yearly subscription credit drip
  * Runs daily via cron to drip monthly credits to annual subscribers
  *
@@ -216,23 +307,14 @@ export const getAvailablePlans = action({
  *
  * @returns {processed, credited, skipped} - Processing statistics
  */
-export const processYearlyCreditDrip = internalMutation({
+export const processYearlyCreditDrip = action({
   args: {},
   handler: async (ctx): Promise<{ processed: number; credited: number; skipped: number }> => {
     const now = Date.now();
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-    const stripe = getStripeClient();
 
     // Find all active annual subscribers
-    const users = await ctx.db
-      .query("users")
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("subscriptionInterval"), "annual"),
-          q.eq(q.field("subscriptionStatus"), "active")
-        )
-      )
-      .collect();
+    const users = await ctx.runQuery(internal.stripeBilling.getAnnualSubscribers, {});
 
     logInfo("yearly_drip.users_found", undefined, { count: users.length });
 
@@ -248,6 +330,9 @@ export const processYearlyCreditDrip = internalMutation({
       // If never dripped before, query Stripe to calculate correct last drip date
       if (!effectiveLastDripAt) {
         try {
+          // Initialize Stripe client (only when needed to avoid setTimeout issues)
+          const stripe = getStripeClient();
+
           // Query Stripe to get subscription details
           if (!user.stripeCustomerId) {
             logError("yearly_drip.no_customer_id", { convexUserId: user._id }, {
@@ -288,9 +373,9 @@ export const processYearlyCreditDrip = internalMutation({
           });
 
           // Update user with calculated drip date
-          await ctx.db.patch(user._id, {
+          await ctx.runMutation(internal.stripeBilling.updateLastCreditDripAt, {
+            userId: user._id,
             lastCreditDripAt: calculatedLastDripAt,
-            updatedAt: now,
           });
 
           // Check if drip is due based on calculated date
@@ -345,40 +430,15 @@ export const processYearlyCreditDrip = internalMutation({
         skipped++;
         continue;
       }
-      const balanceAfter = user.currentCycleCreditsAvailable + monthlyCredits;
 
-      // Update user credits - CRITICAL: Reset consumed to 0 for new cycle
-      await ctx.db.patch(user._id, {
-        currentCycleCreditsAvailable: balanceAfter,
-        currentCycleCreditsConsumed: 0, // Reset consumed credits for new monthly cycle
-        lastCreditDripAt: now,
-        updatedAt: now,
-      });
-
-      // Record ledger entry
-      await ctx.db.insert("creditLedger", {
+      // Credit the user via internal mutation
+      await ctx.runMutation(internal.stripeBilling.creditYearlyDrip, {
         userId: user._id,
-        amount: monthlyCredits,
-        transactionType: "subscription_yearly_drip",
-        operation: "subscription_yearly_drip",
-        operationDetails: "cron_monthly_drip",
-        description: `Monthly credit drip: ${tierName} Annual (${monthlyCredits} credits)`,
-        balanceAfter,
-        metadata: JSON.stringify({
-          tier: tierName,
-          interval: "annual",
-          lastDripAt: user.lastCreditDripAt,
-          daysElapsed: Math.floor(daysSinceLastDrip),
-          consumedLastCycle: user.currentCycleCreditsConsumed,
-        }),
-        createdAt: now,
-      });
-
-      logAudit("yearly_drip.credited", { convexUserId: user._id }, {
-        tier: tierName,
-        credits: monthlyCredits,
-        balanceAfter,
-        daysSinceLastDrip: Math.floor(daysSinceLastDrip),
+        tierName,
+        monthlyCredits,
+        daysSinceLastDrip,
+        consumedLastCycle: user.currentCycleCreditsConsumed,
+        lastDripAt: user.lastCreditDripAt,
       });
 
       credited++;

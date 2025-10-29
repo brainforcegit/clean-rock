@@ -1,6 +1,6 @@
 import { cronJobs } from "convex/server";
 import { internalAction } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { internal, api } from "./_generated/api";
 import { logAudit, logError, logInfo } from "./utils/logger";
 
 const crons = cronJobs();
@@ -299,7 +299,7 @@ export const yearlySubscriptionCreditDripAction = internalAction({
       logInfo("cron.yearly_drip.start");
 
       // Process yearly subscription drips
-      const result = await ctx.runMutation(internal.stripeBilling.processYearlyCreditDrip);
+      const result = await ctx.runAction(api.stripeBilling.processYearlyCreditDrip);
 
       logInfo("cron.yearly_drip.complete", undefined, {
         processed: result.processed,
