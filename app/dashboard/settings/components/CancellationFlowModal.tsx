@@ -7,7 +7,7 @@ import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group'
 import { Input } from '../../../components/ui/input'
 import { Card, CardContent } from '../../../components/ui/card'
 import { CheckIcon, AlertTriangle, ArrowRight, X } from 'lucide-react'
-import { useCurrentConvexUser } from '../../../logic/auth/useCurrentConvexUser'
+import { useCurrentConvexUser } from '../../../hooks/useCurrentConvexUser'
 import { CustomerPortalService } from '../../../lib/api/customer-portal-service'
 import { toast } from 'sonner'
 

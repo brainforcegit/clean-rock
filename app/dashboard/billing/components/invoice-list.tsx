@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Download, FileText, Loader2, Package } from "lucide-react";
 import { InvoiceService, type Invoice } from "../../../lib/api/invoice-service";
 import { toast } from "sonner";
-import { useCurrentConvexUser } from "../../../logic/auth/useCurrentConvexUser";
+import { useCurrentConvexUser } from "../../../hooks/useCurrentConvexUser";
 
 export function InvoiceList() {
   const user = useCurrentConvexUser();
