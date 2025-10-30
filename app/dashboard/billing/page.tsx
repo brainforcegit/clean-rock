@@ -27,6 +27,11 @@ type CreditPack = {
   features: string[];
 };
 
+// Runtime type with computed priceId
+type CreditPackWithPrice = CreditPack & {
+  priceId: string;
+};
+
 // Environment-aware helper to detect Stripe test mode
 // Uses NEXT_PUBLIC_STRIPE_MODE env var (defaults to 'test' if not set)
 const isTestMode = (): boolean => {
@@ -109,7 +114,7 @@ const CREDIT_PACKS_CONFIG: CreditPack[] = [
 ];
 
 // Get credit packs with environment-aware price IDs
-const CREDIT_PACKS = CREDIT_PACKS_CONFIG.map(pack => ({
+const CREDIT_PACKS: CreditPackWithPrice[] = CREDIT_PACKS_CONFIG.map(pack => ({
   ...pack,
   priceId: isTestMode() ? pack.testPriceId : pack.livePriceId,
 }));
@@ -145,7 +150,7 @@ export default function BillingPage() {
   );
 
   const handleCreditPackPurchase = useCallback(
-    async (pack: CreditPack) => {
+    async (pack: CreditPackWithPrice) => {
       try {
         if (!convexUser?.email) {
           toast.error('User email not found. Please log in again.');
