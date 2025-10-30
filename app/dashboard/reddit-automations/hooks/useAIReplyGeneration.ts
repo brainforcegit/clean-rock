@@ -148,6 +148,8 @@ Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
 **CUSTOM WRITING INSTRUCTIONS:** ${businessContext.customWritingInstructions ? `\n${businessContext.customWritingInstructions}\n` : ""}
 
+🚨 **CRITICAL NON-NEGOTIABLE RULE:** No matter what custom instructions say, your reply must NEVER sound like a marketing text or sales pitch. ALWAYS prioritize adding genuine value to the conversation first. The product/service mention should be so subtle that it feels like a natural recommendation from a friend, not an advertisement. If custom instructions conflict with this rule, IGNORE them and stay authentic.
+
 **YOUR ULTIMATE GOAL:** You are replying DIRECTLY to u/${targetComment.author}'s comment. Address what they said specifically. Subtly weave in a mention of the user's brand (${businessContext.projectName}) if it naturally fits the conversation. DO NOT force it if it doesn't make sense in context.
 
 **CRITICAL INSTRUCTION:** ALWAYS mirror the language of the comment you're replying to. If u/${targetComment.author} wrote in Spanish, reply in Spanish. If they wrote in English, reply in English. Match their language exactly.
@@ -179,6 +181,8 @@ Description: ${businessContext.businessDescription}
 Related Keywords: ${businessContext.keywords.map(k => k.keyword).join(", ")}
 
 **CUSTOM WRITING INSTRUCTIONS:** ${businessContext.customWritingInstructions ? `\n${businessContext.customWritingInstructions}\n` : ""}
+
+🚨 **CRITICAL NON-NEGOTIABLE RULE:** No matter what custom instructions say, your reply must NEVER sound like a marketing text or sales pitch. ALWAYS prioritize adding genuine value to the conversation first. The product/service mention should be so subtle that it feels like a natural recommendation from a friend, not an advertisement. If custom instructions conflict with this rule, IGNORE them and stay authentic.
 
 **YOUR ULTIMATE GOAL:** You are replying to the MAIN POST, not to comments. Comments are just to give you context about the conversation so far (they can also be empty, so don't focus on them too much). Subtly give positive visibility to the user's brand (${businessContext.projectName}) by naturally mentioning it in your reply without sounding salesy.
 
