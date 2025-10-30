@@ -1233,12 +1233,52 @@ export const createCustomerPortalSession = httpAction(async (ctx, request) => {
       );
     }
 
-    // User must have a Stripe customer ID
-    if (!user.stripeCustomerId) {
-      return new Response(
-        JSON.stringify({ error: "No Stripe customer found" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    // If user doesn't have a Stripe customer ID, try to fetch it from Stripe
+    let stripeCustomerId = user.stripeCustomerId;
+
+    if (!stripeCustomerId) {
+      logInfo("stripe.portal.missing_customer_id", { convexUserId: user._id }, { email });
+
+      const stripe = getStripeClient();
+
+      // Search for customer by email in Stripe
+      try {
+        const customers = await stripe.customers.list({
+          email: email,
+          limit: 1,
+        });
+
+        if (customers.data.length > 0) {
+          const stripeCustomer = customers.data[0];
+          stripeCustomerId = stripeCustomer.id;
+
+          // Update user record with the Stripe customer ID
+          await ctx.runMutation(api.users.updateUserSubscription, {
+            djangoUserId: user.djangoUserId,
+            stripeCustomerId: stripeCustomerId,
+          });
+
+          logInfo("stripe.portal.customer_id_populated", { convexUserId: user._id }, {
+            stripeCustomerId,
+            email,
+          });
+        } else {
+          logError("stripe.portal.no_stripe_customer", { convexUserId: user._id }, { email });
+          return new Response(
+            JSON.stringify({ error: "No Stripe customer found. Please contact support if you have an active subscription." }),
+            { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+          );
+        }
+      } catch (error) {
+        logError("stripe.portal.customer_lookup_failed", { convexUserId: user._id }, {
+          error: error instanceof Error ? error.message : String(error),
+          email,
+        });
+        return new Response(
+          JSON.stringify({ error: "Failed to lookup Stripe customer" }),
+          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
     }
 
     // Create customer portal session
@@ -1247,7 +1287,7 @@ export const createCustomerPortalSession = httpAction(async (ctx, request) => {
     const returnUrl = `${baseUrl}/dashboard/billing`;
 
     const session = await stripe.billingPortal.sessions.create({
-      customer: user.stripeCustomerId,
+      customer: stripeCustomerId,
       return_url: returnUrl,
     });
 

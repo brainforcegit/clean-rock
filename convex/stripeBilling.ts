@@ -8,7 +8,7 @@
 import { action, query, mutation, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import Stripe from "stripe";
-import { SUBSCRIPTION_PRODUCTS, PlanConfig, getPlanConfig } from "./stripeConfig";
+import { SUBSCRIPTION_PRODUCTS, PlanConfig, getPlanConfig, getActiveSubscriptionProducts } from "./stripeConfig";
 import { api, internal } from "./_generated/api";
 import { logAudit, logInfo, logError } from "./utils/logger";
 import { normalizeSubscriptionTier } from "./users";
@@ -147,10 +147,11 @@ export const getAvailablePlans = action({
       status: user.subscriptionStatus || "FREE",
     };
 
-    // Fetch all prices from Stripe for our products
+    // Fetch all prices from Stripe for our products (environment-specific only)
     const allPrices: Stripe.Price[] = [];
+    const activeProducts = getActiveSubscriptionProducts();
 
-    for (const productId of Object.keys(SUBSCRIPTION_PRODUCTS)) {
+    for (const productId of Object.keys(activeProducts)) {
       try {
         const prices = await stripe.prices.list({
           product: productId,
