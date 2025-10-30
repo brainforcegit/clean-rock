@@ -66,6 +66,18 @@ http.route({
   handler: listInvoices,
 });
 
+// OPTIONS handler for CORS preflight (list invoices)
+http.route({
+  path: "/stripe/listInvoices",
+  method: "OPTIONS",
+  handler: httpAction(async () => {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }),
+});
+
 // Stripe customer portal session creation
 http.route({
   path: "/stripe/createCustomerPortalSession",

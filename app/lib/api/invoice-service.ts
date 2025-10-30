@@ -70,19 +70,37 @@ export class InvoiceService {
 
     const url = `${convexUrl}/stripe/listInvoices?${queryParams.toString()}`;
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    console.log('[InvoiceService] Fetching invoices from:', url);
+    console.log('[InvoiceService] Email:', email);
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: response.statusText }));
-      throw new Error(errorData.error || `Failed to fetch invoices: ${response.statusText}`);
+    try {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      console.log('[InvoiceService] Response status:', response.status);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: response.statusText }));
+        console.error('[InvoiceService] Error response:', errorData);
+        throw new Error(errorData.error || `Failed to fetch invoices: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      console.log('[InvoiceService] Success! Received', data.invoices?.length, 'invoices');
+      return data;
+    } catch (error) {
+      console.error('[InvoiceService] Fetch failed:', error);
+      console.error('[InvoiceService] Error details:', {
+        message: error instanceof Error ? error.message : String(error),
+        name: error instanceof Error ? error.name : 'Unknown',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    return response.json();
   }
 
   /**
