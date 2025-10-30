@@ -248,14 +248,14 @@ Generate only the reply text, no additional formatting or explanations. not even
           'X-Title': 'Reddit AI Reply Generator',
         },
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: 'anthropic/claude-4.5-sonnet',
           messages: [
             {
               role: 'user',
               content: contextPrompt,
             },
           ],
-          temprature:0.9
+          temperature: 0.9
         }),
       });
 
