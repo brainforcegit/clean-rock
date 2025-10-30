@@ -800,36 +800,15 @@ export const rescanProject = mutation({
       });
     }
 
-    // Clear existing threads and comments
-    const existingThreads = await ctx.db
-      .query("redditThreads")
-      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .collect();
-
-    for (const thread of existingThreads) {
-      // Delete comments for this thread
-      const comments = await ctx.db
-        .query("redditComments")
-        .withIndex("by_thread", (q) => q.eq("threadId", thread._id))
-        .collect();
-
-      for (const comment of comments) {
-        await ctx.db.delete(comment._id);
+    // Schedule paginated deletion to avoid read limits
+    // Clear existing threads, comments, and logs via background action
+    await ctx.scheduler.runAfter(
+      0, // Run immediately
+      internal.redditAutomations.clearProjectData,
+      {
+        projectId: args.projectId,
       }
-
-      // Delete thread
-      await ctx.db.delete(thread._id);
-    }
-
-    // Clear existing logs for this project
-    const existingLogs = await ctx.db
-      .query("redditAutomationLogs")
-      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .collect();
-
-    for (const log of existingLogs) {
-      await ctx.db.delete(log._id);
-    }
+    );
 
     // Reset project status for new scan (keep keywords unchanged)
     await ctx.db.patch(args.projectId, {
@@ -873,6 +852,157 @@ export const rescanProject = mutation({
     }
 
     return { success: true, creditsCharged: creditsRequired };
+  },
+});
+
+/**
+ * Internal Action: Clear project data (threads, comments, logs) in batches
+ * This action handles large-scale deletions without hitting Convex's 4096 read limit
+ */
+export const clearProjectData = internalAction({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+  },
+  handler: async (ctx, args) => {
+    const BATCH_SIZE = 100; // Process 100 records at a time
+    let deletedThreads = 0;
+    let deletedComments = 0;
+    let deletedLogs = 0;
+
+    // Delete threads and comments in batches
+    while (true) {
+      const batch = await ctx.runQuery(internal.redditAutomations.getThreadBatch, {
+        projectId: args.projectId,
+        limit: BATCH_SIZE,
+      });
+
+      if (batch.length === 0) break;
+
+      // Delete this batch
+      for (const thread of batch) {
+        // Delete comments for this thread
+        const commentsBatch = await ctx.runQuery(internal.redditAutomations.getCommentBatch, {
+          threadId: thread._id,
+          limit: 500, // Comments per thread batch
+        });
+
+        for (const comment of commentsBatch) {
+          await ctx.runMutation(internal.redditAutomations.deleteComment, {
+            commentId: comment._id,
+          });
+          deletedComments++;
+        }
+
+        // Delete thread
+        await ctx.runMutation(internal.redditAutomations.deleteThread, {
+          threadId: thread._id,
+        });
+        deletedThreads++;
+      }
+    }
+
+    // Delete logs in batches
+    while (true) {
+      const logsBatch = await ctx.runQuery(internal.redditAutomations.getLogBatch, {
+        projectId: args.projectId,
+        limit: BATCH_SIZE,
+      });
+
+      if (logsBatch.length === 0) break;
+
+      for (const log of logsBatch) {
+        await ctx.runMutation(internal.redditAutomations.deleteLog, {
+          logId: log._id,
+        });
+        deletedLogs++;
+      }
+    }
+
+    console.log(`✅ Cleared project data: ${deletedThreads} threads, ${deletedComments} comments, ${deletedLogs} logs`);
+  },
+});
+
+/**
+ * Internal Query: Get batch of threads for deletion
+ */
+export const getThreadBatch = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("redditThreads")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .take(args.limit);
+  },
+});
+
+/**
+ * Internal Query: Get batch of comments for deletion
+ */
+export const getCommentBatch = internalQuery({
+  args: {
+    threadId: v.id("redditThreads"),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("redditComments")
+      .withIndex("by_thread", (q) => q.eq("threadId", args.threadId))
+      .take(args.limit);
+  },
+});
+
+/**
+ * Internal Query: Get batch of logs for deletion
+ */
+export const getLogBatch = internalQuery({
+  args: {
+    projectId: v.id("redditAutomationProjects"),
+    limit: v.number(),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("redditAutomationLogs")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .take(args.limit);
+  },
+});
+
+/**
+ * Internal Mutation: Delete a single thread
+ */
+export const deleteThread = internalMutation({
+  args: {
+    threadId: v.id("redditThreads"),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.delete(args.threadId);
+  },
+});
+
+/**
+ * Internal Mutation: Delete a single comment
+ */
+export const deleteComment = internalMutation({
+  args: {
+    commentId: v.id("redditComments"),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.delete(args.commentId);
+  },
+});
+
+/**
+ * Internal Mutation: Delete a single log
+ */
+export const deleteLog = internalMutation({
+  args: {
+    logId: v.id("redditAutomationLogs"),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.delete(args.logId);
   },
 });
 
