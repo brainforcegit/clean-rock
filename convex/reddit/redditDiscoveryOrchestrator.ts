@@ -1070,13 +1070,13 @@ REMEMBER: Every "rewritten" value must contain the words from its "original" val
   };
 
   try {
-    // Use Claude Sonnet 4.5 with :online for web search, no temperature for deterministic output
+    // Use Claude Sonnet 4.5 with :online for web search
     const response = await openRouterJSONSchema(
       system,
       prompt,
       schema,
       "high_intent_keywords",
-      "anthropic/claude-4.5-sonnet:online"
+      "anthropic/claude-sonnet-4.5:online"
     );
     if (!response.ok || !response.content) {
       return {

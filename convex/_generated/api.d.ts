@@ -47,6 +47,7 @@ import type * as reddit_historicalSearch from "../reddit/historicalSearch.js";
 import type * as reddit_redditDiscoveryOrchestrator from "../reddit/redditDiscoveryOrchestrator.js";
 import type * as reddit_redditHydrator from "../reddit/redditHydrator.js";
 import type * as reddit_serpProcessor from "../reddit/serpProcessor.js";
+import type * as reddit_testKeywordExpansion from "../reddit/testKeywordExpansion.js";
 import type * as reddit_threadAccessGuards from "../reddit/threadAccessGuards.js";
 import type * as reddit_trafficEstimator from "../reddit/trafficEstimator.js";
 import type * as redditAutomations from "../redditAutomations.js";
@@ -110,6 +111,7 @@ declare const fullApi: ApiFromModules<{
   "reddit/redditDiscoveryOrchestrator": typeof reddit_redditDiscoveryOrchestrator;
   "reddit/redditHydrator": typeof reddit_redditHydrator;
   "reddit/serpProcessor": typeof reddit_serpProcessor;
+  "reddit/testKeywordExpansion": typeof reddit_testKeywordExpansion;
   "reddit/threadAccessGuards": typeof reddit_threadAccessGuards;
   "reddit/trafficEstimator": typeof reddit_trafficEstimator;
   redditAutomations: typeof redditAutomations;

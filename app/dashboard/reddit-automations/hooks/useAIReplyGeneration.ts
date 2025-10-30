@@ -248,7 +248,7 @@ Generate only the reply text, no additional formatting or explanations. not even
           'X-Title': 'Reddit AI Reply Generator',
         },
         body: JSON.stringify({
-          model: 'anthropic/claude-4.5-sonnet',
+          model: 'anthropic/claude-sonnet-4.5',
           messages: [
             {
               role: 'user',
