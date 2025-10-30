@@ -121,7 +121,7 @@
 :root {
   --radius: 0.625rem;
   /* Global banner height for layout offsets */
-  --banner-height: 44px;
+  --banner-height: 0px;
   --background: oklch(0.992 0 0); /* #fdfdfd */
   --foreground: oklch(0 0 0); /* #000000 */
   --card: oklch(0.992 0 0); /* #fdfdfd */

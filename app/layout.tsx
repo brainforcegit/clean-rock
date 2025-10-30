@@ -5,6 +5,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { ThemeProvider } from "./components/theme-provider";
 import { CharlaWidget } from "./components/ui/charla-widget";
 import { DiscountBanner } from "./components/DiscountBanner";
+import { BlackFridayBanner } from "./components/BlackFridayBanner";
 import DevCreditsOverlay from "./components/DevCreditsOverlay";
 
 export const metadata: Metadata = {
@@ -54,7 +55,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         >
           <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
             <ConvexClientProvider>
-              <DiscountBanner />
+              {/* <DiscountBanner /> */}
+              {/* <BlackFridayBanner /> */}
               {children}
               <CharlaWidget />
               <DevCreditsOverlay />
