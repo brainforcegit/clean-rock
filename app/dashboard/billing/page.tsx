@@ -33,6 +33,13 @@ const isTestMode = (): boolean => {
   return process.env.NEXT_PUBLIC_STRIPE_MODE !== 'live';
 };
 
+// Normalize plan names for case-insensitive comparison
+// Handles: "Starter", "STARTER", "starter", "STARTer" -> "starter"
+const normalizePlanName = (planName: string | undefined): string => {
+  if (!planName) return '';
+  return planName.toLowerCase().trim();
+};
+
 const CREDIT_PACKS_CONFIG: CreditPack[] = [
   {
     id: "mini",
@@ -547,7 +554,8 @@ export default function BillingPage() {
             plans.map((plan) => {
             const currentPlanData = interval === 'annual' ? plan.yearly : plan.monthly;
               // Check if this is the user's current plan based on tier and interval
-            const isCurrentPlan = convexUser.subscriptionTier === plan.productName && 
+              // Use normalized comparison to handle case variations
+            const isCurrentPlan = normalizePlanName(convexUser.subscriptionTier) === normalizePlanName(plan.productName) &&
                                  convexUser.subscriptionInterval === interval &&
                                  convexUser.subscriptionStatus === "active";
               const intervalType = interval === 'annual' ? 'yearly' : 'monthly';
@@ -557,7 +565,7 @@ export default function BillingPage() {
             // Smart upsell logic: find next higher-priced plan to mark as popular
             const getUserCurrentPlanPrice = () => {
               if (!convexUser.subscriptionTier) return 0;
-              const userCurrentPlan = plans.find(p => p.productName === convexUser.subscriptionTier);
+              const userCurrentPlan = plans.find(p => normalizePlanName(p.productName) === normalizePlanName(convexUser.subscriptionTier));
               if (!userCurrentPlan) return 0;
               const userCurrentInterval = convexUser.subscriptionInterval === 'annual' ? userCurrentPlan.yearly : userCurrentPlan.monthly;
               return userCurrentInterval?.amount || 0;
