@@ -381,7 +381,7 @@ export const updateUserSubscription = mutation({
 export const ensureDevUser = mutation({
   args: {},
   handler: async (ctx) => {
-    const DEV_DJANGO_ID = "dev-user-bypass";
+    const DEV_DJANGO_ID = "1";
     const DEV_EMAIL = "hassanhamza930@gmail.com";
 
     // Check if dev user already exists

@@ -17,7 +17,8 @@ type CreditPack = {
   id: string;
   tabLabel: string;
   name: string;
-  priceId: string;
+  testPriceId: string;
+  livePriceId: string;
   priceUsd: number;
   credits: number;
   pricePerCreditDisplay: string;
@@ -26,12 +27,19 @@ type CreditPack = {
   features: string[];
 };
 
-const CREDIT_PACKS: CreditPack[] = [
+// Environment-aware helper to detect Stripe test mode
+// Uses NEXT_PUBLIC_STRIPE_MODE env var (defaults to 'test' if not set)
+const isTestMode = (): boolean => {
+  return process.env.NEXT_PUBLIC_STRIPE_MODE !== 'live';
+};
+
+const CREDIT_PACKS_CONFIG: CreditPack[] = [
   {
     id: "mini",
     tabLabel: "Mini",
     name: "Mini Pack",
-    priceId: "price_1SFCLWCnRCapNtIYqokkzbZk",
+    testPriceId: "price_1SND2RCnRCapNtIYMGZOsLMU",
+    livePriceId: "price_1SFCLWCnRCapNtIYqokkzbZk",
     priceUsd: 97,
     credits: 1000,
     pricePerCreditDisplay: "$0.097 per credit",
@@ -45,7 +53,8 @@ const CREDIT_PACKS: CreditPack[] = [
     id: "growth",
     tabLabel: "Growth",
     name: "Growth Pack",
-    priceId: "price_1SFCMLCnRCapNtIYaIdMYYOk",
+    testPriceId: "price_1SND2UCnRCapNtIYTq8BX3TM",
+    livePriceId: "price_1SFCMLCnRCapNtIYaIdMYYOk",
     priceUsd: 397,
     credits: 5000,
     pricePerCreditDisplay: "$0.079 per credit",
@@ -61,7 +70,8 @@ const CREDIT_PACKS: CreditPack[] = [
     id: "agency",
     tabLabel: "Agency",
     name: "Agency Pack",
-    priceId: "price_1SFCMoCnRCapNtIYiwDDWGV5",
+    testPriceId: "price_1SND2XCnRCapNtIYwF2VCqbO",
+    livePriceId: "price_1SFCMoCnRCapNtIYiwDDWGV5",
     priceUsd: 997,
     credits: 15000,
     pricePerCreditDisplay: "$0.066 per credit",
@@ -76,7 +86,8 @@ const CREDIT_PACKS: CreditPack[] = [
     id: "enterprise",
     tabLabel: "Enterprise",
     name: "Enterprise Pack",
-    priceId: "price_1SFCNQCnRCapNtIYpumSKfqJ",
+    testPriceId: "price_1SND2ZCnRCapNtIYnSQD24sN",
+    livePriceId: "price_1SFCNQCnRCapNtIYpumSKfqJ",
     priceUsd: 3997,
     credits: 80000,
     pricePerCreditDisplay: "$0.049 per credit",
@@ -89,6 +100,12 @@ const CREDIT_PACKS: CreditPack[] = [
     ],
   },
 ];
+
+// Get credit packs with environment-aware price IDs
+const CREDIT_PACKS = CREDIT_PACKS_CONFIG.map(pack => ({
+  ...pack,
+  priceId: isTestMode() ? pack.testPriceId : pack.livePriceId,
+}));
 
 // Dynamic plans will be loaded from Django BE API
 
