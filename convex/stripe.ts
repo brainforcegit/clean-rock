@@ -1078,3 +1078,209 @@ export const createCheckoutSession = httpAction(async (ctx, request) => {
     );
   }
 });
+
+/**
+ * HTTP Action: List invoices for a user
+ * Fetches invoices from Stripe API for the authenticated user
+ */
+export const listInvoices = httpAction(async (ctx, request) => {
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  try {
+    const url = new URL(request.url);
+    const email = url.searchParams.get("email");
+    const limit = parseInt(url.searchParams.get("limit") || "50");
+    const starting_after = url.searchParams.get("starting_after");
+
+    if (!email) {
+      return new Response(
+        JSON.stringify({ error: "Email is required" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Get user by email
+    const user = await ctx.runQuery(api.users.findByEmail, { email });
+    if (!user) {
+      return new Response(
+        JSON.stringify({ error: "User not found" }),
+        { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // If no Stripe customer, return empty list
+    if (!user.stripeCustomerId) {
+      return new Response(
+        JSON.stringify({
+          invoices: [],
+          has_more: false,
+          total: 0,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        }
+      );
+    }
+
+    // Fetch invoices from Stripe
+    const stripe = getStripeClient();
+    const params: Stripe.InvoiceListParams = {
+      customer: user.stripeCustomerId,
+      limit,
+    };
+
+    if (starting_after) {
+      params.starting_after = starting_after;
+    }
+
+    const invoices = await stripe.invoices.list(params);
+
+    // Format invoices for frontend
+    const formattedInvoices = invoices.data.map((invoice) => ({
+      id: invoice.id,
+      number: invoice.number || invoice.id,
+      date: invoice.created,
+      due_date: invoice.due_date || invoice.created,
+      amount_paid: invoice.amount_paid,
+      amount_due: invoice.amount_due,
+      currency: invoice.currency,
+      status: invoice.status,
+      pdf_url: invoice.invoice_pdf || "",
+      hosted_url: invoice.hosted_invoice_url || "",
+      description: invoice.description || "",
+      period_start: invoice.period_start,
+      period_end: invoice.period_end,
+    }));
+
+    logInfo("stripe.invoices.listed", {
+      convexUserId: user._id,
+    }, {
+      count: formattedInvoices.length,
+      has_more: invoices.has_more,
+    });
+
+    return new Response(
+      JSON.stringify({
+        invoices: formattedInvoices,
+        has_more: invoices.has_more,
+        total: formattedInvoices.length,
+        next_cursor: invoices.has_more ? invoices.data[invoices.data.length - 1]?.id : undefined,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      }
+    );
+  } catch (error) {
+    logError("stripe.invoices.error", undefined, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    return new Response(
+      JSON.stringify({
+        error: "Failed to fetch invoices",
+        details: error instanceof Error ? error.message : String(error),
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      }
+    );
+  }
+});
+
+/**
+ * HTTP Action: Create customer portal session
+ * Generates a link to Stripe customer portal for subscription management
+ */
+export const createCustomerPortalSession = httpAction(async (ctx, request) => {
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  try {
+    const body = await request.json();
+    const { email } = body;
+
+    if (!email) {
+      return new Response(
+        JSON.stringify({ error: "Email is required" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Get user by email
+    const user = await ctx.runQuery(api.users.findByEmail, { email });
+    if (!user) {
+      return new Response(
+        JSON.stringify({ error: "User not found" }),
+        { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // User must have a Stripe customer ID
+    if (!user.stripeCustomerId) {
+      return new Response(
+        JSON.stringify({ error: "No Stripe customer found" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Create customer portal session
+    const stripe = getStripeClient();
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.trackings.ai";
+    const returnUrl = `${baseUrl}/dashboard/billing`;
+
+    const session = await stripe.billingPortal.sessions.create({
+      customer: user.stripeCustomerId,
+      return_url: returnUrl,
+    });
+
+    logInfo("stripe.portal.created", {
+      convexUserId: user._id,
+    }, {
+      sessionId: session.id,
+      url: session.url,
+    });
+
+    return new Response(
+      JSON.stringify({
+        url: session.url,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      }
+    );
+  } catch (error) {
+    logError("stripe.portal.error", undefined, {
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    return new Response(
+      JSON.stringify({
+        error: "Failed to create customer portal session",
+        details: error instanceof Error ? error.message : String(error),
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      }
+    );
+  }
+});

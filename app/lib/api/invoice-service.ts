@@ -1,5 +1,5 @@
-// Invoice service for fetching and managing invoices from Django backend
-// Adapted from localrank-new implementation
+// Invoice service for fetching and managing invoices from Convex/Stripe
+// Migrated from Django backend to Convex-native Stripe API
 
 export interface Invoice {
   id: string;
@@ -35,49 +35,51 @@ export interface InvoiceDetail extends Invoice {
 
 export class InvoiceService {
   /**
-   * Get base URL from environment
+   * Get Convex HTTP actions URL
    */
-  static getBaseUrl(): string {
-    return process.env.NEXT_PUBLIC_BUILDFAST_API_URL || 'https://buildfastlabs.com';
+  static getConvexUrl(): string {
+    const deploymentUrl = process.env.NEXT_PUBLIC_CONVEX_URL || 'https://proper-chicken-113.convex.cloud';
+    // Convert .convex.cloud to .convex.site for HTTP actions
+    return deploymentUrl.replace('.convex.cloud', '.convex.site');
   }
 
   /**
-   * Get auth token from localStorage
+   * Get user email from context (passed from components)
    */
-  static async getAuthToken(): Promise<string> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    return token;
+  static getUserEmail(): string | null {
+    // This will be passed from the component that uses this service
+    return null;
   }
 
   /**
    * List all invoices for the authenticated user
    */
-  static async listInvoices(params?: {
-    limit?: number;
-    starting_after?: string;
-  }): Promise<InvoiceListResponse> {
-    const token = await this.getAuthToken();
-    const baseUrl = this.getBaseUrl();
+  static async listInvoices(
+    email: string,
+    params?: {
+      limit?: number;
+      starting_after?: string;
+    }
+  ): Promise<InvoiceListResponse> {
+    const convexUrl = this.getConvexUrl();
 
     const queryParams = new URLSearchParams();
+    queryParams.append('email', email);
     if (params?.limit) queryParams.append('limit', params.limit.toString());
     if (params?.starting_after) queryParams.append('starting_after', params.starting_after);
 
-    const url = `${baseUrl}/subscriptions/api/invoices/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+    const url = `${convexUrl}/stripe/listInvoices?${queryParams.toString()}`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch invoices: ${response.statusText}`);
+      const errorData = await response.json().catch(() => ({ error: response.statusText }));
+      throw new Error(errorData.error || `Failed to fetch invoices: ${response.statusText}`);
     }
 
     return response.json();
@@ -85,68 +87,50 @@ export class InvoiceService {
 
   /**
    * Get details for a specific invoice
+   * Note: Currently returns same data as list. Could be enhanced to fetch line items from Stripe.
    */
-  static async getInvoice(invoiceId: string): Promise<InvoiceDetail> {
-    const token = await this.getAuthToken();
-    const baseUrl = this.getBaseUrl();
-    const url = `${baseUrl}/subscriptions/api/invoices/${invoiceId}/`;
+  static async getInvoice(email: string, invoiceId: string): Promise<InvoiceDetail> {
+    // For now, fetch from list and filter
+    const response = await this.listInvoices(email, { limit: 100 });
+    const invoice = response.invoices.find(inv => inv.id === invoiceId);
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch invoice: ${response.statusText}`);
+    if (!invoice) {
+      throw new Error(`Invoice ${invoiceId} not found`);
     }
 
-    return response.json();
+    // Return with empty line_items for now (could enhance with Stripe API call)
+    return {
+      ...invoice,
+      line_items: [],
+    };
   }
 
   /**
    * Download a specific invoice PDF
+   * Opens the hosted invoice URL from Stripe
    */
-  static async downloadInvoice(invoiceId: string): Promise<Blob> {
-    const token = await this.getAuthToken();
-    const baseUrl = this.getBaseUrl();
-    const url = `${baseUrl}/subscriptions/api/invoices/${invoiceId}/download/`;
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to download invoice: ${response.statusText}`);
+  static async downloadInvoice(invoiceId: string, pdfUrl: string): Promise<void> {
+    // Stripe provides direct PDF URLs, just open in new tab
+    if (pdfUrl) {
+      window.open(pdfUrl, '_blank');
+    } else {
+      throw new Error('PDF URL not available for this invoice');
     }
-
-    return response.blob();
   }
 
   /**
-   * Download all invoices as a ZIP file
+   * Download all invoices
+   * Note: This opens each invoice PDF in Stripe's hosted page
+   * For bulk download, would need server-side ZIP generation
    */
-  static async downloadAllInvoices(): Promise<Blob> {
-    const token = await this.getAuthToken();
-    const baseUrl = this.getBaseUrl();
-    const url = `${baseUrl}/subscriptions/api/invoices/download-all/`;
-
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to download invoices: ${response.statusText}`);
+  static async downloadAllInvoices(invoices: Invoice[]): Promise<void> {
+    // Open hosted invoice URLs for each invoice
+    for (const invoice of invoices) {
+      if (invoice.hosted_url) {
+        window.open(invoice.hosted_url, '_blank');
+        // Add delay to avoid popup blockers
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
     }
-
-    return response.blob();
   }
 }

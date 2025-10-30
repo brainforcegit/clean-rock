@@ -8,8 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Download, FileText, Loader2, Package } from "lucide-react";
 import { InvoiceService, type Invoice } from "../../../lib/api/invoice-service";
 import { toast } from "sonner";
+import { useCurrentConvexUser } from "../../../logic/auth/useCurrentConvexUser";
 
 export function InvoiceList() {
+  const user = useCurrentConvexUser();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloadingInvoice, setDownloadingInvoice] = useState<string | null>(null);
@@ -19,7 +21,9 @@ export function InvoiceList() {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    fetchInvoices();
+    if (user?.email) {
+      fetchInvoices();
+    }
 
     // Cleanup timeout on unmount
     return () => {
@@ -27,11 +31,13 @@ export function InvoiceList() {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, []);
+  }, [user?.email]);
 
   const fetchInvoices = async (cursor?: string) => {
+    if (!user?.email) return;
+
     try {
-      const response = await InvoiceService.listInvoices({
+      const response = await InvoiceService.listInvoices(user.email, {
         limit: 50,
         starting_after: cursor,
       });
@@ -55,27 +61,12 @@ export function InvoiceList() {
   const downloadInvoice = async (invoice: Invoice) => {
     setDownloadingInvoice(invoice.id);
     try {
-      // Download invoice with proper authentication
-      const blob = await InvoiceService.downloadInvoice(invoice.id);
-
-      // Create download link from blob
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `invoice_${invoice.number || invoice.id}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Cleanup
-      timeoutRef.current = setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        setDownloadingInvoice(null);
-      }, 100);
-
-      toast.success('Invoice downloaded successfully');
+      // Open PDF in new tab (Stripe provides direct PDF URL)
+      await InvoiceService.downloadInvoice(invoice.id, invoice.pdf_url);
+      toast.success('Invoice opened in new tab');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to download invoice');
+    } finally {
       setDownloadingInvoice(null);
     }
   };
@@ -83,29 +74,15 @@ export function InvoiceList() {
   const downloadAllInvoices = async () => {
     setDownloadingAll(true);
     try {
-      toast.info('Preparing download. This may take a moment...');
+      toast.info('Opening all invoices. This may take a moment...');
 
-      // Download all invoices with proper authentication
-      const blob = await InvoiceService.downloadAllInvoices();
+      // Open all invoice PDFs (Stripe hosted URLs)
+      await InvoiceService.downloadAllInvoices(invoices);
 
-      // Create download link from blob
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `invoices_${new Date().toISOString().split('T')[0]}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // Cleanup
-      timeoutRef.current = setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        setDownloadingAll(false);
-      }, 100);
-
-      toast.success('All invoices downloaded successfully');
+      toast.success('All invoices opened in new tabs');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to download invoices');
+    } finally {
       setDownloadingAll(false);
     }
   };

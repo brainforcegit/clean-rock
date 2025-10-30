@@ -7,6 +7,9 @@ import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group'
 import { Input } from '../../../components/ui/input'
 import { Card, CardContent } from '../../../components/ui/card'
 import { CheckIcon, AlertTriangle, ArrowRight, X } from 'lucide-react'
+import { useCurrentConvexUser } from '../../../logic/auth/useCurrentConvexUser'
+import { CustomerPortalService } from '../../../lib/api/customer-portal-service'
+import { toast } from 'sonner'
 
 interface CancellationFlowModalProps {
   open: boolean
@@ -14,6 +17,7 @@ interface CancellationFlowModalProps {
 }
 
 export default function CancellationFlowModal({ open, onOpenChange }: CancellationFlowModalProps) {
+  const user = useCurrentConvexUser()
   const [currentStep, setCurrentStep] = useState(1)
   const [cancellationReason, setCancellationReason] = useState('')
   const [otherReason, setOtherReason] = useState('')
@@ -235,13 +239,21 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
   )
 
   const renderStep4 = () => {
-    const handleFinalCancel = () => {
+    const handleFinalCancel = async () => {
       handleClose()
-      // Redirect to Stripe portal for cancellation
+      // Redirect to Stripe customer portal for cancellation
       try {
-        window.open('https://billing.stripe.com/p/login/4gM5kC32Rbjv4mP96C28800', '_blank');
+        if (!user?.email) {
+          throw new Error('User email not found');
+        }
+
+        const { url } = await CustomerPortalService.createPortalSession(user.email);
+        window.open(url, '_blank');
       } catch (error) {
         console.error('Error opening Stripe portal:', error);
+        toast.error('Failed to open customer portal');
+        // Fallback to hardcoded URL if dynamic generation fails
+        window.open('https://billing.stripe.com/p/login/4gM5kC32Rbjv4mP96C28800', '_blank');
       }
     }
 
