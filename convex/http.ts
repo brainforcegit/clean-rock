@@ -2,7 +2,12 @@ import { httpRouter } from "convex/server";
 import { updateUserSubscription, getUserInfo } from "./userApi";
 import { getApiDocs, getSwaggerUI } from "./apiDocs";
 import { sendComment, checkStatus, upvoteSubmit, upvoteStatus } from "./emulator/buyUpvotesEmulator";
-import { handleStripeWebhook, createCheckoutSession } from "./stripe";
+import {
+  handleStripeWebhook,
+  createCheckoutSession,
+  listInvoices,
+  createCustomerPortalSession
+} from "./stripe";
 import { httpAction } from "./_generated/server";
 import { api } from "./_generated/api";
 
@@ -45,6 +50,32 @@ http.route({
 // OPTIONS handler for CORS preflight (checkout session)
 http.route({
   path: "/stripe/createCheckoutSession",
+  method: "OPTIONS",
+  handler: httpAction(async () => {
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders,
+    });
+  }),
+});
+
+// Stripe list invoices endpoint
+http.route({
+  path: "/stripe/listInvoices",
+  method: "GET",
+  handler: listInvoices,
+});
+
+// Stripe customer portal session creation
+http.route({
+  path: "/stripe/createCustomerPortalSession",
+  method: "POST",
+  handler: createCustomerPortalSession,
+});
+
+// OPTIONS handler for CORS preflight (customer portal)
+http.route({
+  path: "/stripe/createCustomerPortalSession",
   method: "OPTIONS",
   handler: httpAction(async () => {
     return new Response(null, {
