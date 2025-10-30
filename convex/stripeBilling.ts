@@ -257,7 +257,8 @@ export const creditYearlyDrip = internalMutation({
     if (!user) throw new Error("User not found");
 
     const now = Date.now();
-    const balanceAfter = user.currentCycleCreditsAvailable + args.monthlyCredits;
+    const balanceBefore = user.currentCycleCreditsAvailable;
+    const balanceAfter = args.monthlyCredits; // RESET to monthly credits (not add)
 
     // Update user credits - CRITICAL: Reset consumed to 0 for new cycle
     await ctx.db.patch(args.userId, {
@@ -274,7 +275,7 @@ export const creditYearlyDrip = internalMutation({
       transactionType: "subscription_yearly_drip",
       operation: "subscription_yearly_drip",
       operationDetails: "cron_monthly_drip",
-      description: `Monthly credit drip: ${args.tierName} Annual (${args.monthlyCredits} credits)`,
+      description: `Monthly credit reset: ${args.tierName} Annual (${args.monthlyCredits} credits allocated, previous balance: ${balanceBefore})`,
       balanceAfter,
       metadata: JSON.stringify({
         tier: args.tierName,
@@ -282,6 +283,7 @@ export const creditYearlyDrip = internalMutation({
         lastDripAt: args.lastDripAt,
         daysElapsed: Math.floor(args.daysSinceLastDrip),
         consumedLastCycle: args.consumedLastCycle,
+        balanceBefore,
       }),
       createdAt: now,
     });

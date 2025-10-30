@@ -451,7 +451,7 @@ async function handleSubscriptionCreated(
   });
 
   // Update user subscription
-  await ctx.runMutation(api.users.updateUserSubscription, {
+  const updateData: any = {
     djangoUserId: user.djangoUserId,
     subscriptionTier,
     subscriptionInterval,
@@ -459,7 +459,14 @@ async function handleSubscriptionCreated(
     currentCycleCreditsAvailable: balanceAfter,
     currentCycleCreditsConsumed: 0,
     stripeCustomerId: subscription.customer as string,
-  });
+  };
+
+  // For annual subscriptions, initialize lastCreditDripAt to avoid Stripe API calls on first cron run
+  if (subscriptionInterval === "annual") {
+    updateData.lastCreditDripAt = Date.now();
+  }
+
+  await ctx.runMutation(api.users.updateUserSubscription, updateData);
 
   // Record in ledger
   await ctx.runMutation(api.stripeBillingDb.insertStripeBillingLedger, {
@@ -578,8 +585,8 @@ async function handleSubscriptionUpdated(
       newCredits,
     });
 
-    // Update user subscription
-    await ctx.runMutation(api.users.updateUserSubscription, {
+    // Build update data
+    const updateData: any = {
       djangoUserId: user.djangoUserId,
       subscriptionTier: newTier,
       subscriptionInterval: newInterval,
@@ -587,7 +594,17 @@ async function handleSubscriptionUpdated(
       currentCycleCreditsAvailable: balanceAfter,
       currentCycleCreditsConsumed: 0,
       stripeCustomerId: subscription.customer as string,
-    });
+    };
+
+    // For annual subscriptions, reset drip cycle; for monthly, clear it
+    if (newInterval === "annual") {
+      updateData.lastCreditDripAt = Date.now(); // Reset drip cycle on plan change
+    } else {
+      updateData.lastCreditDripAt = undefined; // Clear for monthly subscriptions
+    }
+
+    // Update user subscription
+    await ctx.runMutation(api.users.updateUserSubscription, updateData);
 
     // Record in ledger
     await ctx.runMutation(api.stripeBillingDb.insertStripeBillingLedger, {

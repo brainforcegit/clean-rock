@@ -327,6 +327,7 @@ export const updateUserSubscription = mutation({
     subscriptionInterval: v.optional(usersTableFields.subscriptionInterval),
     subscriptionStatus: v.optional(usersTableFields.subscriptionStatus),
     stripeCustomerId: v.optional(usersTableFields.stripeCustomerId),
+    lastCreditDripAt: v.optional(usersTableFields.lastCreditDripAt),
   },
   handler: async (ctx, args) => {
     // Find user by Django ID
@@ -363,6 +364,9 @@ export const updateUserSubscription = mutation({
     }
     if (args.stripeCustomerId !== undefined) {
       updateFields.stripeCustomerId = args.stripeCustomerId;
+    }
+    if (args.lastCreditDripAt !== undefined) {
+      updateFields.lastCreditDripAt = args.lastCreditDripAt;
     }
 
     await ctx.db.patch(user._id, updateFields);
