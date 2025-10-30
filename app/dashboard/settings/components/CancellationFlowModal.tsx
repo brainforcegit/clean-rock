@@ -251,9 +251,7 @@ export default function CancellationFlowModal({ open, onOpenChange }: Cancellati
         window.open(url, '_blank');
       } catch (error) {
         console.error('Error opening Stripe portal:', error);
-        toast.error('Failed to open customer portal');
-        // Fallback to hardcoded URL if dynamic generation fails
-        window.open('https://billing.stripe.com/p/login/4gM5kC32Rbjv4mP96C28800', '_blank');
+        toast.error('Failed to open customer portal. Please contact support if this persists.');
       }
     }
 

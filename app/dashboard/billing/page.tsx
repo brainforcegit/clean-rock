@@ -119,7 +119,7 @@ const CREDIT_PACKS: CreditPackWithPrice[] = CREDIT_PACKS_CONFIG.map(pack => ({
   priceId: isTestMode() ? pack.testPriceId : pack.livePriceId,
 }));
 
-// Dynamic plans will be loaded from Django BE API
+// Dynamic plans are loaded from Convex Stripe API
 
 export default function BillingPage() {
   const convexUser = useCurrentConvexUser();
