@@ -273,15 +273,15 @@ export async function openRouterKeywordWebResearch(
   }
 
   const system =
-    "You are a web search assistant that helps clarify what users mean by their keywords. Your job is to search the web and provide clear definitions and context about what these terms actually refer to in the real world.\n\nAlways reply with strict JSON that matches the provided schema.";
+    "You are a precise web research assistant. Your job is to search the web and provide FOCUSED, ACCURATE context about the EXACT keywords provided. Stay strictly on-topic.\n\nAlways reply with strict JSON that matches the provided schema.";
 
   const businessSection = businessDescription?.trim()
-    ? `\n\nBusiness Context: ${businessDescription.trim()}\n\nThis helps determine if the keywords are relevant to this business domain.`
+    ? `\n\nBusiness Context: ${businessDescription.trim()}`
     : "";
 
-  const user = `Search the web to understand what these keywords mean:\n- ${dedupedSeeds.join(
+  const user = `Research these EXACT keywords:\n- ${dedupedSeeds.join(
     "\n- ",
-  )}${businessSection}\n\nYour task is to:\n1) **Define**: What do these keywords actually refer to? What are they?\n2) **Clarify**: Are these real products/services/concepts or are they misnomers/confused terms?\n3) **Context**: What industry, domain, or field do these belong to?\n4) **Examples**: What are specific examples or types of these things?\n5) **Related**: What are closely related terms or concepts?\n\nFocus on providing clear, factual information about what these keywords represent. If a term is unclear or doesn't correspond to real concepts, explain what users might be confused about.\n\nReturn structured JSON with:\n- **summary**: Clear explanation of what these keywords mean (<=100 words)\n- **insights**: 3-5 specific insights about definitions, examples, or clarifications\n- **sources**: Optional top 3-5 sources with titles and URLs for verification`;
+  )}${businessSection}\n\n🚨 CRITICAL: Only provide information about the EXACT keywords listed above. Do NOT expand to general categories, adjacent topics, or unrelated concepts.\n\nYour task:\n1) **Define**: What do these SPECIFIC keywords refer to? (product name, service, tool, concept)\n2) **Identify**: Are these real products/services? What are their official names?\n3) **Competitors**: What are direct competitors or alternatives to these specific items?\n4) **Context**: What specific industry/domain do THESE keywords belong to?\n5) **Usage**: How do people actually search for or discuss THESE specific items?\n\nFocus ONLY on the keywords provided. If a keyword refers to a specific product like "claude code", research that exact product, not general AI coding tools.\n\nReturn structured JSON with:\n- **summary**: Clear explanation of what THESE SPECIFIC keywords mean (<=80 words)\n- **insights**: 4-6 focused insights about THESE keywords, their competitors, and how they're used\n- **sources**: Top 3-5 most relevant sources`;
 
   const schema = {
     type: "object",

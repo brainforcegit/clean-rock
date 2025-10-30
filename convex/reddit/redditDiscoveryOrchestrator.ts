@@ -1000,96 +1000,53 @@ async function rewriteKeywordsHighIntent(
     return { success: true, items: [] };
   }
 
-  const system = "You must respond with valid JSON only.";
+  const system = "You are a keyword intent rewriter. You must respond with valid JSON only. Stay focused on the exact keywords provided - do NOT invent new topics or categories.";
+
   const businessContext = businessDescription?.trim()
-    ? `\n\nBusiness Context: ${businessDescription.trim()}\n\nUse this business context to ensure keywords are relevant and could potentially surface this brand in search results.`
+    ? `\n\nBusiness Context: ${businessDescription.trim()}\n`
     : "";
+
   const insightsList =
     webSearchContext?.insights?.length
-      ? webSearchContext.insights.slice(0, 12).map((item) => `- ${item}`).join("\n")
+      ? webSearchContext.insights.slice(0, 8).map((item) => `- ${item}`).join("\n")
       : "";
-  const sourcesList =
-    webSearchContext?.sources && webSearchContext.sources.length > 0
-      ? webSearchContext.sources
-          .slice(0, 5)
-          .map((source) => {
-            const title = source.title ? `${source.title}` : "Source";
-            return `- ${title}${source.url ? ` → ${source.url}` : ""}`;
-          })
-          .join("\n")
-      : "";
-  const keyFindingsSection = insightsList ? `\n\nKey Findings:\n${insightsList}` : "";
-  const sourcesSection = sourcesList ? `\n\nNotable Sources:\n${sourcesList}` : "";
-  const webResearchBlock = webSearchContext
-    ? `\n\nLive Web Research Summary:\n${webSearchContext.summary}${keyFindingsSection}${sourcesSection}\n`
-    : "\n\n(No live web research context was available; rely on the raw keywords and business context.)\n";
 
-  const prompt = `You are a keyword intent rewriter. Given this list of raw keywords, you need to:
+  const webResearchBlock = webSearchContext && insightsList
+    ? `\n\nWeb Research Summary:\n${webSearchContext.summary}\n\nKey Findings:\n${insightsList}\n`
+    : "";
 
-1. Rewrite the provided keywords to have HIGH SEARCH INTENT that could lead people to Reddit discussions
-2. Add 20-50 additional related keywords that people might search for when looking for advice, opinions, or discussions
-3. Focus on keywords that are likely to surface Reddit threads in search results but don't mention reddit in the keyword.
+  const prompt = `Your task: Rewrite the provided seed keywords into high-intent search queries that people use when looking for Reddit discussions, reviews, and opinions.
 
-NOTE: If your model supports web search (":online" variants), use it to infer current discussion language, brand/product terms, and trending comparisons to improve recommendations. Do not include sources; still return JSON only.
+🚨 CRITICAL RULES:
+1. ONLY expand on the EXACT seed keywords provided below
+2. DO NOT introduce new topics, categories, or concepts not present in the seeds
+3. Every rewritten keyword MUST be a direct variation of one of the seed keywords
+4. If a seed keyword is "claude code", all expansions must be about "claude code" specifically
+5. DO NOT add generic AI/tech keywords unless they directly relate to the seed keywords
 
-When using web search, first identify the core theme of the provided inputs (concept, product, service, company, or brand). Build a quick mental map of:
-- Canonical terminology, common synonyms, and adjacent jargon
-- Competitor and alternative brand names and product lines
-- Typical comparison axes (pricing, accuracy, features, support, integrations)
-- Current year phrasing and trending questions
+ALLOWED EXPANSION PATTERNS (apply to each seed keyword):
+- Add intent modifiers: "best [keyword]", "[keyword] review", "[keyword] worth it"
+- Add comparison: "[keyword] vs [competitor from web research]", "[keyword] alternative"
+- Add use cases: "[keyword] for [specific use case from web research]"
+- Add problem-solving: "[keyword] issues", "how to use [keyword]", "[keyword] not working"
+- Add year: "[keyword] 2025"
 
-Only propose keywords that are strictly relevant to that core theme. Discard ambiguous or off‑topic queries even if they are popular. Do not include unrelated industries or generic queries that wouldn’t surface this theme in search.
+TARGET OUTPUT SIZE: 30-50 total keywords (10-15 per seed keyword on average)
 
-Think like you are building a "People Also search for:" recomendation enginge, keywords you rewrite and suggest should be relevant to the implicit, topic, cateegory, product, service, company or brand.
+${businessContext}${webResearchBlock}
 
+SEED KEYWORDS TO EXPAND: ${keywords.join(", ")}
 
-INTENT TYPES TO INCLUDE:
-- High commercial intent: "best", "top", "vs", "alternative", "review", "pricing", "worth it"
-- Informational: "how to", "what is", "guide", "tutorial", "explained"
-- Comparative: "vs", "compared to", "better than", "differences"
-- Knowledge/advice seeking: "opinions", "experiences", "recommendations"
-- Problem-solving: "issues with", "problems", "troubleshooting", "not working"
-
-
-Some Examples:
-
-input: "keyword research",
-Output: "best keyword research tool", "keyword research tutorial", "keyword research techniques in 2025", "alternatives to ahrefs for keyword research" etc.
-
-Your output must cover a wide array of different search queries about the implicit intent of the search query.
-
-
-Here is the information about my business:
-${businessContext}
-
-Here is additional context gathered from live web research:
-${webResearchBlock}
-
---------------------------------------
-
-IMPORTANT: These keywords should be the type that when people search for there is a chance that the business can come up in google results for that description, when they want to find discussions, reviews, and real user opinions.
-
-Here are the RAW keywords: ${keywords.join(", ")}
-
-Return a JSON object with a single property "keywords" that is an array of objects.
-Each object must include the fields "original" and "rewritten" (both strings).
-
-Example format:
+Return JSON with this exact structure:
 {
   "keywords": [
-    {"original": "seo tool", "rewritten": "best seo tool"},
-    {"original": "rank tracker", "rewritten": "rank tracker worth it"},
-    {"original": "marketing", "rewritten": "marketing advice"}
+    {"original": "seed keyword 1", "rewritten": "best seed keyword 1"},
+    {"original": "seed keyword 1", "rewritten": "seed keyword 1 review 2025"},
+    {"original": "seed keyword 2", "rewritten": "seed keyword 2 vs competitor"}
   ]
 }
 
-
------------------
-
-VERY IMPORTANT:
-
-Only give keywords that are related to my business category domain product etc.. don't return totally unrelated keywords.
-`;
+REMEMBER: Every "rewritten" value must contain the words from its "original" value. Stay focused on the seeds provided.`;
 
   const schema = {
     type: "object",
@@ -1113,12 +1070,13 @@ Only give keywords that are related to my business category domain product etc..
   };
 
   try {
+    // Use Claude Sonnet 4.5 with :online for web search, no temperature for deterministic output
     const response = await openRouterJSONSchema(
       system,
       prompt,
       schema,
       "high_intent_keywords",
-      `${OPENROUTER_MODEL}:online`
+      "anthropic/claude-4.5-sonnet:online"
     );
     if (!response.ok || !response.content) {
       return {
@@ -1128,7 +1086,13 @@ Only give keywords that are related to my business category domain product etc..
       };
     }
 
-    const parsed = JSON.parse(response.content);
+    // Strip markdown code fences if present (Claude sometimes adds these despite JSON mode)
+    let cleanedContent = response.content.trim();
+    if (cleanedContent.startsWith("```")) {
+      cleanedContent = cleanedContent.replace(/^```(?:json)?\s*\n/, "").replace(/\n```\s*$/, "");
+    }
+
+    const parsed = JSON.parse(cleanedContent);
     const items: { original: string; rewritten: string }[] = Array.isArray(parsed?.keywords)
       ? parsed.keywords.filter((item: any) => item && typeof item.original === "string" && typeof item.rewritten === "string")
       : [];
