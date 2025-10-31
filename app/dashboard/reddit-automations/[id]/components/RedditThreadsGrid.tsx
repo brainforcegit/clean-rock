@@ -2573,8 +2573,8 @@ export default function RedditThreadsGrid({
               </Button>
             )}
 
-          {/* Rescan Button */}
-          {dataType !== "diy" && dataType !== "realtime" && (
+          {/* Rescan Button - Only for SERP discovery threads */}
+          {dataType === "serp" && (
             <Button
               variant="ghost"
               size="sm"
@@ -2607,8 +2607,8 @@ export default function RedditThreadsGrid({
         </div>
       </div>
 
-      {/* Rescan Confirmation Modal */}
-      {project && dataType !== "realtime" && (
+      {/* Rescan Confirmation Modal - Only for SERP discovery */}
+      {project && dataType === "serp" && (
         <RescanConfirmationModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
