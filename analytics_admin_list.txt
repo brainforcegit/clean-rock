@@ -2,11 +2,13 @@
 
 The Analytics tab in the sidebar is feature-gated for admin users only.
 
-## Admin Emails (defined in Sidebar.tsx lines 203-207):
+## Admin Emails (defined in Sidebar.tsx lines 157-163):
 
 1. hassanhamza930@gmail.com
 2. hello@indexsy.com
 3. alertspeteralerts@gmail.com
+4. admin@trackings.ai
+5. clients@indexsy.com
 
 ## How it works:
 

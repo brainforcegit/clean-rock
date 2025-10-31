@@ -159,6 +159,7 @@ export function Sidebar({ onClose }: SidebarProps = {}) {
     "hello@indexsy.com",
     "alertspeteralerts@gmail.com",
     "admin@trackings.ai",
+    "clients@indexsy.com",
   ];
   const normalizedEmail = (convexUser?.email || "").toLowerCase();
   const isAdmin = normalizedEmail
