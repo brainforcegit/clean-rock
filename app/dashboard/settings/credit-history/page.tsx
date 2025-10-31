@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useCurrentConvexUser } from "../../../hooks/useCurrentConvexUser";
@@ -22,17 +22,21 @@ import {
   ChevronLeft
 } from "lucide-react";
 import Link from "next/link";
+import type { Doc } from "../../../../convex/_generated/dataModel";
 
 export default function CreditHistoryPage() {
   const convexUser = useCurrentConvexUser();
   const [cursor, setCursor] = useState<number | undefined>();
+  const [allTransactions, setAllTransactions] = useState<Doc<"creditLedger">[]>([]);
+  const [hasMore, setHasMore] = useState(false);
 
-  // Fetch credit history
+  // Fetch credit history with cursor
   const history = useQuery(
     api.creditLedger.getCreditHistory,
     convexUser?._id
       ? {
           userId: convexUser._id,
+          cursor,
         }
       : "skip"
   );
@@ -42,6 +46,20 @@ export default function CreditHistoryPage() {
     api.creditLedger.getCreditSummary,
     convexUser?._id ? { userId: convexUser._id } : "skip"
   );
+
+  // Accumulate transactions when new data arrives
+  useEffect(() => {
+    if (history?.transactions) {
+      if (cursor === undefined) {
+        // First page - replace all
+        setAllTransactions(history.transactions);
+      } else {
+        // Subsequent pages - append
+        setAllTransactions((prev) => [...prev, ...history.transactions]);
+      }
+      setHasMore(history.hasMore);
+    }
+  }, [history, cursor]);
 
   if (!convexUser) {
     return (
@@ -140,7 +158,7 @@ export default function CreditHistoryPage() {
         <CardHeader>
           <CardTitle>Transaction History</CardTitle>
           <CardDescription>
-            {history?.transactions.length || 0} transactions shown
+            {allTransactions.length || 0} transactions shown
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -148,7 +166,7 @@ export default function CreditHistoryPage() {
             <div className="text-center py-8 text-muted-foreground">
               Loading transactions...
             </div>
-          ) : history.transactions.length === 0 ? (
+          ) : allTransactions.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No transactions found
             </div>
@@ -166,7 +184,7 @@ export default function CreditHistoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {history.transactions.map((transaction) => (
+                    {allTransactions.map((transaction) => (
                       <TableRow key={transaction._id}>
                         <TableCell className="whitespace-nowrap">
                           {new Date(transaction.createdAt).toLocaleDateString("en-US", {
@@ -222,12 +240,12 @@ export default function CreditHistoryPage() {
               </div>
 
               {/* Load More Button */}
-              {history.hasMore && (
+              {hasMore && (
                 <div className="mt-4 text-center">
                   <Button
                     variant="outline"
                     onClick={handleLoadMore}
-                    disabled={!history.hasMore}
+                    disabled={!hasMore}
                   >
                     Load More
                   </Button>

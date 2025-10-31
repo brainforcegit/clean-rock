@@ -163,8 +163,8 @@ export const getSchemaInfo = internalQuery({
             "createdAt",
             "autopilot",
           ],
-          description: "Main projects for Reddit automation. Each project tracks specific keywords to discover relevant Reddit threads. Has 3 discovery methods: SERP-based (redditThreads), realtime monitoring (realtimeRedditPosts), and manual DIY (diyRedditThreads).",
-          relationships: ["Belongs to user", "Has many redditThreads, realtimeRedditPosts, diyRedditThreads, projectScans"],
+          description: "Main projects for Reddit automation. Each project tracks specific keywords to discover relevant Reddit threads. Has 4 discovery methods: SERP-based (redditThreads), realtime monitoring (realtimeRedditPosts), historical scans (historicalRedditPosts), and manual DIY (diyRedditThreads).",
+          relationships: ["Belongs to user", "Has many redditThreads, realtimeRedditPosts, historicalRedditPosts, diyRedditThreads, projectScans"],
         },
         redditThreads: {
           fields: [
@@ -210,6 +210,7 @@ export const getSchemaInfo = internalQuery({
             "threadId",
             "realtimePostId",
             "diyThreadId",
+            "historicalPostId",
             "body",
             "author",
             "score",
@@ -217,8 +218,8 @@ export const getSchemaInfo = internalQuery({
             "createdUtc",
             "dataType",
           ],
-          description: "Comments extracted from Reddit threads. Unified table for comments from all 3 discovery methods (SERP/realtime/DIY). dataType indicates source: 'serp', 'realtime', or 'diy'.",
-          relationships: ["Belongs to redditThreads OR realtimeRedditPosts OR diyRedditThreads"],
+          description: "Comments extracted from Reddit threads. Unified table for comments from all 4 discovery methods (SERP/realtime/DIY/historical). dataType indicates source: 'serp', 'realtime', 'diy', or 'historical'.",
+          relationships: ["Belongs to redditThreads OR realtimeRedditPosts OR diyRedditThreads OR historicalRedditPosts"],
         },
         diyRedditThreads: {
           fields: [
@@ -248,7 +249,7 @@ export const getSchemaInfo = internalQuery({
             "seedDomain",
             "createdAt",
           ],
-          description: "Keyword research sessions. Users can research keywords in 2 modes: 'competitor' (analyze competitor domain) or 'keyword' (explore keyword variations). Status: pending/processing/completed/failed.",
+          description: "Keyword research sessions. Users can research keywords in 2 modes: 'domain' (analyze competitor domain) or 'keywords' (explore keyword variations). Status: pending/running/completed/failed. seedDomain used when mode='domain'.",
           relationships: ["Belongs to user", "Has many keywordResearchResults"],
         },
         keywordResearchResults: {
@@ -279,7 +280,7 @@ export const getSchemaInfo = internalQuery({
             "nextRunAt",
           ],
           description: "LLM ranking scan configurations. Users create scans to track how their project ranks across AI search engines (ChatGPT, Claude, Gemini, Perplexity, Google AI Overview, etc.) for specific keywords. type: 'one-time' or 'recurring'. recurringInterval: daily/weekly/monthly.",
-          relationships: ["Belongs to redditAutomationProject", "Has many projectScanRuns and keywordEngineScans"],
+          relationships: ["Belongs to projects (LLM tracking)", "Has many projectScanRuns and keywordEngineScans"],
         },
         projectScanRuns: {
           fields: [
@@ -322,8 +323,8 @@ export const getSchemaInfo = internalQuery({
             "createdAt",
             "completedAt",
           ],
-          description: "Brand sentiment analysis reports. Analyzes how a brand is discussed across discovered Reddit threads. status: pending/processing/completed/failed.",
-          relationships: ["Belongs to redditAutomationProject", "Has many aiBrandSentiments, aiBrandReviews, brandSentimentLogs"],
+          description: "Brand sentiment analysis reports. Analyzes how a brand is discussed across AI search engines and discovered Reddit threads. status: pending/running/completed/failed. projectId is optional and links to projects (LLM tracking).",
+          relationships: ["Belongs to user, optionally linked to projects (LLM tracking)", "Has many aiBrandSentiments, aiBrandReviews, brandSentimentLogs"],
         },
         aiBrandSentiments: {
           fields: [
@@ -416,6 +417,7 @@ export const getSchemaInfo = internalQuery({
             "projectId",
             "threadId",
             "realtimePostId",
+            "historicalPostId",
             "step",
             "level",
             "message",
@@ -429,7 +431,7 @@ export const getSchemaInfo = internalQuery({
             "createdAt",
           ],
           description: "Autopilot processing logs. Tracks AI generation, comment submission, status checks, credit charges. step: ai_generation/comment_submission/status_check/credit_charge. commentStatus: none/pending/published/failed/cancelled.",
-          relationships: ["Belongs to user, optionally redditAutomationProject, redditThreads, or realtimeRedditPosts"],
+          relationships: ["Belongs to user, optionally redditAutomationProject, redditThreads, realtimeRedditPosts, or historicalRedditPosts"],
         },
         commentReplies: {
           fields: [
@@ -439,6 +441,7 @@ export const getSchemaInfo = internalQuery({
             "threadId",
             "realtimePostId",
             "diyThreadId",
+            "historicalPostId",
             "dataType",
             "parentCommentId",
             "parentCommentRedditId",
@@ -459,8 +462,8 @@ export const getSchemaInfo = internalQuery({
             "createdAt",
             "updatedAt",
           ],
-          description: "User replies to Reddit comments. Unified across SERP/realtime/DIY sources (dataType field). commentService: crowdreply/buyupvotes. commentStatus: pending/published/removed/failed/cancelled. Tracks full lifecycle from AI generation to Reddit publication.",
-          relationships: ["Belongs to redditAutomationProject and redditComments (parent)", "Can belong to redditThreads OR realtimeRedditPosts OR diyRedditThreads"],
+          description: "User replies to Reddit comments. Unified across SERP/realtime/DIY/historical sources (dataType field). commentService: crowdreply/buyupvotes. commentStatus: pending/published/removed/failed/cancelled. Tracks full lifecycle from AI generation to Reddit publication.",
+          relationships: ["Belongs to redditAutomationProject and redditComments (parent)", "Can belong to redditThreads OR realtimeRedditPosts OR diyRedditThreads OR historicalRedditPosts"],
         },
         upvoteOrders: {
           fields: [
@@ -471,7 +474,9 @@ export const getSchemaInfo = internalQuery({
             "threadId",
             "realtimePostId",
             "diyThreadId",
+            "historicalPostId",
             "commentReplyId",
+            "crowdReplyPostTaskId",
             "dataType",
             "redditCommentUrl",
             "redditCommentId",
@@ -487,8 +492,175 @@ export const getSchemaInfo = internalQuery({
             "completedAt",
             "updatedAt",
           ],
-          description: "BuyUpvotes upvote boost orders for published comments/replies. targetType: thread_comment (main comment) or comment_reply. quantity: 1-500 upvotes. speed: 12-300 votes/hour. status: pending/completed/cancelled/failed. Each upvote costs 1 credit.",
-          relationships: ["Belongs to redditAutomationProject", "Can target commentReplies or thread-level comments from redditThreads/realtimeRedditPosts/diyRedditThreads"],
+          description: "BuyUpvotes upvote boost orders for published comments/replies/posts. targetType: thread_comment, comment_reply, or diy_post. quantity: 1-500 upvotes. speed: 12-300 votes/hour. status: pending/completed/cancelled/failed. Each upvote costs 1 credit. dataType: serp/realtime/diy/historical/diy_posts.",
+          relationships: ["Belongs to redditAutomationProject", "Can target commentReplies, thread-level comments from redditThreads/realtimeRedditPosts/diyRedditThreads/historicalRedditPosts, or crowdReplyPostTasks"],
+        },
+        engineRequestTracker: {
+          fields: [
+            "_id",
+            "engine",
+            "scanRunId",
+            "keyword",
+            "status",
+            "startedAt",
+            "completedAt",
+          ],
+          description: "Global engine request tracking for enforcing rate limits across all LLM scans. Each record represents one in-flight request to a specific AI engine. engine: chatgpt/claude/gemini/perplexity/google_ai_overview/google_organic. status: in_flight/completed/failed. Used to prevent exceeding concurrent request limits per engine.",
+          relationships: ["Belongs to projectScanRuns"],
+        },
+        historicalRedditScans: {
+          fields: [
+            "_id",
+            "userId",
+            "projectId",
+            "name",
+            "keywords",
+            "searchSort",
+            "searchWindow",
+            "status",
+            "progress",
+            "progressMessage",
+            "totalPostsFound",
+            "totalCreditsCharged",
+            "estimatedMonthlyTraffic",
+            "createdAt",
+            "completedAt",
+            "errorMessage",
+          ],
+          description: "User-initiated historical Reddit search scans. Users can scan Reddit's search history for past discussions. searchSort: top/relevance/comments. searchWindow: all/year/month/week. status: pending/running/completed/failed/scheduled. Each scan charges credits based on posts found.",
+          relationships: ["Belongs to redditAutomationProject", "Has many historicalRedditPosts"],
+        },
+        historicalRedditPosts: {
+          fields: [
+            "_id",
+            "userId",
+            "projectId",
+            "scanId",
+            "redditId",
+            "url",
+            "title",
+            "selftext",
+            "subreddit",
+            "subredditPrefixed",
+            "author",
+            "score",
+            "upvoteRatio",
+            "numComments",
+            "isLocked",
+            "isArchived",
+            "over18",
+            "sourceKeyword",
+            "matchedKeywords",
+            "searchSort",
+            "searchWindow",
+            "estimatedTraffic",
+            "aiReply",
+            "commentStatus",
+            "orderId",
+            "commentService",
+            "redditCreatedUtc",
+            "discoveredAt",
+            "creditsCharged",
+          ],
+          description: "Reddit posts discovered through historical scans. Similar to realtimeRedditPosts but from historical search rather than live monitoring. sourceKeyword: which keyword discovered this post. searchSort/searchWindow: scan parameters used. Supports same AI reply and comment tracking features as other thread types.",
+          relationships: ["Belongs to historicalRedditScans and redditAutomationProject", "Has many redditComments"],
+        },
+        crowdReplyPostTasks: {
+          fields: [
+            "_id",
+            "userId",
+            "projectId",
+            "projectName",
+            "subredditName",
+            "subredditUrl",
+            "postTitle",
+            "content",
+            "flair",
+            "scheduleAt",
+            "orderId",
+            "status",
+            "creditsCharged",
+            "publishedUrl",
+            "publishedAt",
+            "crowdReplyTaskData",
+            "upvoteConfig",
+            "upvoteOrderId",
+            "lastStatusCheck",
+            "statusRaw",
+            "redditId",
+            "redditAuthor",
+            "currentScore",
+            "currentCommentCount",
+            "lastRedditDataFetch",
+            "createdAt",
+            "updatedAt",
+          ],
+          description: "Premium Reddit post submissions via CrowdReply service. Users can create entire Reddit posts (not just comments) in target subreddits. status: pending/published/removed/failed/cancelled/views_pending. Includes optional upvote boosting configuration. Tracks live Reddit data (score, comment count) after publication.",
+          relationships: ["Belongs to redditAutomationProject", "Can have linked upvoteOrders and diyRedditThreads"],
+        },
+        globalTopSourcesCache: {
+          fields: [
+            "_id",
+            "engine",
+            "sources",
+            "computedAt",
+            "updatedAt",
+          ],
+          description: "Pre-computed cache of top 50 cited domains per AI engine for dashboard performance. sources: array of {domain, count, lastSeen, sampleTitle}. Computed periodically by cron job to avoid expensive real-time aggregations. One record per engine (chatgpt/claude/gemini/perplexity/google_ai_overview/google_organic).",
+          relationships: ["Standalone cache table, no direct relationships"],
+        },
+        onboardingAgentLogs: {
+          fields: [
+            "_id",
+            "userId",
+            "eventType",
+            "userMessage",
+            "agentResponse",
+            "toolName",
+            "toolArgs",
+            "errorMessage",
+            "errorStack",
+            "userTier",
+            "creditsAvailable",
+            "messagesCount",
+            "sessionDuration",
+            "userAgent",
+            "timestamp",
+          ],
+          description: "Tracks all user interactions with the onboarding agent for debugging and analytics. eventType: agent_opened/agent_closed/message_sent/message_received/tool_executed/error_occurred/etc. Captures full context: user messages, agent responses, tool executions, errors, user tier, credits available.",
+          relationships: ["Belongs to user"],
+        },
+        creditLedger: {
+          fields: [
+            "_id",
+            "userId",
+            "amount",
+            "transactionType",
+            "operation",
+            "operationDetails",
+            "description",
+            "resourceId",
+            "resourceType",
+            "metadata",
+            "balanceAfter",
+            "createdAt",
+          ],
+          description: "Comprehensive credit transaction tracking for transparency and debugging. amount: negative for charges, positive for additions/refunds. transactionType: charge/refund/purchase/subscription_renewal/subscription_yearly_drip/bonus/adjustment. operation: high-level operation (e.g., 'ai_rank_tracker_scan', 'reddit_comment', 'upvote_order'). balanceAfter: user's balance after transaction for reconciliation.",
+          relationships: ["Belongs to user", "Links to various resources via resourceType and resourceId"],
+        },
+        stripeEvents: {
+          fields: [
+            "_id",
+            "eventId",
+            "type",
+            "status",
+            "receivedAt",
+            "processedAt",
+            "error",
+            "raw",
+          ],
+          description: "Stripe webhook event tracking for idempotency and debugging. eventId: unique Stripe event ID for deduplication. type: event type (e.g., 'checkout.session.completed', 'customer.subscription.created'). status: pending/processed/failed. raw: full Stripe event data as JSON string.",
+          relationships: ["Standalone tracking table, references users indirectly via Stripe customer IDs"],
         },
       },
       commonQueries: {
@@ -497,11 +669,17 @@ export const getSchemaInfo = internalQuery({
         redditProjects: "Query redditAutomationProjects for Reddit automation",
         scanActivity: "Query projectScans with includeRelated: [{table: 'projectScanRuns', field: 'userId'}]",
         realtimeMonitoring: "Query realtimeRedditMonitors with includeRelated realtimeRedditPosts",
+        historicalScans: "Query historicalRedditScans with includeRelated historicalRedditPosts",
         commentEngagement: "Query commentReplies with commentStatus: 'published'",
         upvoteActivity: "Query upvoteOrders with status: 'completed'",
+        crowdReplyPosts: "Query crowdReplyPostTasks with status: 'published'",
         brandSentiment: "Query brandSentimentReports with includeRelated aiBrandSentiments",
         autopilotActivity: "Query autopilotLogs with level: 'error' to find issues",
         userActivity: "Query users with includeRelated: [{table: 'projects', field: 'userId'}, {table: 'redditAutomationProjects', field: 'userId'}]",
+        creditTransactions: "Query creditLedger with filterBy: {field: 'userId', value: 'USER_ID'}",
+        stripeWebhooks: "Query stripeEvents with filterBy: {field: 'status', value: 'failed'}",
+        onboardingErrors: "Query onboardingAgentLogs with filterBy: {field: 'eventType', value: 'error_occurred'}",
+        engineRateLimits: "Query engineRequestTracker with filterBy: {field: 'status', value: 'in_flight'}",
       },
       queryPatterns: [
         "return await query('tableName').withIndex('by_user', q => q.eq('userId', userId)).collect()",
@@ -676,13 +854,17 @@ IMPORTANT: You MUST always provide a text response after executing queries.
 - projectScans: LLM scan configurations
 - projectScanRuns: Scan execution runs
 - keywordEngineScans: Engine-specific scan results
+- engineRequestTracker: Engine rate limit tracking
 - keywordResearchSessions: Keyword research sessions
 - keywordResearchResults: Keyword research data
 - redditAutomationProjects: Reddit automation projects
 - redditThreads: SERP-discovered Reddit threads
 - realtimeRedditMonitors: Monitor configurations
 - realtimeRedditPosts: Realtime discovered posts
+- historicalRedditScans: Historical scan configurations
+- historicalRedditPosts: Historical discovered posts
 - diyRedditThreads: Manually added threads
+- crowdReplyPostTasks: CrowdReply post submissions
 - redditComments: All Reddit comments (unified)
 - commentReplies: User replies to comments
 - upvoteOrders: Upvote boost orders
@@ -691,7 +873,11 @@ IMPORTANT: You MUST always provide a text response after executing queries.
 - aiBrandReviews: AI brand reviews
 - brandSentimentLogs: Sentiment pipeline logs
 - redditAutomationLogs: Reddit automation logs
-- autopilotLogs: Autopilot processing logs`,
+- autopilotLogs: Autopilot processing logs
+- globalTopSourcesCache: Top cited sources cache
+- onboardingAgentLogs: Onboarding agent interactions
+- creditLedger: Credit transaction history
+- stripeEvents: Stripe webhook events`,
               },
               filterBy: {
                 type: "object",
