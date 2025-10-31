@@ -258,6 +258,8 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                     <div className="flex items-center justify-center gap-2 mt-4">
                       <Loader2 className="h-3 w-3 animate-spin text-primary" />
                       <span className="text-xs text-muted-foreground">
+                        {progressInfo.step === "rescan_clearing_old_data" &&
+                          "Clearing previous results..."}
                         {progressInfo.step === "reddit_discovery_start" &&
                           "Starting discovery..."}
                         {progressInfo.step === "serp_processing_complete" &&
