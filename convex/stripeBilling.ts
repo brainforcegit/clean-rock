@@ -242,6 +242,22 @@ export const updateLastCreditDripAt = internalMutation({
 });
 
 /**
+ * Internal mutation: Update stripeCustomerId when fetched from Stripe
+ */
+export const updateStripeCustomerId = internalMutation({
+  args: {
+    userId: v.id("users"),
+    stripeCustomerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.userId, {
+      stripeCustomerId: args.stripeCustomerId,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/**
  * Internal mutation: Credit yearly drip to user
  */
 export const creditYearlyDrip = internalMutation({
@@ -328,123 +344,156 @@ export const processYearlyCreditDrip = action({
     for (const user of users) {
       processed++;
 
-      let effectiveLastDripAt = user.lastCreditDripAt;
+      try {
+        // ALWAYS query Stripe - it's our source of truth
+        const stripe = getStripeClient();
 
-      // If never dripped before, query Stripe to calculate correct last drip date
-      if (!effectiveLastDripAt) {
-        try {
-          // Initialize Stripe client (only when needed to avoid setTimeout issues)
-          const stripe = getStripeClient();
-
-          // Query Stripe to get subscription details
-          if (!user.stripeCustomerId) {
-            logError("yearly_drip.no_customer_id", { convexUserId: user._id }, {
+        // Get or fetch Stripe customer ID
+        let customerId = user.stripeCustomerId;
+        if (!customerId) {
+          if (!user.email) {
+            logError("yearly_drip.no_email", { convexUserId: user._id }, {
               tier: user.subscriptionTier,
             });
             skipped++;
             continue;
           }
 
-          const subscriptions = await stripe.subscriptions.list({
-            customer: user.stripeCustomerId,
-            status: "active",
+          const customers = await stripe.customers.list({
+            email: user.email,
             limit: 1,
           });
 
-          if (subscriptions.data.length === 0) {
-            logError("yearly_drip.no_active_subscription", { convexUserId: user._id }, {
+          if (customers.data.length === 0) {
+            logError("yearly_drip.no_stripe_customer_found", { convexUserId: user._id }, {
               tier: user.subscriptionTier,
+              email: user.email,
             });
             skipped++;
             continue;
           }
 
-          const subscription = subscriptions.data[0];
-          const subscriptionCreatedAt = subscription.created * 1000; // Convert to milliseconds
+          customerId = customers.data[0].id;
 
-          // Calculate when the last drip should have occurred
-          const calculatedLastDripAt = calculateLastDripDate(subscriptionCreatedAt, now);
-          effectiveLastDripAt = calculatedLastDripAt;
-
-          const daysSinceCalculatedDrip = (now - calculatedLastDripAt) / (24 * 60 * 60 * 1000);
-
-          logInfo("yearly_drip.calculated_from_stripe", { convexUserId: user._id }, {
-            tier: user.subscriptionTier,
-            subscriptionCreatedAt: new Date(subscriptionCreatedAt).toISOString(),
-            calculatedLastDripAt: new Date(calculatedLastDripAt).toISOString(),
-            daysSinceCalculatedDrip: Math.floor(daysSinceCalculatedDrip),
-          });
-
-          // Update user with calculated drip date
-          await ctx.runMutation(internal.stripeBilling.updateLastCreditDripAt, {
+          // Save for future lookups
+          await ctx.runMutation(internal.stripeBilling.updateStripeCustomerId, {
             userId: user._id,
-            lastCreditDripAt: calculatedLastDripAt,
+            stripeCustomerId: customerId,
           });
 
-          // Check if drip is due based on calculated date
-          if (daysSinceCalculatedDrip < 30) {
-            logInfo("yearly_drip.skipped_not_due_after_calc", { convexUserId: user._id }, {
-              daysSinceLastDrip: Math.floor(daysSinceCalculatedDrip),
-              tier: user.subscriptionTier,
-            });
-            skipped++;
-            continue;
-          }
+          logInfo("yearly_drip.customer_id_fetched", { convexUserId: user._id }, {
+            tier: user.subscriptionTier,
+            stripeCustomerId: customerId,
+          });
+        }
 
-          // If >= 30 days since calculated drip, fall through to credit drip logic below
-        } catch (error) {
-          logError("yearly_drip.stripe_query_failed", { convexUserId: user._id }, {
-            error: String(error),
+        // Get active subscription
+        const subscriptions = await stripe.subscriptions.list({
+          customer: customerId,
+          status: "active",
+          limit: 1,
+        });
+
+        if (subscriptions.data.length === 0) {
+          logError("yearly_drip.no_active_subscription", { convexUserId: user._id }, {
             tier: user.subscriptionTier,
           });
           skipped++;
           continue;
         }
-      }
 
-      // Check if 30+ days have passed since last drip
-      const daysSinceLastDrip = (now - effectiveLastDripAt) / (24 * 60 * 60 * 1000);
-      if (daysSinceLastDrip < 30) {
-        logInfo("yearly_drip.skipped_not_due", { convexUserId: user._id }, {
-          daysSinceLastDrip: Math.floor(daysSinceLastDrip),
+        const subscription = subscriptions.data[0];
+        const subscriptionCreatedAt = subscription.created * 1000;
+
+        // Calculate theoretical drip date from Stripe (source of truth)
+        const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+        const daysSinceCreation = (now - subscriptionCreatedAt) / (24 * 60 * 60 * 1000);
+        const completedCycles = Math.floor(daysSinceCreation / 30);
+
+        // If less than 30 days old, skip
+        if (completedCycles === 0) {
+          logInfo("yearly_drip.too_new", { convexUserId: user._id }, {
+            tier: user.subscriptionTier,
+            daysSinceCreation: Math.floor(daysSinceCreation),
+            subscriptionCreatedAt: new Date(subscriptionCreatedAt).toISOString(),
+          });
+          skipped++;
+          continue;
+        }
+
+        // Calculate theoretical last drip date (based on completed cycles)
+        const theoreticalLastDripAt = subscriptionCreatedAt + (completedCycles * THIRTY_DAYS_MS);
+
+        // Check if we need to drip
+        const lastDripAt = user.lastCreditDripAt || 0;
+
+        if (lastDripAt >= theoreticalLastDripAt) {
+          // Already dripped for this cycle
+          logInfo("yearly_drip.already_dripped", { convexUserId: user._id }, {
+            tier: user.subscriptionTier,
+            lastDripAt: new Date(lastDripAt).toISOString(),
+            theoreticalLastDripAt: new Date(theoreticalLastDripAt).toISOString(),
+            completedCycles,
+          });
+          skipped++;
+          continue;
+        }
+
+        // Need to drip! Get credit amount
+        const rawTierName = user.subscriptionTier || "";
+        const tierName = normalizeSubscriptionTier(rawTierName);
+
+        const TIER_CREDITS: Record<string, number> = {
+          "starter": 700,
+          "growth": 5500,
+          "scale": 30000,
+          "enterprise": 150000,
+        };
+
+        const monthlyCredits = TIER_CREDITS[tierName];
+
+        if (!monthlyCredits) {
+          logError("yearly_drip.invalid_tier", { convexUserId: user._id }, {
+            rawTier: rawTierName,
+            normalizedTier: tierName,
+          });
+          skipped++;
+          continue;
+        }
+
+        // Credit the user (RESETS credits, doesn't ADD)
+        await ctx.runMutation(internal.stripeBilling.creditYearlyDrip, {
+          userId: user._id,
+          tierName,
+          monthlyCredits,
+          daysSinceLastDrip: daysSinceCreation,
+          consumedLastCycle: user.currentCycleCreditsConsumed || 0,
+          lastDripAt: user.lastCreditDripAt,
+        });
+
+        // Update lastCreditDripAt to theoretical date (audit trail)
+        await ctx.runMutation(internal.stripeBilling.updateLastCreditDripAt, {
+          userId: user._id,
+          lastCreditDripAt: theoreticalLastDripAt,
+        });
+
+        logInfo("yearly_drip.credited", { convexUserId: user._id }, {
+          tier: tierName,
+          monthlyCredits,
+          completedCycles,
+          subscriptionCreatedAt: new Date(subscriptionCreatedAt).toISOString(),
+          theoreticalLastDripAt: new Date(theoreticalLastDripAt).toISOString(),
+        });
+
+        credited++;
+
+      } catch (error) {
+        logError("yearly_drip.error", { convexUserId: user._id }, {
+          error: String(error),
           tier: user.subscriptionTier,
         });
         skipped++;
-        continue;
       }
-
-      // Get monthly credit amount based on tier name (normalize to handle all case variations)
-      const rawTierName = user.subscriptionTier || "";
-      const tierName = normalizeSubscriptionTier(rawTierName); // Normalize: "STARTER" → "starter", "Starter" → "starter"
-
-      const TIER_CREDITS: Record<string, number> = {
-        "starter": 700,
-        "growth": 5500,
-        "scale": 30000,
-        "enterprise": 150000,
-      };
-
-      const monthlyCredits = TIER_CREDITS[tierName];
-      if (!monthlyCredits) {
-        logError("yearly_drip.invalid_tier", { convexUserId: user._id }, {
-          rawTier: rawTierName,
-          normalizedTier: tierName,
-        });
-        skipped++;
-        continue;
-      }
-
-      // Credit the user via internal mutation
-      await ctx.runMutation(internal.stripeBilling.creditYearlyDrip, {
-        userId: user._id,
-        tierName,
-        monthlyCredits,
-        daysSinceLastDrip,
-        consumedLastCycle: user.currentCycleCreditsConsumed,
-        lastDripAt: user.lastCreditDripAt,
-      });
-
-      credited++;
     }
 
     return { processed, credited, skipped };

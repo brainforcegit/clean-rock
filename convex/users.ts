@@ -24,7 +24,7 @@ export function normalizeSubscriptionTier(tier: string | undefined): string {
     "growth": "growth",
     "scale": "scale",
     "enterprise": "enterprise",
-    "mid": "scale", // Legacy MID plan maps to scale
+    "mid": "growth", // Legacy MID plan (5,500 credits/month) maps to Growth
     "daily": "enterprise", // Legacy DAILY plan maps to enterprise
   };
 

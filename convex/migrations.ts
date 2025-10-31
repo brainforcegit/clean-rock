@@ -1,6 +1,7 @@
-import { internalMutation } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { logInfo, logWarn } from "./utils/logger";
 
 /**
  * One-time migration to backfill commentStatus from legacy autopilotStatus and isReplied fields
@@ -294,5 +295,90 @@ export const resetIncorrectlyRemovedComments = internalMutation({
 
     console.log(`[Migration] Reset ${resetCount} incorrectly removed comments back to published`);
     return { resetCount };
+  },
+});
+
+/**
+ * Clear lastCreditDripAt for all annual subscribers (one-time migration)
+ *
+ * Why: We previously set lastCreditDripAt to calculated dates without actually
+ * crediting users, creating broken state. This resets everyone so the new
+ * Stripe-driven logic can properly backfill missed drips.
+ */
+export const clearLastCreditDripForAnnualSubscribers = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    // Find all active annual subscribers
+    const users = await ctx.db
+      .query("users")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("subscriptionInterval"), "annual"),
+          q.eq(q.field("subscriptionStatus"), "active")
+        )
+      )
+      .collect();
+
+    logInfo("migration.clear_drip.start", undefined, { totalUsers: users.length });
+
+    let cleared = 0;
+    let skipped = 0;
+
+    for (const user of users) {
+      if (user.lastCreditDripAt) {
+        await ctx.db.patch(user._id, {
+          lastCreditDripAt: undefined,
+          updatedAt: Date.now(),
+        });
+        cleared++;
+      } else {
+        skipped++;
+      }
+    }
+
+    logInfo("migration.clear_drip.complete", undefined, {
+      totalUsers: users.length,
+      cleared,
+      skipped,
+    });
+
+    return {
+      success: true,
+      totalUsers: users.length,
+      cleared,
+      skipped,
+      message: `Cleared lastCreditDripAt for ${cleared} users, ${skipped} already null`,
+    };
+  },
+});
+
+/**
+ * Get count of annual subscribers with/without lastCreditDripAt
+ */
+export const getAnnualSubscriberStats = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db
+      .query("users")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("subscriptionInterval"), "annual"),
+          q.eq(q.field("subscriptionStatus"), "active")
+        )
+      )
+      .collect();
+
+    const withDripDate = users.filter(u => u.lastCreditDripAt).length;
+    const withoutDripDate = users.filter(u => !u.lastCreditDripAt).length;
+    const withStripeCustomerId = users.filter(u => u.stripeCustomerId).length;
+    const withoutStripeCustomerId = users.filter(u => !u.stripeCustomerId).length;
+
+    return {
+      total: users.length,
+      withDripDate,
+      withoutDripDate,
+      withStripeCustomerId,
+      withoutStripeCustomerId,
+    };
   },
 });
