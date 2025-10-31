@@ -133,16 +133,37 @@ export const getUserProjectsWithMetrics = query({
     // Calculate median SERP rank and replied threads count for each project
     const projectsWithMetrics = await Promise.all(
       projects.map(async (project) => {
-        // Get all threads for this project
-        const threads = await ctx.db
+        // Get all SERP threads for this project
+        const serpThreads = await ctx.db
           .query("redditThreads")
           .withIndex("by_project", (q) => q.eq("projectId", project._id))
           .collect();
 
-        // Calculate median SERP ranking
+        // Get all realtime threads for this project
+        const realtimePosts = await ctx.db
+          .query("realtimeRedditPosts")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+
+        // Get all DIY threads for this project
+        const diyThreads = await ctx.db
+          .query("diyRedditThreads")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+
+        // Get all historical threads for this project
+        const historicalPosts = await ctx.db
+          .query("historicalRedditPosts")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+
+        // Calculate dynamic total thread count from all 4 sources
+        const totalRedditThreads = serpThreads.length + realtimePosts.length + diyThreads.length + historicalPosts.length;
+
+        // Calculate median SERP ranking (only for SERP threads)
         let medianSerpRank = null;
-        if (threads.length > 0) {
-          const rankings = threads
+        if (serpThreads.length > 0) {
+          const rankings = serpThreads
             .map(thread => thread.serpPosition)
             .filter(pos => pos > 0)
             .sort((a, b) => a - b);
@@ -157,11 +178,16 @@ export const getUserProjectsWithMetrics = query({
           }
         }
 
-        // Count threads with replies
-        const threadsReplied = threads.filter(thread => thread.isReplied).length;
+        // Count threads with replies across all sources
+        const serpThreadsReplied = serpThreads.filter(thread => thread.isReplied).length;
+        const realtimeThreadsReplied = realtimePosts.filter(post => post.isReplied).length;
+        const diyThreadsReplied = diyThreads.filter(thread => thread.isReplied).length;
+        const historicalThreadsReplied = historicalPosts.filter(post => post.isReplied).length;
+        const threadsReplied = serpThreadsReplied + realtimeThreadsReplied + diyThreadsReplied + historicalThreadsReplied;
 
         return {
           ...project,
+          totalRedditThreads, // Override with dynamic count from all 4 sources
           medianSerpRank,
           threadsReplied,
         };
@@ -221,16 +247,37 @@ export const getPublicRedditProject = query({
         return null;
       }
 
-      // Get all threads for this project to calculate stats
-      const threads = await ctx.db
+      // Get all SERP threads for this project to calculate stats
+      const serpThreads = await ctx.db
         .query("redditThreads")
         .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
         .collect();
 
-      // Calculate median SERP ranking
+      // Get all realtime threads for this project
+      const realtimePosts = await ctx.db
+        .query("realtimeRedditPosts")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .collect();
+
+      // Get all DIY threads for this project
+      const diyThreads = await ctx.db
+        .query("diyRedditThreads")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .collect();
+
+      // Get all historical threads for this project
+      const historicalPosts = await ctx.db
+        .query("historicalRedditPosts")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .collect();
+
+      // Calculate dynamic total thread count from all 4 sources
+      const totalRedditThreads = serpThreads.length + realtimePosts.length + diyThreads.length + historicalPosts.length;
+
+      // Calculate median SERP ranking (only for SERP threads)
       let medianSerpRank = null;
-      if (threads.length > 0) {
-        const rankings = threads
+      if (serpThreads.length > 0) {
+        const rankings = serpThreads
           .map(thread => thread.serpPosition)
           .filter(pos => pos !== undefined && pos !== null && pos > 0)
           .sort((a, b) => a - b);
@@ -245,10 +292,10 @@ export const getPublicRedditProject = query({
         }
       }
 
-      // Calculate average SERP ranking
+      // Calculate average SERP ranking (only for SERP threads)
       let averageSerpRank = null;
-      if (threads.length > 0) {
-        const rankings = threads
+      if (serpThreads.length > 0) {
+        const rankings = serpThreads
           .map(thread => thread.serpPosition)
           .filter(pos => pos !== undefined && pos !== null && pos > 0);
 
@@ -257,13 +304,19 @@ export const getPublicRedditProject = query({
         }
       }
 
-      // Count threads with replies
-      const threadsReplied = threads.filter(thread => thread.isReplied).length;
+      // Count threads with replies across all sources
+      const serpThreadsReplied = serpThreads.filter(thread => thread.isReplied).length;
+      const realtimeThreadsReplied = realtimePosts.filter(post => post.isReplied).length;
+      const diyThreadsReplied = diyThreads.filter(thread => thread.isReplied).length;
+      const historicalThreadsReplied = historicalPosts.filter(post => post.isReplied).length;
+      const threadsReplied = serpThreadsReplied + realtimeThreadsReplied + diyThreadsReplied + historicalThreadsReplied;
 
       // Calculate total estimated traffic if not already set
       let totalEstimatedTraffic = project.estimatedMonthlyTraffic || 0;
-      if (!totalEstimatedTraffic && threads.length > 0) {
-        totalEstimatedTraffic = threads.reduce((sum, thread) => sum + (thread.estimatedTraffic || 0), 0);
+      if (!totalEstimatedTraffic) {
+        const serpTraffic = serpThreads.reduce((sum, thread) => sum + (thread.estimatedTraffic || 0), 0);
+        const historicalTraffic = historicalPosts.reduce((sum, post) => sum + (post.estimatedTraffic || 0), 0);
+        totalEstimatedTraffic = serpTraffic + historicalTraffic;
       }
 
       return {
@@ -274,7 +327,7 @@ export const getPublicRedditProject = query({
         createdAt: project.createdAt,
         testMode: project.testMode,
         keywords: project.keywords || [],
-        totalRedditThreads: project.totalRedditThreads || threads.length,
+        totalRedditThreads, // Now dynamically calculated from all 4 sources
         totalComments: project.totalComments || 0,
         totalSearchVolume: project.totalSearchVolume || 0,
         medianSerpRank,

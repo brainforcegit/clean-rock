@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Hash, TrendingUp, Globe, Activity, Star } from "lucide-react";
 import { useCurrentConvexUser } from "@/hooks/useCurrentConvexUser";
 import { useRedditThreads, useGetRedditProject } from "../../logic/useRedditAutomations";
+import { useProjectRealtimePosts } from "../../logic/useRealtimeRedditMonitors";
+import { useDiyThreads } from "../../logic/useDiyThreads";
+import { useProjectHistoricalPosts } from "../../logic/useHistoricalRedditScans";
 import { Id } from "../../../../../convex/_generated/dataModel";
 import EditKeywordsModal from "../../components/EditKeywordsModal";
 
@@ -45,14 +48,28 @@ export default function ProjectOverviewCard({
 
   const convexUser = useCurrentConvexUser();
   const projectId = project._id as Id<"redditAutomationProjects">;
-  const redditThreads = useRedditThreads(projectId, convexUser?._id);
+
+  // Fetch all 4 thread sources
+  const serpThreads = useRedditThreads(projectId, convexUser?._id);
+  const realtimePosts = useProjectRealtimePosts(projectId, convexUser?._id);
+  const diyThreads = useDiyThreads(projectId, convexUser?._id);
+  const historicalPosts = useProjectHistoricalPosts(projectId, convexUser?._id);
   const fullProject = useGetRedditProject(projectId, convexUser?._id);
+
+  // Calculate dynamic total thread count from all 4 sources
+  const totalRedditThreads = useMemo(() => {
+    const serpCount = serpThreads?.length || 0;
+    const realtimeCount = realtimePosts?.length || 0;
+    const diyCount = diyThreads?.length || 0;
+    const historicalCount = historicalPosts?.length || 0;
+    return serpCount + realtimeCount + diyCount + historicalCount;
+  }, [serpThreads, realtimePosts, diyThreads, historicalPosts]);
 
   // Calculate median SERP ranking
   const medianSerpRanking = useMemo(() => {
-    if (!redditThreads || redditThreads.length === 0) return null;
+    if (!serpThreads || serpThreads.length === 0) return null;
 
-    const rankings = redditThreads
+    const rankings = serpThreads
       .map((thread: any) => thread.serpPosition)
       .filter((pos: number) => pos > 0)
       .sort((a: number, b: number) => a - b);
@@ -65,7 +82,7 @@ export default function ProjectOverviewCard({
     } else {
       return rankings[mid].toFixed(1);
     }
-  }, [redditThreads]);
+  }, [serpThreads]);
 
   // Get estimated monthly traffic from project
   const estimatedMonthlyTraffic = fullProject?.estimatedMonthlyTraffic || 0;
@@ -110,7 +127,7 @@ export default function ProjectOverviewCard({
                 </span>
               </div>
               <div className="text-2xl font-bold">
-                {project.totalRedditThreads || 0}
+                {totalRedditThreads}
               </div>
               <div className="text-xs text-muted-foreground">
                 currently monitored
