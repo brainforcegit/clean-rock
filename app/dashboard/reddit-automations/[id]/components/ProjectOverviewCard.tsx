@@ -56,14 +56,22 @@ export default function ProjectOverviewCard({
   const historicalPosts = useProjectHistoricalPosts(projectId, convexUser?._id);
   const fullProject = useGetRedditProject(projectId, convexUser?._id);
 
-  // Calculate dynamic total thread count from all 4 sources
+  // Calculate thread count based on variant
+  // SERP variant: Only show discovered threads (serpThreads)
+  // Realtime variant: Show all threads from all sources
   const totalRedditThreads = useMemo(() => {
-    const serpCount = serpThreads?.length || 0;
-    const realtimeCount = realtimePosts?.length || 0;
-    const diyCount = diyThreads?.length || 0;
-    const historicalCount = historicalPosts?.length || 0;
-    return serpCount + realtimeCount + diyCount + historicalCount;
-  }, [serpThreads, realtimePosts, diyThreads, historicalPosts]);
+    if (variant === "serp") {
+      // Discovery tab: Only count discovered threads from SERP
+      return serpThreads?.length || 0;
+    } else {
+      // Realtime tab: Count all threads from all 4 sources
+      const serpCount = serpThreads?.length || 0;
+      const realtimeCount = realtimePosts?.length || 0;
+      const diyCount = diyThreads?.length || 0;
+      const historicalCount = historicalPosts?.length || 0;
+      return serpCount + realtimeCount + diyCount + historicalCount;
+    }
+  }, [variant, serpThreads, realtimePosts, diyThreads, historicalPosts]);
 
   // Calculate median SERP ranking
   const medianSerpRanking = useMemo(() => {
@@ -130,7 +138,7 @@ export default function ProjectOverviewCard({
                 {totalRedditThreads}
               </div>
               <div className="text-xs text-muted-foreground">
-                currently monitored
+                discovered from SERP
               </div>
             </div>
 

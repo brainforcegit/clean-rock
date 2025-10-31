@@ -198,11 +198,10 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
     <TabsContent value="serp-monitor" className="mt-5 space-y-6">
       <ProjectOverviewCard project={project} />
 
-      {threads.length === 0 ? (
+      {/* Show loading state if project is running/pending, regardless of threads */}
+      {project.status === "running" || project.status === "pending" ? (
         <div className="border overflow-hidden h-[700px] max-h-[700px]">
-          {project.status === "running" || project.status === "pending" ? (
-            // Show progress indicator when discovery is in progress
-            <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
+          <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
               <div className="relative">
                 <div className="absolute inset-0 animate-ping">
                   <Activity className="h-16 w-16 text-primary/20" />
@@ -281,9 +280,10 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                 )}
               </div>
             </div>
-          ) : project.status === "failed" ? (
-            // Show error state with retry option
-            <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
+        </div>
+      ) : project.status === "failed" ? (
+        <div className="border overflow-hidden h-[700px] max-h-[700px]">
+          <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
               <AlertCircle className="h-16 w-16 text-destructive" />
               <div className="text-center space-y-3">
                 <p className="text-lg font-medium">Discovery Failed</p>
@@ -310,9 +310,10 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                 )}
               </Button>
             </div>
-          ) : (
-            // Show completed state with no results (allow rescan)
-            <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
+        </div>
+      ) : threads.length === 0 ? (
+        <div className="border overflow-hidden h-[700px] max-h-[700px]">
+          <div className="flex flex-col items-center justify-center h-full space-y-6 p-8">
               <CheckCircle className="h-16 w-16 text-muted-foreground/50" />
               <div className="text-center space-y-2">
                 <p className="text-lg font-medium">No Reddit Threads Found</p>
@@ -350,7 +351,6 @@ export default function SerpMonitorTab({ project }: SerpMonitorTabProps) {
                 isTestMode={project.testMode || false}
               />
             </div>
-          )}
         </div>
       ) : (
         <div className="overflow-hidden h-[700px] max-h-[700px]">
