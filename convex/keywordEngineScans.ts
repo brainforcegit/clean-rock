@@ -1409,3 +1409,33 @@ export const debugVertexUrls = query({
     };
   },
 });
+
+// DEBUG: Get failed engine scans for a scan run
+export const getFailedEngineScans = query({
+  args: {
+    scanRunId: v.id("projectScanRuns"),
+  },
+  handler: async (ctx, { scanRunId }) => {
+    const allScans = await ctx.db
+      .query("keywordEngineScans")
+      .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+      .collect();
+
+    const failed = allScans.filter(s => s.status === "failed");
+
+    return {
+      total: allScans.length,
+      failed: failed.length,
+      completed: allScans.filter(s => s.status === "completed").length,
+      pending: allScans.filter(s => s.status === "pending").length,
+      running: allScans.filter(s => s.status === "running").length,
+      failedScans: failed.map(s => ({
+        keyword: s.keyword,
+        engine: s.engine,
+        error: s.error,
+        status: s.status,
+        createdAt: s.createdAt,
+      })),
+    };
+  },
+});

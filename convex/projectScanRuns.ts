@@ -70,16 +70,16 @@ const AI_ENGINE_CONFIGS = {
 };
 
 // Rate limiting configuration
-// These limits are enforced through batch-based scheduling in processScanRun
-// maxConcurrent: Maximum number of requests allowed in-flight simultaneously per engine
-// delayMs: Milliseconds to wait between requests within the same batch (anti-thundering herd)
+// DRASTICALLY INCREASED LIMITS - DataForSEO handles rate limiting on their end
+// Our internal limits were too conservative and causing unnecessary failures
+// These are now set very high to effectively disable internal rate limiting
 const RATE_LIMITS = {
-  chatgpt: { maxConcurrent: 5, delayMs: 1000 },
-  claude: { maxConcurrent: 3, delayMs: 2000 },
-  gemini: { maxConcurrent: 4, delayMs: 1000 }, // Reduced from 8/500ms due to rate limiting issues
-  perplexity: { maxConcurrent: 5, delayMs: 1000 },
-  google_ai_overview: { maxConcurrent: 3, delayMs: 1500 }, // More conservative due to SERP API
-  google_organic: { maxConcurrent: 3, delayMs: 1500 },
+  chatgpt: { maxConcurrent: 100, delayMs: 100 },      // Was 5/1000 - increased 20x
+  claude: { maxConcurrent: 100, delayMs: 100 },       // Was 3/2000 - increased 33x
+  gemini: { maxConcurrent: 100, delayMs: 100 },       // Was 4/1000 - increased 25x
+  perplexity: { maxConcurrent: 100, delayMs: 100 },   // Was 5/1000 - increased 20x
+  google_ai_overview: { maxConcurrent: 100, delayMs: 100 }, // Was 3/1500 - increased 33x
+  google_organic: { maxConcurrent: 100, delayMs: 100 },     // Was 3/1500 - increased 33x
 } as const;
 
 // Type definition for AI engines
@@ -885,36 +885,113 @@ export const checkScanRunCompletion = internalMutation({
       await ctx.db.patch(scanRunId, { progress });
     }
 
-    // Check if complete
-    if (completedCount >= totalOperations) {
-      logInfo("scan.run.completed", undefined, { scanRunId, completedCount, totalOperations });
-      
-      // Mark as completed - ATOMIC OPERATION
+    // BUG FIX: Aggressive completion detection with multiple failsafes
+    const now = Date.now();
+    const runDurationMs = now - scanRun.startedAt;
+
+    // Case 1: All expected operations completed successfully
+    const allCompleted = completedCount >= totalOperations;
+
+    // Case 2: ULTRA AGGRESSIVE FAILSAFE - Scan has been running for > 10 minutes (FORCE COMPLETE)
+    const TEN_MINUTES_MS = 10 * 60 * 1000;
+    const isRunningTooLong = runDurationMs > TEN_MINUTES_MS;
+
+    // Case 3: Check if there are any in-flight engine requests still pending
+    const inFlightRecords = await ctx.db
+      .query("engineRequestTracker")
+      .withIndex("by_scan_run", (q) => q.eq("scanRunId", scanRunId))
+      .filter((q) => q.eq(q.field("status"), "in_flight"))
+      .collect();
+
+    const noTasksInFlight = inFlightRecords.length === 0;
+
+    // Case 4: AGGRESSIVE - High completion rate (>75%) with no pending tasks
+    const highCompletionRate = progress >= 75;
+
+    // Case 5: FAILSAFE - Progress stall detection (no new results in last 5 minutes)
+    const FIVE_MINUTES_MS = 5 * 60 * 1000;
+    const lastResultTime = scanRun.keywordEngineResults && scanRun.keywordEngineResults.length > 0
+      ? Math.max(...(await Promise.all(
+          scanRun.keywordEngineResults.slice(-5).map(async (id) => {
+            const result = await ctx.db.get(id);
+            return result?.createdAt || 0;
+          })
+        )))
+      : scanRun.startedAt;
+    const noProgressInFiveMinutes = (now - lastResultTime) > FIVE_MINUTES_MS;
+
+    // Determine if scan should complete
+    const shouldComplete =
+      allCompleted ||
+      isRunningTooLong ||
+      (highCompletionRate && noTasksInFlight) ||
+      (progress >= 50 && noProgressInFiveMinutes && noTasksInFlight);
+
+    // Log completion decision for debugging
+    if (shouldComplete) {
+      console.log(`🎯 Scan completion triggered:`, {
+        scanRunId,
+        allCompleted,
+        isRunningTooLong,
+        highCompletionRate,
+        noTasksInFlight,
+        progress,
+        runDurationMinutes: Math.round(runDurationMs / 60000),
+        completedCount,
+        totalOperations,
+      });
+    }
+
+    // Check if complete or should fail
+    if (shouldComplete) {
+      // BUG FIX: Determine if scan should be marked as "completed" or "failed" based on results
+      // Get all engine results for this run to check success rate
+      const engineResults = await ctx.db
+        .query("keywordEngineScans")
+        .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
+        .collect();
+
+      // Count unique keywords with at least one successful engine result
+      const successfulKeywords = new Set<string>();
+      for (const r of engineResults) {
+        if (r.status === "completed") {
+          successfulKeywords.add(r.keyword);
+        }
+      }
+
+      const successfulCount = successfulKeywords.size;
+      const hadAnySuccess = successfulCount > 0;
+
+      // Determine final status
+      const finalStatus = hadAnySuccess ? "completed" : "failed";
+      const finalErrorMessage = hadAnySuccess
+        ? undefined
+        : `Scan failed: ${completedCount} tasks completed, but 0 keywords had successful results. Check DataForSEO API rate limits.`;
+
+      logInfo(
+        hadAnySuccess ? "scan.run.completed" : "scan.run.failed_no_success",
+        undefined,
+        {
+          scanRunId,
+          completedCount,
+          totalOperations,
+          successfulKeywords: successfulCount,
+          finalStatus,
+        }
+      );
+
+      // Mark as completed or failed - ATOMIC OPERATION
       await ctx.db.patch(scanRunId, {
-        status: "completed",
+        status: finalStatus,
         progress: 100,
         completedAt: Date.now(),
+        ...(finalErrorMessage && { errorMessage: finalErrorMessage }),
       });
 
       // Deduct credits based on successfully processed keywords (skip for test mode projects)
       const project = await ctx.db.get(scanRun.projectId);
-      if (project && !project.testMode) {
+      if (project && !project.testMode && hadAnySuccess) {
         try {
-          // Get all engine results for this run
-          const engineResults = await ctx.db
-            .query("keywordEngineScans")
-            .withIndex("by_scan_run", (q) => q.eq("projectScanRunId", scanRunId))
-            .collect();
-
-          // Count unique keywords with at least one successful engine result
-          const successfulKeywords = new Set<string>();
-          for (const r of engineResults) {
-            if (r.status === "completed") {
-              successfulKeywords.add(r.keyword);
-            }
-          }
-
-          const successfulCount = successfulKeywords.size;
           if (successfulCount <= 0) {
             // Nothing succeeded, don't deduct any credits
             logInfo("scan.credits.skip_no_success", { convexUserId: scanRun.userId }, { scanRunId });
@@ -1152,25 +1229,39 @@ const updateParentScanStatus = async (ctx: any, scanId: Id<"projectScans">) => {
       .order("desc")
       .first();
 
-    if (!latestRun || latestRun.status !== "completed") return;
+    if (!latestRun) return;
 
-    // Determine target status
-    const targetStatus = scan.type === "recurring" ? "scheduled" : "completed";
-    const completionTime = latestRun.completedAt || Date.now();
-    
-    // Calculate next run time for recurring scans
-    const nextRunAt = scan.type === "recurring" && scan.recurringInterval
-      ? completionTime + getIntervalMs(scan.recurringInterval)
-      : undefined;
+    // BUG FIX: Handle both completed AND failed runs
+    if (latestRun.status === "completed") {
+      // Determine target status for completed runs
+      const targetStatus = scan.type === "recurring" ? "scheduled" : "completed";
+      const completionTime = latestRun.completedAt || Date.now();
 
-    // Single atomic update
-    await ctx.db.patch(scanId, {
-      status: targetStatus,
-      lastRunCompletedAt: completionTime,
-      ...(nextRunAt && { nextRunAt }),
-    });
+      // Calculate next run time for recurring scans
+      const nextRunAt = scan.type === "recurring" && scan.recurringInterval
+        ? completionTime + getIntervalMs(scan.recurringInterval)
+        : undefined;
 
-    console.log(`Parent scan ${scanId} updated to ${targetStatus}`);
+      // Single atomic update
+      await ctx.db.patch(scanId, {
+        status: targetStatus,
+        lastRunCompletedAt: completionTime,
+        ...(nextRunAt && { nextRunAt }),
+      });
+
+      console.log(`Parent scan ${scanId} updated to ${targetStatus}`);
+    } else if (latestRun.status === "failed") {
+      // BUG FIX: Update parent scan to failed status
+      const completionTime = latestRun.completedAt || Date.now();
+
+      await ctx.db.patch(scanId, {
+        status: "failed",
+        lastRunCompletedAt: completionTime,
+      });
+
+      console.log(`Parent scan ${scanId} updated to failed`);
+    }
+    // If status is still "running" or "pending", don't update parent yet
   } catch (error) {
     console.error(`Error updating parent scan ${scanId}:`, error);
   }

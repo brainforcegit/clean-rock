@@ -12,10 +12,10 @@ crons.cron(
   internal.crons.processRecurringScansAction
 );
 
-// Cleanup stale scans - runs daily at 2 AM
-crons.daily(
+// Cleanup stale scans - AGGRESSIVE FAILSAFE: runs every hour to catch stuck scans
+crons.hourly(
   "cleanupStaleScans",
-  { hourUTC: 2, minuteUTC: 0 }, // 2:00 AM UTC
+  { minuteUTC: 5 }, // 5 minutes past every hour (e.g., 1:05, 2:05, 3:05...)
   internal.crons.cleanupStaleScansAction
 );
 
@@ -147,21 +147,33 @@ export const processRecurringScansAction = internalAction({
   },
 });
 
-// Internal action for cleanup - runs daily at 2 AM UTC
+// Internal action for cleanup - AGGRESSIVE FAILSAFE: runs hourly
+// This is a FAILSAFE mechanism - the primary cleanup happens in checkScanRunCompletion
 export const cleanupStaleScansAction = internalAction({
   args: {},
   handler: async (ctx) => {
     try {
       logInfo("cron.cleanup.start");
 
-      // 1. Find and mark stale scan runs as failed (running for more than 24 hours)
+      // 1. Find and mark stale scan runs as failed (running for more than 10 minutes)
+      // ULTRA AGGRESSIVE FAILSAFE - scans should complete within 10 minutes
       const staleScanRuns = await ctx.runQuery(internal.projectScanRuns.getStaleScanRuns, {
-        staleThresholdHours: 24, // Scans running for more than 24 hours are considered stale
+        staleThresholdHours: 10 / 60, // 10 minutes = 0.1667 hours
       });
 
-      logInfo("cron.cleanup.stale_scans_found", undefined, { count: staleScanRuns.length });
+      logInfo("cron.cleanup.stale_scans_found", undefined, {
+        count: staleScanRuns.length,
+        thresholdMinutes: 10,
+      });
 
       if (staleScanRuns.length > 0) {
+        // Log warning - these scans failed to self-complete
+        logError("cron.cleanup.failsafe_triggered", undefined, {
+          message: "ULTRA AGGRESSIVE: Scans exceeded 10 minutes without self-completing - failsafe triggered",
+          count: staleScanRuns.length,
+          scanIds: staleScanRuns.map(sr => sr._id)
+        });
+
         const scanRunIds = staleScanRuns.map(sr => sr._id);
         const markedCount = await ctx.runMutation(internal.projectScanRuns.markStaleScanRunsAsFailed, {
           scanRunIds,
