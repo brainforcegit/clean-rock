@@ -39,22 +39,17 @@ const sidebarItems: SidebarItem[] = [
     icon: LayoutDashboard,
   },
   {
-    title: "Keyword Research",
-    href: "/dashboard/keyword-research",
-    icon: Search,
+    title: "Billing",
+    href: "/dashboard/billing",
+    icon: Receipt,
   },
-  {
-    title: "Sentiment Analysis",
-    href: "/dashboard/sentiment",
-    icon: MessageSquare,
-  },
-  // Reddit Automations item is inserted conditionally below based on admin email
-  {
-    title: "AI Rank Tracker",
-    href: "/dashboard/projects",
-    icon: FolderOpen,
-    children: [],
-  },
+  // Add your custom features here
+  // Example:
+  // {
+  //   title: "Notes",
+  //   href: "/dashboard/notes",
+  //   icon: FileText,
+  // },
 ];
 
 interface SidebarItemComponentProps {

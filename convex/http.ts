@@ -1,7 +1,5 @@
 import { httpRouter } from "convex/server";
 import { updateUserSubscription, getUserInfo } from "./userApi";
-import { getApiDocs, getSwaggerUI } from "./apiDocs";
-import { sendComment, checkStatus, upvoteSubmit, upvoteStatus } from "./emulator/buyUpvotesEmulator";
 import {
   handleStripeWebhook,
   createCheckoutSession,
